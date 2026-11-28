@@ -29,7 +29,7 @@ import {
 } from "../_shared/officialSiteCrawler.ts";
 import { sanitizeEmail } from "../_shared/emailHygiene.ts";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
-import { captureFirstPartyPhone, recheckCasl } from "./caslFirstParty.ts";
+import { captureFirstPartyPhone, recheckCasl, evaluateFirstPartyEmail } from "./caslFirstParty.ts";
 import { runAgentEvidenceBatch } from "./agentEvidenceBatch.ts";
 import { pinnedPublicFetch, PINNED_TLS_TRANSPORT_VERSION } from "./pinnedPublicFetch.ts";
 import { z } from "https://esm.sh/zod@3.25.76";
@@ -101,8 +101,16 @@ Deno.serve(async (req) => {
       }
     }
     if (body.action === "verify_casl") {
-      const parsed = z.object({ action: z.literal("verify_casl"), evidence_id: z.string().uuid(), dry_run: z.boolean().default(false) }).strict().safeParse(body);
+      const parsed = z.object({ action: z.literal("verify_casl"), evidence_id: z.string().uuid(), dry_run: z.boolean().default(false), campaign_key: z.string().min(1).max(100).optional() }).strict().safeParse(body);
       if (!parsed.success) return jr({ ok: false, code: "invalid_casl_request" }, 400, rid);
+      if (parsed.data.campaign_key) {
+        if (caller.kind !== "service") return jr({ ok: false, code: "service_role_required", sent: 0 }, 403, rid);
+        const evaluated = await evaluateFirstPartyEmail(supabase, parsed.data.evidence_id, parsed.data.campaign_key, {
+          fetch: pinnedPublicFetch,
+          resolve: async (host) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } },
+        }, parsed.data.dry_run);
+        return jr({ ok: true, ...evaluated, dry_run: parsed.data.dry_run, sent: 0 }, 200, rid);
+      }
       const observation = await recheckCasl(supabase, parsed.data.evidence_id, {
         fetch: pinnedPublicFetch,
         resolve: async (host) => {
