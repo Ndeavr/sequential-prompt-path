@@ -35,7 +35,7 @@ export default function AtticMatchingDialog({ state, onChange, open, onOpenChang
   const projectKey = JSON.stringify(state.draft);
   const addressKey = JSON.stringify(state.address);
   useEffect(() => {
-    if (!open || !state.confirmed || !userId) { setMatches([]); return; }
+    if (!open || !state.confirmed || state.draft.illustration || !userId) { setMatches([]); return; }
     let active = true; setPending(true); setFailure(false); setMatches([]);
     previewAtticMatches(stateRef.current.draft, lang, sourcePage, stateRef.current.address)
       .then(result => { if (active) { setMatches(result.matches); setReason(result.reason); } })
@@ -46,9 +46,10 @@ export default function AtticMatchingDialog({ state, onChange, open, onOpenChang
   const handoff = { id: `${state.handoffId}:${state.confirmed ? "confirmed" : "pending"}`, text: atticClaraText(state.draft, lang, sourcePage) + (state.confirmed && location ? `\n${t("Adresse confirmée par moi (déclarée, pas une vérification technique)", "Address confirmed by me (declared, not technical verification)")}: ${location.address}.` : ""), projectContext: context };
   const editAddress = () => { setEditing(true); setClara(false); onChange({ ...state, confirmed: false }); };
   const humanReason = (r: string) => fr ? r : ({ "Dessert la zone": "Serves the area", "Catégorie exacte": "Assigned insulation category", "Vérifié": "Verified", "Même langue": "Shared language" }[r] ?? (r.includes("avis") ? "Recorded reviews" : r.includes("expérience") ? "Recorded experience" : "Compatibility based on recorded declarations"));
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="max-w-3xl max-h-[94dvh] overflow-y-auto bg-background text-foreground">
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="home-light max-w-3xl max-h-[94dvh] overflow-y-auto bg-background text-foreground">
     <DialogHeader><DialogTitle>{t("Votre projet d’isolation d’entretoit", "Your attic insulation project")}</DialogTitle><DialogDescription>{t("Améliorer l’isolation de mon entretoit", "Improve my attic insulation")}</DialogDescription></DialogHeader>
-    {!state.confirmed && <div className="space-y-4">
+    {state.draft.illustration && <div className="space-y-4"><p>{t("L’exemple décrit-il votre projet : maison, 1 000 pi², R-20 actuel et R-60 final?", "Does the example describe your project: house, 1,000 ft², existing R-20 and final R-60?")}</p><Button onClick={() => onChange({ ...state, draft: { ...state.draft, illustration: false } })}>{t("Confirmer ces valeurs pour mon projet", "Confirm these values for my project")}</Button><Button variant="outline" onClick={() => onOpenChange(false)}>{t("Modifier mes valeurs", "Edit my values")}</Button></div>}
+    {!state.draft.illustration && !state.confirmed && <div className="space-y-4">
       {knownLoading && <p role="status">{t("Votre adresse…", "Your address…")}</p>}
       {state.address && !editing ? <><p className="font-medium break-words">{t("Est-ce pour votre maison au", "Is this for your home at")} {location?.address ?? (isVerified(state.address) ? state.address.fullAddress : state.address.raw)} ?</p><div className="flex gap-3"><Button disabled={!location} onClick={() => onChange({ ...state, confirmed: true })}>{t("Oui", "Yes")}</Button><Button variant="outline" onClick={editAddress}>{t("Modifier", "Edit")}</Button></div></> : <>
         <p>{t("J’aurais besoin de votre adresse pour trouver le bon entrepreneur.", "I need your address to find the right contractor.")}</p>
@@ -56,7 +57,7 @@ export default function AtticMatchingDialog({ state, onChange, open, onOpenChang
         <Button disabled={!location || authLoading} onClick={() => { setEditing(false); }}><MapPin />{t("Vérifier cette adresse", "Review this address")}</Button>
       </>}
     </div>}
-    {state.confirmed && <>
+    {!state.draft.illustration && state.confirmed && <>
       <div className="flex flex-wrap items-start justify-between gap-3"><p className="break-words min-w-0">{location?.address}</p><Button variant="outline" onClick={editAddress}>{t("Modifier l’adresse", "Edit address")}</Button></div>
       {!session && <div className="space-y-4"><p>{t("Ouvrez votre session pour rechercher les entrepreneurs compatibles avec votre projet. Vos réponses restent ici.", "Sign in to search for contractors compatible with your project. Your answers stay here.")}</p><PhoneOtpForm /></div>}
       {session && <><div role="group" aria-label={t("Présentation des entrepreneurs", "Contractor view")} className="flex flex-wrap gap-2">
@@ -73,7 +74,7 @@ export default function AtticMatchingDialog({ state, onChange, open, onOpenChang
           </div> : <div className="space-y-3"><p>{reason === "material_support_unconfirmed" ? t("Aucun entrepreneur avec une compatibilité confirmée pour ce matériau dans ce secteur. Clara peut aider à préciser une solution.", "No contractor has confirmed support for this material in this area. Clara can help clarify the solution.") : t("Aucun entrepreneur admissible et compatible trouvé pour ces renseignements.", "No eligible compatible contractor was found for these details.")}</p><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={editAddress}>{t("Modifier le lieu", "Edit location")}</Button><Button variant="outline" onClick={() => { onOpenChange(false); document.getElementById("attic-new-material")?.focus(); }}>{t("Modifier le matériau", "Edit material")}</Button></div></div>}
       </>}
     </>}
-    <Button variant="outline" aria-expanded={clara} onClick={() => setClara(v => !v)}><MessageCircle />{t("Poursuivre avec Clara", "Continue with Clara")}</Button>
+    {!state.draft.illustration && <Button variant="outline" aria-expanded={clara} onClick={() => setClara(v => !v)}><MessageCircle />{t("Poursuivre avec Clara", "Continue with Clara")}</Button>}
     {clara && <div className="home-light min-h-96"><Suspense fallback={<p>{t("Clara reprend votre projet…", "Clara is resuming your project…")}</p>}><ClaraConversationBox grantHandoff={handoff} surface="embedded" /></Suspense></div>}
   </DialogContent></Dialog>;
 }

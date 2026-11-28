@@ -5,10 +5,10 @@ import * as gates from "../../supabase/functions/match-lead/gates";
 import { evaluateInsulationRules } from "../../supabase/functions/_shared/insulationProject";
 import * as territory from "../../supabase/functions/_shared/territoryRules";
 import { projectSizeFit, readDeclaredSizes } from "../../supabase/functions/_shared/projectSizeFit";
-import { atticMaterialSupported, validateAtticPreview } from "../../supabase/functions/_shared/atticMatchPreview";
+import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../../supabase/functions/_shared/atticMatchPreview";
 import { buildAtticContext, DEFAULT_ATTIC_DRAFT } from "@/lib/atticIntelligence";
 
-function harness({ empty = false, noCity = false, material = false, licenceBlocked = false, authenticated = true, errorTable = "" } = {}) {
+function harness({ empty = false, noCity = false, material = false, attic = true, licenceBlocked = false, authenticated = true, errorTable = "" } = {}) {
   const writes = vi.fn(() => { throw new Error("production_mutation_forbidden"); });
   const reads: string[] = [];
   const contractor = { id: "synthetic-pro", slug: "synthetic-pro", business_name: "Synthetic Insulation", city: "Testville", aipp_score: 80,
@@ -18,7 +18,7 @@ function harness({ empty = false, noCity = false, material = false, licenceBlock
     contractors: empty ? [] : [contractor], contractor_licenses: licenceBlocked ? [{ contractor_id: contractor.id, status: "suspended" }] : [],
     contractor_service_areas: noCity ? [] : [{ contractor_id: contractor.id, city_name: "Testville" }],
     contractor_category_assignments: [{ contractor_id: contractor.id, service_categories: { slug: "isolation" } }], service_categories: { id: "synthetic-category", slug: "isolation" },
-    contractor_matching_rules: material ? [{ contractor_id: contractor.id, rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { insulation_zone: "attic", material_id: "cellulose" } }] : [],
+    contractor_matching_rules: attic ? [{ contractor_id: contractor.id, rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { insulation_zone: "attic", ...(material ? { material_id: "cellulose" } : {}) } }] : [],
     contractor_matching_profiles: [], contractor_pricing_quotes: [],
   };
   const from = (table: string) => {
@@ -32,7 +32,7 @@ function harness({ empty = false, noCity = false, material = false, licenceBlock
   };
   const db = { from, auth: { getClaims: async () => ({ data: { claims: authenticated ? { sub: "synthetic-user" } : {} }, error: null }) } };
   let handler: ((r: Request) => Promise<Response>) | undefined;
-  const deps = { createClient: () => db, evaluateInsulationRules, ...territory, projectSizeFit, readDeclaredSizes, atticMaterialSupported, validateAtticPreview, ...gates,
+  const deps = { createClient: () => db, evaluateInsulationRules, ...territory, projectSizeFit, readDeclaredSizes, atticMaterialSupported, atticServiceSupported, validateAtticPreview, ...gates,
     placesSearchTextRaw: vi.fn(async () => { throw new Error("external_geocode_forbidden_in_test"); }),
     Deno: { env: { get: () => "synthetic-test-only" }, serve: (fn: typeof handler) => { handler = fn; } } };
   const source = readFileSync("supabase/functions/match-lead/index.ts", "utf8")
@@ -41,7 +41,7 @@ function harness({ empty = false, noCity = false, material = false, licenceBlock
   new Function(...Object.keys(deps), js)(...Object.values(deps));
   const call = async (patch: Record<string, unknown> = {}, token = "synthetic-bearer") => {
     if (!handler) throw new Error("handler_missing");
-    return handler(new Request("https://synthetic.invalid/match-lead", { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ action: "attic_preview", address: { confirmed: true, address: "100 Synthetic Street, Testville", city: "Testville" }, project_context: buildAtticContext(DEFAULT_ATTIC_DRAFT, "fr", "/subventions/renoclimat"), ...patch }) }));
+    return handler(new Request("https://synthetic.invalid/match-lead", { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ action: "attic_preview", address: { confirmed: true, address: "100 Synthetic Street, Testville", city: "Testville" }, project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, illustration: false }, "fr", "/subventions/renoclimat"), ...patch }) }));
   };
   return { call, writes, reads };
 }
@@ -55,11 +55,12 @@ describe("canonical matcher contact-free preview", () => {
   it("requires explicit service territory", async () => { const h = harness({ noCity: true }); expect(await (await h.call()).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled(); });
   it("suspended licence excludes regardless of score", async () => { const h = harness({ licenceBlocked: true }); expect(await (await h.call()).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled(); });
   it("filters chosen material on server, not UI", async () => {
-    const p = { project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, preferredMaterial: "cellulose" }, "fr", "/subventions/renoclimat") };
+    const p = { project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, illustration: false, preferredMaterial: "cellulose" }, "fr", "/subventions/renoclimat") };
     const unknown = harness(); expect(await (await unknown.call(p)).json()).toMatchObject({ matches_count: 0, reason: "material_support_unconfirmed" });
     const supported = harness({ material: true }); expect(await (await supported.call(p)).json()).toMatchObject({ matches_count: 1 }); expect(supported.writes).not.toHaveBeenCalled();
   });
-  it("vermiculite never receives generic attic recommendations", async () => { const h = harness(); expect(await (await h.call({ project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, currentMaterial: "vermiculite" }, "fr", "/subventions/renoclimat") })).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled(); });
+  it("vermiculite never receives generic attic recommendations", async () => { const h = harness(); expect(await (await h.call({ project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, illustration: false, currentMaterial: "vermiculite" }, "fr", "/subventions/renoclimat") })).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled(); });
+  it("generic insulation is excluded without declared attic capability", async () => { const h = harness({ attic: false }); expect(await (await h.call()).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled(); });
   it("keeps existing real-user authentication requirement", async () => { const h = harness({ authenticated: false }); expect((await h.call()).status).toBe(401); expect(h.reads).toEqual([]); expect((await h.call({}, "")).status).toBe(401); });
   it("propagates a failed capability query instead of treating it as empty", async () => { const h = harness({ errorTable: "contractor_matching_rules" }); expect((await h.call()).status).toBe(500); expect(h.writes).not.toHaveBeenCalled(); });
   it("rate limits the bounded preview without creating usage rows", async () => { const h = harness(); for (let n = 0; n < 30; n++) expect((await h.call()).status).toBe(200); expect((await h.call()).status).toBe(429); expect(h.writes).not.toHaveBeenCalled(); });

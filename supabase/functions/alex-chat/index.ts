@@ -8,6 +8,7 @@ import {
 } from "../_shared/appointmentGuarantee.ts";
 import { buildFallbackCreditPromptBlock } from "../_shared/fallbackCredit350.ts";
 import { handleRenoBullesTurn, renoBullesCorsHeaders } from "../_shared/renoBullesTurn.ts";
+import { atticQueryLogText } from "../_shared/atticMatchPreview.ts";
 
 
 const corsHeaders = {
@@ -840,7 +841,7 @@ serve(async (req) => {
     if (context?.userId) {
       Promise.resolve(supabase.from("rag_queries_log").insert({
         user_id: context.userId,
-        query_text: lastUserMessage,
+        query_text: atticQueryLogText(context.homeownerProject, lastUserMessage),
         namespace_filter: namespaces,
         top_k: 6,
       })).then(() => {}).catch(() => {});

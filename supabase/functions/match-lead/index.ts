@@ -7,7 +7,7 @@ import { evaluateInsulationRules } from "../_shared/insulationProject.ts";
 import { ADDRESS_FIELD_MASK, effectiveTerritoryRules, needsAddressDetail, pickAddressHit, placesToHits, propertyPoint, territoryVerdict, type HomeownerLocation, type StoredTerritoryRule } from "../_shared/territoryRules.ts";
 import { projectSizeFit, readDeclaredSizes, type DeclaredSize } from "../_shared/projectSizeFit.ts";
 import { placesSearchTextRaw } from "../_shared/googleMapsConnector.ts";
-import { atticMaterialSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
+import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
 
 const atticPreviewWindows = new Map<string, { count: number; until: number }>();
 
@@ -385,6 +385,14 @@ Deno.serve(async (req) => {
     const cats = assertQueryOk<any[]>("contractor_categories_read", catsRes);
     const catRow = assertQueryOk<any>("service_category_read", catRowRes);
     const compatRules = assertQueryOk<any[]>("contractor_matching_rules_read", compatRulesRes);
+    // No product/attic evidence means no reason to read private plans or pay
+    // for address detail. This early preview exit is strictly read-only.
+    if (preview) {
+      const atticCandidates = contractors.filter((c: any) => atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
+      const supported = atticCandidates.filter((c: any) => atticMaterialSupported(String(preview.project.preferred_material), (compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
+      if (!supported.length) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0,
+        reason: atticCandidates.length ? "material_support_unconfirmed" : "attic_support_unconfirmed" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // Territoires et tailles DÉCLARÉS par l'entrepreneur (profil de jumelage,
     // plan personnalisé). Erreur de lecture = échec explicite, jamais un repli.
@@ -521,6 +529,9 @@ Deno.serve(async (req) => {
     const scored = (contractors ?? [])
       .map((c: any) => {
         const atticProject = typedLead.payload?.project_context as Record<string, unknown> | undefined;
+        if (preview && !atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
+          return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compétence entretoit non confirmée"] };
+        }
         if (atticProject?.insulation_zone === "attic" && typeof atticProject.preferred_material === "string" &&
           !atticMaterialSupported(atticProject.preferred_material, (compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
           return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compatibilité du matériau non confirmée"] };

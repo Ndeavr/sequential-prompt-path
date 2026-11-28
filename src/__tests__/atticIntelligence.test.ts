@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AREA_STEPS, ATTIC_MATERIALS, DEFAULT_ATTIC_DRAFT, buildAtticContext, estimateAttic, estimateCurrentR, nonnegative, type AtticDraft } from "@/lib/atticIntelligence";
-import { atticMaterialSupported, validateAtticPreview } from "../../supabase/functions/_shared/atticMatchPreview";
+import { atticMaterialSupported, atticServiceSupported, atticQueryLogText, validateAtticPreview } from "../../supabase/functions/_shared/atticMatchPreview";
 const draft = (patch: Partial<AtticDraft> = {}) => ({ ...DEFAULT_ATTIC_DRAFT, ...patch });
 describe("attic grant rules", () => {
   it("uses 1.75 per square foot: 1000/R20/R60 = 1750", () => expect(estimateAttic(draft()).grant).toBe(1750));
@@ -32,14 +32,17 @@ describe("official representative R/inch coefficients", () => {
   it("does not default to any new material", () => { expect(DEFAULT_ATTIC_DRAFT.preferredMaterial).toBe("unknown"); expect(estimateAttic(draft()).addedThickness).toBeNull(); });
 });
 describe("context and server material support", () => {
-  const context = buildAtticContext(draft({ currentMaterial: "cellulose", thickness: "10", currentR: "36", currentRSource: "estimated", preferredMaterial: "fiberglass-blown", cost: "1200" }), "en", "/en/renoclimat");
+  const context = buildAtticContext(draft({ illustration: false, currentMaterial: "cellulose", thickness: "10", currentR: "36", currentRSource: "estimated", preferredMaterial: "fiberglass-blown", cost: "1200" }), "en", "/en/renoclimat");
   it("keeps existing/NEW materials distinct, including provenance, range and grant", () => expect(context).toMatchObject({ language: "en", service: "isolation", current_material: "cellulose", preferred_material: "fiberglass-blown", current_r_source: "estimated", current_r_range: { average: 36, min: 30, max: 38 }, target_r: 60, added_r: 24, conditional_grant: 1200, grant_confirmed: false }));
   const body = { action: "attic_preview", address: { address: "100 Synthetic Street, Testville", city: "Testville", confirmed: true }, project_context: context };
   it("rejects unconfirmed address", () => expect(() => validateAtticPreview({ ...body, address: { ...body.address, confirmed: false } })).toThrow());
   it("rejects forged equation", () => expect(() => validateAtticPreview({ ...body, project_context: { ...context, added_r: 99 } })).toThrow());
   it("rejects infinite or negative numeric payload", () => { expect(() => validateAtticPreview({ ...body, project_context: { ...context, area: Infinity } })).toThrow(); expect(() => validateAtticPreview({ ...body, project_context: { ...context, area: -1 } })).toThrow(); });
   it("unknown material allows broad eligible attic matching", () => expect(atticMaterialSupported("unknown", [])).toBe(true));
+  it("broad insulation alone is not evidence of attic capability", () => { expect(atticServiceSupported([])).toBe(false); expect(atticServiceSupported([{ rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { service_slug: "inspection_entretoit" } }])).toBe(true); });
+  it("illustrative default cannot be matched as a real project", () => expect(() => validateAtticPreview({ ...body, project_context: { ...context, illustration: true } })).toThrow("illustration_requires_confirmation"));
   it("chosen material needs positive confirmed declared support", () => { const rule = { rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { material_id: "cellulose", insulation_zone: "attic" } }; expect(atticMaterialSupported("cellulose", [rule])).toBe(true); expect(atticMaterialSupported("fiberglass-blown", [rule])).toBe(false); expect(atticMaterialSupported("cellulose", [{ ...rule, confirmed_by_contractor: false }])).toBe(false); expect(atticMaterialSupported("cellulose", [{ ...rule, source: "inferred" }])).toBe(false); });
   it("confirmed refusal overrides positive material support", () => { const base = { source: "declared", confirmed_by_contractor: true, payload: { material_id: "cellulose", insulation_zone: "attic" } }; expect(atticMaterialSupported("cellulose", [{ ...base, rule_type: "priority" }, { ...base, rule_type: "hard_exclusion" }])).toBe(false); });
   it("suspected vermiculite is carried to the existing specialist gate", () => expect(validateAtticPreview({ ...body, project_context: { ...context, current_material: "vermiculite" } }).project).toHaveProperty("contamination_suspected", "vermiculite"));
+  it("attic telemetry never stores the project address or contact text", () => { expect(atticQueryLogText(context, "100 Synthetic Street; synthetic@example.invalid")).toBe("attic_insulation_contextual_turn"); expect(atticQueryLogText(null, "general question")).toBe("general question"); });
 });

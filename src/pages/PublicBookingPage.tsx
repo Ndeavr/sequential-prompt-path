@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowLeft } from "lucide-react";
@@ -100,6 +100,16 @@ export default function PublicBookingPage() {
   const [address, setAddress] = useState(atticBooking?.address ?? "");
   const [city, setCity] = useState(atticBooking?.city ?? "");
   const [notes, setNotes] = useState(atticBooking?.notes ?? "");
+  const atticApplied = useRef(Boolean(atticBooking));
+  useEffect(() => {
+    if (atticApplied.current) return;
+    const resumed = readAtticBooking(slug, session?.user.id, lang);
+    if (!resumed) return;
+    atticApplied.current = true;
+    setAddress(previous => previous || resumed.address);
+    setCity(previous => previous || resumed.city);
+    setNotes(previous => previous || resumed.notes);
+  }, [slug, session?.user.id, lang]);
 
   // Signature tier — fallback to true for premium experience
   const isSignature = true;

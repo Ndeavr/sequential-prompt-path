@@ -52,7 +52,7 @@ export function estimateAttic(draft: AtticDraft) {
 }
 export function buildAtticContext(draft: AtticDraft, language: AtticLanguage, sourcePage: string) {
   const e = estimateAttic(draft);
-  return { language, service: "isolation", intent: "Améliorer l’isolation de mon entretoit", insulation_zone: "attic", area: e.area,
+  return { language, service: "isolation", intent: "Améliorer l’isolation de mon entretoit", insulation_zone: "attic", illustration: draft.illustration, area: e.area,
     dwelling: draft.dwelling, current_material: draft.currentMaterial, current_thickness: nonnegative(draft.thickness), thickness_unit: draft.thicknessUnit,
     current_r: e.currentR, current_r_source: draft.currentRSource, current_r_range: draft.currentRSource === "estimated" ? estimateCurrentR(draft.currentMaterial, draft.thickness, draft.thicknessUnit) : null,
     target_r: e.targetR, added_r: e.addedR, preferred_material: draft.preferredMaterial, added_thickness: e.addedThickness,

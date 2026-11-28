@@ -20,7 +20,7 @@ import AtticMatchingDialog from "@/components/calculators/AtticMatchingDialog";
 const address = { verified: false as const, raw: "100 Synthetic Street, Testville, QC", declared: { street: "100 Synthetic Street", city: "Testville", province: "QC", postalCode: "" } };
 function CalculatorHarness() { const [d, set] = useState<AtticDraft>({ ...DEFAULT_ATTIC_DRAFT }); return <AtticCalculator draft={d} onChange={set} lang="fr" onFind={vi.fn()} onReset={vi.fn()} />; }
 function DialogHarness({ known = false }: { known?: boolean }) {
-  const [state, set] = useState<AtticSessionDraft>({ draft: { ...DEFAULT_ATTIC_DRAFT, area: "2858", currentR: "45", targetR: "65" }, address: known ? address : null, confirmed: false, view: "list", searching: true, handoffId: "synthetic-handoff" });
+  const [state, set] = useState<AtticSessionDraft>({ draft: { ...DEFAULT_ATTIC_DRAFT, illustration: false, area: "2858", currentR: "45", targetR: "65" }, address: known ? address : null, confirmed: false, view: "list", searching: true, handoffId: "synthetic-handoff" });
   return <MemoryRouter><AtticMatchingDialog open onOpenChange={vi.fn()} state={state} onChange={set} lang="fr" sourcePage="/subventions/renoclimat" scope="user:synthetic-user" /></MemoryRouter>;
 }
 beforeEach(() => { mocks.known.mockReset().mockResolvedValue(null); mocks.preview.mockReset().mockResolvedValue({ matches: [{ id: "synthetic-pro", business_name: "Synthetic Insulation", slug: "synthetic-pro", reasons: [] }], reason: null }); mocks.clara.mockReset(); });
@@ -46,23 +46,23 @@ describe("explicit calculator operations", () => {
 });
 describe("private address and consumed handoff", () => {
   it("known address requires explicit Yes before matching", async () => {
-    render(<DialogHarness known />); expect(mocks.preview).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "Oui", exact: true }));
+    render(<DialogHarness known />); expect(mocks.preview).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: /^Oui$/ }));
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledWith(expect.objectContaining({ area: "2858", currentR: "45", targetR: "65" }), "fr", "/subventions/renoclimat", address));
   });
   it("new address is reviewed then confirmed, and edits invalidate previous confirmation", async () => {
     render(<DialogHarness />); fireEvent.change(screen.getByLabelText("Numéro et rue"), { target: { value: "100 Synthetic Street" } });
     fireEvent.change(screen.getByLabelText("Ville"), { target: { value: "Testville" } });
     expect(mocks.preview).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "Vérifier cette adresse" }));
-    expect(mocks.preview).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "Oui", exact: true }));
+    expect(mocks.preview).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: /^Oui$/ }));
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: "Modifier l’adresse" }));
     fireEvent.change(screen.getByLabelText("Ville"), { target: { value: "Other Testville" } });
     expect(mocks.preview).toHaveBeenCalledTimes(1);
   });
   it("same shortlist toggles view without refetch and Clara receives the structured project/address", async () => {
-    render(<DialogHarness known />); fireEvent.click(screen.getByRole("button", { name: "Oui", exact: true }));
+    render(<DialogHarness known />); fireEvent.click(screen.getByRole("button", { name: /^Oui$/ }));
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: "Réno-Bulles", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Réno-Bulles$/ }));
     expect(mocks.preview).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Poursuivre avec Clara" }));
     await waitFor(() => expect(mocks.clara).toHaveBeenCalled());

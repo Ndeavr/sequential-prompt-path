@@ -11,7 +11,7 @@ import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCal
 import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
 import { renderAtticSnapshot } from "../src/lib/atticSeo";
 
-const root = resolve("dist");
+const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
 
 function escapeHtml(value: string): string {

@@ -424,6 +424,12 @@ const SUB_SITEMAPS = [
 
 async function main() {
   try {
+    if (process.argv.includes("--pages-only")) {
+      const pages = await buildPages();
+      buildIndex(SUB_SITEMAPS);
+      console.log(`[sitemaps] static pages=${pages}; no backend or corpus reads`);
+      return;
+    }
     const [pages, blog, journal, ai, problems, contractors, seoPages, seoArticles] = await Promise.all([
       buildPages(),
       buildBlog(),

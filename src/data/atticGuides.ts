@@ -104,7 +104,7 @@ export const ATTIC_OG_IMAGE = "https://unpro.ca/og/link/unpro-v1.jpg";
 export function atticSchema(kind: AtticGuideKind, lang: AtticLanguage) {
   const c = atticGuide(kind, lang); const url = `https://unpro.ca${ATTIC_ROUTES[kind][lang]}`;
   return { "@context": "https://schema.org", "@graph": [
-    { "@type": "Article", headline: c.h1, description: c.description, url, inLanguage: lang === "fr" ? "fr-CA" : "en-CA", datePublished: "2026-11-28", dateModified: "2026-11-28", publisher: { "@type": "Organization", name: "UNPRO" }, citation: [ATTIC_SOURCES.program, ATTIC_SOURCES.materials] },
+    { "@type": "Article", headline: c.h1, description: c.description, url, inLanguage: lang === "fr" ? "fr-CA" : "en-CA", dateModified: "2026-11-28", publisher: { "@type": "Organization", name: "UNPRO" }, citation: [ATTIC_SOURCES.program, ATTIC_SOURCES.materials] },
     { "@type": "FAQPage", mainEntity: c.faq.map(f => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) },
   ] };
 }
