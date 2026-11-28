@@ -142,6 +142,17 @@ Deno.serve(async (req) => {
     if (body.action === "verify_casl") {
       const parsed = z.object({ action: z.literal("verify_casl"), evidence_id: z.string().uuid(), dry_run: z.boolean().default(false) }).strict().safeParse(body);
       if (!parsed.success) return jr({ ok: false, code: "invalid_casl_request" }, 400, rid);
+      // Authentic email evidence anchored to a prospect → casl_machine_evaluate decides (never signs, never sends).
+      const { data: ev, error: evErr } = await supabase.from("casl_consent_evidence").select("destination_type,contractor_prospect_id").eq("id", parsed.data.evidence_id).maybeSingle();
+      if (evErr) return jr({ ok: false, code: "evidence_lookup_failed", sent: 0 }, 503, rid);
+      if (ev?.destination_type === "email" && ev.contractor_prospect_id) {
+        const { data: pol, error: polErr } = await supabase.from("casl_campaign_policies").select("campaign_key,channel_scope").eq("active", true).eq("offer_operational", true);
+        const campaign = (pol ?? []).find((c: any) => (c.channel_scope ?? []).includes("email"))?.campaign_key;
+        if (polErr || !campaign) return jr({ ok: true, blocked: true, reason: "no_operational_email_campaign", sent: 0 }, 200, rid);
+        const io = { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } };
+        try { return jr({ ok: true, machine: await machineCaptureEmail(supabase, parsed.data.evidence_id, campaign, io, parsed.data.dry_run), dry_run: parsed.data.dry_run, sent: 0 }, 200, rid); }
+        catch (e) { return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "capture_failed", sent: 0 }, 422, rid); }
+      }
       const observation = await recheckCasl(supabase, parsed.data.evidence_id, {
         fetch: pinnedPublicFetch,
         resolve: async (host) => {
