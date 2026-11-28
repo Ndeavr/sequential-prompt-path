@@ -194,6 +194,7 @@ const PageIsRoyalCalculateurTaxes = lazyWithRetry(() => import("@/pages/calculat
 const PaintingCalculatorPage = lazyWithRetry(() => import("@/pages/painting/PaintingCalculatorPage"));
 const PageRenovationEstimator = lazyWithRetry(() => import("@/pages/calculators/PageRenovationEstimator"));
 const PageSubventionCalculator = lazyWithRetry(() => import("@/pages/calculators/PageSubventionCalculator"));
+const PageAtticIntelligence = lazyWithRetry(() => import("@/pages/calculators/PageAtticIntelligence"));
 const PageAIGrowthDiagnostic = lazyWithRetry(() => import("@/pages/diagnostic/PageAIGrowthDiagnostic"));
 const PageDiagnostic = lazyWithRetry(() => import("@/pages/diagnostic/PageDiagnostic"));
 
@@ -1058,6 +1059,9 @@ export const AppRouter = () => (
         <Route path="/peinture/calculateur" element={<Suspense fallback={<LazyFallback />}><PaintingCalculatorPage /></Suspense>} />
         <Route path="/:city/peinture/calculateur" element={<Suspense fallback={<LazyFallback />}><PaintingCalculatorPage /></Suspense>} />
         <Route path="/calculateur-subventions" element={<Suspense fallback={<LazyFallback />}><PageSubventionCalculator /></Suspense>} />
+        {["/subventions/renoclimat", "/en/renoclimat", "/valeur-r-isolation-entretoit", "/en/attic-insulation-r-value", "/types-isolants-entretoit", "/en/attic-insulation-materials"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAtticIntelligence /></Suspense>} />)}
+        <Route path="/renoclimat" element={<Navigate to="/subventions/renoclimat" replace />} />
+        <Route path="/subventions/isolation-entretoit" element={<Navigate to="/subventions/renoclimat" replace />} />
         <Route path="/subventions/:slug" element={<Suspense fallback={<LazyFallback />}><PageSubventionCalculator /></Suspense>} />
         <Route path="/calculateur-renovation" element={<Suspense fallback={<LazyFallback />}><PageRenovationEstimator /></Suspense>} />
         <Route path="/:city/calculateur-renovation" element={<Suspense fallback={<LazyFallback />}><PageRenovationEstimator /></Suspense>} />

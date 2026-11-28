@@ -293,7 +293,7 @@ interface ClaraConversationBoxProps {
   /** Clara remplit le formulaire visible de la page (même session entrepreneur). */
   formIntake?: boolean;
   /** Résumé explicitement transmis par le propriétaire après son clic sur le calculateur. */
-  grantHandoff?: { id: string; text: string } | null;
+  grantHandoff?: { id: string; text: string; projectContext?: Record<string, unknown> } | null;
 }
 
 export default function ClaraConversationBox({ onConversationActiveChange, surface = "embedded", onDestinationOpened, forcedAudience, contractorOpening, heading, initialComposerText = "", formIntake = false, grantHandoff = null }: ClaraConversationBoxProps) {
@@ -1475,6 +1475,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
               conversationSummary: scopedHistory.summary,
               contractorQualification: audienceRef.current === "contractor" ? getClaraQualification() : undefined,
               addressScope: "homeownerPropertyAddress is separate from contractorBusinessAddress and contractorServiceArea; pending addresses are unverified",
+              homeownerProject: audienceRef.current === "homeowner" ? grantHandoff?.projectContext : undefined,
               workflow: workflowRef.current,
             },
           }),
@@ -1600,7 +1601,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         focusComposer();
       }
     },
-    [askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience],
+    [askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience, grantHandoff],
   );
 
   // Handoff depuis un calculateur : le clic de l'utilisateur autorise un envoi

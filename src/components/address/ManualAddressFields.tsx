@@ -21,6 +21,7 @@ interface Props {
   label?: string;
   required?: boolean;
   showUnitField?: boolean;
+  locale?: "fr" | "en";
 }
 
 function initialParts(value: VerifiedAddress | null | undefined): DeclaredAddressParts {
@@ -34,7 +35,8 @@ function initialParts(value: VerifiedAddress | null | undefined): DeclaredAddres
   return { street: value?.verified === false ? value.raw : "", unit: "", city: "", province: "QC", postalCode: "" };
 }
 
-export default function ManualAddressFields({ value, onChange, label = "Adresse", required, showUnitField = true }: Props) {
+export default function ManualAddressFields({ value, onChange, label = "Adresse", required, showUnitField = true, locale = "fr" }: Props) {
+  const t = (fr: string, en: string) => locale === "fr" ? fr : en;
   const id = useId();
   const [parts, setParts] = useState<DeclaredAddressParts>(() => initialParts(value));
   const [postalTouched, setPostalTouched] = useState(false);
@@ -56,40 +58,40 @@ export default function ManualAddressFields({ value, onChange, label = "Adresse"
         </legend>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-street`} className="text-xs text-muted-foreground">Numéro et rue</Label>
+        <Label htmlFor={`${id}-street`} className="text-sm text-muted-foreground">{t("Numéro et rue", "Street number and name")}</Label>
         <Input id={`${id}-street`} value={parts.street} onChange={update("street")} autoComplete="address-line1"
-          placeholder="123, rue Principale" required={required} className={field} />
+          placeholder={t("123, rue Principale", "123 Main Street")} required={required} className={field} />
       </div>
       {showUnitField && (
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-unit`} className="text-xs text-muted-foreground">App. / unité (facultatif)</Label>
+          <Label htmlFor={`${id}-unit`} className="text-sm text-muted-foreground">{t("App. / unité (facultatif)", "Apt. / unit (optional)")}</Label>
           <Input id={`${id}-unit`} value={parts.unit ?? ""} onChange={update("unit")} autoComplete="address-line2" className={field} />
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_5rem] gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-city`} className="text-xs text-muted-foreground">Ville</Label>
+          <Label htmlFor={`${id}-city`} className="text-sm text-muted-foreground">{t("Ville", "City")}</Label>
           <Input id={`${id}-city`} value={parts.city} onChange={update("city")} autoComplete="address-level2"
             placeholder="Montréal" required={required} className={field} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-postal`} className="text-xs text-muted-foreground">Code postal</Label>
+          <Label htmlFor={`${id}-postal`} className="text-sm text-muted-foreground">{t("Code postal", "Postal code")}</Label>
           <Input id={`${id}-postal`} value={parts.postalCode} onChange={update("postalCode")} onBlur={() => setPostalTouched(true)}
             autoComplete="postal-code" placeholder="H2X 1Y4" maxLength={7} aria-invalid={postalInvalid}
             aria-describedby={postalInvalid ? `${id}-postal-err` : undefined} className={field} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-prov`} className="text-xs text-muted-foreground">Province</Label>
+          <Label htmlFor={`${id}-prov`} className="text-sm text-muted-foreground">Province</Label>
           <Input id={`${id}-prov`} value={parts.province} onChange={update("province")} autoComplete="address-level1"
             maxLength={2} className={field} />
         </div>
       </div>
       {postalInvalid && (
-        <p id={`${id}-postal-err`} role="alert" className="text-xs text-destructive">Format attendu : H2X 1Y4.</p>
+        <p id={`${id}-postal-err`} role="alert" className="text-sm text-destructive">{t("Format attendu : H2X 1Y4.", "Expected format: H2X 1Y4.")}</p>
       )}
-      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+      <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
         <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden />
-        <span>Adresse déclarée : elle sera confirmée plus tard, sans recherche automatique.</span>
+        <span>{t("Adresse déclarée : elle sera confirmée plus tard, sans recherche automatique.", "Declared address: to be confirmed later, without automatic lookup.")}</span>
       </p>
     </fieldset>
   );
