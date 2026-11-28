@@ -142,16 +142,18 @@ Deno.serve(async (req) => {
     );
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } =
-      await (supabaseAuth.auth as any).getClaims(token);
-    if (claimsError || !claimsData?.claims) {
+    // This pinned SDK exposes getUser, not getClaims. Verify the bearer
+    // with Auth rather than trusting a decoded/client-supplied subject.
+    const { data: authData, error: authError } =
+      await supabaseAuth.auth.getUser(token);
+    if (authError || !authData?.user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const callerId = String((claimsData.claims as any).sub ?? "");
+    const callerId = authData.user.id;
     if (!callerId) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,

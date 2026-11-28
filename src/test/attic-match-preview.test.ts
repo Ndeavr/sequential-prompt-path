@@ -30,7 +30,9 @@ function harness({ empty = false, noCity = false, material = false, attic = true
     q.single = q.maybeSingle = async () => result;
     return q;
   };
-  const db = { from, auth: { getClaims: async () => ({ data: { claims: authenticated ? { sub: "synthetic-user" } : {} }, error: null }) } };
+  // The pinned 2.49.1 backend SDK has getUser, not getClaims.
+  const authLookup = vi.fn(async () => ({ data: { user: authenticated ? { id: "synthetic-user" } : null }, error: null }));
+  const db = { from, auth: { getUser: authLookup } };
   let handler: ((r: Request) => Promise<Response>) | undefined;
   const deps = { createClient: () => db, evaluateInsulationRules, ...territory, projectSizeFit, readDeclaredSizes, atticMaterialSupported, atticServiceSupported, validateAtticPreview, ...gates,
     placesSearchTextRaw: vi.fn(async () => { throw new Error("external_geocode_forbidden_in_test"); }),
@@ -43,9 +45,13 @@ function harness({ empty = false, noCity = false, material = false, attic = true
     if (!handler) throw new Error("handler_missing");
     return handler(new Request("https://synthetic.invalid/match-lead", { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ action: "attic_preview", address: { confirmed: true, address: "100 Synthetic Street, Testville", city: "Testville" }, project_context: buildAtticContext({ ...DEFAULT_ATTIC_DRAFT, illustration: false }, "fr", "/subventions/renoclimat"), ...patch }) }));
   };
-  return { call, writes, reads };
+  return { call, writes, reads, authLookup };
 }
 describe("canonical matcher contact-free preview", () => {
+  it("validates the bearer through the method available in the pinned SDK", async () => {
+    const h = harness({ empty: true }); expect((await h.call()).status).toBe(200);
+    expect(h.authLookup).toHaveBeenCalledWith("synthetic-bearer"); expect(h.writes).not.toHaveBeenCalled();
+  });
   it("returns same eligible shortlist before any leads/matches read or mutation", async () => {
     const h = harness(); const r = await h.call(); expect(r.status).toBe(200); const j = await r.json();
     expect(j).toMatchObject({ ok: true, preview: true, matches_count: 1 }); expect(j.matches[0].id).toBe("synthetic-pro");

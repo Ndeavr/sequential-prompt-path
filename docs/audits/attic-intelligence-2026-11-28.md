@@ -72,3 +72,28 @@ These are deployment receipts, not proof of a positive authenticated business ou
 **Tests:** `src/__tests__/atticIntelligence.test.ts`, `src/__tests__/atticHandoff.test.tsx`, `src/__tests__/atticSessionDraft.test.ts`, `src/test/attic-match-preview.test.ts`.
 
 **Record:** this report and the existing roadmap entry. Root generated `AGENTS.md` did not persist the attempted architecture note; the architecture is recorded here instead.
+
+## Narrow continuation verification — November 28, 2026, 18:22 UTC
+
+### New failure resolved
+
+The actual pinned server SDK `2.49.1` has `getUser`, not `getClaims`. The previous matcher would return500 on authenticated calls; its synthetic harness incorrectly supplied the unavailable method. A regression reproduced500 before the fix. The matcher now verifies the bearer with server Auth `getUser(token)` and takes identity from the verified user. Ownership/admin gates, SDK version, frontend and config are unchanged. The updated harness exposes only the supported method.
+
+Only `match-lead` changed on the backend. Final submitted source SHA-256: `3eab47a560b0cb6a98455196a6b4447c8210dcebe8daeb3644795b6ed9c194b7`. A hosted request with an explicit synthetic invalid bearer now returns401, rather than failing on an unavailable SDK method. Empty `alex-chat` POST remains400/message_required. No new function or configuration block was needed; existing match-lead in-code authentication remains enabled with its existing managed config.
+
+### Current checks
+
+- **97/97 passed in 5 focused files**: attic numeric/evidence, scoped session, UI handoff, actual matcher harness and canonical gates. The new authentication regression first failed500, then passed after correction. No broad suite expansion.
+- FR and EN at390px: no-address manual entry → Review → Yes, and owner-scoped known-address → Edit → manual entry → Review → Yes. No preview request occurred before Yes. Screenshots confirm readable address controls and honest empty results. These browser runs used synthetic auth/address reads and blocked real writes; they are not real-account hosted success.
+- Independent **read-only live query**: 7 contractors meet the queried base eligibility/licence gates; 1 canonical isolation category; 0 contractors with confirmed declared attic support; 0 recorded material-evidence rules. All six expected canonical matching-rule columns exist. Thus there is currently no truthful positive attic shortlist to demonstrate. Material filtering was inspected against these real fields and tested in the unchanged canonical handler; no contractors or capabilities were invented.
+- Automatic harness signal: **build OK** at18:21:56 UTC; diff check clean. The known three disabled-Google legacy expectations remain separate; they were not rerun or “fixed” by enabling paid services.
+
+### Production build/prerender distinction
+
+**A fresh compiled production build is NOT verified.** No current `dist`/compiled artifact is exposed in this session. The hosted preview returns401; published UNPRO returns200 with the older grant guide and production bundle, which has no new attic-page module reference. No frontend publication occurred.
+
+All six attic HTML documents passed metadata/canonical/hreflang/FAQ-schema checks against the real published asset shell after normalizing its previously rendered root to the empty root expected from Vite. This proves the attic renderer, **not a fresh compiled build or the full new build→postbuild pipeline**. Feeding the already-prerendered published document to the legacy full postbuild script is not its supported fresh-build input and was not reported as successful. No manual full build/typecheck was run.
+
+Remaining external verification needs: a current compiled production artifact, a signed-in homeowner session, and actual contractor attic/material declarations for any positive recommendation. The source implementation is complete; those outcomes remain unverified rather than fabricated. No leads, bookings, messages, payments, accounts, migrations or live data writes were created.
+
+Continuation changed only `supabase/functions/match-lead/index.ts`, `src/test/attic-match-preview.test.ts` and this report; the six routes and original feature-file list above are unchanged.
