@@ -4,7 +4,7 @@ import { normalizeServiceCategory } from "../_shared/localServiceCategories.ts";
 import { resolveOfficialDomain, parseRobots, isAllowedByRobots, UNPRO_USER_AGENT } from "../_shared/officialSiteCrawler.ts";
 
 export const POLICY = { version: "first-party-observation-v1", auto_eligibility_enabled: false, maxPages: 6, maxBytes: 250_000, timeoutMs: 4_000, freshMs: 300_000 } as const;
-export type Observation = { status: "machine_verified" | "pending" | "rejected"; reason: string; checked_at: string; evidence_id: string; business_name: string; building_service: string; relevance: string; pages: { url: string; page_sha256: string; snippet: string; refusal: boolean }[]; policy: typeof POLICY; legal_consent_established: false };
+export type Observation = { status: "machine_verified" | "pending" | "rejected"; reason: string; checked_at: string; evidence_id: string; business_name: string; building_service: string; relevance: string; pages: { url: string; page_sha256: string; snippet: string; refusal: boolean; destination_visible?: boolean }[]; policy: typeof POLICY; legal_consent_established: false };
 type Target = { id: string; destination_type: string; destination_normalized: string; source_type: string; source_url: string; source_publisher?: string; business_relevance_explanation?: string; contractor_lead_id?: string; contractor_prospect_id?: string; reviewer_id?: string };
 type Company = { business_name: string; website_url?: string; official_domain?: string; category_primary?: string; specialty?: string; category?: string; trade?: string; trade_category?: string; category_slug?: string };
 type IO = { fetch: typeof fetch; resolve: (host: string) => Promise<string[]>; now?: () => number };
@@ -44,7 +44,7 @@ async function read(raw: string, io: IO, host: string, plain = false): Promise<s
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), POLICY.timeoutMs);
   try {
     const r = await io.fetch(u.toString(), { redirect: "manual", signal: ctrl.signal, headers: { "User-Agent": UNPRO_USER_AGENT, "Cache-Control": "no-cache" } });
-    if (!r.ok || r.status >= 300 || r.headers.get("location")) { await r.body?.cancel(); throw new Error("unreachable_or_redirect"); }
+    if (r.status !== 200 || r.headers.get("location")) { await r.body?.cancel(); throw new Error("unreachable_or_redirect"); }
     if (Number(r.headers.get("age") ?? "0") > 300 || /\bstale\b/i.test(r.headers.get("warning") ?? "")) { await r.body?.cancel(); throw new Error("stale_content"); }
     if (!(r.headers.get("content-type") ?? "").includes(plain ? "text/" : "text/html")) { await r.body?.cancel(); throw new Error("unsupported_content"); }
     const reader = r.body?.getReader(); if (!reader) throw new Error("empty_page");
@@ -95,7 +95,7 @@ function serviceVisible(visible: string, service: string): boolean {
 export async function observeFirstParty(e: Target, company: Company, io: IO): Promise<Observation> {
   const result: Observation = { status: "pending", reason: "not_checked", evidence_id: e.id, business_name: company.business_name ?? "", building_service: serviceHint(company), relevance: "", checked_at: new Date(io.now?.() ?? Date.now()).toISOString(), pages: [], policy: POLICY, legal_consent_established: false };
   try {
-    if (!["email", "phone_sms"].includes(e.destination_type) || e.source_type !== "company_website") throw new Error("first_party_destination_required");
+    if (!["email", "phone_sms"].includes(e.destination_type) || !["company_website", "first_party_website"].includes(e.source_type)) throw new Error("first_party_destination_required");
     const isPhone = e.destination_type === "phone_sms";
     const phone = isPhone ? normalizePhone(e.destination_normalized) : null;
     if (isPhone && (!phone?.valid || !phone.normalized || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone.normalized) || TOLL_FREE.test(phone.normalized))) throw new Error("invalid_sms_destination");
@@ -112,6 +112,7 @@ export async function observeFirstParty(e: Target, company: Company, io: IO): Pr
       const u = safeUrl(queue[i], source.hostname); if (seen.has(u.toString())) continue; seen.add(u.toString());
       if (!isAllowedByRobots(rules, u.pathname)) throw new Error("robots_blocked");
       const html = await read(u.toString(), io, source.hostname); const visible = text(html); const lower = norm(visible);
+      if (/\b(checking your browser|verify (?:that )?you are human|just a moment|attention required|access denied|robot verification)\b/.test(lower) || /<title[^>]*>\s*(?:just a moment|attention required|access denied)/i.test(html)) throw new Error("challenge_detected");
       const addresses = visible.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi) ?? []; const phoneMatches = visible.match(/(?:\+?1[ .-]?)?\(?[2-9]\d{2}\)?[ .-]?[2-9]\d{2}[ .-]?\d{4}/g) ?? [];
       const matchedPhone = phoneMatches.find(raw => normalizePhone(raw).normalized === phone?.normalized);
       const found = isPhone ? Boolean(matchedPhone) : addresses.some(a => a.toLowerCase() === email);
@@ -129,7 +130,7 @@ export async function observeFirstParty(e: Target, company: Company, io: IO): Pr
         phoneContactContext ||= /\b(call\s+(?:us|now)|get\s+in\s+touch|phone|telephone|contact|text\s+us|sms|texto|appeler|appelez|nous\s+joindre)\b/.test(nearby);
       }
       const refused = refusal(visible); const at = found ? Math.max(0, visible.toLowerCase().indexOf(isPhone ? matchedPhone ?? "" : email ?? "")) : 0;
-      result.pages.push({ url: u.toString(), page_sha256: await sha256Hex(html), snippet: visible.slice(Math.max(0, at - 180), at + 350), refusal: refused });
+      result.pages.push({ url: u.toString(), page_sha256: await sha256Hex(html), snippet: visible.slice(Math.max(0, at - 180), at + 350), refusal: refused, destination_visible: found });
       if (refused) { result.status = "rejected"; result.reason = "solicitation_refused"; return result; }
       for (const m of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
         const label = norm(`${m[1]} ${text(m[2])}`); const isContact = /contact|joindre/.test(label); const isPolicy = /privacy|politique|confidential|terms|conditions/.test(label);
@@ -168,6 +169,44 @@ export async function recheckCasl(sb: any, id: string, io: IO, dryRun: boolean) 
   }
   return observation;
 }
+/**
+ * Bridge an actual fresh first-party email observation to the existing
+ * campaign-scoped evaluator. The caller must be service-authenticated.
+ * Never signs evidence, changes campaign policy, sends or reserves messages.
+ */
+export async function evaluateFirstPartyEmail(sb: any, id: string, campaignKey: string, io: IO, dryRun: boolean) {
+  const { data: e, error } = await sb.from("casl_consent_evidence")
+    .select("id,destination_type,destination_normalized,source_url,source_type")
+    .eq("id", id).maybeSingle();
+  if (error || !e) throw new Error("evidence_lookup_failed");
+  if (e.destination_type !== "email") throw new Error("email_evidence_required");
+  const observation = await recheckCasl(sb, id, io, dryRun);
+  let source: string | null = null;
+  try { source = safeUrl(e.source_url).toString(); } catch { /* fail closed */ }
+  const page = observation.pages.find(p => p.url === source);
+  const exact = !!page?.destination_visible &&
+    page.snippet.toLowerCase().includes(String(e.destination_normalized).trim().toLowerCase());
+  const verified = observation.status === "machine_verified" && exact;
+  const capture = {
+    capture_agent: "enrich-official-website",
+    final_url: page?.url ?? null,
+    http_status: page ? 200 : null,
+    challenge_detected: verified ? false : observation.reason === "challenge_detected" ? true : null,
+    crawl_error: verified ? null : observation.reason,
+    page_sha256: page?.page_sha256 ?? null,
+    extract: page?.snippet ?? "",
+    destination_visible: exact,
+    refusal_found: observation.pages.some(p => p.refusal) ? true : verified ? false : null,
+    refusal_pages_checked: observation.pages.map(p => p.url),
+    retrieved_at: observation.checked_at,
+  };
+  const { data: decision, error: evaluationError } = await sb.rpc("casl_machine_evaluate", {
+    p_evidence_id: id, p_campaign_key: campaignKey, p_capture: capture, p_dry_run: dryRun,
+  });
+  if (evaluationError || !decision) throw new Error("machine_evaluation_failed");
+  return { observation, decision };
+}
+
 /** Modest maintenance services only; regulated construction is never inferred eligible. */
 export const PHONE_CAPTURE_SERVICES = new Set(["nettoyage-conduits", "lavage-de-vitres", "entretien-menager", "grand-menage", "debarras-ramassage", "entretien-gazon", "gestion-parasitaire", "nettoyage-tapis", "nettoyage-mobilier", "nettoyage-gouttieres", "lavage-pression"]);
 const NOT_SERVICE_PROVIDER = /hotel|hôtel|aquatique|aqua club|piscine municipale|parc du|entraide|écocentre|ecocentre|ameublement|ville de|municipalit|gouvernement|fondation|organisme/i;
