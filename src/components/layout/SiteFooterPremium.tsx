@@ -4,6 +4,7 @@
  */
 import { Link } from "react-router-dom";
 import UnproLogo from "@/components/brand/UnproLogo";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 
 type FooterLink = { label: string; to: string };
 
@@ -61,6 +62,16 @@ function Column({ title, items }: { title: string; items: FooterLink[] }) {
 // `text-foreground` resolves to the light theme and the whole footer renders
 // near-black on near-black (measured contrast 1.05).
 export default function SiteFooterPremium() {
+  const { lang } = useLanguage();
+  const atticLinks = lang === "fr" ? [
+    { label: "Rénoclimat · Calculateur d’entretoit", to: "/subventions/renoclimat" },
+    { label: "Valeur R de l’entretoit", to: "/valeur-r-isolation-entretoit" },
+    { label: "Comparer les isolants", to: "/types-isolants-entretoit" },
+  ] : [
+    { label: "Rénoclimat · Attic calculator", to: "/en/renoclimat" },
+    { label: "Attic R-value", to: "/en/attic-insulation-r-value" },
+    { label: "Compare insulation materials", to: "/en/attic-insulation-materials" },
+  ];
   return (
     <footer
       aria-label="Pied de page UNPRO"
@@ -85,7 +96,7 @@ export default function SiteFooterPremium() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
           <Column title="Pour les propriétaires" items={HOMEOWNER_LINKS} />
           <Column title="Pour les entrepreneurs" items={CONTRACTOR_LINKS} />
-          <Column title="Ressources" items={RESOURCE_LINKS} />
+          <Column title={lang === "fr" ? "Ressources" : "Resources"} items={[...RESOURCE_LINKS, ...atticLinks]} />
           <Column title="Confiance" items={TRUST_LINKS} />
         </div>
 
