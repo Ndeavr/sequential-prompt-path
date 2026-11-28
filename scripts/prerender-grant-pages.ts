@@ -8,6 +8,8 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCalculator2026";
+import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
+import { renderAtticSnapshot } from "../src/lib/atticSeo";
 
 const root = resolve("dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
@@ -18,10 +20,9 @@ function escapeHtml(value: string): string {
 
 const routes = [
   { path: "/calculateur-subventions", key: "calculateur-subventions" },
-  { path: "/subventions/renoclimat", key: "renoclimat" },
-  ...GRANT_WORKS.map((work) => ({
+  ...GRANT_WORKS.filter(work => work.id !== "toit").map((work) => ({
     path: work.page,
-    key: work.page.split("/").at(-1)!,
+    key: work.page.split("/").at(-1) ?? "",
   })),
 ];
 
@@ -65,4 +66,19 @@ for (const { path, key } of routes) {
   mkdirSync(outdir, { recursive: true });
   writeFileSync(join(outdir, "index.html"), html, "utf8");
   process.stdout.write(`[grants-seo] ${path} generated\n`);
+}
+
+for (const kind of Object.keys(ATTIC_ROUTES) as AtticGuideKind[]) {
+  for (const lang of ["fr", "en"] as const) {
+    const path = ATTIC_ROUTES[kind][lang], html = renderAtticSnapshot(index, kind, lang);
+    if (!html.includes("FAQPage") || !html.includes(`href="https://unpro.ca${path}"`)) throw new Error(`Invalid attic snapshot: ${path}`);
+    const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.html"), html, "utf8");
+    process.stdout.write(`[attic-seo] ${path} generated\n`);
+  }
+}
+// Existing equivalent attic page and suggested short URL point to one canonical guide.
+for (const path of ["/renoclimat", "/subventions/isolation-entretoit"]) {
+  const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.html"), `<!doctype html><html lang="fr"><head><title>Rénoclimat | UNPRO</title><link rel="canonical" href="https://unpro.ca/subventions/renoclimat" /><meta http-equiv="refresh" content="0;url=/subventions/renoclimat" /></head><body><a href="/subventions/renoclimat">Rénoclimat</a></body></html>`);
 }

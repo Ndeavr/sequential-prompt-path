@@ -11,6 +11,9 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuthSession } from "@/stores/authSessionStore";
+import { useLanguage } from "@/components/ui/LanguageToggle";
+import { readAtticBooking } from "@/services/atticProjectHandoff";
 
 import { BookingHeroCard } from "@/components/booking/BookingHeroCard";
 import { TrustStrip } from "@/components/booking/TrustStrip";
@@ -73,6 +76,9 @@ const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos
 export default function PublicBookingPage() {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
+  const { session } = useAuthSession();
+  const { lang } = useLanguage();
+  const atticBooking = readAtticBooking(slug, session?.user.id, lang);
 
   const [step, setStep] = useState<BookingStep>("types");
   const [contractor, setContractor] = useState<ContractorInfo | null>(null);
@@ -91,9 +97,9 @@ export default function PublicBookingPage() {
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
-  const [address, setAddress] = useState("");
-  const [city, setCity] = useState("");
-  const [notes, setNotes] = useState("");
+  const [address, setAddress] = useState(atticBooking?.address ?? "");
+  const [city, setCity] = useState(atticBooking?.city ?? "");
+  const [notes, setNotes] = useState(atticBooking?.notes ?? "");
 
   // Signature tier — fallback to true for premium experience
   const isSignature = true;

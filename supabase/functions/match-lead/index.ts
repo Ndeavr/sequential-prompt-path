@@ -7,6 +7,9 @@ import { evaluateInsulationRules } from "../_shared/insulationProject.ts";
 import { ADDRESS_FIELD_MASK, effectiveTerritoryRules, needsAddressDetail, pickAddressHit, placesToHits, propertyPoint, territoryVerdict, type HomeownerLocation, type StoredTerritoryRule } from "../_shared/territoryRules.ts";
 import { projectSizeFit, readDeclaredSizes, type DeclaredSize } from "../_shared/projectSizeFit.ts";
 import { placesSearchTextRaw } from "../_shared/googleMapsConnector.ts";
+import { atticMaterialSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
+
+const atticPreviewWindows = new Map<string, { count: number; until: number }>();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -156,8 +159,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { leadId } = await req.json();
-    if (!leadId) {
+    const rawBody = await req.text();
+    if (rawBody.length > 16000) return new Response(JSON.stringify({ error: "request_too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const body = JSON.parse(rawBody);
+    const preview = body.action === "attic_preview" ? validateAtticPreview(body) : null;
+    const leadId = typeof body.leadId === "string" ? body.leadId : null;
+    if (!leadId && !preview) {
       return new Response(JSON.stringify({ error: "leadId is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -169,11 +176,17 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const { data: lead, error: leadErr } = await supabase
-      .from("leads")
-      .select("*")
-      .eq("id", leadId)
-      .single();
+    if (preview) {
+      const now = Date.now();
+      for (const [id, window] of atticPreviewWindows) if (window.until <= now) atticPreviewWindows.delete(id);
+      const window = atticPreviewWindows.get(callerId) ?? { count: 0, until: now + 3600000 };
+      if (window.count >= 30 || atticPreviewWindows.size >= 5000 && !atticPreviewWindows.has(callerId)) return new Response(JSON.stringify({ error: "preview_rate_limit" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      window.count++; atticPreviewWindows.set(callerId, window);
+    }
+    const { data: lead, error: leadErr } = preview ? { data: {
+      id: "", lead_type: "contractor", city: preview.city, project_category: "isolation", specialty_needed: "attic",
+      budget_min: null, budget_max: null, language: preview.project.language, payload: { project_context: preview.project },
+    }, error: null } : await supabase.from("leads").select("*").eq("id", leadId).single();
 
     if (leadErr || !lead) {
       return new Response(JSON.stringify({ error: "Lead introuvable" }), {
@@ -184,7 +197,7 @@ Deno.serve(async (req) => {
 
     // Autorisation : le demandeur doit posséder la demande, ou être admin.
     const ownerId = (lead as any).owner_profile_id ?? null;
-    let authorized = !!ownerId && String(ownerId) === callerId;
+    let authorized = !!preview || !!ownerId && String(ownerId) === callerId;
     if (!authorized) {
       const { data: adminRole } = await supabase
         .from("user_roles")
@@ -288,7 +301,7 @@ Deno.serve(async (req) => {
     const poolRes = await supabase
       .from("contractors")
       .select(
-        "id, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, languages_spoken, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
+        "id, slug, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, languages_spoken, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
       )
       .eq("account_status", "active")
       .eq("booking_enabled", true)
@@ -322,6 +335,7 @@ Deno.serve(async (req) => {
 
     const contractorIds = contractors.map((c: any) => c.id);
     if (contractorIds.length === 0) {
+      if (preview) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0, reason: "no_eligible_pool" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { error: emptyPoolErr } = await supabase
         .from("leads")
         .update({
@@ -408,6 +422,13 @@ Deno.serve(async (req) => {
     // géocodée sans ambiguïté (un seul résultat de niveau adresse). Le centre de
     // la ville n'établit JAMAIS un rayon. Lecture seule : rien n'est réécrit.
     let leadLocation: HomeownerLocation = { city: typedLead.city ?? null };
+    if (preview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
+      try {
+        const res = await placesSearchTextRaw(`${preview.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
+        const hit = pickAddressHit(placesToHits(res.places));
+        leadLocation.point = hit?.point ?? null; leadLocation.areas = hit?.areas ?? null;
+      } catch { /* Fail closed for radius and uncertain exclusions, exactly like existing matching. */ }
+    }
     if ((lead as { property_id?: string | null }).property_id) {
       const { data: prop, error: propErr } = await supabase.from("properties")
         .select("latitude, longitude, neighborhood, full_address, normalized_address, postal_code, city")
@@ -499,6 +520,11 @@ Deno.serve(async (req) => {
 
     const scored = (contractors ?? [])
       .map((c: any) => {
+        const atticProject = typedLead.payload?.project_context as Record<string, unknown> | undefined;
+        if (atticProject?.insulation_zone === "attic" && typeof atticProject.preferred_material === "string" &&
+          !atticMaterialSupported(atticProject.preferred_material, (compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
+          return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compatibilité du matériau non confirmée"] };
+        }
         const areaSet = areasByContractor.get(c.id) ?? new Set<string>();
         // Territoire : une rangée `contractor_service_areas` explicite est
         // obligatoire. La ville inscrite au profil ne qualifie jamais seule.
@@ -565,6 +591,14 @@ Deno.serve(async (req) => {
       .sort((a, b) => b.score - a.score)
       .slice(0, 5);
 
+    if (preview) {
+      const matches = scored.slice(0, 3).map(m => ({ id: m.id, business_name: m.business_name,
+        slug: contractors.find((c: any) => c.id === m.id)?.slug ?? null,
+        reasons: m.reasons.filter(reason => !/AIPP|minimum de projet/i.test(reason)) }));
+      return new Response(JSON.stringify({ ok: true, preview: true, matches, matches_count: matches.length,
+        reason: matches.length ? null : preview.project.preferred_material === "unknown" ? "no_compatible_contractor" : "material_support_unconfirmed" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const eligibleIds = new Set(scored.map((m) => String(m.id)));
 
     // ── Rejeu idempotent ───────────────────────────────────────────────
