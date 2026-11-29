@@ -14,7 +14,7 @@ function refineClaraTurn(result,state,message){
  let reply=conciseClaraReply(result.reply);
  let choices=result.choices;
  const isolation=/isol|entretoit/i.test(String(facts.service||prior.service||''));
- const visitQuestion=/inspection|visite|rendez-vous|moment de la journ[ée]e|horaire/i.test(state?.currentQuestion||'');
+ const visitQuestion=/quel moment|moment de la journ[ée]e|disponibilit[ée]|horaire|matin|apr[èe]s.midi|jour.*soir/i.test(state?.currentQuestion||'');
  const timeAnswer=/\b(soir|jour|matin|semaine|week.end)|peu importe/i.test(message);
  if(visitQuestion&&timeAnswer){
   facts.availability=message;
@@ -26,14 +26,10 @@ function refineClaraTurn(result,state,message){
   reply='Quel isolant préférez-vous?';
   choices=['Fibre de verre soufflée','Laine minérale','Cellulose soufflée','Peu importe','Je ne sais pas'].map(label=>({label,value:label}));
  }
- const scheduleQuestion=/\?/.test(reply)&&(/moment de la journ[ée]e|disponibilit[ée]|horaire|jour ou.*soir/i.test(reply)||choices.some(c=>/^(soirs?|le soir|fins? de semaine|en semaine|le jour)$/i.test(c.label)));
- if(scheduleQuestion){
-  reply=isolation?'Quel moment vous convient pour l’inspection gratuite?':'Quel moment vous convient pour le rendez-vous d’évaluation?';
-  choices=['Le jour','Le soir','Fin de semaine','Peu importe'].map(label=>({label,value:label}));
- }
+ const scheduleQuestion=/\?/.test(reply)&&(/moment de la journ[ée]e|disponibilit[ée]|horaire|jour ou.*soir/i.test(reply)||choices.some(c=>/^(soirs?|le soir|fins? de semaine|en semaine|le jour|matin[ée]e?|apr[èe]s.midi)$/i.test(c.label)));
  if(visitQuestion&&timeAnswer){reply=reply.replace(/pour (?:les travaux|la r[ée]alisation)/gi,'pour l’inspection');}
  const searchConfirmation=/souhaitez.vous|voulez.vous|puis.je|confirmez.vous/i.test(reply)&&/chercher|rechercher|lancer la recherche|confirmer.*(?:crit[èe]res|recherche)/i.test(reply);
- if(searchConfirmation&&facts.service&&facts.city){reply='Voici les profils à explorer pour votre projet.';choices=[];result.ready=true;}
+ if(searchConfirmation&&facts.service&&facts.city&&facts.timing&&(facts.problem||facts.surface||facts.area)){result.ready=true;}
  const normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,!?]/g,'').trim();
  const input=normalized(message);
  const cityName=normalized(facts.city||prior.city);
@@ -50,9 +46,17 @@ function refineClaraTurn(result,state,message){
   if(!known.service){reply='Quels travaux avez-vous en tête?';labels=['Isolation','Toiture','Plomberie','Peinture'];}
   else if(!known.problem&&!known.surface){reply=isolation?'Quelle partie souhaitez-vous isoler?':'Quel est votre besoin pour ce projet?';labels=isolation?['Entretoit','Murs','Plancher','Je ne sais pas']:['Inspection','Réparation','Remplacement','Je ne sais pas'];}
   else if(!known.timing){reply='Quand souhaitez-vous réaliser les travaux?';labels=['Dès que possible','Dans les prochains mois','L’année prochaine','Peu importe'];}
-  else if(!known.inspectionAvailability&&!known.availability){reply=isolation?'Quel moment vous convient pour l’inspection gratuite?':'Quel moment vous convient pour le rendez-vous d’évaluation?';labels=['Le jour','Le soir','Fin de semaine','Peu importe'];}
-  else{reply='Voici les profils à explorer pour votre projet.';result.ready=true;}
+  else{reply='Je cherche l’entrepreneur le plus compatible avec votre projet.';result.ready=true;}
   choices=labels.map(label=>({label,value:label}));
+ }
+ // Appointment slots are chosen only after a real recommendation, never a qualification gate.
+ if(!state?.selectedProfile&&(scheduleQuestion||result.ready)){
+  const known={...prior,...facts};
+  if(!known.service){reply='Quels travaux avez-vous en tête?';choices=['Isolation','Toiture','Plomberie','Peinture'].map(label=>({label,value:label}));result.ready=false;}
+  else if(!known.city){reply='Dans quelle ville se trouve votre projet?';choices=[];result.ready=false;}
+  else if(!known.problem&&!known.surface&&!known.area&&!known.material){reply='Quel est votre besoin pour ce projet?';choices=[];result.ready=false;}
+  else if(!known.timing){reply='Quand souhaitez-vous réaliser les travaux?';choices=['Dès que possible','Dans les prochains mois','L’année prochaine','Peu importe'].map(label=>({label,value:label}));result.ready=false;}
+  else{reply='Je cherche l’entrepreneur le plus compatible avec votre projet.';choices=[];result.ready=true;}
  }
  return {...result,reply,choices,facts};
 }
@@ -75,7 +79,7 @@ async function claraTurn(request,env){
  if(!Array.isArray(body.history)||body.history.length>20)return json({},400);
  const history=body.history.filter(m=>['user','assistant'].includes(m.role)&&typeof m.content==='string').map(m=>({role:m.role,content:m.content.slice(0,2000)}));
  try{
- const r=await handleRenoBullesTurn(request,{action:'reno_bulles_turn',message:(/inspection|visite|rendez-vous|moment de la journ[ée]e|horaire/i.test(body.state?.currentQuestion||'') ? 'Pour le rendez-vous d’inspection (et non la réalisation des travaux) : '+body.message : body.message),history,state:body.state||{}},env.LOVABLE_API_KEY,{},raw.length);
+ const r=await handleRenoBullesTurn(request,{action:'reno_bulles_turn',message:body.message,history,state:body.state||{}},env.LOVABLE_API_KEY,{},raw.length);
  if(!r.ok)return json({error:r.status===429?'rate_limit':'conversation_unavailable'},r.status===429?429:502);
  let result=await r.json();if(typeof result.reply!=='string'||!result.reply.trim()||result.reply.length>2000||!Array.isArray(result.choices)||typeof result.facts!=='object')return json({error:'invalid_conversation'},502);
  result=refineClaraTurn(result,body.state,body.message);
@@ -84,6 +88,35 @@ async function claraTurn(request,env){
  return json({reply:result.reply,facts,ready:result.ready===true,choices:result.choices.slice(0,5).filter(c=>c&&typeof c.label==='string'&&typeof c.value==='string'),audioTicket:env.ELEVENLABS_API_KEY?await issueSpeechTicket(result.reply,env.ELEVENLABS_API_KEY):null});
  }catch{return json({error:'conversation_unavailable'},502);}
 }
+async function claraMatch(request,env){
+ if(request.method!=='POST')return json({},405);
+ const raw=await request.text();if(raw.length>500)return json({},413);
+ let leadId;try{leadId=JSON.parse(raw).leadId;}catch{return json({},400);}
+ if(typeof leadId!=='string'||!/^[0-9a-f-]{36}$/i.test(leadId))return json({},400);
+ const authorization=request.headers.get('authorization');if(!authorization?.startsWith('Bearer '))return json({},401);
+ const headers={apikey:env.SUPABASE_ANON_KEY,Authorization:authorization,'Content-Type':'application/json'};
+ const read=async(path)=>{const r=await fetch(env.SUPABASE_URL+'/rest/v1/'+path,{headers,signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('read_failed');return r.json();};
+ try{
+  // User JWT + RLS, never a service-role read or a client-supplied contractor.
+  const leads=await read('leads?select=id,lead_type&id=eq.'+leadId);
+  if(leads.length!==1||leads[0].lead_type!=='contractor')return json({},403);
+  const r=await fetch(env.SUPABASE_URL+'/functions/v1/match-lead',{method:'POST',headers,body:JSON.stringify({leadId}),signal:AbortSignal.timeout(55000)});
+  if(!r.ok)return json({error:'matching_unavailable'},r.status===401||r.status===403?r.status:502);
+  const data=await r.json();if(data.ok!==true)throw Error('matching_failed');
+  let rows=data.matches;
+  if(data.reused){rows=await read('matches?select=contractor_id,score&id=eq.'+encodeURIComponent(data.primary_match_id)+'&lead_id=eq.'+leadId);rows=rows.map(m=>({...m,id:m.contractor_id}));}
+  if(!Array.isArray(rows))throw Error('invalid_matches');
+  const winner=rows.filter(m=>typeof m.id==='string'&&typeof m.score==='number'&&Number.isFinite(m.score)).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))[0];
+  let match=null;
+  if(winner){const profiles=await read('contractors?select=id,business_name,slug&id=eq.'+encodeURIComponent(winner.id)+'&public_status=eq.verified_active');
+   if(profiles.length!==1)throw Error('profile_unavailable');
+   match={id:winner.id,name:profiles[0].business_name,slug:profiles[0].slug,score:winner.score};
+  }
+  const reply=match?'Je vous recommande '+match.name+', l’entrepreneur avec le meilleur score de compatibilité pour votre projet.':'Je n’ai pas trouvé d’entrepreneur admissible pour votre projet pour le moment.';
+  return json({match,reply,audioTicket:env.ELEVENLABS_API_KEY?await issueSpeechTicket(reply,env.ELEVENLABS_API_KEY):null});
+ }catch{return json({error:'matching_unavailable'},502);}
+}
+
 async function dynamicSpeech(request,env){
  if(!env.ELEVENLABS_API_KEY)return json({error:'voice_unavailable'},503);
  if(request.method!=='POST')return json({},405);
@@ -130,11 +163,12 @@ Deno.serve(async(req)=>{
  if(buckets.size>10000)for(const [key,b] of buckets)if(b.until<now)buckets.delete(key);
  const b=buckets.get(ip);if(b&&b.until>now&&b.count>=60)return new Response(JSON.stringify({error:'rate_limit'}),{status:429,headers:{...cors,'Content-Type':'application/json'}});
  buckets.set(ip,b&&b.until>now?{...b,count:b.count+1}:{count:1,until:now+60000});
- const env={ELEVENLABS_API_KEY:Deno.env.get('ELEVENLABS_API_KEY'),LOVABLE_API_KEY:Deno.env.get('LOVABLE_API_KEY')};
+ const env={ELEVENLABS_API_KEY:Deno.env.get('ELEVENLABS_API_KEY'),LOVABLE_API_KEY:Deno.env.get('LOVABLE_API_KEY'),SUPABASE_URL:Deno.env.get('SUPABASE_URL'),SUPABASE_ANON_KEY:Deno.env.get('SUPABASE_ANON_KEY')};
  const bytes=['GET','HEAD'].includes(req.method)?undefined:await req.arrayBuffer();
  if(bytes&&bytes.byteLength>5000000)throw Error('payload_too_large');
  const forwarded=new Request(origin+'/api/'+route,{method:req.method,headers:req.headers,body:bytes});
  if(route==='clara-turn')response=await claraTurn(forwarded,env);
+ else if(route==='clara-match')response=await claraMatch(forwarded,env);
  else if(route==='clara-reply-audio')response=await dynamicSpeech(forwarded,env);
  else if(route==='clara-transcribe')response=await transcribeClara(forwarded,env);
  else if(route==='clara-speech'){

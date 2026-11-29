@@ -37,7 +37,7 @@ async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...
 function goLogin(){const back='/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
- home={city:p.city||'',propertyId:p.id,confirmedLocation:true};dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
+ home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
  turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }
@@ -74,6 +74,36 @@ function form(body,s){
   catch(e){if(e.message==='auth')return goLogin();save.disabled=false;save.textContent='Réessayer';err.textContent='La fiche n’a pas été enregistrée. Vos informations sont conservées : réessayez.';}
  };
 }
+try{const saved=JSON.parse(sessionStorage.getItem('reno-property')||'null');if(saved?.propertyId)home=saved;}catch{}
+// Reuse canonical leads and match-lead; user JWT/RLS owns every private write.
+window.requestRenoMatch=async function(facts){
+ const s=session();
+ if(!s||!home?.propertyId||home.confirmedLocation!==true)return {status:'address',reply:'Choisissez la propriété pour laquelle vous cherchez un entrepreneur.'};
+ const props=await rest('properties?select=id,city,address&id=eq.'+encodeURIComponent(home.propertyId)+'&user_id=eq.'+s.user.id+'&is_active=eq.true',s);
+ const property=props[0];
+ if(!property||! /\d/.test(property.address||'')||normalize(property.city)!==normalize(facts.city))return {status:'address',reply:'Choisissez la propriété pour ce projet.'};
+ const category=[[/isol|insulat/,'isolation'],[/toit|roof/,'toiture'],[/plomb|plumb/,'plomberie'],[/peint|paint/,'peinture'],[/thermopompe|heat|climat/,'thermopompe'],[/cloture|fence/,'cloture'],[/abri|shelter/,'abri-auto']].find(([rx])=>rx.test(normalize(facts.service||'')))?.[1];
+ if(!category)throw Error('unsupported_category');
+ const project=Object.fromEntries(Object.keys(facts).sort().filter(k=>!['inspectionAvailability','availability','confirmedLocation','address','city'].includes(k)).map(k=>[k,facts[k]]));
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([s.user.id,property.id,project])));
+ const key='reno-match-'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+ let leadId=sessionStorage.getItem(key);
+ if(!leadId){leadId=crypto.randomUUID();sessionStorage.setItem(key,leadId);}
+ // Persist the UUID before sending so a timeout/retry cannot create another request.
+ const exists=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);
+ if(!exists.length){
+  const attic=category==='isolation'&&/entretoit|grenier|attic/.test(normalize([facts.surface,facts.problem,facts.area].join(' ')));
+  const material=normalize(facts.material||'');
+  const preferred=/cellulose/.test(material)?'cellulose':/fibre de verre|fiberglass/.test(material)?'fiberglass-blown':/minerale/.test(material)?'mineral-wool-batt':/urethane|mousse|spray/.test(material)?'closed-cell':!material||/importe|sais pas|unknown/.test(material)?'unknown':'other';
+  const payload={source:'reno_bulles',qualification:project,project_context:{...project,...(attic?{insulation_zone:'attic',preferred_material:preferred}:{}),language:'fr'}};
+  try{await rest('leads',s,{method:'POST',body:JSON.stringify({id:leadId,owner_profile_id:s.user.id,property_id:property.id,lead_type:'contractor',city:property.city,intent:'improve_home',project_category:category,specialty_needed:facts.surface||facts.problem||category,budget_min:null,budget_max:null,language:'fr',matching_status:'pending',payload})});}
+  catch(e){const recovered=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);if(!recovered.length)throw e;}
+ }
+ const r=await fetch('/api/reno-bulles/clara-match',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({leadId})});
+ if(!r.ok)throw Error('matching_unavailable');
+ const data=await r.json();if(typeof data.reply!=='string'||!Object.hasOwn(data,'match'))throw Error('invalid_match');
+ return {...data,status:data.match?'matched':'empty',leadId};
+};
 window.openAddressGate=openAddressGate;
 const start=()=>{if(location.hash==='#address')openAddressGate();else autoIntro();};
 document.readyState==='complete'?start():addEventListener('load',start,{once:true});

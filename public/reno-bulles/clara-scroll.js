@@ -20,7 +20,7 @@
  }
  new MutationObserver(update).observe(box,{childList:true,subtree:true,characterData:true});
  for(const event of ['pointerdown','touchstart','wheel','keydown'])box.addEventListener(event,()=>{pausedUntil=performance.now()+10000;},{passive:true});
- box.setAttribute('tabindex','0');box.setAttribute('aria-label','Conversation avec Clara. Le texte défile; touchez pour faire une pause.');
+ box.setAttribute('tabindex','0');box.setAttribute('aria-label','Conversation avec Clara. Faites défiler pour lire; touchez la bulle pour parler.');
  reduced.addEventListener('change',()=>{stop();lastText='';update();});
  update();
 })();
