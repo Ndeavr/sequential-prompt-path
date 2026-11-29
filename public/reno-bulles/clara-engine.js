@@ -4,7 +4,7 @@ let dialogueUndo=[];
 let turnController=null,turnVersion=0,lastAudioTicket=null;
 try{const saved=JSON.parse(sessionStorage.getItem('clara-dialogue-v1')||'null');if(saved&&Array.isArray(saved.history)&&saved.facts)dialogue=saved;}catch{}
 // Revalidate a saved result before displaying a contractor or score.
-if(dialogue.ready){dialogue.reply='Votre projet est conservé. Reprenons la recherche du meilleur entrepreneur.';dialogue.choices=[{label:'Reprendre ma recherche',value:'Reprendre ma recherche'}];}
+if(dialogue.ready&&dialogue.completion!=='saved-no-match'){dialogue.reply='Votre projet est conservé. Reprenons la recherche du meilleur entrepreneur.';dialogue.choices=[{label:'Reprendre ma recherche',value:'Reprendre ma recherche'}];}
 function saveDialogue(){try{sessionStorage.setItem('clara-dialogue-v1',JSON.stringify(dialogue));}catch{}}
 function selectedProfileContext(){if(get('publicProfile').hidden)return null;const actions=actionsByProfile[lastProfile]||{};return {name:get('publicName').textContent,isDemo:Object.keys(actions).length===0,availableActions:[...Object.keys(actions),'back','continueUNPRO']};}
 function syncDialogueFilters(){
@@ -28,6 +28,7 @@ function paintDialogue(){
  b.onclick=()=>{
  if(turnController)return;
  if(['bookPro','quotePro','callPro'].includes(c.value)){if(selectedProfileContext()?.availableActions.includes(c.value)){profileRequest(c.value);}else runClaraTurn(c.label);return;}
+ if(c.value==='newRequest'){filters.reset();return;}
  if(c.value==='matchAddress'){window.openAddressGate();return;}
  if(c.value==='back'){location.hash='bubbles';return;}
  if(c.value==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
@@ -79,6 +80,7 @@ async function runClaraTurn(message){
   if(version!==turnVersion)return;
   window.renoRecommendation=recommendation;dialogue.reply=recommendation.reply;
   dialogue.choices=recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
+  if(recommendation.status==='empty'&&recommendation.leadId){dialogue.completion='saved-no-match';dialogue.reply='Votre projet est conservé. Voulez-vous présenter une nouvelle demande? Bonne fin de semaine!';dialogue.choices=[{label:'Présenter une nouvelle demande',value:'newRequest'}];recommendation.audioTicket=null;}
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;
  }
@@ -88,9 +90,11 @@ async function runClaraTurn(message){
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
 }
 function dispatchClaraAnswer(text){
+ if(dialogue.completion==='saved-no-match'&&/^(oui|oui merci|nouvelle demande|nouvelle recherche|reinitialiser)[.! ]*$/i.test(normalize(text))){filters.reset();return;}
  const selected=dialogue.choices.find(c=>normalize(c.label).replace(/[.!?]/g,'')===normalize(text).replace(/[.!?]/g,''));
  const action=selected?.value;
  if(['bookPro','quotePro','callPro'].includes(action) && selectedProfileContext()?.availableActions.includes(action)){profileRequest(action);return;}
+ if(action==='newRequest'){filters.reset();return;}
  if(action==='matchAddress'){window.openAddressGate();return;}
  if(action==='back'){location.hash='bubbles';return;}
  if(action==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
@@ -100,9 +104,9 @@ function dispatchClaraAnswer(text){
 submitClaraAnswer=function(){const text=get('answer').value.trim();if(text)dispatchClaraAnswer(text);};
 ask=function(){if(!get('publicProfile').hidden){showProfileGuide(false);return;}syncDialogueFilters();paintDialogue();};
 claraHandoffUrl=function(){return 'https://unpro.ca/conversation';};
-get('voice').onclick=()=>{if(currentRecognition){currentRecognition.stop();return;}if(recording){recording.stop();return;}if(turnController||transcribing||openingMicrophone)return;setBubbleView('search');spoken=true;introduced=true;stopClaraSpeech();listen();};
+get('voice').onclick=()=>{if(currentRecognition){currentRecognition.stop();return;}if(recording){recording.stop();return;}if(turnController||transcribing||openingMicrophone||currentLine)return;setBubbleView('search');spoken=true;if(!introduced){introduce(true);return;}listen();};
 get('voiceLabel').textContent='Parler à Clara';
-filters.addEventListener('reset',()=>{dialogueUndo=[];window.bubbleView='search';dockCurrent('search');turnVersion++;turnController?.abort();turnController=null;stopVoiceCapture();dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choices:[{label:'Isoler',value:'Isoler'},{label:'Inspection de toiture',value:'Inspection de toiture'},{label:'Faire peindre',value:'Faire peindre'}],ready:false};saveDialogue();requestAnimationFrame(()=>{syncDialogueFilters();paintDialogue();loadRecentWork();});});
+filters.addEventListener('reset',()=>{window.cancelClaraIntro?.();window.renoRecommendation=null;lastAudioTicket=null;recentWorkVersion++;dialogueUndo=[];window.bubbleView='search';dockCurrent('search');turnVersion++;turnController?.abort();turnController=null;stopVoiceCapture();dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choices:[{label:'Isoler',value:'Isoler'},{label:'Inspection de toiture',value:'Inspection de toiture'},{label:'Faire peindre',value:'Faire peindre'}],ready:false};saveDialogue();requestAnimationFrame(()=>{syncDialogueFilters();paintDialogue();loadRecentWork();get('voice').disabled=false;dialogue.reply=MAUDE_LINES.intro;saveDialogue();paintDialogue();introduce(true);});});
 syncDialogueFilters();if(city.value==='' && home?.city)city.value=String(cities.indexOf(home.city));window.bubbleView='home';syncDialogueFilters();paintDialogue();map.before(get('mapOptions'));
 
 markFeatured();

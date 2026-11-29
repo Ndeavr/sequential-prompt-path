@@ -705,11 +705,11 @@ async function speakClara(text, callback = () => {}, isIntro = false) {
  stopClaraSpeech();
  const token={};currentLine=token;
  const key=Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text===MAUDE_LINES[k]) || Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text.endsWith(MAUDE_LINES[k]));
- if(!key){currentLine=null;crystalState('idle');return;}
+ if(!key&&!isIntro){currentLine=null;crystalState('idle');return;}
  const controller=new AbortController();maudeRequest=controller;
  get('feedback').textContent='';get('voiceLabel').textContent='Clara prépare sa réponse…';
  try {
-  for(const id of (isIntro ? ['intro',key] : [key])) {
+  for(const id of (isIntro ? ['intro',...(key?[key]:[])] : [key])) {
    const response=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:id}),signal:controller.signal});
    if(!response.ok) throw new Error(response.status===503 ? 'not_configured' : 'unavailable');
    if(response.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
@@ -721,12 +721,12 @@ async function speakClara(text, callback = () => {}, isIntro = false) {
      controller.signal.addEventListener('abort',cancel,{once:true});
      audio.onended=()=>{controller.signal.removeEventListener('abort',cancel);resolve();};
      audio.onerror=()=>{controller.signal.removeEventListener('abort',cancel);reject(new Error('audio'));};
-     audio.onplaying=()=>{if(currentLine===token){if(isIntro)introduced=true;crystalState('speaking');}};
+     audio.onplaying=()=>{if(currentLine===token){crystalState('speaking');}};
      audio.play().catch(reject);
     });
    } finally {URL.revokeObjectURL(url);audio.onended=null;audio.onerror=null;audio.onplaying=null;}
   }
-  if(currentLine===token){currentLine=null;maudeAudio=null;crystalState('idle');callback();}
+  if(currentLine===token){currentLine=null;maudeAudio=null;if(isIntro)introduced=true;crystalState('idle');callback();}
  } catch(error) {
   if(currentLine!==token)return;
   currentLine=null;maudeAudio=null;crystalState('idle');
@@ -737,7 +737,7 @@ async function speakClara(text, callback = () => {}, isIntro = false) {
 }
 function introduce(listenAfter) {
  spoken = true;
- speakClara(intro + ' ' + get('question').textContent,listenAfter ? listen : undefined,true);
+ return speakClara(MAUDE_LINES.intro,listenAfter ? listen : undefined,true);
 }
 function voiceFallback(message) {
  get('feedback').textContent = message;
@@ -787,7 +787,10 @@ let recording = null;
 let transcribing = false;
 let openingMicrophone=false;
 async function listen(useRecorder=false) {
+ if(currentLine)return;
+ const listenVersion=typeof turnVersion==='number'?turnVersion:0;
  if(window.ensureMicrophoneAccess && !await window.ensureMicrophoneAccess())return;
+ if(currentLine||listenVersion!==(typeof turnVersion==='number'?turnVersion:0))return;
  if(!useRecorder && (window.SpeechRecognition||window.webkitSpeechRecognition)){browserListen();return;}
  if(recording || transcribing || openingMicrophone)return;
  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){browserListen();return;}

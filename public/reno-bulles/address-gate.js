@@ -13,20 +13,12 @@ const intro={started:false,cancelled:false,controller:null,button:null};
 function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;intro.controller?.abort();intro.button?.remove();intro.button=null;}
 window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
- if(intro.started||intro.cancelled)return;intro.started=true;intro.controller=new AbortController();
- let blob;try{const r=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'intro'}),signal:intro.controller.signal});if(!r.ok||r.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')return;blob=await r.blob();}catch{return;}
- if(intro.cancelled)return;
- const url=URL.createObjectURL(blob);
- const play=()=>{if(intro.cancelled)return Promise.resolve();const a=new Audio(url);a.onplaying=()=>{introduced=true;spoken=true;crystalState('speaking');window.claraIntroPlayed=true;};a.onended=()=>{crystalState('idle');maudeAudio=null;};maudeAudio=a;return a.play();};
- try{await play();}catch{ // Autoplay refused: one button, played directly inside the gesture.
-  if(intro.cancelled)return;
-  const b=document.createElement('button');b.type='button';b.id='claraAutoplay';b.className='answer-orb';b.textContent='▶ Écouter Clara';
-  b.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:60';
-  b.onclick=()=>{intro.button=null;b.remove();unlocked=true;play().catch(()=>{get('feedback').textContent='La voix est momentanément indisponible. Continuez par écrit.';});};
-  intro.button=b;document.body.append(b);
- }
+ if(intro.started||intro.cancelled||dialogue.history.length)return;
+ intro.started=true;
+ dialogue.reply=MAUDE_LINES.intro;paintDialogue();
+ await introduce(false);
 }
-addEventListener('click',e=>{if(e.target.closest?.('#voice,#composer button,#answers button,.forge-dock button,#previousQuestion,#bubblePage .bubble'))cancelIntro();},{capture:true});
+// A microphone gesture uses the unified speech owner, so it cannot cut off the introduction.
 addEventListener('hashchange',cancelIntro);
 // 2) Address intent never goes back to the LLM.
 const RX=/(confirm\w*\s+(l['’]\s*)?adresse|changer\s+(d['’]\s*|mon\s+|l['’]\s*)?adresse|autre\s+adresse|ma\s+(propri[ée]t[ée]|fiche\s+(maison|propri[ée]t[ée]))|cr[ée]er\s+(une|ma)\s+fiche|confirm\w*\s+(the\s+)?address)/i;

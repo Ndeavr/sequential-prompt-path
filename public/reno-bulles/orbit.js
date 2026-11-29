@@ -7,7 +7,8 @@
  // Keep secondary controls outside the main visual scene.
  const options=panel.querySelector('.clara-options');
  options.querySelector('summary').textContent='Options';get('writeAnswer').querySelector('summary').textContent='Écrire';
- options.append(panel.querySelector('.question-controls'),get('answerTrail'),get('micCheck'));
+ const controls=panel.querySelector('.question-controls');controls.append(panel.querySelector('.reset-conversation'));
+ options.append(get('answerTrail'),get('micCheck'));
  const closeHelp=document.createElement('button');closeHelp.type='button';closeHelp.className='close-microphone-help';closeHelp.textContent='Fermer';closeHelp.onclick=()=>{get('microphoneHelp').hidden=true;};get('microphoneHelp').prepend(closeHelp);
  const micIcon=document.createElement('span');micIcon.className='orbit-mic-icon';micIcon.setAttribute('aria-hidden','true');micIcon.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';get('voice').prepend(micIcon);
  get('voice').setAttribute('aria-label','Parler à Clara');
@@ -28,7 +29,7 @@
  const intro=document.createElement('div');intro.className='orbit-heading';intro.innerHTML='<p>Votre projet prend forme.</p><a href="/reno-bulles/ajouter-mon-entreprise.html">Je suis un pro</a>';options.prepend(intro);
  const actions=document.createElement('div');actions.className='orbit-actions';actions.innerHTML='<button type="button" id="tryOrbitDemo">Essayer le parcours démo</button><button type="button" id="reviewOrbit" hidden>Revoir les alternatives</button>';
  options.append(actions);caption.after(options);
- const result=document.createElement('section');result.id='orbitResult';result.hidden=true;universe.after(result);result.after(get('answers'));get('answers').after(get('writeAnswer'));get('writeAnswer').after(caption);caption.after(options);
+ const result=document.createElement('section');result.id='orbitResult';result.hidden=true;universe.after(result);result.after(get('answers'));get('answers').after(get('writeAnswer'));get('writeAnswer').after(caption);caption.after(controls);controls.after(options);
  const dialog=document.createElement('dialog');dialog.id='demoBubbleDialog';dialog.innerHTML='<form method="dialog"><button class="close-demo" aria-label="Fermer">Fermer</button></form><p class="demo-tag">Entreprise fictive · Démo</p><h2></h2><p class="demo-description"></p><a href="https://unpro.ca/conversation">Chercher un professionnel réel avec Clara</a>';document.body.append(dialog);
  const palettes=['#72bdf3','#c59af4','#e9b57b','#84cec4','#e0a1c9','#a6c68b'];
  const examples=[['Toiture Nord','Toiture'],['Couvreurs Atlas','Toiture'],['Toits Boréal','Toiture'],['Plomberie Nova','Plomberie'],['Peinture Alba','Peinture'],['Thermo Horizon','Thermopompe']];

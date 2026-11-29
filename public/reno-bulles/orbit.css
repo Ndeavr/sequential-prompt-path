@@ -135,3 +135,8 @@ body.orbit-experience #claraUniverse #voice{border-radius:999px;overflow:hidden}
 body.orbit-experience #claraUniverse .crystal-stage:active{filter:brightness(1.08)}
 body.orbit-experience #orbitCandidates .satellite:active{filter:brightness(1.15)}
 body.orbit-experience #claraUniverse #voice:focus-visible{outline:2px solid #f6dcc2;outline-offset:2px}
+
+/* Search restart stays reachable even when Options is closed or Explorer is active. */
+body.orbit-experience #bubblePage .question-controls{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0;padding:0;border:0}
+body.orbit-experience #bubblePage .question-controls button{min-height:44px;border-radius:999px;padding:10px 16px;font-size:.85rem;background:transparent;color:#ddd4ef;border:1px solid #81798d}
+body.orbit-experience #bubblePage .question-controls .previous-question:disabled{display:none}
