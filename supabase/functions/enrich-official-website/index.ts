@@ -33,6 +33,7 @@ import { captureFirstPartyPhone, machineCaptureEmail, recheckCasl } from "./casl
 import { runAgentEvidenceBatch } from "./agentEvidenceBatch.ts";
 import { pinnedPublicFetch, PINNED_TLS_TRANSPORT_VERSION } from "./pinnedPublicFetch.ts";
 import { z } from "https://esm.sh/zod@3.25.76";
+import { qualifyEmailBatch } from "./qualifyEmailBatch.ts";
 
 const FN = "enrich-official-website";
 
@@ -63,6 +64,17 @@ Deno.serve(async (req) => {
     const supabase = createClient(url, svc);
 
     const body = await req.json().catch(() => ({}));
+    if (body.action === "qualify_commercial_email" || body.action === "agent_machine_capture_email") {
+      if (body.action === "qualify_commercial_email" && caller.kind !== "admin") return jr({ ok: false, code: "admin_session_required", sent: 0 }, 403, rid);
+      if (body.action === "agent_machine_capture_email" && caller.kind !== "service") return jr({ ok: false, code: "service_role_required", sent: 0 }, 403, rid);
+      const parsed = z.object({ action: z.enum(["qualify_commercial_email", "agent_machine_capture_email"]), source: z.literal("autonomy-loop").optional() }).strict().safeParse(body);
+      if (!parsed.success) return jr({ ok: false, code: "invalid_qualification_request", sent: 0 }, 400, rid);
+      try {
+        return jr(await qualifyEmailBatch(supabase, { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } }), 200, rid);
+      } catch (e) {
+        return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "qualification_failed", sent: 0 }, 503, rid);
+      }
+    }
     // Agent autonome : ne signe aucune preuve et ne contacte aucun prospect.
     // Service-only: cron de l'orchestrateur existant, jamais navigateur public.
     if (body.action === "agent_capture_firstparty_casl") {
@@ -100,29 +112,6 @@ Deno.serve(async (req) => {
         return jr({ ok: false, code: err instanceof Error ? err.message : "phone_capture_failed", sent: 0, legal_consent_established: false }, 422, rid);
       }
     }
-    // Autonomous casl-machine-v1 email sweep (service only, autonomy-loop):
-    // ≤5 pending first-party email publications per run, 24h re-check cooldown,
-    // only for an active, operational email campaign policy. Never sends.
-    if (body.action === "agent_machine_capture_email") {
-      if (caller.kind !== "service") return jr({ ok: false, code: "service_role_required", sent: 0 }, 403, rid);
-      const { data: pol, error: polErr } = await supabase.from("casl_campaign_policies").select("campaign_key,channel_scope")
-        .eq("active", true).eq("offer_operational", true);
-      const campaign = (pol ?? []).find((c: any) => (c.channel_scope ?? []).includes("email"))?.campaign_key;
-      if (polErr || !campaign) return jr({ ok: true, blocked: true, reason: "no_operational_email_campaign", sent: 0 }, 200, rid);
-      const { data: logs, error: logErr } = await supabase.from("agent_logs").select("metadata")
-        .eq("agent_name", "casl-machine-email-capture").gte("created_at", new Date(Date.now() - 24 * 3600_000).toISOString()).limit(500);
-      if (logErr || !logs) return jr({ ok: false, code: "agent_history_unreadable", sent: 0 }, 503, rid);
-      const recent = new Set<string>();
-      for (const l of logs) for (const r of (l as any)?.metadata?.results ?? []) if (typeof r?.id === "string") recent.add(r.id);
-      const { data: pending, error: pendErr } = await supabase.from("casl_consent_evidence").select("id,capture_agent")
-        .eq("destination_type", "email").is("reviewer_id", null).is("invalidated_at", null).eq("refusal_statement_found", false)
-        .not("contractor_prospect_id", "is", null).neq("source_type", "government_registry").like("source_url", "https://%").order("created_at", { ascending: true }).limit(500);
-      if (pendErr || !pending) return jr({ ok: false, code: "pending_evidence_unreadable", sent: 0 }, 503, rid);
-      const ids = pending.filter((e: any) => e.capture_agent !== "enrich-official-website" && !recent.has(e.id)).slice(0, 5).map((e: any) => e.id);
-      body.action = "machine_capture_email"; body.evidence_ids = ids; body.campaign_key = campaign; body.dry_run = false;
-      delete body.source;
-      if (!ids.length) return jr({ ok: true, checked: 0, reason: "no_pending_email_evidence", sent: 0 }, 200, rid);
-    }
     // casl-machine-v1: real official-site email capture → append-only evidence
     // → public.casl_machine_evaluate decides. Never signs, never sends.
     if (body.action === "machine_capture_email") {
@@ -142,6 +131,17 @@ Deno.serve(async (req) => {
     if (body.action === "verify_casl") {
       const parsed = z.object({ action: z.literal("verify_casl"), evidence_id: z.string().uuid(), dry_run: z.boolean().default(false) }).strict().safeParse(body);
       if (!parsed.success) return jr({ ok: false, code: "invalid_casl_request" }, 400, rid);
+      // Authentic email evidence anchored to a prospect → casl_machine_evaluate decides (never signs, never sends).
+      const { data: ev, error: evErr } = await supabase.from("casl_consent_evidence").select("destination_type,contractor_prospect_id").eq("id", parsed.data.evidence_id).maybeSingle();
+      if (evErr) return jr({ ok: false, code: "evidence_lookup_failed", sent: 0 }, 503, rid);
+      if (ev?.destination_type === "email") {
+        const { data: pol, error: polErr } = await supabase.from("casl_campaign_policies").select("campaign_key,channel_scope").eq("active", true).eq("offer_operational", true);
+        const campaign = (pol ?? []).find((c: any) => (c.channel_scope ?? []).includes("email"))?.campaign_key;
+        if (polErr || !campaign) return jr({ ok: true, blocked: true, reason: "no_operational_email_campaign", sent: 0 }, 200, rid);
+        const io = { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } };
+        try { return jr({ ok: true, machine: await machineCaptureEmail(supabase, parsed.data.evidence_id, campaign, io, parsed.data.dry_run), dry_run: parsed.data.dry_run, sent: 0 }, 200, rid); }
+        catch (e) { return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "capture_failed", sent: 0 }, 422, rid); }
+      }
       const observation = await recheckCasl(supabase, parsed.data.evidence_id, {
         fetch: pinnedPublicFetch,
         resolve: async (host) => {

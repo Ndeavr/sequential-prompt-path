@@ -36,6 +36,12 @@ export async function invokeMatchingProfile(body: Record<string, unknown>, optio
       error: new Error("Connectez-vous pour reprendre ce profil. Vos réponses restent conservées."),
     };
   };
+  // A background resume must not probe private drafts with the anonymous key.
+  // Interactive guest drafts still use the existing server ownership gates.
+  if (!promptSignIn && body.action === "get") {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session) return requireSignIn();
+  }
   if (key && blockedDrafts.has(key)) {
     const { data, error } = await supabase.auth.getSession();
     if (error || !data.session) return requireSignIn();

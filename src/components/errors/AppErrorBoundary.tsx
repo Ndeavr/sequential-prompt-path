@@ -1,5 +1,6 @@
 import React from "react";
 import { Home, RotateCcw } from "lucide-react";
+import PublicRecoveryConversion from "@/components/fallback-pages/PublicRecoveryConversion";
 
 interface Props {
   children: React.ReactNode;
@@ -11,6 +12,15 @@ interface State {
 }
 
 const CHUNK_RELOAD_FLAG = "unpro_chunk_reload";
+
+export function isPublicRecoveryError(path: string, error: unknown): boolean {
+  // Never turn a protected-route or authentication failure into a launch page.
+  if (/^\/(?:en\/)?(?:admin|dashboard|auth|login|signup|role|pro|affiliate|affilies|activation|checkout)(?:\/|$)/.test(path)) return false;
+  const status = (error as { status?: number; context?: { status?: number } } | null)?.status
+    ?? (error as { context?: { status?: number } } | null)?.context?.status;
+  if (status === 401 || status === 403) return false;
+  return !/authentication_required|invalid_session|unauthorized|forbidden|\b401\b|\b403\b|auth_error/i.test(String((error as { message?: unknown })?.message ?? error ?? ""));
+}
 
 export function isChunkLoadError(error: unknown): boolean {
   const msg = String((error as any)?.message ?? error ?? "");
@@ -62,6 +72,11 @@ export default class AppErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      if (isPublicRecoveryError(window.location.pathname, this.state.error)) {
+        let language: "fr" | "en" = "fr";
+        try { if (localStorage.getItem("unpro-lang") === "en") language = "en"; } catch { /* storage unavailable */ }
+        return <PublicRecoveryConversion kind="unavailable" language={language} retry={() => window.location.reload()} />;
+      }
       return (
         <div className="flex min-h-screen items-center justify-center bg-background px-4">
           <div className="w-full max-w-md space-y-6 text-center">

@@ -10,6 +10,7 @@ export default function RenoBullesProfile() {
  const { session, loading } = useAuthSession();
  const navigate = useNavigate();
  const location = useLocation();
+ const shareOrigin = new URLSearchParams(location.search).get('source') === 'unpro' ? window.location.origin : RENO_ORIGIN;
  const nonce = new URLSearchParams(location.search).get('request') ?? '';
  const valid = /^[a-f0-9-]{36}$/i.test(nonce);
  const [status,setStatus] = useState('');
@@ -32,7 +33,7 @@ export default function RenoBullesProfile() {
    ]);
    if(profile.error || properties.error)throw Error('load');
    // Minimal display snapshot only: no session, bearer, email, documents or roles.
-   window.opener.postMessage({type:'unpro:profile',request:nonce,profile:{name:profile.data?.full_name || '',properties:properties.data || []}},RENO_ORIGIN);
+   window.opener.postMessage({type:'unpro:profile',request:nonce,profile:{name:profile.data?.full_name || '',properties:properties.data || []}},shareOrigin);
    setStatus('Profil envoyé à Réno-Bulles. Vous pouvez fermer cette fenêtre.');
   }catch{setStatus('Votre profil est momentanément indisponible. Réessayez.');}
   finally{setBusy(false);}
@@ -44,7 +45,7 @@ export default function RenoBullesProfile() {
    <p>Retrouvez votre profil UNPRO dans Réno-Bulles pour choisir la propriété où vous cherchez un entrepreneur.</p>
    {!valid ? <p role="alert">Ouvrez votre profil depuis Réno-Bulles pour continuer.</p> : loading || !session ? <p role="status">Connexion à votre compte UNPRO…</p> : <button type="button" onClick={shareProfile} disabled={busy} className="w-full rounded-xl p-4 font-semibold" style={{background:'#efb781',color:'#17191b'}}>{busy?'Chargement…':'Afficher mon profil dans Réno-Bulles'}</button>}
    <p role="status">{status}</p>
-   <a className="block underline" href={RENO_URL}>Retour à Réno-Bulles</a>
+   <a className="block underline" href={shareOrigin === window.location.origin ? '/reno-bulles' : RENO_URL}>Retour à Réno-Bulles</a>
    <a className="block underline" href="/dashboard/properties">Gérer mes propriétés dans UNPRO</a>
   </section>
  </main>;

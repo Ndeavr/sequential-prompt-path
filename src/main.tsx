@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import RenoBulles from "./pages/RenoBulles";
 import App from "./app/App";
 import "./index.css";
 import "./clara-composer.css";
@@ -34,6 +35,6 @@ window.addEventListener("unhandledrejection", (e) => {
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {/^\/reno-bulles\/?$/.test(window.location.pathname) ? <RenoBulles /> : <App />}
   </React.StrictMode>
 );
