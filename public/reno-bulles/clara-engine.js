@@ -58,6 +58,15 @@ async function runClaraTurn(message){
  try{
  const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
  if(!r.ok)throw Error(r.status===429?'rate':'service');const data=await r.json();if(version!==turnVersion)return;
+ // Guard older server revisions too: visit slots never block qualification.
+ if(get('publicProfile').hidden&&/matin|après.midi|moment.*(?:inspection|visite|rendez.vous)|disponibilit|horaire|le soir|fin de semaine/i.test(data.reply+' '+data.choices.map(c=>c.label).join(' '))){
+  const f=data.facts;
+  if(f.service&&f.city&&(f.problem||f.surface||f.area||f.material)){
+   data.ready=!!f.timing;data.reply=data.ready?'Je cherche l’entrepreneur le plus compatible avec votre projet.':'Quand souhaitez-vous réaliser les travaux?';
+   data.choices=data.ready?[]:['Dès que possible','Dans les prochains mois','L’année prochaine','Peu importe'].map(label=>({label,value:label}));data.audioTicket=null;
+  }
+ }
+
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
  dialogue={history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
  await transitionDone;if(version!==turnVersion)return;

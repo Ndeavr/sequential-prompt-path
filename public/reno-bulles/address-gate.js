@@ -100,6 +100,19 @@ window.requestRenoMatch=async function(facts){
   catch(e){const recovered=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);if(!recovered.length)throw e;}
  }
  const r=await fetch('/api/reno-bulles/clara-match',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({leadId})});
+ // The existing canonical endpoint remains usable while the voice adapter is awaiting deployment.
+ if(r.status===404){
+  const matched=await fetch(SB+'/functions/v1/match-lead',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({leadId})});
+  if(!matched.ok)throw Error('matching_unavailable');const data=await matched.json();if(data.ok!==true)throw Error('matching_unavailable');
+  let matches=data.matches;
+  if(data.reused){matches=await rest('matches?select=contractor_id,score&id=eq.'+encodeURIComponent(data.primary_match_id)+'&lead_id=eq.'+leadId,s);matches=matches.map(m=>({...m,id:m.contractor_id}));}
+  if(!Array.isArray(matches))throw Error('invalid_matches');
+  const winner=matches.filter(m=>typeof m.id==='string'&&typeof m.score==='number'&&Number.isFinite(m.score)).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))[0];
+  if(!winner)return {status:'empty',leadId,match:null,reply:'Je n’ai pas trouvé d’entrepreneur admissible pour votre projet pour le moment.'};
+  const profiles=await rest('contractors?select=id,business_name,slug&id=eq.'+encodeURIComponent(winner.id)+'&public_status=eq.verified_active',s);
+  if(profiles.length!==1)throw Error('profile_unavailable');
+  return {status:'matched',leadId,match:{id:winner.id,name:profiles[0].business_name,slug:profiles[0].slug,score:winner.score},reply:'Je vous recommande '+profiles[0].business_name+', l’entrepreneur avec le meilleur score de compatibilité pour votre projet.'};
+ }
  if(!r.ok)throw Error('matching_unavailable');
  const data=await r.json();if(typeof data.reply!=='string'||!Object.hasOwn(data,'match'))throw Error('invalid_match');
  return {...data,status:data.match?'matched':'empty',leadId};
