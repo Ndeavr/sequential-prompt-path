@@ -1,7 +1,7 @@
 import vm from 'node:vm';import assert from 'node:assert/strict';import fs from 'node:fs';
 const app=fs.readFileSync('public/reno-bulles/reno-app.js','utf8');
 const engine=fs.readFileSync('public/reno-bulles/clara-engine.js','utf8');
-const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,{textContent:''});return nodes.get(id)};
+const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',remove(){}});return nodes.get(id)};
 let audio,finished=0;const keys=[];
 const ctx=vm.createContext({currentLine:null,maudeAudio:null,maudeRequest:null,introduced:false,AbortController,DOMException,get,MAUDE_LINES:{intro:'Bonjour, moi c’est Clara.'},URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},crystalState(){},fetch:async(_,o)=>{keys.push(JSON.parse(o.body).key);return {ok:true,headers:{get:()=> '2CjvGoUw3yLswYUbWLpH'},blob:async()=>({})}},Audio:class{constructor(){audio=this}play(){this.onplaying?.();return Promise.resolve()}pause(){}},stopClaraSpeech(){ctx.currentLine=null;ctx.maudeRequest?.abort()},done(){finished++}});
 vm.runInContext(app.slice(app.indexOf('async function speakClara('),app.indexOf('function introduce(')),ctx);

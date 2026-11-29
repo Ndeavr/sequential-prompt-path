@@ -76,7 +76,7 @@ const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos
 export default function PublicBookingPage() {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
-  const { session } = useAuthSession();
+  const { session, loading: authLoading } = useAuthSession();
   const { lang } = useLanguage();
   const atticBooking = readAtticBooking(slug, session?.user.id, lang);
 
@@ -110,6 +110,29 @@ export default function PublicBookingPage() {
     setCity(previous => previous || resumed.city);
     setNotes(previous => previous || resumed.notes);
   }, [slug, session?.user.id, lang]);
+
+  // Réno-Bulles hands off an owned property ID, never an address in the URL.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("source") !== "reno-bulles" || authLoading) return;
+    if (!session?.user.id) {
+      navigate("/login?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search)); return;
+    }
+    const propertyId = query.get("property");
+    if (!propertyId || !/^[0-9a-f-]{36}$/i.test(propertyId)) { navigate("/reno-bulles#address"); return; }
+    let active = true;
+    supabase.from("properties").select("address,city").eq("id", propertyId)
+      .eq("user_id", session.user.id).eq("is_active", true).maybeSingle()
+      .then(({data,error}) => {
+        if (!active) return;
+        if (error || !data?.address || !data.city) {
+          toast.error("Veuillez confirmer l’adresse de votre propriété.");
+          navigate("/reno-bulles#address"); return;
+        }
+        setAddress(data.address); setCity(data.city);
+      });
+    return () => { active = false; };
+  }, [session?.user.id, authLoading, navigate]);
 
   // Signature tier — fallback to true for premium experience
   const isSignature = true;

@@ -702,6 +702,7 @@ function stopClaraSpeech() {
  if('speechSynthesis' in window) speechSynthesis.cancel();
 }
 async function speakClara(text, callback = () => {}, isIntro = false) {
+ get('claraAutoplay')?.remove();
  stopClaraSpeech();
  const token={};currentLine=token;
  const key=Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text===MAUDE_LINES[k]) || Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text.endsWith(MAUDE_LINES[k]));
@@ -730,6 +731,11 @@ async function speakClara(text, callback = () => {}, isIntro = false) {
  } catch(error) {
   if(currentLine!==token)return;
   currentLine=null;maudeAudio=null;crystalState('idle');
+  if(error.name==='NotAllowedError'){
+   get('feedback').textContent='Touchez Écouter Clara pour activer le son.';
+   let retry=get('claraAutoplay');if(!retry){retry=document.createElement('button');retry.id='claraAutoplay';retry.type='button';retry.className='answer-orb';get('feedback').before(retry);}
+   retry.textContent='Écouter Clara';retry.onclick=()=>{retry.remove();speakClara(text,callback,isIntro);};return;
+  }
   if(error.name!=='AbortError')get('feedback').textContent=error.message==='not_configured'
    ? 'La voix de Clara est en cours d’activation. Les réponses écrites restent disponibles.'
    : 'La voix est momentanément indisponible. Touchez Écouter Clara pour réessayer ou continuez par écrit.';
@@ -1064,7 +1070,7 @@ const servicePlans = {
 };
 const serviceBuffer = 30;
 const actionsByProfile = {
- 'isolation-solution-royal':{bookPro:'https://isroyal.ca/free-inspection',quotePro:'https://isroyal.ca/contact',callPro:'https://unpro.ca/isolation-solution-royal'}
+ 'isolation-solution-royal':{bookPro:'/book/isolation-solution-royal',quotePro:'https://isroyal.ca/about/isolation-solution-royal',callPro:'tel:+15142499522'}
 };
 function scheduleLabel(minutes) {
  return Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + String(minutes % 60).padStart(2,'0') : '');
@@ -1172,6 +1178,7 @@ function profileChoice(label,action) {
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;get('answers').append(b);
 }
 function profileRequest(id) {
+ if(!get(id).hidden&&get(id).hasAttribute('href')){get(id).click();return;}
  if(recording){recording.discard=true;recording.stop();}
  stopClaraSpeech();
  const available=!get(id).hidden && get(id).hasAttribute('href');
@@ -1190,7 +1197,7 @@ function showProfileGuide(readAloud=true) {
  const available=['bookPro','quotePro','callPro'].some(id=>!get(id).hidden);
  const question=MAUDE_LINES[available?'profile':'demoProfile'];
  get('question').textContent=question;get('answers').replaceChildren();get('answerTrail').hidden=true;
- for(const [id,label] of [['bookPro','Prendre rendez-vous'],['quotePro','Demander une soumission'],['callPro','Appeler']]){
+ for(const [id,label] of [['bookPro','Prendre rendez-vous'],['quotePro','Consulter la fiche'],['callPro','Appeler']]){
  profileChoice(label,()=>profileRequest(id));
  }
  get('feedback').textContent='';
@@ -1199,7 +1206,7 @@ function showProfileGuide(readAloud=true) {
 function guideFollowup(text) {
  const v=normalize(text);
  if(!get('publicProfile').hidden){
- const id=/rendez|reservation|reserver/.test(v)?'bookPro':/soumission|devis/.test(v)?'quotePro':/appel|telephone/.test(v)?'callPro':null;
+ const id=/rendez|reservation|reserver/.test(v)?'bookPro':/fiche|soumission|devis/.test(v)?'quotePro':/appel|telephone/.test(v)?'callPro':null;
  if(id){profileRequest(id);return;}
  if(/retour|autre pro|bulles/.test(v)){location.hash='bubbles';return;}
  showProfileGuide();return;
@@ -1260,7 +1267,7 @@ function showPage() {
    ' · Disponibilité indicative dans ' + days + ' jours';
   get('publicFit').hidden = true;
   get('publicReasons').replaceChildren();
-  showProfileGuide();
+  showProfileGuide(false);
   document.title = name + ' · UNPRO';
   window.scrollTo(0,0);
   get('publicName').focus({preventScroll:true});

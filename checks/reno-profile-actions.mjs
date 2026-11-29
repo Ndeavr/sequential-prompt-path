@@ -1,0 +1,10 @@
+import vm from 'node:vm';import fs from 'node:fs';import assert from 'node:assert/strict';
+const source=fs.readFileSync('public/reno-bulles/address-gate.js','utf8');
+const nodes=Object.fromEntries(['publicProfile','bookPro','quotePro','callPro','feedback'].map(k=>[k,{hidden:false,removeAttribute(n){delete this[n]},setAttribute(n,v){this[n]=v}}]));
+let booked,assigned;const storage=new Map();const ctx=vm.createContext({get:k=>nodes[k],lastProfile:'pilot',actionsByProfile:{pilot:{}},ANON:'public',rest:async()=>[{phone:'(514) 555-0100'}],window:{beginRenoBooking:s=>booked=s},sessionStorage:{getItem:k=>storage.get(k),removeItem:k=>storage.delete(k)},location:{hash:'#pro/pilot',assign:u=>assigned=u},dialogue:{facts:{}},saveDialogue(){},dockDialog:{open:false},turn(){throw Error('Booking must not return to matching')},encodeURIComponent});
+vm.runInContext(source.slice(source.indexOf('async function wireProfileActions'),source.indexOf('function scheduleClara')),ctx);
+await vm.runInContext('wireProfileActions()',ctx);assert.equal(nodes.callPro.href,'tel:5145550100');assert.equal(nodes.quotePro.textContent,'Consulter la fiche');nodes.bookPro.onclick({preventDefault(){}});assert.equal(booked,'pilot');
+vm.runInContext(source.slice(source.indexOf('function resume(p)'),source.indexOf('async function openAddressGate')),ctx);
+storage.set('reno-booking-slug','pilot');vm.runInContext("resume({id:'owned-property',city:'Laval'})",ctx);assert.equal(assigned,'/book/pilot?source=reno-bulles&property=owned-property');assert(!storage.has('reno-booking-slug'));
+assert.match(source,/setTimeout\([\s\S]*?},1000\)/);assert.match(source,/window.removeEventListener\('hashchange',originalShowPage\)/);
+console.log('PASS native telephone link, direct booking intent, owned-property continuation, and one-second scheduling.');
