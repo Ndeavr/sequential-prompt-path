@@ -49,7 +49,7 @@ describe("casl-machine-v1 email capture", () => {
   it("writes nothing when a refusal is published", async () => {
     const d = db();
     const r = await machineCaptureEmail(d.sb, id, "c", io(html + "<p>Aucune sollicitation commerciale</p>"), false);
-    expect(r.decision).toBe("not_captured");
+    expect(r.decision).toBe("blocked");
     expect(d.inserts).toHaveLength(0); expect(d.rpcs).toHaveLength(0);
   });
   it("writes nothing on a bot challenge page", async () => {
@@ -67,5 +67,10 @@ describe("casl-machine-v1 email capture", () => {
     const d = db();
     const r = await machineCaptureEmail(d.sb, id, "c", io(), true);
     expect(r.dry_run).toBe(true); expect(d.inserts).toHaveLength(0); expect(d.rpcs[0].args.p_dry_run).toBe(true);
+  });
+  it("outbound-only evidence cannot infer an unverified canonical identity", async () => {
+    const d = db({ ...evidence, contractor_prospect_id: null, outbound_company_id: pid });
+    await expect(machineCaptureEmail(d.sb, id, "c", io(), false)).rejects.toThrow("outbound_identity_unverified");
+    expect(d.inserts).toHaveLength(0); expect(d.rpcs).toHaveLength(0);
   });
 });

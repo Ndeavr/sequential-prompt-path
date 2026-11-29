@@ -238,10 +238,21 @@ export async function machineCaptureEmail(sb: any, evidenceId: string, campaignK
   const { data: e, error } = await sb.from("casl_consent_evidence").select("*").eq("id", evidenceId).maybeSingle();
   if (error || !e) throw new Error("evidence_lookup_failed");
   if (e.destination_type !== "email" || e.reviewer_id || e.invalidated_at || e.refusal_statement_found) throw new Error("evidence_not_machine_eligible");
-  if (!e.contractor_prospect_id) throw new Error("prospect_anchor_missing");
+  let prospectId = e.contractor_prospect_id;
+  if (!prospectId && e.outbound_company_id) {
+    const { data: company, error: ce } = await sb.from("outbound_companies")
+      .select("company_name,website_url,email").eq("id", e.outbound_company_id).maybeSingle();
+    if (ce || !company?.website_url || !company?.company_name || String(company.email ?? "").trim().toLowerCase() !== String(e.destination_normalized).trim().toLowerCase()) throw new Error("outbound_identity_unverified");
+    const host = safeUrl(company.website_url).hostname.replace(/^www\./, "");
+    const { data: matches, error: me } = await sb.from("contractor_prospects")
+      .select("id,business_name").eq("normalized_domain", host).eq("email", e.destination_normalized).limit(2);
+    if (me || matches?.length !== 1 || norm(matches[0].business_name) !== norm(company.company_name)) throw new Error("outbound_identity_unverified");
+    prospectId = matches[0].id;
+  }
+  if (!prospectId) throw new Error("prospect_anchor_missing");
   const { data: p, error: pe } = await sb.from("contractor_prospects")
     .select("id,business_name,website_url,normalized_domain,trade,trade_category,category_slug,do_not_contact,suppression_reason")
-    .eq("id", e.contractor_prospect_id).maybeSingle();
+    .eq("id", prospectId).maybeSingle();
   if (pe || !p) throw new Error("company_lookup_failed");
   if (p.do_not_contact || p.suppression_reason) throw new Error("opted_out_or_suppressed");
   const official = p.normalized_domain ? `https://${String(p.normalized_domain).replace(/^https?:\/\//, "")}` : p.website_url;
@@ -251,7 +262,7 @@ export async function machineCaptureEmail(sb: any, evidenceId: string, campaignK
   const page = observation.pages.find(x => x.snippet.toLowerCase().includes(email));
   const challenge = observation.pages.some(x => x.challenge);
   if (observation.status !== "machine_verified" || !page || challenge) {
-    return { decision: "not_captured", reason: challenge ? "bot_challenge" : observation.reason, evidence_id: null, dry_run: dryRun, sent: 0 };
+    return { decision: observation.status === "rejected" ? "blocked" : "not_captured", reason: challenge ? "bot_challenge" : observation.reason, observation, evidence_id: null, dry_run: dryRun, sent: 0 };
   }
   const capture = {
     capture_agent: "enrich-official-website", policy: "casl-machine-v1",
@@ -275,6 +286,7 @@ export async function machineCaptureEmail(sb: any, evidenceId: string, campaignK
   if (!newId) {
     const { data: ins, error: insErr } = await sb.from("casl_consent_evidence").insert({
       contractor_prospect_id: p.id, destination_type: "email", destination_normalized: email,
+      outbound_company_id: e.outbound_company_id ?? null,
       lawful_basis: "implicit_public_conspicuous", source_url: page.url, source_type: "company_website",
       source_publisher: p.business_name, retrieved_at: observation.checked_at, page_sha256: page.page_sha256,
       refusal_statement_found: false,
