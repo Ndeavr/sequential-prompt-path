@@ -13,7 +13,7 @@ const intro={started:false,cancelled:false,controller:null,button:null,timer:nul
 function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;clearTimeout(intro.timer);intro.controller?.abort();intro.button?.remove();intro.button=null;}
 window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
- if(intro.started||intro.cancelled||dialogue.history.length)return;
+ if(intro.started||intro.cancelled||dialogue.history.length||currentLine||introduced||currentRecognition||recording)return;
  intro.started=true;
  dialogue.reply=MAUDE_LINES.intro;paintDialogue();
  await introduce(false);
@@ -138,7 +138,7 @@ async function wireProfileActions(){
 function scheduleClara(){
  clearTimeout(intro.timer);
  requestAnimationFrame(()=>{intro.timer=setTimeout(()=>{
-  if(document.hidden)return;
+  if(document.hidden||currentLine||currentRecognition||recording)return;
   if(!get('publicProfile').hidden){spoken=true;speakClara(MAUDE_LINES.profile,listen,!introduced);}
   else autoIntro();
  },1000);});
