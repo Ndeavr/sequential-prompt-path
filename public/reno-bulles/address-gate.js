@@ -11,7 +11,7 @@ addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown'
 // Intro: once per page load (memory only); cancelled by any user turn, mic start or navigation.
 const intro={started:false,cancelled:false,controller:null,button:null};
 function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;intro.controller?.abort();intro.button?.remove();intro.button=null;}
-window.cancelClaraIntro=cancelIntro;
+window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
  if(intro.started||intro.cancelled)return;intro.started=true;intro.controller=new AbortController();
  let blob;try{const r=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'intro'}),signal:intro.controller.signal});if(!r.ok||r.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')return;blob=await r.blob();}catch{return;}
