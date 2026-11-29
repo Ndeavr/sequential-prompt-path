@@ -2,34 +2,42 @@
 (()=>{
 const SB='https://clmaqdnphbndvmmqvpff.supabase.co',KEY='sb-clmaqdnphbndvmmqvpff-auth-token';
 const ANON=document.querySelector('script[src$="unpro-api.js"]')&&"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsbWFxZG5waGJuZHZtbXF2cGZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTk1NTUsImV4cCI6MjA4ODczNTU1NX0.uqNcgZ8JDldQJ8uDEimstyES8RO8O2ybRJYTcI_KBOk";
-// 1) One shared, gesture-unlocked element reused for every async Maude reply.
-const NativeAudio=window.Audio,shared=new NativeAudio();shared.preload='auto';let unlocked=false;
-window.Audio=function(src){if(typeof src==='string'&&src.startsWith('blob:')){shared.pause();shared.onended=shared.onerror=shared.onplaying=null;shared.src=src;return shared;}return src===undefined?new NativeAudio():new NativeAudio(src);};
-const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-function unlock(){if(unlocked||!shared.paused)return;unlocked=true;try{shared.src=SILENT;const p=shared.play();p&&p.then(()=>shared.pause()).catch(()=>{unlocked=false;});}catch{unlocked=false;}}
+// 1) One shared element, gesture-unlocked, reused for async Maude replies. Ownership token guards every src/pause.
+const NativeAudio=window.Audio,shared=new NativeAudio();shared.preload='auto';let unlocked=false,owner=null;
+window.Audio=function(src){if(typeof src==='string'&&src.startsWith('blob:')){const t={};owner=t;shared.pause();shared.onended=shared.onerror=shared.onplaying=null;shared.src=src;return shared;}return src===undefined?new NativeAudio():new NativeAudio(src);};
+const PRIME='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='; // real 50 ms of silence (400 frames)
+function unlock(){if(unlocked||owner||!shared.paused)return;unlocked=true;const t={};owner=t;try{shared.src=PRIME;const p=shared.play();p&&p.then(()=>{if(owner===t){shared.pause();owner=null;}}).catch(()=>{if(owner===t){owner=null;unlocked=false;}});}catch{if(owner===t){owner=null;unlocked=false;}}}
 addEventListener('pointerdown',unlock,{capture:true});addEventListener('keydown',unlock,{capture:true});
+// Intro: once per page load (memory only); cancelled by any user turn, mic start or navigation.
+const intro={started:false,cancelled:false,controller:null,button:null};
+function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;intro.controller?.abort();intro.button?.remove();intro.button=null;}
+window.cancelClaraIntro=cancelIntro;
 async function autoIntro(){
- if(sessionStorage.getItem('rb-intro-played'))return;
- let blob;try{const r=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'intro'})});if(!r.ok||r.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')return;blob=await r.blob();}catch{return;}
+ if(intro.started||intro.cancelled)return;intro.started=true;intro.controller=new AbortController();
+ let blob;try{const r=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'intro'}),signal:intro.controller.signal});if(!r.ok||r.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')return;blob=await r.blob();}catch{return;}
+ if(intro.cancelled)return;
  const url=URL.createObjectURL(blob);
- const play=()=>{const a=new Audio(url);a.onplaying=()=>{introduced=true;spoken=true;crystalState('speaking');sessionStorage.setItem('rb-intro-played','1');};a.onended=()=>{crystalState('idle');maudeAudio=null;};maudeAudio=a;return a.play();};
+ const play=()=>{if(intro.cancelled)return Promise.resolve();const a=new Audio(url);a.onplaying=()=>{introduced=true;spoken=true;crystalState('speaking');window.claraIntroPlayed=true;};a.onended=()=>{crystalState('idle');maudeAudio=null;};maudeAudio=a;return a.play();};
  try{await play();}catch{ // Autoplay refused: one button, played directly inside the gesture.
+  if(intro.cancelled)return;
   const b=document.createElement('button');b.type='button';b.id='claraAutoplay';b.className='answer-orb';b.textContent='▶ Écouter Clara';
   b.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:60';
-  b.onclick=()=>{unlocked=true;play().catch(()=>{get('feedback').textContent='La voix est momentanément indisponible. Continuez par écrit.';});b.remove();};
-  document.body.append(b);
+  b.onclick=()=>{intro.button=null;b.remove();unlocked=true;play().catch(()=>{get('feedback').textContent='La voix est momentanément indisponible. Continuez par écrit.';});};
+  intro.button=b;document.body.append(b);
  }
 }
+addEventListener('click',e=>{if(e.target.closest?.('#voice,#composer button,#answers button,.forge-dock button,#previousQuestion,#bubblePage .bubble'))cancelIntro();},{capture:true});
+addEventListener('hashchange',cancelIntro);
 // 2) Address intent never goes back to the LLM.
 const RX=/(confirm\w*\s+(l['’]\s*)?adresse|changer\s+(d['’]\s*|mon\s+|l['’]\s*)?adresse|autre\s+adresse|ma\s+(propri[ée]t[ée]|fiche\s+(maison|propri[ée]t[ée]))|cr[ée]er\s+(une|ma)\s+fiche|confirm\w*\s+(the\s+)?address)/i;
 const turn=runClaraTurn;
-runClaraTurn=function(m){if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
+runClaraTurn=function(m){cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
 async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...init,headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(init.headers||{})}});if(r.status===401)throw Error('auth');if(!r.ok)throw Error('db');return r.json();}
 function goLogin(){const back='/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
- home={city:p.city||'',propertyId:p.id};dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city};saveDialogue();
+ home={city:p.city||'',propertyId:p.id,confirmedLocation:true};dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
  turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }

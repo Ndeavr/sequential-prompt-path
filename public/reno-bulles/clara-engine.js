@@ -53,7 +53,7 @@ async function runClaraTurn(message){
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
  const transitionDone=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:560));
  try{
- const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
+ const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
  if(!r.ok)throw Error(r.status===429?'rate':'service');const data=await r.json();if(version!==turnVersion)return;
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
  dialogue={history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
