@@ -122,3 +122,16 @@ body.orbit-experience #publicProfile #claraUniverse{height:clamp(330px,54svh,410
 
 body.orbit-experience #publicProfile #claraUniverse[data-final="true"]{height:clamp(285px,43svh,330px)}
 .orbit-experience .crystal-transcript{scrollbar-width:thin!important;overscroll-behavior:contain;scroll-behavior:auto} #publicProfile #orbitCandidates{display:none} #publicProfile #claraUniverse{height:280px!important} #publicProfile .orbit-caption,#publicProfile .orbit-actions{display:none}
+
+/* Touch feedback follows the visible control, never Android's rectangular tap flash. */
+body.orbit-experience :is(button,a,summary,.crystal-stage),
+body.orbit-experience :is(button,a,summary,.crystal-stage) *{-webkit-tap-highlight-color:transparent}
+body.orbit-experience #claraUniverse .crystal-stage,
+body.orbit-experience #orbitCandidates .satellite,
+body.orbit-experience #map .bubble,
+body.orbit-experience #shareResults{border-radius:50%}
+body.orbit-experience #orbitCandidates .satellite{overflow:hidden}
+body.orbit-experience #claraUniverse #voice{border-radius:999px;overflow:hidden}
+body.orbit-experience #claraUniverse .crystal-stage:active{filter:brightness(1.08)}
+body.orbit-experience #orbitCandidates .satellite:active{filter:brightness(1.15)}
+body.orbit-experience #claraUniverse #voice:focus-visible{outline:2px solid #f6dcc2;outline-offset:2px}
