@@ -20,6 +20,7 @@ import PageHomeUnicorn from "@/pages/PageHomeUnicorn";
 // Eager on purpose: the E2E test verifies this route marker in the main bundle.
 import PageQaE2eFixture from "@/pages/qa/PageQaE2eFixture";
 // HomeAbSwitch kept on disk for legacy A/B variants (/v2, /v3).
+import RenoBulles from "@/pages/RenoBulles";
 import MainLayout from "@/layouts/MainLayout";
 const PageHomeVariantB = lazyWithRetry(() => import("@/pages/home/PageHomeVariantB"));
 const PageHomeVariantC = lazyWithRetry(() => import("@/pages/home/PageHomeVariantC"));
@@ -981,6 +982,7 @@ export const AppRouter = () => (
     <AuthOverlayPremium />
     <Suspense fallback={<LazyFallback />}>
       <Routes>
+        <Route path="/reno-bulles" element={<RenoBulles />} />
         <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}
         <Route path="/index" element={<HomeWithFeatureFlag />} />

@@ -270,3 +270,6 @@ project_id = "clmaqdnphbndvmmqvpff"
 
 [functions.calendar-google-selection]
 verify_jwt = false
+
+[functions.reno-bulles-gateway]
+verify_jwt = true
