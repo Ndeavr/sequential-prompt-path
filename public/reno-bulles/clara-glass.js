@@ -32,7 +32,7 @@ function rms(an){if(!an)return null;an.getFloatTimeDomainData(buf);let s=0;for(l
 function state(){
  const d=document.getElementById('crystal')?.dataset.state;
  if(d==='speaking')return 'speaking';if(d==='listening')return 'listening';
- const busy=(typeof turnController!=='undefined'&&turnController)||(typeof transcribing!=='undefined'&&transcribing)||(typeof maudeRequest!=='undefined'&&maudeRequest&&(!maudeAudio||maudeAudio.paused))||d==='starting';
+ const busy=(typeof turnController!=='undefined'&&turnController)||(typeof transcribing!=='undefined'&&transcribing)||(typeof currentLine!=='undefined'&&currentLine&&typeof maudeRequest!=='undefined'&&maudeRequest&&!maudeRequest.signal.aborted&&(!maudeAudio||maudeAudio.paused))||d==='starting';
  return busy?'thinking':'idle';
 }
 // ---- render
@@ -56,11 +56,13 @@ function draw(now){
  const cols=PAL[s];for(let i=0;i<3;i++)ribbon(t,i,Math.max(breathe,level),cols,s==='thinking');
  g.restore();
 }
-function loop(now){raf=0;if(document.hidden)return;if(now-last>=FRAME){last=now;draw(now);}if(!reduced.matches)raf=requestAnimationFrame(loop);}
-function start(){if(!raf&&!document.hidden){size();raf=requestAnimationFrame(loop);}}
+function visible(){return !document.hidden&&!document.getElementById('bubblePage')?.hidden;}
+function loop(now){raf=0;if(!visible()){releaseMic();return;}if(now-last>=FRAME){last=now;draw(now);}if(!reduced.matches)raf=requestAnimationFrame(loop);}
+function start(){if(!raf&&visible()){size();raf=requestAnimationFrame(loop);}}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;releaseMic();}
 // Reduced motion: one static frame per state change, no continuous animation.
-const mo=new MutationObserver(()=>{if(reduced.matches){draw(performance.now());}});mo.observe(document.getElementById('crystal')||stage,{attributes:true,attributeFilter:['data-state']});
+const mo=new MutationObserver(()=>{if(reduced.matches){draw(performance.now());}});mo.observe(document.getElementById('claraPanel')||stage,{attributes:true,childList:true,characterData:true,subtree:true,attributeFilter:['data-state','disabled']});
+const page=document.getElementById('bubblePage');if(page)new MutationObserver(()=>visible()?start():stop()).observe(page,{attributes:true,attributeFilter:['hidden']});
 addEventListener('visibilitychange',()=>document.hidden?stop():start());addEventListener('pagehide',stop);
 addEventListener('resize',()=>{size();if(reduced.matches)draw(performance.now());});
 reduced.addEventListener?.('change',()=>{stop();start();});
