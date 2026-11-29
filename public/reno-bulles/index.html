@@ -203,11 +203,22 @@ body{background:#171718}
 <script defer src="/reno-bulles/microphone-access.js"></script>
 <script defer src="/reno-bulles/bubble-popularity.js"></script>
 <script defer src="/reno-bulles/unpro-profile.js"></script><script defer src="/reno-bulles/orbit.js"></script><script defer src="/reno-bulles/clara-scroll.js"></script><script defer src="/reno-bulles/clara-glass.js"></script>
+<style>
+#bubblePage .page-title #fullscreenToggle{width:44px;height:44px;border-radius:50%;overflow:hidden}
+#fullscreenToggle[aria-pressed="true"]{background:#e9c9af20}
+#bubblePage .bottom-share{display:flex;flex-direction:column;align-items:center;gap:8px;margin:24px 16px 12px;padding:12px 0}
+#bubblePage .bottom-share .share-button{min-height:44px;border-radius:999px;padding:10px 20px;background:#ffffff08;border:1px solid #ffffff27;color:#e9c9af}
+#fullscreenMessage{position:fixed;z-index:30;top:80px;left:16px;right:16px;max-width:440px;margin:auto;padding:16px;border:1px solid #ad805b;border-radius:16px;background:#172131;color:#f5f1eb;box-shadow:0 8px 24px #0008}
+#fullscreenMessage[hidden]{display:none}#fullscreenMessage button{min-height:44px;margin-top:8px}
+html:fullscreen,html:-webkit-full-screen{background:#0b1220;overflow:auto}
+</style>
+<script defer src="/reno-bulles/fullscreen.js"></script>
 </head>
 <body>
+<aside id="fullscreenMessage" role="status" hidden><span></span><br><button type="button">Fermer</button></aside>
 
 <main id="bubblePage">
-<div class="page-title"><h1 class="forge-title unpro-lockup"><span class="unpro-house" aria-hidden="true"></span><img src="/reno-bulles/reno-bulles-mot-symbole.webp" alt="Réno-Bulles par UNPRO"></h1><button id="shareResults" class="share-button" type="button" aria-label="Partager les résultats" title="Partager les résultats"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg></button></div>
+<div class="page-title"><h1 class="forge-title unpro-lockup"><span class="unpro-house" aria-hidden="true"></span><img src="/reno-bulles/reno-bulles-mot-symbole.webp" alt="Réno-Bulles par UNPRO"></h1><button id="fullscreenToggle" class="share-button" type="button" aria-label="Agrandir l’écran" title="Agrandir l’écran" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
 
 <div id="claraHome"></div><section id="claraPanel" class="clara" aria-label="Clara">
 
@@ -234,7 +245,7 @@ body{background:#171718}
 
 <aside id="sharedResults" class="share-notice" hidden><p><strong>Résultats partagés avec vous</strong></p><p>Explorez les pros proposés ou ajustez les critères pour votre projet.</p><a href="https://unpro.ca/">Rejoindre UNPRO</a></aside>
 
-<p id="shareCopied" role="status"></p><input id="shareLink" aria-label="Lien des résultats à copier" readonly hidden>
+
 <section id="map" class="map" aria-label="Entrepreneurs correspondant aux filtres"><a id="proEntry" class="bubble pro-entry" href="/reno-bulles/ajouter-mon-entreprise.html"><b>JE SUIS UN PRO</b></a><div id="empty" class="empty" hidden><h2>Aucun pro avec ces critères</h2><p>Élargissez le secteur, ajustez le budget ou choisissez un délai flexible.</p><a class="action" href="https://unpro.ca/">Parler à Clara sur UNPRO</a></div></section>
 <div class="legend" id="legend"></div>
 <details class="map-tools" id="mapOptions"><summary>Filtrer les entrepreneurs</summary><details class="manual" open><summary>Mes critères</summary>
@@ -249,6 +260,7 @@ body{background:#171718}
 <details class="manual" id="homeCard" hidden><summary>Ma fiche maison</summary>
 <p id="homeSummary"></p><small>Enregistrée sur cet appareil.</small></details><div class="bar"><button id="pauseMotion" type="button">Mettre en pause</button></div></details>
 <p class="catalog-notice muted"></p><nav aria-label="Aide Réno-Bulles" style="display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1rem;font-size:1rem"><a href="/reno-bulles/decouvrir.html">Comment ça marche</a><a href="/reno-bulles/decouvrir.html#faq">Questions fréquentes</a><a href="/reno-bulles/ajouter-mon-entreprise.html">Je suis un pro</a></nav>
+<footer class="bottom-share"><button id="shareResults" class="share-button" type="button" aria-label="Partager les résultats" title="Partager les résultats"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg><span>Partager</span></button><p id="shareCopied" role="status"></p><input id="shareLink" aria-label="Lien des résultats à copier" readonly hidden></footer>
 </main>
 <main id="publicProfile" hidden>
 <a class="profile-back" href="#bubbles">Retour aux bulles</a>
