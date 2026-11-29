@@ -3,6 +3,8 @@ let dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choi
 let dialogueUndo=[];
 let turnController=null,turnVersion=0,lastAudioTicket=null;
 try{const saved=JSON.parse(sessionStorage.getItem('clara-dialogue-v1')||'null');if(saved&&Array.isArray(saved.history)&&saved.facts)dialogue=saved;}catch{}
+// Revalidate a saved result before displaying a contractor or score.
+if(dialogue.ready){dialogue.reply='Votre projet est conservé. Reprenons la recherche du meilleur entrepreneur.';dialogue.choices=[{label:'Reprendre ma recherche',value:'Reprendre ma recherche'}];}
 function saveDialogue(){try{sessionStorage.setItem('clara-dialogue-v1',JSON.stringify(dialogue));}catch{}}
 function selectedProfileContext(){if(get('publicProfile').hidden)return null;const actions=actionsByProfile[lastProfile]||{};return {name:get('publicName').textContent,isDemo:Object.keys(actions).length===0,availableActions:[...Object.keys(actions),'back','continueUNPRO']};}
 function syncDialogueFilters(){
@@ -26,6 +28,7 @@ function paintDialogue(){
  b.onclick=()=>{
  if(turnController)return;
  if(['bookPro','quotePro','callPro'].includes(c.value)){if(selectedProfileContext()?.availableActions.includes(c.value)){profileRequest(c.value);}else runClaraTurn(c.label);return;}
+ if(c.value==='matchAddress'){window.openAddressGate();return;}
  if(c.value==='back'){location.hash='bubbles';return;}
  if(c.value==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
  const box=get('answers'),a=b.getBoundingClientRect(),r=box.getBoundingClientRect();
@@ -48,7 +51,7 @@ async function playReply(ticket){
  }catch(e){if(currentLine!==token)return;currentLine=null;crystalState('idle');if(e.name!=='AbortError')get('feedback').textContent='La réponse est affichée. Touchez le micro pour poursuivre.';}
 }
 async function runClaraTurn(message){
- if(turnController||!message?.trim())return;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
+ if(turnController||!message?.trim())return;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
  get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':'Vous · '+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
  const transitionDone=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:560));
@@ -58,7 +61,19 @@ async function runClaraTurn(message){
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
  dialogue={history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
  await transitionDone;if(version!==turnVersion)return;
- lastAudioTicket=data.audioTicket;saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
+ lastAudioTicket=data.audioTicket;
+ if(dialogue.ready){
+  dialogue.reply='Je cherche l’entrepreneur le plus compatible avec votre projet.';dialogue.choices=[];
+  window.renoRecommendation={status:'loading'};syncDialogueFilters();paintDialogue();
+  let recommendation;
+  try{recommendation=await window.requestRenoMatch(dialogue.facts);}catch{recommendation={status:'error',reply:'La recherche est momentanément indisponible. Votre projet est conservé.'};}
+  if(version!==turnVersion)return;
+  window.renoRecommendation=recommendation;dialogue.reply=recommendation.reply;
+  dialogue.choices=recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
+  dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
+  lastAudioTicket=recommendation.audioTicket||null;
+ }
+ saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
  turnController=null;get('voice').disabled=false;await playReply(lastAudioTicket);
  }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
@@ -67,6 +82,7 @@ function dispatchClaraAnswer(text){
  const selected=dialogue.choices.find(c=>normalize(c.label).replace(/[.!?]/g,'')===normalize(text).replace(/[.!?]/g,''));
  const action=selected?.value;
  if(['bookPro','quotePro','callPro'].includes(action) && selectedProfileContext()?.availableActions.includes(action)){profileRequest(action);return;}
+ if(action==='matchAddress'){window.openAddressGate();return;}
  if(action==='back'){location.hash='bubbles';return;}
  if(action==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
  if(!get('publicProfile').hidden && /^(appeler|prendre rendez.vous|demander une soumission)$/i.test(text)){guideFollowup(text);return;}
