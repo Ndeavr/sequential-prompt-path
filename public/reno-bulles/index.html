@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="fr-CA">
 <head>
+<style>
+html.reno-starting body{background:#060D1B!important}
+html.reno-starting #bubblePage,html.reno-starting #publicProfile,html.reno-starting .forge-dock{visibility:hidden!important}
+#renoStartup{display:none}
+html.reno-starting #renoStartup{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:18px;background:#060D1B;color:#F5F8FF;z-index:1000;text-align:center;padding:24px}
+#renoStartup .startup-orb{width:100px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 20%,#e6d8ff,#6247a3 32%,#14253c 65%,#0a9db9);border:1px solid #a9bcdf;box-shadow:0 0 32px #3264ff66;animation:reno-startup-pulse 1.5s ease-in-out infinite alternate}
+@keyframes reno-startup-pulse{to{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#renoStartup .startup-orb{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('reno-starting');
+document.addEventListener('DOMContentLoaded',function(){
+ if(document.querySelector('#claraUniverse #orbitCandidates')&&document.body.classList.contains('orbit-experience')){
+  document.documentElement.classList.remove('reno-starting');
+ }else{
+  const status=document.getElementById('renoStartupStatus');
+  status.textContent='Réno-Bulles n’a pas pu démarrer.';
+  document.getElementById('renoStartupRetry').hidden=false;
+ }
+},{once:true});
+</script>
 <base target="_top">
 <script src="/reno-bulles/unpro-api.js"></script>
 <meta charset="utf-8">
@@ -215,6 +236,7 @@ html:fullscreen,html:-webkit-full-screen{background:#0b1220;overflow:auto}
 <script defer src="/reno-bulles/fullscreen.js"></script>
 <link rel="icon" type="image/svg+xml" href="/reno-bulles/reno-icon.svg"><link rel="stylesheet" href="/reno-bulles/identity.css?v=20261130"><meta property="og:image" content="https://unpro.ca/reno-bulles/reno-social.png"><script defer src="/reno-bulles/identity.js?v=20261130"></script><script defer src="/reno-bulles/voice-session.js"></script></head>
 <body>
+<div id="renoStartup" role="status"><span class="startup-orb" aria-hidden="true"></span><span id="renoStartupStatus">Clara se prépare…</span><a id="renoStartupRetry" href="/reno-bulles/" hidden>Réessayer</a></div>
 <aside id="fullscreenMessage" role="status" hidden><span></span><br><button type="button">Fermer</button></aside>
 
 <main id="bubblePage">
