@@ -52,7 +52,7 @@ async function playReply(ticket){
  }catch(e){if(currentLine!==token)return;currentLine=null;crystalState('idle');if(e.name==='NotAllowedError'){get('feedback').textContent='Touchez le micro pour activer la conversation.';}else if(e.name!=='AbortError'){get('feedback').textContent='La réponse est affichée. Je vous écoute.';window.resumeClaraListening?.();}}
 }
 async function runClaraTurn(message){
- if(turnController||!message?.trim())return;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
+ if(turnController||!message?.trim())return;spoken=!window.claraVoicePaused;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
  get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':'Vous · '+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
  const transitionDone=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:560));
@@ -114,7 +114,7 @@ ask=function(){if(!get('publicProfile').hidden){showProfileGuide(false);return;}
 claraHandoffUrl=function(){return 'https://unpro.ca/conversation';};
 get('voice').onclick=()=>{window.setClaraVoicePaused?.(false);if(currentRecognition){currentRecognition.stop();return;}if(recording){recording.stop();return;}if(turnController||transcribing||openingMicrophone)return;if(currentLine){stopClaraSpeech();introduced=true;listen();return;}setBubbleView('search');spoken=true;if(!introduced){introduce(true);return;}listen();};
 get('voiceLabel').textContent='Parler à Clara';
-filters.addEventListener('reset',()=>{window.cancelClaraIntro?.();window.renoRecommendation=null;lastAudioTicket=null;recentWorkVersion++;dialogueUndo=[];window.bubbleView='search';dockCurrent('search');turnVersion++;turnController?.abort();turnController=null;stopVoiceCapture();dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choices:[{label:'Isoler',value:'Isoler'},{label:'Inspection de toiture',value:'Inspection de toiture'},{label:'Faire peindre',value:'Faire peindre'}],ready:false};saveDialogue();requestAnimationFrame(()=>{syncDialogueFilters();paintDialogue();loadRecentWork();get('voice').disabled=false;dialogue.reply=MAUDE_LINES.intro;saveDialogue();paintDialogue();introduce(true);});});
+filters.addEventListener('reset',()=>{window.setClaraVoicePaused?.(false);window.cancelClaraIntro?.();window.renoRecommendation=null;lastAudioTicket=null;recentWorkVersion++;dialogueUndo=[];window.bubbleView='search';dockCurrent('search');turnVersion++;turnController?.abort();turnController=null;stopVoiceCapture();dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choices:[{label:'Isoler',value:'Isoler'},{label:'Inspection de toiture',value:'Inspection de toiture'},{label:'Faire peindre',value:'Faire peindre'}],ready:false};saveDialogue();requestAnimationFrame(()=>{syncDialogueFilters();paintDialogue();loadRecentWork();get('voice').disabled=false;dialogue.reply=MAUDE_LINES.intro;saveDialogue();paintDialogue();introduce(true);});});
 syncDialogueFilters();if(city.value==='' && home?.city)city.value=String(cities.indexOf(home.city));window.bubbleView='home';syncDialogueFilters();paintDialogue();map.before(get('mapOptions'));
 
 markFeatured();
