@@ -9,10 +9,11 @@
 
 ## Verification
 
-- Focused Vitest files: reno-bulles-turn, reno-bulles-gateway, reno-financing, attic-match-preview, match-lead-gates.
+- 63/63 tests pass across five focused Vitest files: reno-bulles-turn, reno-bulles-gateway, reno-financing, attic-match-preview, match-lead-gates.
 - Real deployed guest qualification: painting → interior → one room returns respectively 3, 3, 4 choices, with no repeated fact. Three existing-model calls; no TTS, lead, booking or send.
 - Mobile native DOM 390px: financing choices, click and transcription dispatcher, persisted preference, empty result; three synthetic previews, zero writes, zero page errors. No real microphone or TTS test.
 - Read-only live aggregate: 7 contractors in the strict licence pool; 0 attested financing rules. Thus no real financing question currently qualifies. This count does not imply city/category compatibility.
 - Deployed preview OPTIONS 200, empty POST 400 with the normal public transport headers; missing authentication is denied. Automatic compilation is OK; JavaScript syntax and whitespace checks pass.
 - No existing founder account is available for an authenticated, owned-property hosted positive test. No account/property was created to bypass that limitation.
 - Existing scan reports 28 critical findings outside this change. No security setting, price, payment or outreach setting was changed.
+- Frontend publication is authorized and requested; a scheduled publication is not itself proof of the served revision. Production assets must be compared against the committed static files.

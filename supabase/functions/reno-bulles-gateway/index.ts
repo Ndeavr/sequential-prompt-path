@@ -21,11 +21,7 @@ function refineClaraTurn(result,state,message){
   facts.inspectionAvailability=message;
   facts.timing=prior.timing??null;
  }
- const materialQuestion=/\?/.test(reply)&&/mat[ée]riau|type d[’']isolant|pr[ée]f[ée]rence.*isol|laine|min[ée]rale|cellulose/i.test(reply+' '+choices.map(c=>c.label).join(' '));
- if(isolation&&materialQuestion&&!choices.some(c=>/^(soirs?|le soir|fins? de semaine|en semaine|le jour)$/i.test(c.label))){
-  reply='Quel isolant préférez-vous?';
-  choices=['Fibre de verre soufflée','Laine minérale','Cellulose soufflée','À évaluer par le pro'].map(label=>({label,value:label}));
- }
+ // Preserve the contextual material/condition question and its own short choices.
  const scheduleQuestion=/\?/.test(reply)&&(/moment de la journ[ée]e|disponibilit[ée]|horaire|jour ou.*soir/i.test(reply)||choices.some(c=>/^(soirs?|le soir|fins? de semaine|en semaine|le jour|matin[ée]e?|apr[èe]s.midi)$/i.test(c.label)));
  if(visitQuestion&&timeAnswer){reply=reply.replace(/pour (?:les travaux|la r[ée]alisation)/gi,'pour l’inspection');}
  const searchConfirmation=/souhaitez.vous|voulez.vous|puis.je|confirmez.vous/i.test(reply)&&/chercher|rechercher|lancer la recherche|confirmer.*(?:crit[èe]res|recherche)/i.test(reply);

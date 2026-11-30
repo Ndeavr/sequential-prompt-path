@@ -23,4 +23,9 @@ describe('Réno-Bulles gateway',()=>{
   const d=await (await h.run('clara-turn','https://unpro.ca',{message:'Intérieur',history:[],state:{facts:{}}})).json();expect(d.choices).toHaveLength(3);expect(JSON.parse(d.audioTicket.payload).text).toBe(d.reply);expect(d.reply).toContain('étendue');expect(d.ready).toBe(false);
  });
  it('empty canonical pool never manufactures a winner',async()=>{const h=harness({ok:true,preview:true,matches:[],matches_count:0});const d=await (await h.run('clara-preview','https://unpro.ca',{propertyId:'synthetic',category:'peinture',project_context:{}},true)).json();expect(d.match).toBeNull();expect(d.question).toBeNull();});
+ it('does not replace a contextual condition question with generic material selection',async()=>{
+  const reply='La laine existante est-elle humide?';const labels=['Oui','Non','Je ne sais pas'];
+  const h=harness(null,{reply,choices:labels.map(label=>({label,value:label})),facts:{service:'isolation',material:'Laine minérale'},ready:false});
+  const d=await (await h.run('clara-turn','https://unpro.ca',{message:'Une odeur',history:[],state:{facts:{service:'isolation',material:'Laine minérale'}}})).json();expect(d.reply).toBe(reply);expect(d.choices.map((c:any)=>c.label)).toEqual(labels);expect(JSON.parse(d.audioTicket.payload).text).toBe(reply);
+ });
 });
