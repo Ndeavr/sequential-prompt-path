@@ -1,11 +1,11 @@
 
 const trades = [
  ['Isolation','#c5e88b','#475d2e','◈'],
- ['Toiture','#f0bb79','#65472d','⌂'],
+ ['Toiture','#A9BCDF','#101C30','⌂'],
  ['Plomberie','#83d3ed','#2c5362','◉'],
  ['Peinture','#e4a7df','#5c3b5d','✦'],
  ['Thermopompe','#b8b0f9','#484269','✳'],
- ['Clôtures','#f1a795','#63392e','▥'],
+ ['Clôtures','#F5F8FF','#101C30','▥'],
  ['Abris d’auto','#9bdce7','#234d57','⌂']
 ];
 const cities = ['Laval','Montréal','Terrebonne','Longueuil'];
@@ -31,7 +31,7 @@ const money = new Intl.NumberFormat('fr-CA',{style:'currency',currency:'CAD',max
 const compatibilityLevels = [
  {minimum:85,tone:'#9ee7a8',fill:'#285d3a',label:'Forte · 85–100'},
  {minimum:70,tone:'#8bd8f5',fill:'#23536a',label:'Bonne · 70–84'},
- {minimum:0,tone:'#f3c57d',fill:'#614729',label:'Modérée · moins de 70'}
+ {minimum:0,tone:'#A9BCDF',fill:'#101C30',label:'Modérée · moins de 70'}
 ];
 const neutral = {tone:'#bac5be',fill:'#35463e',label:'À préciser'};
 trades.forEach(([name],index) => service.add(new Option(name,index)));

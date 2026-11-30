@@ -31,7 +31,7 @@
  options.append(actions);caption.after(options);
  const result=document.createElement('section');result.id='orbitResult';result.hidden=true;universe.after(result);result.after(get('answers'));get('answers').after(get('writeAnswer'));get('writeAnswer').after(caption);caption.after(controls);controls.after(options);
  const dialog=document.createElement('dialog');dialog.id='demoBubbleDialog';dialog.innerHTML='<form method="dialog"><button class="close-demo" aria-label="Fermer">Fermer</button></form><p class="demo-tag">Entreprise fictive · Démo</p><h2></h2><p class="demo-description"></p><a href="https://unpro.ca/conversation">Chercher un professionnel réel avec Clara</a>';document.body.append(dialog);
- const palettes=['#72bdf3','#c59af4','#e9b57b','#84cec4','#e0a1c9','#a6c68b'];
+ const palettes=['#72bdf3','#c59af4','#A9BCDF','#84cec4','#e0a1c9','#a6c68b'];
  const examples=[['Toiture Nord','Toiture'],['Couvreurs Atlas','Toiture'],['Toits Boréal','Toiture'],['Plomberie Nova','Plomberie'],['Peinture Alba','Peinture'],['Thermo Horizon','Thermopompe']];
  let demoStep=-1,selected=null,previousVisible=new Set(),showAll=false,version=0;
  const demoQuestions=['Quels travaux avez-vous en tête?','Dans quelle ville?','Quel type de toiture avez-vous?','Voici votre résultat de démonstration.'];

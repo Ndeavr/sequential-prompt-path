@@ -5,7 +5,7 @@ const canvas=document.createElement('canvas');canvas.className='glass-ribbons';c
 const shine=document.createElement('span');shine.className='glass-shine';shine.setAttribute('aria-hidden','true');stage.prepend(shine);stage.prepend(canvas);
 const g=canvas.getContext('2d');const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const lowCpu=(navigator.hardwareConcurrency||4)<=4;const DPR=Math.min(devicePixelRatio||1,lowCpu?1.5:2);const FRAME=lowCpu?1000/30:1000/60;
-const PAL={idle:['#f3d7b0','#c9b6ff'],listening:['#5ff3ff','#2fd6c0'],thinking:['#8b5cff','#c084fc'],speaking:['#f0a36b','#f78fb3']};
+const PAL={idle:['#F5F8FF','#c9b6ff'],listening:['#5ff3ff','#2fd6c0'],thinking:['#8b5cff','#c084fc'],speaking:['#A9BCDF','#f78fb3']};
 // ---- audio measurement (shared context, no new getUserMedia, one MediaElementSource per element)
 let ctx=null,micStream=null,micSrc=null,micAn=null,outAn=null;const outSources=new WeakMap();
 const AC=window.AudioContext||window.webkitAudioContext;
