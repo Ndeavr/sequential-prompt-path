@@ -3,11 +3,7 @@
  const depth=document.createElement('div');depth.className='identity-depth';depth.setAttribute('aria-hidden','true');
  [[170,-12,18,5,.45,27],[125,83,34,7,.4,33],[70,8,60,4,.42,25],[140,82,85,9,.3,37],[95,45,-5,8,.3,31],[190,-6,92,10,.25,43]].forEach(([size,x,y,blur,opacity,duration])=>{const b=document.createElement('i');b.style.cssText=`--size:${size}px;--x:${x}%;--y:${y}%;--blur:${blur}px;--opacity:${opacity};--duration:${duration}s`;depth.append(b);});document.body.prepend(depth);
  const stage=document.querySelector('.crystal-stage'),crystal=document.getElementById('crystal');if(!stage||!crystal)return;
- // Reuse the existing voice button from the whole spherical hit area; dragging text still scrolls.
- let pointer=null;stage.tabIndex=0;stage.setAttribute('role','group');stage.setAttribute('aria-label','Clara — touchez la bulle pour parler');
- stage.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};});
- stage.addEventListener('click',e=>{if(e.target.closest('button,a,input,summary'))return;if(pointer&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>12)return;if(window.getSelection()?.toString())return;document.getElementById('voice')?.click();});
- stage.addEventListener('keydown',e=>{if(e.target!==stage||!['Enter',' '].includes(e.key))return;e.preventDefault();document.getElementById('voice')?.click();});
+ // Native orbit.js already owns the full-sphere click and keyboard interaction.
  const motion=matchMedia('(prefers-reduced-motion: reduce)');let frame,last=0,observedAudio,ctx,analyser,source,stream,samples;
  function detach(){source?.disconnect();stream?.getTracks().forEach(t=>t.stop());source=stream=analyser=null;}
  function sample(t){if(document.hidden)return;frame=requestAnimationFrame(sample);if(t-last<65)return;last=t;
