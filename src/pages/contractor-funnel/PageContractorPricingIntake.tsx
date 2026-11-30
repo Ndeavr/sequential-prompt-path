@@ -23,6 +23,7 @@ import { interpretContractorPreferences, territoryRuleLabel, clarificationQuesti
 export const PREFERENCES_COPY = "Décrivez vos préférences dans vos mots. Clara s’occupe de les organiser.";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { parseHandoffParams, loadHandoff, goalConflicts, handoffToGoalFields, type SimHandoff } from "@/lib/heatPumpSimHandoff";
+import { loadGrowthDraft, growthGoalFields } from "@/lib/growthObjective";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Loader2, Sparkles, ShieldCheck, Search } from "lucide-react";
@@ -205,8 +206,21 @@ export default function PageContractorPricingIntake() {
   const [organize, setOrganize] = useState<{ target: "work" | "territories" | null; state: "idle" | "saving" | "saved" | "error"; clarification?: PreferenceClarification | null }>({ target: null, state: "idle" });
   const [simHandoff, setSimHandoff] = useState<SimHandoff | null>(null);
   const [simConflict, setSimConflict] = useState(false);
+  const [growthHandoff, setGrowthHandoff] = useState<ReturnType<typeof growthGoalFields>>(null);
+  const [growthConflict, setGrowthConflict] = useState(false);
   useEffect(() => {
     if (!hydrated || simHandoff) return;
+    if (searchParams.get('from') === 'croissance') {
+      const growth = loadGrowthDraft();
+      const goal = growth ? growthGoalFields(growth) : null;
+      if (goal) {
+        setGrowthHandoff(goal);
+        const saved = data as Record<string, unknown>;
+        if (Object.entries(goal).some(([key, value]) => saved[key] !== undefined && saved[key] !== null && saved[key] !== value)) setGrowthConflict(true);
+        else setData(d => ({ ...d, ...goal }));
+      }
+      return;
+    }
     const h = parseHandoffParams(searchParams) ?? (searchParams.get("metier") === "Thermopompes" ? loadHandoff() : null);
     if (!h) return;
     setSimHandoff(h);
@@ -669,7 +683,13 @@ export default function PageContractorPricingIntake() {
   };
 
   /* Étape 2 — Votre objectif financier, calcul transparent, capacité du mois prochain. */
-  const simSummary = simHandoff && (() => {
+  const simSummary = growthHandoff ? (
+    <div className="border border-border bg-card p-4 space-y-2 text-foreground">
+      <p>Votre objectif 2027 : {formatQuebecNumber(growthHandoff.goal_amount, "$")} de chiffre d’affaires supplémentaire.</p>
+      <p>Contrat moyen : {formatQuebecNumber(growthHandoff.avg_sale ?? 0, "$")} · Conversion : {formatQuebecNumber(growthHandoff.conversion_pct ?? 0, "%")}</p>
+      {growthConflict && <><p>Vos valeurs enregistrées sont conservées.</p><Button variant="outline" onClick={() => { setData(d => ({ ...d, ...growthHandoff })); setGrowthConflict(false); }}>Utiliser mon objectif 2027</Button></>}
+    </div>
+  ) : simHandoff && (() => {
             const h = simHandoff;
             const n = (v: number) => new Intl.NumberFormat("fr-CA").format(v);
             const m = (v: number) => formatQuebecNumber(v, "$");

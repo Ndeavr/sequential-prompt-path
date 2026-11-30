@@ -714,6 +714,7 @@ const PageCalendrierIntelligent = lazyWithRetry(() => import("@/pages/entreprene
 const PageActivation350 = lazyWithRetry(() => import("@/pages/entrepreneur/PageActivation350"));
 const PageMatchingProfileWizard = lazyWithRetry(() => import("@/pages/entrepreneur/PageMatchingProfileWizard"));
 const PageForfaitGrowthCalculator = lazyWithRetry(() => import("@/pages/entrepreneur/PageForfaitGrowthCalculator"));
+const PageCroissance = lazyWithRetry(() => import("@/pages/entrepreneur/PageCroissance"));
 
 
 const PageEntrepreneurGoalToPlanLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurGoalToPlanLanding"));
@@ -982,6 +983,8 @@ export const AppRouter = () => (
     <AuthOverlayPremium />
     <Suspense fallback={<LazyFallback />}>
       <Routes>
+        <Route path="/croissance" element={<PageCroissance />} />
+        <Route path="/en/croissance" element={<PageCroissance />} />
         <Route path="/reno-bulles" element={<RenoBulles />} />
         <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { handleRenoBullesTurn } from "../_shared/renoBullesTurn.ts";
+import { handleGrowthTurn } from "../_shared/growthTurn.ts";
 // Narrow transport adapter: canonical alex-chat owns conversation; no business writes.
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const MAUDE_VOICE_ID='2CjvGoUw3yLswYUbWLpH';
@@ -146,7 +147,7 @@ async function dynamicSpeech(request,env){
  }catch{return json({error:'voice_unavailable'},502);}
 }
 
-async function transcribeClara(request,env) {
+async function transcribeClara(request,env,language='fra') {
  if(request.method!=='POST')return json({},405);
  if(request.headers.get('origin')!==new URL(request.url).origin)return json({},403);
  if(!env.ELEVENLABS_API_KEY)return json({},503);
@@ -155,7 +156,7 @@ async function transcribeClara(request,env) {
  const type=request.headers.get('content-type')?.split(';')[0];
  if(!['audio/webm','audio/mp4','audio/ogg','audio/wav'].includes(type))return json({},415);
  const form=new FormData();form.append('file',new Blob([data],{type}),'reply.'+({'audio/mp4':'m4a','audio/ogg':'ogg','audio/wav':'wav'}[type]||'webm'));
- form.append('model_id','scribe_v2');form.append('language_code','fra');form.append('tag_audio_events','false');
+ form.append('model_id','scribe_v2');form.append('language_code',language);form.append('tag_audio_events','false');
  try {
  const r=await fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':env.ELEVENLABS_API_KEY},body:form,signal:AbortSignal.timeout(45000)});
  if(!r.ok)return json({error:r.status===401||r.status===403?'transcription_permission':'transcription_unavailable'},r.status===401||r.status===403?403:502);
@@ -186,8 +187,13 @@ Deno.serve(async(req)=>{
  if(route==='clara-turn')response=await claraTurn(forwarded,env);
  else if(route==='clara-match')response=await claraMatch(forwarded,env);
  else if(route==='clara-preview')response=await claraPreview(forwarded,env);
+ else if(route==='growth-turn'){
+  if(req.method!=='POST')response=json({},405);
+  else {response=await handleGrowthTurn(await forwarded.text());if(response.ok){const result=await response.json();response=json({...result,audioTicket:env.ELEVENLABS_API_KEY?await issueSpeechTicket(result.reply,env.ELEVENLABS_API_KEY):null});}}
+ }
  else if(route==='clara-reply-audio')response=await dynamicSpeech(forwarded,env);
  else if(route==='clara-transcribe')response=await transcribeClara(forwarded,env);
+ else if(route==='growth-transcribe')response=await transcribeClara(forwarded,env,url.searchParams.get('lang')==='en'?'eng':'fra');
  else if(route==='clara-speech'){
   if(req.method!=='POST')response=json({},405);
   else {const raw=await forwarded.text(); const key=raw.length<=100?JSON.parse(raw).key:null;

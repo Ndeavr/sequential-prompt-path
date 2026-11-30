@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
-const source=readFileSync('supabase/functions/reno-bulles-gateway/index.ts','utf8').replace(/^import .*$/m,'');
+const source=readFileSync('supabase/functions/reno-bulles-gateway/index.ts','utf8').replace(/^import .*$/gm,'');
 function harness(preview:any=null,turnResult:any=null){let handler:any;let calls=0;
 const context={Request,Response,Headers,URL,TextEncoder,crypto:webcrypto,AbortSignal,Blob,FormData,Map,Set,Date,JSON,Object,Array,String,Number,Uint8Array,
  fetch:async()=>{calls++;return Response.json(preview);},

@@ -10,9 +10,15 @@ import { join, resolve } from "node:path";
 import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCalculator2026";
 import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
 import { renderAtticSnapshot } from "../src/lib/atticSeo";
+import { GROWTH_SEO, growthSeoSnapshot } from "../src/data/growthSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
+for (const lang of ['fr', 'en'] as const) {
+  const dir = join(root, GROWTH_SEO[lang].path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), growthSeoSnapshot(index, lang), 'utf8');
+  process.stdout.write(`[growth-seo] ${GROWTH_SEO[lang].path} generated\n`);
+}
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
