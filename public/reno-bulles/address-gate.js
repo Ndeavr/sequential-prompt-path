@@ -79,6 +79,19 @@ window.requestRenoMatch=async function(facts){
  const category=[[/isol|insulat/,'isolation'],[/toit|roof/,'toiture'],[/plomb|plumb/,'plomberie'],[/peint|paint/,'peinture'],[/thermopompe|heat|climat/,'thermopompe'],[/cloture|fence/,'cloture'],[/abri|shelter/,'abri-auto']].find(([rx])=>rx.test(normalize(facts.service||'')))?.[1];
  if(!category)throw Error('unsupported_category');
  const project=Object.fromEntries(Object.keys(facts).sort().filter(k=>!['inspectionAvailability','availability','confirmedLocation','address','city'].includes(k)).map(k=>[k,facts[k]]));
+ const attic=category==='isolation'&&/entretoit|grenier|attic/.test(normalize([facts.surface,facts.problem,facts.area].join(' ')));
+ const material=normalize(facts.material||'');
+ const preferred=/cellulose/.test(material)?'cellulose':/fibre de verre|fiberglass/.test(material)?'fiberglass-blown':/minerale/.test(material)?'mineral-wool-batt':/urethane|mousse|spray/.test(material)?'closed-cell':!material||/importe|sais pas|unknown|evaluer/.test(material)?'unknown':'other';
+ const projectContext={...project,...(attic?{insulation_zone:'attic',preferred_material:preferred}:{}),language:'fr'};
+ // Read-only candidate gates precede every final discrimination question. No
+ // lead is created until the server has one real, admissible recommendation.
+ const preview=await fetch('/api/reno-bulles/clara-preview',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({propertyId:property.id,category,project_context:projectContext})});
+ if(preview.status===401||preview.status===403)return {status:'address',reply:'Reconnectez-vous et choisissez votre propriété pour poursuivre.'};
+ if(!preview.ok)throw Error('matching_unavailable');
+ const assessment=await preview.json();
+ if(assessment.question==='financing'&&Array.isArray(assessment.choices))return {...assessment,status:'question'};
+ if(!Object.hasOwn(assessment,'match'))throw Error('invalid_preview');
+ if(!assessment.match)return {...assessment,status:'empty'};
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([s.user.id,property.id,project])));
  const key='reno-match-'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  let leadId=sessionStorage.getItem(key);
@@ -89,7 +102,7 @@ window.requestRenoMatch=async function(facts){
   const attic=category==='isolation'&&/entretoit|grenier|attic/.test(normalize([facts.surface,facts.problem,facts.area].join(' ')));
   const material=normalize(facts.material||'');
   const preferred=/cellulose/.test(material)?'cellulose':/fibre de verre|fiberglass/.test(material)?'fiberglass-blown':/minerale/.test(material)?'mineral-wool-batt':/urethane|mousse|spray/.test(material)?'closed-cell':!material||/importe|sais pas|unknown/.test(material)?'unknown':'other';
-  const payload={source:'reno_bulles',qualification:project,project_context:{...project,...(attic?{insulation_zone:'attic',preferred_material:preferred}:{}),language:'fr'}};
+  const payload={source:'reno_bulles',qualification:project,project_context:projectContext};
   try{await rest('leads',s,{method:'POST',body:JSON.stringify({id:leadId,owner_profile_id:s.user.id,property_id:property.id,lead_type:'contractor',city:property.city,intent:'improve_home',project_category:category,specialty_needed:facts.surface||facts.problem||category,budget_min:null,budget_max:null,language:'fr',matching_status:'pending',payload})});}
   catch(e){const recovered=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);if(!recovered.length)throw e;}
  }

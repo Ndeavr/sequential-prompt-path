@@ -8,6 +8,7 @@ import { ADDRESS_FIELD_MASK, effectiveTerritoryRules, needsAddressDetail, pickAd
 import { projectSizeFit, readDeclaredSizes, type DeclaredSize } from "../_shared/projectSizeFit.ts";
 import { placesSearchTextRaw } from "../_shared/googleMapsConnector.ts";
 import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
+import { validateRenoPreview, resolveRenoCandidates } from "../_shared/renoMatchPreview.ts";
 
 const atticPreviewWindows = new Map<string, { count: number; until: number }>();
 
@@ -164,9 +165,11 @@ Deno.serve(async (req) => {
     const rawBody = await req.text();
     if (rawBody.length > 16000) return new Response(JSON.stringify({ error: "request_too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const body = JSON.parse(rawBody);
-    const preview = body.action === "attic_preview" ? validateAtticPreview(body) : null;
+    const renoPreview = validateRenoPreview(body);
+    const atticPreview = body.action === "attic_preview" ? validateAtticPreview(body) : null;
+    let preview: { address: string; city: string; project: Record<string, unknown> } | null = atticPreview;
     const leadId = typeof body.leadId === "string" ? body.leadId : null;
-    if (!leadId && !preview) {
+    if (!leadId && !preview && !renoPreview) {
       return new Response(JSON.stringify({ error: "leadId is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -178,6 +181,15 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    if (renoPreview) {
+      const { data: property, error } = await supabase.from("properties").select("id, city, address")
+        .eq("id", renoPreview.propertyId).eq("user_id", callerId).eq("is_active", true).maybeSingle();
+      if (error) throw Error("property_read_failed");
+      if (!property || !/\d/.test(property.address ?? "") || !property.city) return new Response(JSON.stringify({ error: "property_required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // Existing preview branch exits before all match/lead writes.
+      preview = { address: property.address, city: property.city, project: renoPreview.project };
+    }
+
     if (preview) {
       const now = Date.now();
       for (const [id, window] of atticPreviewWindows) if (window.until <= now) atticPreviewWindows.delete(id);
@@ -186,7 +198,8 @@ Deno.serve(async (req) => {
       window.count++; atticPreviewWindows.set(callerId, window);
     }
     const { data: lead, error: leadErr } = preview ? { data: {
-      id: "", lead_type: "contractor", city: preview.city, project_category: "isolation", specialty_needed: "attic",
+      id: "", lead_type: "contractor", city: preview.city, project_category: renoPreview?.category ?? "isolation", specialty_needed: renoPreview ? String(renoPreview.project.surface ?? renoPreview.category) : "attic",
+      ...(renoPreview ? { property_id: renoPreview.propertyId } : {}),
       budget_min: null, budget_max: null, language: preview.project.language, payload: { project_context: preview.project },
     }, error: null } : await supabase.from("leads").select("*").eq("id", leadId).single();
 
@@ -389,9 +402,9 @@ Deno.serve(async (req) => {
     const compatRules = assertQueryOk<any[]>("contractor_matching_rules_read", compatRulesRes);
     // No product/attic evidence means no reason to read private plans or pay
     // for address detail. This early preview exit is strictly read-only.
-    if (preview) {
+    if (atticPreview || renoPreview?.project.insulation_zone === "attic") {
       const atticCandidates = contractors.filter((c: any) => atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
-      const supported = atticCandidates.filter((c: any) => atticMaterialSupported(String(preview.project.preferred_material), (compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
+      const supported = atticCandidates.filter((c: any) => atticMaterialSupported(String(preview?.project.preferred_material ?? "unknown"), (compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
       if (!supported.length) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0,
         reason: atticCandidates.length ? "material_support_unconfirmed" : "attic_support_unconfirmed" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -432,7 +445,7 @@ Deno.serve(async (req) => {
     // géocodée sans ambiguïté (un seul résultat de niveau adresse). Le centre de
     // la ville n'établit JAMAIS un rayon. Lecture seule : rien n'est réécrit.
     let leadLocation: HomeownerLocation = { city: typedLead.city ?? null };
-    if (preview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
+    if (atticPreview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
       try {
         const res = await placesSearchTextRaw(`${preview.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
         const hit = pickAddressHit(placesToHits(res.places));
@@ -528,10 +541,10 @@ Deno.serve(async (req) => {
     const targetCategorySlug = (catRow as any)?.slug ?? (catRow as any)?.data?.slug ?? canonicalCategory;
     const wantedCat = targetCategorySlug;
 
-    const scored = (contractors ?? [])
+    let scored = (contractors ?? [])
       .map((c: any) => {
         const atticProject = typedLead.payload?.project_context as Record<string, unknown> | undefined;
-        if (preview && !atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
+        if ((atticPreview || renoPreview?.project.insulation_zone === "attic") && !atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
           return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compétence entretoit non confirmée"] };
         }
         if (atticProject?.insulation_zone === "attic" && typeof atticProject.preferred_material === "string" &&
@@ -601,9 +614,14 @@ Deno.serve(async (req) => {
       })
       // catégorie canonique + territoire déjà exigés : score résiduel requis
       .filter((m) => m.score >= 50)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
+    if (renoPreview) {
+      const resolved = resolveRenoCandidates(scored, compatRules ?? [], renoPreview.project.financingPreference);
+      const winner = resolved.winner;
+      const match = winner ? { id: winner.id, name: winner.business_name, slug: contractors.find((c: any) => c.id === winner.id)?.slug ?? null, score: winner.score } : null;
+      return new Response(JSON.stringify({ ok: true, preview: true, question: resolved.question, match, matches_count: match ? 1 : 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if (preview) {
       const matches = scored.slice(0, 3).map(m => ({ id: m.id, business_name: m.business_name,
         slug: contractors.find((c: any) => c.id === m.id)?.slug ?? null,
@@ -612,6 +630,9 @@ Deno.serve(async (req) => {
         reason: matches.length ? null : preview.project.preferred_material === "unknown" ? "no_compatible_contractor" : "material_support_unconfirmed" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    // The saved final request uses the same preference as the read-only preview,
+    // without changing scores or letting unknown financing bypass eligibility.
+    scored = resolveRenoCandidates(scored, compatRules ?? [], (typedLead.payload?.project_context as Record<string, unknown> | undefined)?.financingPreference).ranked.slice(0, 5);
     const eligibleIds = new Set(scored.map((m) => String(m.id)));
 
     // ── Rejeu idempotent ───────────────────────────────────────────────

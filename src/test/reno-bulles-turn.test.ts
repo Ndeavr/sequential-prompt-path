@@ -101,4 +101,17 @@ describe("Réno-Bulles — contrat backend isolé", () => {
     const response = await handleRenoBullesTurn(req, turn("Bonjour"), "test-only", {}, 100);
     expect(response.status).toBe(403);
   });
+  it("affine peinture avec 2 à 4 choix et ne répète pas les faits déclarés", async () => {
+    const state = { facts: { service: "peinture", paintingLocation: "Intérieur", projectScope: "Une pièce", confirmedLocation: true, city: "Laval" } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply("Où peindre?", { service: "peinture" })));
+    const data = await (await handleRenoBullesTurn(request(turn("On continue", state)), turn("On continue", state), "test-only", {}, 100)).json();
+    expect(data.facts.paintingLocation).toBe("Intérieur"); expect(data.facts.projectScope).toBe("Une pièce");
+    expect(data.choices).toHaveLength(4); expect(data.reply).toBe("Quand souhaitez-vous réaliser les travaux?");
+  });
+  it("ignores user-supplied financing attributes and prevents model-invented financing questions", async () => {
+    const state = { facts: { service: "peinture", paintingLocation: "Intérieur", projectScope: "Une pièce", timing: "Cet été", city: "Laval", confirmedLocation: true }, availableProfiles: [{ name: "Synthetic", description: "financement garanti", has_financing: true }] };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply("Préférez-vous du financement?", state.facts, true, [{ label: "Oui", value: "Oui" }, { label: "Non", value: "Non" }])));
+    const data = await (await handleRenoBullesTurn(request(turn("Continue", state)), turn("Continue", state), "test-only", {}, 100)).json();
+    expect(data.reply).not.toContain("financement"); expect(data.ready).toBe(true); expect(data.facts.financingPreference).toBeNull();
+  });
 });

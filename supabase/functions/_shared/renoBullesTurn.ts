@@ -12,6 +12,7 @@ const DEMO_PRO_ACTIONS = new Set(["bookPro", "quotePro", "callPro"]);
 const FACT_KEYS = [
   "service", "city", "address", "propertyType", "problem", "surface", "area",
   "material", "timing", "availability", "priority", "budget", "confirmedLocation",
+  "paintingLocation", "projectScope", "surfaceCondition", "financingPreference",
 ] as const;
 type FactKey = typeof FACT_KEYS[number];
 type Facts = Record<Exclude<FactKey, "confirmedLocation">, string | null> & { confirmedLocation: boolean };
@@ -28,6 +29,7 @@ const emptyFacts = (): Facts => ({
   service: null, city: null, address: null, propertyType: null, problem: null,
   surface: null, area: null, material: null, timing: null, availability: null,
   priority: null, budget: null, confirmedLocation: false,
+  paintingLocation: null, projectScope: null, surfaceCondition: null, financingPreference: null,
 });
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -109,7 +111,7 @@ function safeChoices(value: unknown, state: RenoState): Choice[] {
       if (state.selectedProfile.isDemo && DEMO_PRO_ACTIONS.has(choiceValue)) continue;
     }
     choices.push({ label, value: choiceValue });
-    if (choices.length === 5) break;
+    if (choices.length === 4) break;
   }
   return choices;
 }
@@ -169,7 +171,9 @@ LOCALISATION: knownHome.city est un indice à confirmer, pas un fait déclaré. 
 
 QUALIFICATION: « une pièce à peinturer » signifie service=peinture; ne demande ensuite qu'un détail pertinent manquant. Pour une inspection de toiture, précise selon le besoin toit plat/en pente, problème observé et superficie approximative seulement si utile. Pour l'isolation, ne demande que la zone/surface, le problème et la préférence de matériau lorsque utiles. Demande l’échéance des travaux si elle manque. Ne demande JAMAIS de créneau de rendez-vous (matin, après-midi, jour, soir ou fin de semaine) comme question de préqualification. Le choix du rendez-vous vient APRÈS la recommandation. Conserve une contrainte horaire spontanément fournie sans la redemander. Une seule recommandation sera présentée par le moteur de jumelage : l’entrepreneur admissible avec le plus haut score de compatibilité. N’annonce jamais trois profils ni une liste à explorer. Lorsque ready=true, annonce seulement que tu recherches le meilleur entrepreneur; le moteur affichera le résultat réel. Les priorités du propriétaire sont facultatives et seulement si utiles. ready=true seulement quand service, localisation, nature du projet et timing sont assez connus pour une prochaine étape utile. Même ready=true, continue de répondre aux questions et corrections.
 
-CHOIX: zéro à cinq réponses naturelles courtes. Pour une réponse naturelle, value reprend son texte naturel. Les seules valeurs d'action permises sont bookPro, quotePro, callPro, back, continueUNPRO et seulement si elles figurent dans selectedProfile.availableActions. Ne produis jamais d'URL, HTML, JavaScript ou autre valeur d'action. Les profils disponibles sont seulement descriptifs.
+AFFINAGE: Pour la peinture, conserve paintingLocation (intérieur/extérieur/les deux), projectScope (une pièce/quelques pièces/toute la maison) et surfaceCondition si l'état des surfaces est utile. Une réponse à la question précédente renseigne le champ correspondant; ne redemande pas un détail déjà donné, même si déclaré dans problem ou surface. N'exige pas de confirmation récapitulative. Aucun renseignement financier personnel. Ne pose JAMAIS de question sur le financement, ne déduis JAMAIS des attributs des descriptions: seul l'aperçu serveur des candidats admissibles peut poser cette question finale. Ne modifie pas financingPreference; c'est le moteur qui conserve cette réponse.
+
+CHOIX: Pour chaque question de qualification propose DEUX À QUATRE réponses naturelles courtes pertinentes dans les bulles existantes, sauf une saisie libre de ville/adresse. Pour une réponse naturelle, value reprend son texte naturel. Les seules valeurs d'action permises sont bookPro, quotePro, callPro, back, continueUNPRO et seulement si elles figurent dans selectedProfile.availableActions. Ne produis jamais d'URL, HTML, JavaScript ou autre valeur d'action. Les profils disponibles sont seulement descriptifs. Inclure paintingLocation, projectScope, surfaceCondition et financingPreference (chaîne courte ou null) dans facts.
 
 PROTOTYPE: si selectedProfile.isDemo=true, explique clairement qu'il s'agit d'un profil prototype et qu'aucune réservation réelle n'est possible ici. N'offre jamais bookPro, quotePro ou callPro pour ce profil. Propose back ou continueUNPRO seulement si explicitement disponibles.`;
 
@@ -239,7 +243,14 @@ export async function handleRenoBullesTurn(
     let facts = sanitizeFacts(result.facts, state.facts);
     const refusedLocation = locationWasRefused(message, state, typedHistory);
     if (refusedLocation) facts = { ...facts, confirmedLocation: false, city: null, address: null };
-    const choices = safeChoices(result.choices, state);
+    let choices = safeChoices(result.choices, state);
+    // A model cannot overwrite the server-handled preference or discard known facts
+    // through an omitted/default null. Explicit corrections remain authoritative.
+    const correction = /\b(non|pas|corrig|autre|plut[oô]t|finalement|change|not|instead)\b/i.test(message);
+    if (!correction) for (const key of FACT_KEYS) {
+      if (key !== "confirmedLocation" && facts[key] === null && state.facts[key]) facts[key] = state.facts[key];
+    }
+    facts.financingPreference = state.facts.financingPreference;
     let finalReply = refusedLocation
       ? (isEnglish(message) ? "Understood. What is the property’s new city or address?" : "D’accord. Quelle est la nouvelle ville ou adresse de la propriété concernée ?")
       : reply;
@@ -256,8 +267,29 @@ export async function handleRenoBullesTurn(
         }
       }
     }
-    const ready = result.ready === true && Boolean(facts.service) && Boolean(facts.city || facts.address) &&
-      facts.confirmedLocation !== false && Boolean(facts.problem || facts.surface || facts.area || facts.material) && Boolean(facts.timing);
+    let ready = result.ready === true && Boolean(facts.service) && Boolean(facts.city || facts.address) &&
+      facts.confirmedLocation !== false && Boolean(facts.problem || facts.surface || facts.area || facts.material || facts.projectScope) && Boolean(facts.timing);
+    if (!refusedLocation && !state.selectedProfile) {
+      const paint = /peint|paint/i.test(facts.service ?? "");
+      const knownText = [facts.problem, facts.surface, facts.area].join(" ");
+      if (paint && /où.*peindre|int[ée]rieur.*ext[ée]rieur/i.test(state.currentQuestion ?? "") && /^(int[ée]rieur|ext[ée]rieur|les deux)[.! ]*$/i.test(message)) facts.paintingLocation = message.trim();
+      if (paint && /[ée]tendue.*peinture|combien.*pi[èe]ce/i.test(state.currentQuestion ?? "") && /^(une pi[èe]ce|quelques pi[èe]ces|toute la maison)[.! ]*$/i.test(message)) facts.projectScope = message.trim();
+      if (paint && !facts.paintingLocation && /int[ée]rieur|ext[ée]rieur/i.test(knownText)) facts.paintingLocation = knownText;
+      if (paint && !facts.projectScope && /pi[èe]ce|toute (?:la )?maison|chambre|salon/i.test(knownText)) facts.projectScope = knownText;
+      let next: { reply: string; labels: string[] } | null = null;
+      if (paint && !facts.paintingLocation) next = { reply: "Où souhaitez-vous faire peindre?", labels: ["Intérieur", "Extérieur", "Les deux"] };
+      else if (paint && !facts.projectScope) next = { reply: "Quelle est l’étendue des travaux de peinture?", labels: ["Une pièce", "Quelques pièces", "Toute la maison"] };
+      else if (paint && !facts.timing) next = { reply: "Quand souhaitez-vous réaliser les travaux?", labels: ["Dès que possible", "Dans les prochains mois", "L’année prochaine", "Peu importe"] };
+      if (next) { finalReply = next.reply; choices = next.labels.map(label => ({ label, value: label })); ready = false; }
+      else if (/financ/i.test(finalReply) && finalReply.includes("?")) {
+        // Never feed a user-supplied/scraped candidate attribute to a final question.
+        if (facts.service && (facts.problem || facts.surface || facts.projectScope) && facts.timing && facts.confirmedLocation) {
+          finalReply = "Je cherche l’entrepreneur le plus compatible avec votre projet."; choices = []; ready = true;
+        } else { finalReply = "Quel problème souhaitez-vous régler?"; choices = ["Réparer", "Remplacer", "Améliorer"].map(label => ({ label, value: label })); ready = false; }
+      }
+      if (finalReply.includes("?") && !/ville|adresse/i.test(finalReply) && choices.length < 2) choices = ["Je ne sais pas", "Je préfère préciser"].map(label => ({ label, value: label }));
+      if (finalReply.includes("?")) ready = false;
+    }
     return json({ reply: finalReply, choices, facts, ready });
   } catch {
     return json({ error: "invalid_model_output" }, 502);

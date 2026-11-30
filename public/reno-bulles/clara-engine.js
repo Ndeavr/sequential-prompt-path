@@ -57,8 +57,14 @@ async function runClaraTurn(message){
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
  const transitionDone=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:560));
  try{
+ const financeText=normalize(message).replace(/[.!?]+$/,'').trim();
+ const finance=dialogue.finalQuestion==='financing'?({'oui':'yes','pas necessaire':'not_needed','non':'not_needed','peu importe':'indifferent'}[financeText]||null):null;
+ let data;
+ if(finance){data={reply:dialogue.reply,choices:[],facts:{...dialogue.facts,financingPreference:finance},ready:true,audioTicket:null};}
+ else{
  const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
- if(!r.ok)throw Error(r.status===429?'rate':'service');const data=await r.json();if(version!==turnVersion)return;
+ if(!r.ok)throw Error(r.status===429?'rate':'service');data=await r.json();if(version!==turnVersion)return;
+ }
  // Guard older server revisions too: visit slots never block qualification.
  if(get('publicProfile').hidden&&/matin|après.midi|moment.*(?:inspection|visite|rendez.vous)|disponibilit|horaire|le soir|fin de semaine/i.test(data.reply+' '+data.choices.map(c=>c.label).join(' '))){
   const f=data.facts;
@@ -79,7 +85,9 @@ async function runClaraTurn(message){
   try{recommendation=await window.requestRenoMatch(dialogue.facts);}catch{recommendation={status:'error',reply:'La recherche est momentanément indisponible. Votre projet est conservé.'};}
   if(version!==turnVersion)return;
   window.renoRecommendation=recommendation;dialogue.reply=recommendation.reply;
-  dialogue.choices=recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
+  dialogue.finalQuestion=recommendation.question||null;
+  if(recommendation.status==='question'){dialogue.ready=false;window.renoRecommendation=null;}
+  dialogue.choices=recommendation.status==='question'?recommendation.choices:recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
   if(recommendation.status==='empty'&&recommendation.leadId){dialogue.completion='saved-no-match';dialogue.reply='Votre projet est conservé. Voulez-vous présenter une nouvelle demande? Bonne fin de semaine!';dialogue.choices=[{label:'Présenter une nouvelle demande',value:'newRequest'}];recommendation.audioTicket=null;}
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;

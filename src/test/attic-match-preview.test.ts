@@ -7,8 +7,9 @@ import * as territory from "../../supabase/functions/_shared/territoryRules";
 import { projectSizeFit, readDeclaredSizes } from "../../supabase/functions/_shared/projectSizeFit";
 import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../../supabase/functions/_shared/atticMatchPreview";
 import { buildAtticContext, DEFAULT_ATTIC_DRAFT } from "@/lib/atticIntelligence";
+import { validateRenoPreview, resolveRenoCandidates } from "../../supabase/functions/_shared/renoMatchPreview";
 
-function harness({ empty = false, noCity = false, material = false, attic = true, licenceBlocked = false, authenticated = true, errorTable = "" } = {}) {
+function harness({ empty = false, noCity = false, material = false, attic = true, licenceBlocked = false, authenticated = true, errorTable = "", propertyMissing = false } = {}) {
   const writes = vi.fn(() => { throw new Error("production_mutation_forbidden"); });
   const reads: string[] = [];
   const contractor = { id: "synthetic-pro", slug: "synthetic-pro", business_name: "Synthetic Insulation", city: "Testville", aipp_score: 80,
@@ -20,6 +21,7 @@ function harness({ empty = false, noCity = false, material = false, attic = true
     contractor_category_assignments: [{ contractor_id: contractor.id, service_categories: { slug: "isolation" } }], service_categories: { id: "synthetic-category", slug: "isolation" },
     contractor_matching_rules: attic ? [{ contractor_id: contractor.id, rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { insulation_zone: "attic", ...(material ? { material_id: "cellulose" } : {}) } }] : [],
     contractor_matching_profiles: [], contractor_pricing_quotes: [],
+    properties: propertyMissing ? null : { id: "00000000-0000-4000-8000-000000000001", city: "Testville", address: "100 Synthetic Street" },
   };
   const from = (table: string) => {
     reads.push(table);
@@ -34,7 +36,7 @@ function harness({ empty = false, noCity = false, material = false, attic = true
   const authLookup = vi.fn(async () => ({ data: { user: authenticated ? { id: "synthetic-user" } : null }, error: null }));
   const db = { from, auth: { getUser: authLookup } };
   let handler: ((r: Request) => Promise<Response>) | undefined;
-  const deps = { createClient: () => db, evaluateInsulationRules, ...territory, projectSizeFit, readDeclaredSizes, atticMaterialSupported, atticServiceSupported, validateAtticPreview, ...gates,
+  const deps = { createClient: () => db, evaluateInsulationRules, ...territory, projectSizeFit, readDeclaredSizes, atticMaterialSupported, atticServiceSupported, validateAtticPreview, validateRenoPreview, resolveRenoCandidates, ...gates,
     placesSearchTextRaw: vi.fn(async () => { throw new Error("external_geocode_forbidden_in_test"); }),
     Deno: { env: { get: () => "synthetic-test-only" }, serve: (fn: typeof handler) => { handler = fn; } } };
   const source = readFileSync("supabase/functions/match-lead/index.ts", "utf8")
@@ -70,4 +72,16 @@ describe("canonical matcher contact-free preview", () => {
   it("keeps existing real-user authentication requirement", async () => { const h = harness({ authenticated: false }); expect((await h.call()).status).toBe(401); expect(h.reads).toEqual([]); expect((await h.call({}, "")).status).toBe(401); });
   it("propagates a failed capability query instead of treating it as empty", async () => { const h = harness({ errorTable: "contractor_matching_rules" }); expect((await h.call()).status).toBe(500); expect(h.writes).not.toHaveBeenCalled(); });
   it("rate limits the bounded preview without creating usage rows", async () => { const h = harness(); for (let n = 0; n < 30; n++) expect((await h.call()).status).toBe(200); expect((await h.call()).status).toBe(429); expect(h.writes).not.toHaveBeenCalled(); });
+  const reno = { action: "reno_preview", propertyId: "00000000-0000-4000-8000-000000000001", category: "isolation", project_context: { service: "isolation", surface: "Murs", timing: "Cet été", language: "fr" } };
+  it("native preview uses canonical gates and returns only one winner with no lead", async () => {
+    const h = harness({ attic: false }); const result = await (await h.call(reno)).json();
+    expect(result).toMatchObject({ preview: true, matches_count: 1, question: null, match: { id: "synthetic-pro" } });
+    expect(h.reads).not.toContain("leads"); expect(h.writes).not.toHaveBeenCalled();
+  });
+  it("native preview cannot use a missing or other-owner property", async () => {
+    const h = harness({ propertyMissing: true }); expect((await h.call(reno)).status).toBe(403); expect(h.writes).not.toHaveBeenCalled();
+  });
+  it("native preview keeps suspended licences excluded even with financing preference", async () => {
+    const h = harness({ licenceBlocked: true }); expect(await (await h.call({ ...reno, project_context: { ...reno.project_context, financingPreference: "yes" } })).json()).toMatchObject({ matches_count: 0 }); expect(h.writes).not.toHaveBeenCalled();
+  });
 });
