@@ -115,20 +115,135 @@ var list_cities_default = defineTool3({
   }
 });
 
+// src/lib/mcp/tools/outreach-budget.ts
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
+
+// src/lib/mcp/outreachApi.ts
+function env(name) {
+  const g = globalThis;
+  return (g.Deno?.env?.get?.(name) ?? g.process?.env?.[name])?.trim() || void 0;
+}
+async function callAdminFunction(ctx, fn, body) {
+  if (!ctx.isAuthenticated()) return { status: 401, data: { ok: false, error: "authentication_required" } };
+  const token = ctx.getToken();
+  const base = (env("SUPABASE_URL") ?? env("VITE_SUPABASE_URL"))?.replace(/\/+$/, "");
+  const key = env("SUPABASE_ANON_KEY") ?? env("VITE_SUPABASE_PUBLISHABLE_KEY") ?? "";
+  if (!token || !base) return { status: 503, data: { ok: false, error: "server_configuration_unavailable" } };
+  const res = await fetch(`${base}/functions/v1/${fn}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: "invalid_response" }));
+  if (res.status === 401 || res.status === 403) return { status: res.status, data: { ok: false, error: "admin_access_required" } };
+  return { status: res.status, data };
+}
+function asResult(r) {
+  const isError = r.status >= 400 && r.status !== 409;
+  return {
+    content: [{ type: "text", text: JSON.stringify(r.data) }],
+    structuredContent: { http_status: r.status, result: JSON.parse(JSON.stringify(r.data)) },
+    ...isError ? { isError: true } : {}
+  };
+}
+
+// src/lib/mcp/tools/outreach-budget.ts
+var outreach_budget_default = defineTool4({
+  name: "outreach_budget_status",
+  title: "Outreach budget status",
+  description: "Admin only. Today's shared outreach budget (25 companies/day, America/Toronto, email + SMS combined) and whether commercial outreach is currently open.",
+  inputSchema: {},
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  handler: async (_a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "status" }))
+});
+
+// src/lib/mcp/tools/outreach-candidates.ts
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { z as z4 } from "npm:zod@^4.4.3";
+var outreach_candidates_default = defineTool5({
+  name: "list_outreach_candidates",
+  title: "List outreach candidates",
+  description: "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. No contact details returned.",
+  inputSchema: {
+    campaign: z4.string().regex(/^[a-z0-9_-]{3,64}$/).optional().describe("Campaign key used for the CASL check."),
+    limit: z4.number().int().min(1).max(25).optional().describe("Max results (default 10).")
+  },
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "candidates", ...a }))
+});
+
+// src/lib/mcp/tools/outreach-check.ts
+import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { z as z5 } from "npm:zod@^4.4.3";
+var outreach_check_default = defineTool6({
+  name: "check_outreach_eligibility",
+  title: "Check outreach eligibility",
+  description: "Admin only. Email eligibility of one prospect: prior contact, opt-out/suppression, compliance review and CASL evidence. Read-only.",
+  inputSchema: {
+    lead_id: z5.string().uuid().describe("Prospect (contractor lead) id."),
+    campaign: z5.string().regex(/^[a-z0-9_-]{3,64}$/).describe("Campaign key.")
+  },
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "check", ...a }))
+});
+
+// src/lib/mcp/tools/outreach-claim.ts
+import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { z as z6 } from "npm:zod@^4.4.3";
+var outreach_claim_default = defineTool7({
+  name: "claim_email_send",
+  title: "Reserve an email send",
+  description: "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically reserves one of today's 25 shared slots. Returns the recipient and required footer, or the refusal reason. Does not send.",
+  inputSchema: {
+    lead_id: z6.string().uuid().describe("Prospect (contractor lead) id."),
+    campaign: z6.string().regex(/^[a-z0-9_-]{3,64}$/).describe("Campaign key.")
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "claim_email", ...a }))
+});
+
+// src/lib/mcp/tools/outreach-settle.ts
+import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { z as z7 } from "npm:zod@^4.4.3";
+var outreach_settle_default = defineTool8({
+  name: "settle_email_send",
+  title: "Record an email send result",
+  description: "Admin only. After the Gmail send attempt for a reserved slot, records sent / failed_retryable / failed_final so quota, deduplication and history stay exact.",
+  inputSchema: {
+    lead_id: z7.string().uuid(),
+    campaign: z7.string().regex(/^[a-z0-9_-]{3,64}$/),
+    status: z7.enum(["sent", "failed_retryable", "failed_final"]),
+    provider_message_id: z7.string().max(200).optional().describe("Gmail message id when sent."),
+    error: z7.string().max(300).optional()
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "settle_email", ...a }))
+});
+
+// src/lib/mcp/tools/outreach-qualify.ts
+import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.0";
+var outreach_qualify_default = defineTool9({
+  name: "qualify_commercial_email_batch",
+  title: "Qualify a batch of prospects",
+  description: "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable). Never sends and never signs a human review.",
+  inputSchema: {},
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  handler: async (_a, ctx) => asResult(await callAdminFunction(ctx, "enrich-official-website", { action: "qualify_commercial_email" }))
+});
+
 // src/lib/mcp/index.ts
-var supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, "");
-if (!supabaseUrl) throw new Error("SUPABASE_URL is required to protect the MCP server");
+var projectRef = "clmaqdnphbndvmmqvpff";
 var mcp_default = defineMcp({
   name: "unpro-mcp",
   title: "UNPRO \u2014 Home Intelligence Platform",
-  version: "0.1.0",
-  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Use `search_contractors` to find verified contractors by city and trade, `get_contractor` for a full public profile, and `list_cities` to discover served Qu\xE9bec cities. All responses are in French (fr-CA).",
+  version: "0.2.0",
+  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: check the shared daily budget, list ranked candidates, check one prospect, reserve a slot before sending one email from the approved Gmail sender, then record the result. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
-    issuer: `${supabaseUrl}/auth/v1`,
+    issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
-    jwksUri: `${supabaseUrl}/auth/v1/.well-known/jwks.json`
+    requireOAuthClientClaim: true
   }),
-  tools: [search_contractors_default, get_contractor_default, list_cities_default]
+  tools: [search_contractors_default, get_contractor_default, list_cities_default, outreach_budget_default, outreach_candidates_default, outreach_check_default, outreach_claim_default, outreach_settle_default, outreach_qualify_default]
 });
 
 // lovable-mcp-supabase-entry.ts

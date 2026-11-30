@@ -220,6 +220,7 @@ const StartPage = lazyWithRetry(() => import("@/pages/StartPage"));
 const AuthCallbackPage = lazyWithRetry(() => import("@/pages/AuthCallbackPage"));
 const OnboardingPageUnpro = lazyWithRetry(() => import("@/pages/OnboardingPageUnpro"));
 const LoginPageUnpro = lazyWithRetry(() => import("@/pages/LoginPageUnpro"));
+const OAuthConsent = lazyWithRetry(() => import("@/pages/OAuthConsent"));
 const PreLoginRolePage = lazyWithRetry(() => import("@/pages/PreLoginRolePage"));
 const NotFound = lazyWithRetry(() => import("@/pages/NotFound"));
 const PageManifesto = lazyWithRetry(() => import("@/pages/PageManifesteUnpro"));
@@ -1097,6 +1098,7 @@ export const AppRouter = () => (
         <Route path="/entrepreneur/:slug/reclamer" element={<Suspense fallback={<LazyFallback />}><PageClaimWizard /></Suspense>} />
         <Route path="/entrepreneur/:slug" element={<Suspense fallback={<LazyFallback />}><ContractorSeoPage /></Suspense>} />
         <Route path="/login" element={<LoginPageUnpro />} />
+        <Route path="/.lovable/oauth/consent" element={<Suspense fallback={<LazyFallback />}><OAuthConsent /></Suspense>} />
         <Route path="/qa/e2e-fixture" element={<PageQaE2eFixture />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/signup" element={<LoginPageUnpro />} />
