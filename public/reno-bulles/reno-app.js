@@ -793,16 +793,17 @@ let recording = null;
 let transcribing = false;
 let openingMicrophone=false;
 async function listen(useRecorder=false) {
- if(currentLine)return;
- const listenVersion=typeof turnVersion==='number'?turnVersion:0;
+ if(currentLine||window.claraVoicePaused||document.hidden)return;
+ const listenVersion=typeof turnVersion==='number'?turnVersion:0;const voiceEpoch=window.claraVoiceEpoch;
  if(window.ensureMicrophoneAccess && !await window.ensureMicrophoneAccess())return;
- if(currentLine||listenVersion!==(typeof turnVersion==='number'?turnVersion:0))return;
+ if(currentLine||window.claraVoicePaused||document.hidden||voiceEpoch!==window.claraVoiceEpoch||listenVersion!==(typeof turnVersion==='number'?turnVersion:0))return;
  if(!useRecorder && (window.SpeechRecognition||window.webkitSpeechRecognition)){browserListen();return;}
  if(recording || transcribing || openingMicrophone)return;
  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){browserListen();return;}
  openingMicrophone=true;stopClaraSpeech();crystalState('starting');
  try {
  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+ if(window.claraVoicePaused||document.hidden||voiceEpoch!==window.claraVoiceEpoch||listenVersion!==turnVersion){stream.getTracks().forEach(t=>t.stop());openingMicrophone=false;return;}
  const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
  const rec=new MediaRecorder(stream,type?{mimeType:type}:{});const chunks=[];
  recording=rec;openingMicrophone=false;let timeout,levelTimer,audioContext;
@@ -816,13 +817,13 @@ async function listen(useRecorder=false) {
  const blob=new Blob(chunks,{type:rec.mimeType});if(blob.size<100)throw Error('empty');
  const res=await fetch('/api/reno-bulles/clara-transcribe',{method:'POST',headers:{'Content-Type':blob.type},body:blob,signal:AbortSignal.timeout(50000)});
  const data=await res.json();if(!res.ok)throw Error(data.error);
- if(captureVersion!==turnVersion)return;
+ if(captureVersion!==turnVersion||voiceEpoch!==window.claraVoiceEpoch||window.claraVoicePaused)return;
  if(!data.text?.trim())throw Error('empty');
  get('transcript').hidden=false;get('transcript').textContent='Vous · '+data.text;
  get('answer').value=data.text;spoken=true;
  transcribing=false;get('voice').disabled=false;
  try{submitClaraAnswer();}catch(error){get('writeAnswer').open=true;get('feedback').textContent='Votre réponse a été transcrite. Touchez Envoyer pour reprendre.';}
- }catch(e){if(captureVersion!==turnVersion)return;voiceFallback(e.message==='transcription_permission'?'La transcription est indisponible. Vous pouvez continuer par écrit.':'Je n’ai pas pu transcrire cette réponse. Réessayez ou écrivez-la.');}
+ }catch(e){if(captureVersion!==turnVersion||voiceEpoch!==window.claraVoiceEpoch||window.claraVoicePaused)return;if(e.message==='empty'&&window.resumeClaraListening?.())return;voiceFallback(e.message==='transcription_permission'?'La transcription est indisponible. Vous pouvez continuer par écrit.':'Je n’ai pas pu transcrire cette réponse. Réessayez ou écrivez-la.');}
  finally{transcribing=false;get('voice').disabled=false;if(!currentLine)crystalState('idle');}
  };
  rec.start();crystalState('listening');get('transcript').hidden=false;get('transcript').textContent='Vous · Je vous écoute…';
@@ -870,6 +871,7 @@ function browserListen() {
   voice.disabled = false;
   crystalState('idle');
   if (!answer) {
+   if(!message&&window.resumeClaraListening?.())return;
    voiceFallback(message || (soundDetected
     ? 'J’ai détecté du son, mais le navigateur n’a rien transcrit. Essayez la dictée du clavier.'
     : audioStarted ? 'Le micro s’est ouvert, mais aucun son n’a été détecté. Essayez le test du micro.'
@@ -909,7 +911,7 @@ function browserListen() {
    'audio-capture':'Aucun micro n’a pu être ouvert par ce navigateur.',
    'network':'Le service de transcription du navigateur est inaccessible. Vous pouvez utiliser la dictée du clavier.'
   };
-  complete(heard,messages[event.error]);
+  complete(heard,messages[event.error] || (event.error==='no-speech'?'':'Le micro a été interrompu. Touchez le micro pour reprendre.'));
  };
  recognition.onend = () => complete(heard);
  feedback.textContent = '';
