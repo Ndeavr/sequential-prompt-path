@@ -13,10 +13,11 @@ const intro={started:false,cancelled:false,controller:null,button:null,timer:nul
 function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;clearTimeout(intro.timer);intro.controller?.abort();intro.button?.remove();intro.button=null;}
 window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
- if(intro.started||intro.cancelled||dialogue.history.length||currentLine||introduced||currentRecognition||recording)return;
+ if(window.claraVoicePaused||intro.started||intro.cancelled||currentLine||introduced||currentRecognition||recording)return;
  intro.started=true;
+ if(dialogue.history.length){spoken=true;introduced=true;listen();return;}
  dialogue.reply=MAUDE_LINES.intro;paintDialogue();
- await introduce(false);
+ await introduce(true);
 }
 // A microphone gesture uses the unified speech owner, so it cannot cut off the introduction.
 addEventListener('hashchange',cancelIntro);
