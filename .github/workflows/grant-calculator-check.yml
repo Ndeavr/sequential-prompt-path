@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for path in calculateur-subventions subventions/isolation-entretoit subventions/fenetres-portes-patio subventions/murs-exterieurs subventions/isolation-fondations subventions/thermopompes-logisvert subventions/calfeutrage-logisvert; do
+          for path in calculateur-subventions subventions/renoclimat subventions/fenetres-portes-patio subventions/murs-exterieurs subventions/isolation-fondations subventions/thermopompes-logisvert subventions/calfeutrage-logisvert; do
             file="dist/$path/index.html"
             test -s "$file"
             grep -q '<h1>' "$file"
@@ -54,3 +54,9 @@ jobs:
           done
           grep -q "https://unpro.ca/subventions/fenetres-portes-patio" public/sitemap-pages.xml
           grep -q "https://unpro.ca/calculateur-subventions" public/sitemap-pages.xml
+          # The former attic grant page is a redirect, not a second indexable guide.
+          legacy="dist/subventions/isolation-entretoit/index.html"
+          test -s "$legacy"
+          grep -Fq 'rel="canonical" href="https://unpro.ca/subventions/renoclimat"' "$legacy"
+          grep -Fq 'http-equiv="refresh" content="0;url=/subventions/renoclimat"' "$legacy"
+          grep -Fq "https://unpro.ca/subventions/renoclimat" public/sitemap-pages.xml
