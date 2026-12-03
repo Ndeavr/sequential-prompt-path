@@ -73,6 +73,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/subventions/isolation-fondations", changefreq: "monthly", priority: "0.8" },
   { path: "/subventions/thermopompes-logisvert", changefreq: "monthly", priority: "0.8" },
   { path: "/subventions/calfeutrage-logisvert", changefreq: "monthly", priority: "0.8" },
+  { path: "/services/peinture-interieure", changefreq: "monthly", priority: "0.8" },
   { path: "/services", changefreq: "weekly", priority: "0.8" },
   { path: "/insonorisation", changefreq: "monthly", priority: "0.7" },
   { path: "/en/soundproofing", changefreq: "monthly", priority: "0.6" },
