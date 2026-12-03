@@ -388,6 +388,7 @@ export default function PaintingCalculatorPage() {
       <AmbientLayer category={input.category} method={input.method} />
 
       <main className="relative max-w-3xl mx-auto px-5 pt-12 pb-32">
+        <Link to="/services/peinture-interieure" className="mb-6 inline-block text-sm text-cyan-200 underline underline-offset-4">Peinture intérieure : préparer mon projet avec Clara</Link>
         {/* Hero */}
         <header className="text-center space-y-4 mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-cyan-200">
