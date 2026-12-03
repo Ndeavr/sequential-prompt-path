@@ -90,9 +90,9 @@ const COPY = {
 
 type MapState = "idle" | "loading" | "ready" | "error";
 
-type Props = { businessName?: string | null; areas: TerritoryArea[]; fallbackCity?: string | null };
+type Props = { businessName?: string | null; areas: TerritoryArea[]; fallbackCity?: string | null; illustrationSrc?: string };
 
-export default function ServiceTerritoryMap({ businessName, areas, fallbackCity }: Props) {
+export default function ServiceTerritoryMap({ businessName, areas, fallbackCity, illustrationSrc }: Props) {
   const { lang } = useLanguage();
   const t = COPY[lang] ?? COPY.fr;
   const cities = useMemo(() => territoryCities(areas, fallbackCity), [areas, fallbackCity]);
@@ -100,7 +100,7 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
 
   const coords = useQuery({
     queryKey: ["territory-city-coordinates", slugs],
-    enabled: slugs.length > 0,
+    enabled: slugs.length > 0 && !illustrationSrc,
     staleTime: 24 * 60 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.from("cities").select("slug, latitude, longitude").in("slug", slugs);
@@ -120,7 +120,7 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!viewport || !containerRef.current) { setMapState(coords.isError ? "error" : "idle"); return; }
+    if (illustrationSrc || !viewport || !containerRef.current) { setMapState(coords.isError ? "error" : "idle"); return; }
     let cancelled = false;
     const markers = markersRef.current;
     const fail = () => { if (!cancelled) setMapState("error"); };
@@ -170,7 +170,7 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
       markers.clear();
       mapRef.current = null;
     };
-  }, [viewport, points, lang, coords.isError]);
+  }, [viewport, points, lang, coords.isError, illustrationSrc]);
 
   const focusCity = (slug: string) => {
     setSelected(slug);
@@ -183,11 +183,14 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
 
   if (!cities.length) return <p className="mt-3 text-sm text-text-muted-2">{t.none}</p>;
 
-  const showMap = !!viewport && mapState !== "error";
+  const showMap = !illustrationSrc && !!viewport && mapState !== "error";
   const locatedSlugs = new Set(points.map((p) => p.slug));
 
   return (
     <div className="mt-3 space-y-3" data-testid="service-territory">
+      {illustrationSrc && (
+        <img src={illustrationSrc} alt={t.mapTitle(businessName ?? "")} width={1254} height={1254} loading="lazy" className="mx-auto h-auto w-full max-w-lg object-contain" data-testid="territory-illustration" />
+      )}
       {showMap && (
         <div className="relative h-56 overflow-hidden rounded-lg border border-border bg-muted/30 sm:h-72">
           <div ref={containerRef} role="region" aria-label={t.mapTitle(businessName ?? "")} className={`h-full w-full transition-opacity duration-300 ${mapState === "ready" ? "opacity-100" : "opacity-0"}`} />
@@ -198,7 +201,7 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
           )}
         </div>
       )}
-      {(mapState === "error" || coords.isError) && <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-text-secondary" role="status" data-testid="territory-map-fallback">{t.unavailable}</p>}
+      {!illustrationSrc && (mapState === "error" || coords.isError) && <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-text-secondary" role="status" data-testid="territory-map-fallback">{t.unavailable}</p>}
       {showMap && mapState === "ready" && <p className="text-[11px] text-text-muted-2">{t.note}</p>}
 
       <div className="rounded-lg border border-border bg-muted/30 p-3">
