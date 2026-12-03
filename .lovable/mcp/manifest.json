@@ -277,6 +277,82 @@
           "properties": {}
         },
         "outputSchema": null
+      },
+      {
+        "name": "add_prospects",
+        "title": "Add prospects",
+        "description": "Admin only. Adds up to 25 public business prospects to the existing UNPRO CRM import with deduplication (Google place, phone, email, domain, name+city). Never overwrites, never sends; a public listing is not consent.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "rows": {
+              "minItems": 1,
+              "maxItems": 25,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "company": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Business name."
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "category": {
+                    "description": "Trade, e.g. 'peintre'.",
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "website": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "email": {
+                    "description": "Published business email.",
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "phone": {
+                    "description": "Published business phone.",
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri",
+                    "description": "Public https page where the contact was found."
+                  }
+                },
+                "required": [
+                  "company",
+                  "source_url"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "segment": {
+              "description": "Acquisition segment for traceability.",
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{2,80}$"
+            }
+          },
+          "required": [
+            "rows"
+          ]
+        },
+        "outputSchema": null
       }
     ]
   }
