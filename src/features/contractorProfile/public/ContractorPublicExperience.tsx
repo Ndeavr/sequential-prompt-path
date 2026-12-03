@@ -134,7 +134,8 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const [logoBroken, setLogoBroken] = useState(false);
   const logoUrl = resolvePublicAsset(contractor.logo_url);
   const awards = media.filter((item) => item.media_type === "award" && item.public_url).map((item) => ({ ...item, public_url: resolvePublicAsset(item.public_url) }));
-  const projectMedia = media.filter((item) => item.media_type !== "award");
+  const videos = media.filter((item) => item.media_type === "video" && item.public_url);
+  const projectMedia = media.filter((item) => item.media_type !== "award" && item.media_type !== "video");
   const cover = projectMedia.find((item) => item.public_url)?.public_url ?? contractor.portfolio_urls?.find(Boolean) ?? null;
   const gallery = useMemo(() => {
     const mediaUrls = projectMedia.map((item) => item.public_url).filter(Boolean);
@@ -142,7 +143,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   }, [contractor.portfolio_urls, projectMedia]);
   const googleSource = reviewSources.find((source) => source.source_name.toLowerCase().includes("google"));
   const projectImages = Array.from(new Set(projects.flatMap((project) => [project.after_url, project.before_url, ...(Array.isArray(project.photos) ? project.photos.filter((p): p is string => typeof p === "string") : [])]).filter((u): u is string => !!u).concat(gallery as string[]))).slice(0, 9);
-  const visibleTabs = tabs.filter((tab) => tab.id !== "projects" || projectImages.length > 0);
+  const visibleTabs = tabs.filter((tab) => tab.id !== "projects" || projectImages.length > 0 || videos.length > 0);
   const serviceNames = (services.length ? services.map((service) => service.service_name_fr) : [contractor.specialty]).filter((service): service is string => !!service);
   const placeId = googleSource?.profile_url?.match(/query_place_id=([\w-]+)/)?.[1] ?? null;
   const googleReviewsUrl = placeId ? `https://search.google.com/local/reviews?placeid=${placeId}` : googleSource?.profile_url ?? null;
@@ -264,8 +265,19 @@ export default function ContractorPublicExperience({ profileData, compact = fals
           <ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} />
         </section>
 
-        {projectImages.length > 0 && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
+        {(projectImages.length > 0 || videos.length > 0) && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
           <h2 id="projects-title" className="flex items-center gap-2 font-semibold text-text-strong"><Images className="h-4 w-4 text-primary" />Réalisations</h2>
+          {projects.filter(project => project.before_url && project.after_url).map(project => (
+            <div key={project.id} className="mt-4">
+              <h3 className="font-medium">{project.title}</h3>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <figure><img src={project.before_url!} alt={`Avant — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Avant</figcaption></figure>
+                <figure><img src={project.after_url!} alt={`Après — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Après</figcaption></figure>
+              </div>
+              {project.description && <p className="mt-2 text-sm text-muted-foreground">{project.description}</p>}
+            </div>
+          ))}
+          {videos.map((item, index) => <figure key={item.public_url ?? index} className="mt-4"><video controls playsInline preload="metadata" src={item.public_url!} className="max-h-[36rem] w-full rounded-lg" aria-label={item.title ?? "Vidéo des réalisations"} /><figcaption className="mt-2 text-sm">{item.title ?? "Vidéo des réalisations"}</figcaption></figure>)}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {projectImages.map((url, index) => (
               <img key={`${url}-${index}`} src={url} alt={`Réalisation ${index + 1} de ${contractor.business_name}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
