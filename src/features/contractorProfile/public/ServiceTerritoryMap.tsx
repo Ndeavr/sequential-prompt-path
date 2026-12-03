@@ -64,24 +64,24 @@ const DARK_STYLE = [
 const COPY = {
   fr: {
     loading: "Chargement de la carte…",
-    unavailable: "Carte indisponible pour le moment. Les villes desservies restent listées ci-dessous.",
+    unavailable: "Consultez les secteurs desservis sur Google Maps.",
     openIn: (city: string) => `Voir ${city} dans Google Maps`,
     mapTitle: (name: string) => `Carte des villes desservies par ${name}`,
     note: "Points : centre de chaque ville, pas l’adresse de l’entreprise.",
     unlocated: (n: number) => `${n} ville${n > 1 ? "s" : ""} sans position de référence : listée${n > 1 ? "s" : ""} seulement.`,
-    cities: (n: number) => `${n} ville${n > 1 ? "s" : ""} desservie${n > 1 ? "s" : ""}`,
+    cities: (n: number) => `${n} secteur${n > 1 ? "s" : ""} desservi${n > 1 ? "s" : ""}`,
     primary: "principale",
     none: "Aucun territoire publié.",
     showOnMap: (city: string) => `Centrer la carte sur ${city}`,
   },
   en: {
     loading: "Loading map…",
-    unavailable: "Map unavailable right now. Service cities are still listed below.",
+    unavailable: "View the service areas on Google Maps.",
     openIn: (city: string) => `View ${city} on Google Maps`,
     mapTitle: (name: string) => `Map of cities served by ${name}`,
     note: "Pins: centre of each city, not the business address.",
     unlocated: (n: number) => `${n} cit${n > 1 ? "ies" : "y"} without a reference position: listed only.`,
-    cities: (n: number) => `${n} cit${n > 1 ? "ies" : "y"} served`,
+    cities: (n: number) => `${n} service area${n > 1 ? "s" : ""}`,
     primary: "main",
     none: "No service area published.",
     showOnMap: (city: string) => `Centre the map on ${city}`,
@@ -201,8 +201,8 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
       {(mapState === "error" || coords.isError) && <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-text-secondary" role="status" data-testid="territory-map-fallback">{t.unavailable}</p>}
       {showMap && mapState === "ready" && <p className="text-[11px] text-text-muted-2">{t.note}</p>}
 
-      <details className="rounded-lg border border-border bg-muted/30 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-text-strong">{t.cities(cities.length)}</summary>
+      <div className="rounded-lg border border-border bg-muted/30 p-3">
+        <p className="text-sm font-medium text-text-strong">{t.cities(cities.length)}</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {cities.map((city) => {
             const interactive = mapState === "ready" && locatedSlugs.has(city.slug);
@@ -212,14 +212,14 @@ export default function ServiceTerritoryMap({ businessName, areas, fallbackCity 
                 {interactive ? (
                   <button type="button" onClick={() => focusCity(city.slug)} aria-label={t.showOnMap(city.name)} aria-pressed={selected === city.slug} className={`min-h-9 rounded-full border px-3 text-xs transition-colors ${selected === city.slug ? "border-primary bg-primary/15 text-text-strong" : "border-border text-text-secondary hover:border-primary/60"}`}>{label}</button>
                 ) : (
-                  <span className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-xs text-text-secondary">{label}</span>
+                  <a href={googleMapsCityUrl(city.name)} target="_blank" rel="noopener noreferrer" aria-label={t.openIn(city.name)} className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-sm text-text-secondary underline underline-offset-4 hover:border-primary/60">{label}</a>
                 )}
               </li>
             );
           })}
         </ul>
         {mapState === "ready" && unlocated.length > 0 && <p className="mt-2 text-[11px] text-text-muted-2">{t.unlocated(unlocated.length)}</p>}
-      </details>
+      </div>
 
       {linkCity && (
         <a href={googleMapsCityUrl(linkCity)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
