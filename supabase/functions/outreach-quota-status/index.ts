@@ -1,6 +1,7 @@
 /**
  * outreach-quota-status — admin-only outreach budget + sales-agent gateway.
  * Actions: status (default) · candidates · check · claim_email · settle_email.
+ * claim/settle are limited to the OUTREACH_SENDER_EMAIL account (single sender).
  * Never sends a message. The external Gmail agent (via the app MCP server,
  * OAuth as an admin) reserves one of the shared 25 companies/day through the
  * canonical `claim_outreach_email`, sends from Gmail, then settles here.
@@ -10,7 +11,7 @@ import { z } from "https://esm.sh/zod@3.25.76";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
 import { assertCommercialOutreachAllowed } from "../_shared/outreachGate.ts";
 import {
-  claimKey, decideEmailClaim, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
+  claimKey, contactHistory, decideEmailClaim, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
 } from "../_shared/outreachAgent.ts";
 
 const cors = {
@@ -72,6 +73,20 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return (data as AgentLead | null) ?? null;
   };
+
+  // Sends are reserved to the single designated Gmail sales agent (fail-closed).
+  if (body.action === "claim_email" || body.action === "settle_email") {
+    let callerEmail: string | null = null;
+    if (caller.kind === "admin" && caller.userId) {
+      const { data: u, error: ue } = await sb.auth.admin.getUserById(caller.userId);
+      if (ue) return json({ ok: false, error: "sender_check_failed" }, 503);
+      callerEmail = u?.user?.email ?? null;
+    }
+    if (!isDesignatedSender(callerEmail, Deno.env.get("OUTREACH_SENDER_EMAIL"))) {
+      await audit({ refused: "not_designated_sender" }, (body as any).lead_id);
+      return json({ ok: false, refused: "not_designated_sender" }, 403);
+    }
+  }
 
   try {
     if (body.action === "status") {
@@ -135,7 +150,8 @@ Deno.serve(async (req) => {
           result = { email_status: b.ok ? "admissible" : "a_revoir", reason: b.ok ? `casl_${b.basis}` : (b.reason ?? "no_basis") };
         }
       }
-      const out = { ok: true, lead_id: body.lead_id, priority_tier: lead ? priorityTier(lead) : null, ...result };
+      const { data: c } = await sb.from("outreach_email_claims").select("status").eq("idempotency_key", claimKey(body.lead_id, body.campaign)).maybeSingle();
+      const out = { ok: true, lead_id: body.lead_id, priority_tier: lead ? priorityTier(lead) : null, ...result, history: contactHistory(lead, (c?.status as string) ?? null) };
       await audit(result, body.lead_id);
       return json(out);
     }

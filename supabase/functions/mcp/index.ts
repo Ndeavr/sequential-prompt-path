@@ -135,7 +135,8 @@ async function callAdminFunction(ctx, fn, body) {
     body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => ({ ok: false, error: "invalid_response" }));
-  if (res.status === 401 || res.status === 403) return { status: res.status, data: { ok: false, error: "admin_access_required" } };
+  if (res.status === 401) return { status: 401, data: { ok: false, error: "admin_access_required" } };
+  if (res.status === 403) return { status: 403, data: { ok: false, error: data?.refused === "not_designated_sender" ? "not_designated_sender" : "admin_access_required" } };
   return { status: res.status, data };
 }
 function asResult(r) {
@@ -231,19 +232,48 @@ var outreach_qualify_default = defineTool9({
   handler: async (_a, ctx) => asResult(await callAdminFunction(ctx, "enrich-official-website", { action: "qualify_commercial_email" }))
 });
 
+// src/lib/mcp/tools/outreach-add-prospects.ts
+import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { z as z8 } from "npm:zod@^4.4.3";
+var Row = z8.object({
+  company: z8.string().min(1).max(200).describe("Business name."),
+  city: z8.string().max(120).optional(),
+  category: z8.string().max(120).optional().describe("Trade, e.g. 'peintre'."),
+  website: z8.string().max(300).optional(),
+  email: z8.string().max(254).optional().describe("Published business email."),
+  phone: z8.string().max(40).optional().describe("Published business phone."),
+  source_url: z8.string().url().max(500).describe("Public https page where the contact was found.")
+}).strict();
+var outreach_add_prospects_default = defineTool10({
+  name: "add_prospects",
+  title: "Add prospects",
+  description: "Admin only. Adds up to 25 public business prospects to the existing UNPRO CRM import with deduplication (Google place, phone, email, domain, name+city). Never overwrites, never sends; a public listing is not consent.",
+  inputSchema: {
+    rows: z8.array(Row).min(1).max(25),
+    segment: z8.string().regex(/^[a-z0-9_-]{2,80}$/).optional().describe("Acquisition segment for traceability.")
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  handler: async ({ rows, segment }, ctx) => asResult(await callAdminFunction(ctx, "import-contractors", {
+    rows,
+    auto_send: false,
+    source_name: "sales_agent_mcp",
+    ...segment ? { segment } : {}
+  }))
+});
+
 // src/lib/mcp/index.ts
 var projectRef = "clmaqdnphbndvmmqvpff";
 var mcp_default = defineMcp({
   name: "unpro-mcp",
   title: "UNPRO \u2014 Home Intelligence Platform",
   version: "0.2.0",
-  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: check the shared daily budget, list ranked candidates, check one prospect, reserve a slot before sending one email from the approved Gmail sender, then record the result. Never send when a reservation is refused.",
+  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
     requireOAuthClientClaim: true
   }),
-  tools: [search_contractors_default, get_contractor_default, list_cities_default, outreach_budget_default, outreach_candidates_default, outreach_check_default, outreach_claim_default, outreach_settle_default, outreach_qualify_default]
+  tools: [search_contractors_default, get_contractor_default, list_cities_default, outreach_budget_default, outreach_candidates_default, outreach_check_default, outreach_claim_default, outreach_settle_default, outreach_qualify_default, outreach_add_prospects_default]
 });
 
 // lovable-mcp-supabase-entry.ts

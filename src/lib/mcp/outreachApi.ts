@@ -14,7 +14,7 @@ function env(name: string): string | undefined {
  * Admin role, quota, CASL and suppression are enforced server-side; this
  * helper never holds a privileged key.
  */
-export async function callAdminFunction(ctx: ToolContext, fn: "outreach-quota-status" | "enrich-official-website", body: Record<string, unknown>) {
+export async function callAdminFunction(ctx: ToolContext, fn: "outreach-quota-status" | "enrich-official-website" | "import-contractors", body: Record<string, unknown>) {
   if (!ctx.isAuthenticated()) return { status: 401, data: { ok: false, error: "authentication_required" } };
   const token = ctx.getToken();
   const base = (env("SUPABASE_URL") ?? env("VITE_SUPABASE_URL"))?.replace(/\/+$/, "");
@@ -26,7 +26,8 @@ export async function callAdminFunction(ctx: ToolContext, fn: "outreach-quota-st
     body: JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({ ok: false, error: "invalid_response" }))) as Record<string, unknown>;
-  if (res.status === 401 || res.status === 403) return { status: res.status, data: { ok: false, error: "admin_access_required" } };
+  if (res.status === 401) return { status: 401, data: { ok: false, error: "admin_access_required" } };
+  if (res.status === 403) return { status: 403, data: { ok: false, error: data?.refused === "not_designated_sender" ? "not_designated_sender" : "admin_access_required" } };
   return { status: res.status, data };
 }
 

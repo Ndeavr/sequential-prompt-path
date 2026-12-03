@@ -126,3 +126,27 @@ export async function decideEmailClaim(leadId: string, campaign: string, d: Clai
     return { ok: false, reason: "check_failed" };
   }
 }
+
+/**
+ * Only the single designated Gmail sales agent may reserve or settle a send.
+ * `configured` comes from the server secret OUTREACH_SENDER_EMAIL; unset or
+ * malformed means nobody may send (fail-closed). Other admins keep read,
+ * import and qualification access.
+ */
+export function isDesignatedSender(callerEmail: unknown, configured: unknown): boolean {
+  const want = normalizeEmail(configured);
+  const got = normalizeEmail(callerEmail);
+  return !!want && !!got && want === got;
+}
+
+/** Contact history summary without contact details. */
+export function contactHistory(l: AgentLead | null, claimStatus: string | null) {
+  return {
+    emailed_at: l?.last_email_at ?? null,
+    sms_at: l?.last_sms_at ?? l?.personal_sms_sent_at ?? null,
+    last_contacted_at: l?.last_contacted_at ?? null,
+    unsubscribed: !!l?.unsubscribed_at,
+    do_not_contact: !!l?.do_not_contact,
+    campaign_claim_status: claimStatus,
+  };
+}
