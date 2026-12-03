@@ -262,7 +262,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
 
         <section ref={(node) => { sectionRefs.current.territory = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="territory-title">
           <h2 id="territory-title" className="flex items-center gap-2 font-semibold text-text-strong"><MapPin className="h-4 w-4 text-primary" />Territoire</h2>
-          <ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} />
+          <ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} />
         </section>
 
         {(projectImages.length > 0 || videos.length > 0) && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
