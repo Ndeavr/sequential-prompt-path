@@ -24,6 +24,7 @@ import ContractorAccountOriginCard from "@/components/admin/contractor/Contracto
 import ContractorRevenueJourneyCard from "@/components/admin/contractor/ContractorRevenueJourneyCard";
 import CompatibilityAdminPanel from "@/components/contractor-compatibility/CompatibilityAdminPanel";
 import GoldPanel from "@/features/gold/GoldPanel";
+import ComplimentaryActivationCard from "@/components/admin/contractor/ComplimentaryActivationCard";
 
 const statusLabels: Record<string, string> = {
   unverified: "Non vérifié",
@@ -320,6 +321,7 @@ const AdminContractorDetail = () => {
             </Button>
           </CardContent>
         </Card>
+        <ComplimentaryActivationCard key={contractor.id} contractorId={contractor.id} />
       </div>
     </AdminLayout>
   );
