@@ -10,10 +10,10 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
 });
 
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/tools/search-contractors.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z } from "npm:zod@^4.4.3";
 function client() {
   const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
@@ -50,7 +50,7 @@ var search_contractors_default = defineTool({
 });
 
 // src/lib/mcp/tools/get-contractor.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z2 } from "npm:zod@^4.4.3";
 function client2() {
   const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
@@ -83,7 +83,7 @@ var get_contractor_default = defineTool2({
 });
 
 // src/lib/mcp/tools/list-cities.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z3 } from "npm:zod@^4.4.3";
 function client3() {
   const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
@@ -116,7 +116,7 @@ var list_cities_default = defineTool3({
 });
 
 // src/lib/mcp/tools/outreach-budget.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/outreachApi.ts
 function env(name) {
@@ -159,7 +159,7 @@ var outreach_budget_default = defineTool4({
 });
 
 // src/lib/mcp/tools/outreach-candidates.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z4 } from "npm:zod@^4.4.3";
 var outreach_candidates_default = defineTool5({
   name: "list_outreach_candidates",
@@ -174,7 +174,7 @@ var outreach_candidates_default = defineTool5({
 });
 
 // src/lib/mcp/tools/outreach-check.ts
-import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z5 } from "npm:zod@^4.4.3";
 var outreach_check_default = defineTool6({
   name: "check_outreach_eligibility",
@@ -189,7 +189,7 @@ var outreach_check_default = defineTool6({
 });
 
 // src/lib/mcp/tools/outreach-claim.ts
-import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z6 } from "npm:zod@^4.4.3";
 var outreach_claim_default = defineTool7({
   name: "claim_email_send",
@@ -204,7 +204,7 @@ var outreach_claim_default = defineTool7({
 });
 
 // src/lib/mcp/tools/outreach-settle.ts
-import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z7 } from "npm:zod@^4.4.3";
 var outreach_settle_default = defineTool8({
   name: "settle_email_send",
@@ -222,7 +222,7 @@ var outreach_settle_default = defineTool8({
 });
 
 // src/lib/mcp/tools/outreach-qualify.ts
-import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.0";
 var outreach_qualify_default = defineTool9({
   name: "qualify_commercial_email_batch",
   title: "Qualify a batch of prospects",
@@ -233,7 +233,7 @@ var outreach_qualify_default = defineTool9({
 });
 
 // src/lib/mcp/tools/outreach-add-prospects.ts
-import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.1";
+import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z8 } from "npm:zod@^4.4.3";
 var Row = z8.object({
   company: z8.string().min(1).max(200).describe("Business name."),
@@ -277,5 +277,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.1/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.0/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
