@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, PlayCircle, RefreshCw, Stethoscope } from "lucide-react";
 
-const FREE_TARGET = 10;
+
 
 type Metrics = {
   discovered: number;
@@ -58,16 +58,20 @@ export default function ProspectionTodayPanel() {
   const [cycles, setCycles] = useState<CycleRow[]>([]);
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [outreachEnabled, setOutreachEnabled] = useState<boolean | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [commercialEnabled, setCommercialEnabled] = useState<boolean | null>(null);
+  const [recruitmentEnabled, setRecruitmentEnabled] = useState<boolean | null>(null);
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     const today = startOfToday();
     const head = { count: "exact" as const, head: true };
 
     const [
       discovered, verified, contactable, attempted, delivered, failed, clicked,
-      blocked, events, activatedRes, cycleRes, agentLogRes, flagRes,
+      blocked, events, activatedRes, cycleRes, agentLogRes, flagRes, controlsRes, gateRes,
     ] = await Promise.all([
       supabase.from("verified_contractor_prospects").select("id", head).gte("created_at", today),
       supabase.from("verified_contractor_prospects").select("id", head).eq("verification_status", "verified"),
@@ -82,7 +86,25 @@ export default function ProspectionTodayPanel() {
       supabase.from("acquisition_pipeline_events").select("created_at,reason_code,metadata").eq("stage", "worker_cycle").order("created_at", { ascending: false }).limit(12),
       supabase.from("agent_logs").select("agent_name,message,created_at,log_type").order("created_at", { ascending: false }).limit(30),
       supabase.from("system_flags").select("key,value").eq("key", "OUTREACH_ENABLED").maybeSingle(),
+      supabase.from("recruitment_controls").select("global_enabled,autonomous_enqueue_enabled").eq("singleton", true).maybeSingle(),
+      supabase.from("outreach_autopilot_gate").select("gated,operational_score").eq("id", 1).maybeSingle(),
     ]);
+
+    const results = [discovered, verified, contactable, attempted, delivered, failed, clicked,
+      blocked, events, activatedRes, cycleRes, agentLogRes, flagRes, controlsRes, gateRes];
+    if (results.some((r) => r.error) || !flagRes.data || !controlsRes.data || !gateRes.data) {
+      setLoadError("Données opérationnelles indisponibles ou incomplètes. Aucun zéro ne peut être confirmé.");
+      setMetrics(null);
+      setOutreachEnabled(null);
+      setRecruitmentEnabled(null);
+      setCommercialEnabled(null);
+      setAgents([]);
+      setCycles([]);
+      setLoading(false);
+      return;
+    }
+    setCommercialEnabled(gateRes.data.gated === false && typeof gateRes.data.operational_score === "number" && gateRes.data.operational_score >= 95);
+    setRecruitmentEnabled(controlsRes.data.global_enabled === true && controlsRes.data.autonomous_enqueue_enabled === true);
 
     const eventTypes = (events.data ?? []).map((e: { event_type: string }) => e.event_type);
     const countEvt = (t: string) => eventTypes.filter((e) => e === t).length;
@@ -103,7 +125,7 @@ export default function ProspectionTodayPanel() {
 
     const cycleRows = (cycleRes.data ?? []) as CycleRow[];
     setCycles(cycleRows);
-    setOutreachEnabled(flagRes.data ? Boolean((flagRes.data as { value: unknown }).value) : null);
+    setOutreachEnabled(flagRes.data ? (flagRes.data as { value: unknown }).value === true : null);
 
     // ---- État des agents, uniquement d'après des preuves d'exécution --------
     const sentInCycle = (c: CycleRow) => Number((c.metadata as any)?.send_tally?.sent ?? 0);
@@ -140,12 +162,16 @@ export default function ProspectionTodayPanel() {
 
   const runCycle = async () => {
     setRunning("cycle");
-    const { error } = await supabase.functions.invoke("acquisition-queue-worker", {
+    const { data, error } = await supabase.functions.invoke("acquisition-queue-worker", {
       body: { limit: 10, free_only: true, offer: "free_year" },
     });
     setRunning(null);
     if (error) toast({ title: "Cycle non terminé", description: error.message, variant: "destructive" });
-    else toast({ title: "Cycle lancé", description: "Les résultats réels apparaissent ci-dessous." });
+    else {
+      const result = data as Record<string, unknown> | null;
+      const blocked = result?.blocked === true || result?.ok === false || result?.success === false || !!result?.reason;
+      toast({ title: blocked ? "Cycle bloqué" : "Cycle terminé — vérifier le journal", description: String(result?.reason ?? "Une réponse du serveur ne prouve pas un envoi livré."), variant: blocked ? "destructive" : "default" });
+    }
     await load();
   };
 
@@ -165,23 +191,29 @@ export default function ProspectionTodayPanel() {
   };
 
   const attempted = metrics?.attempted ?? 0;
-  const verdict = outreachEnabled === false
-    ? { label: "PROSPECTION BLOQUÉE", cause: "L'envoi global est désactivé (OUTREACH_ENABLED).", action: "Réactiver l'envoi global.", tone: "bg-red-500/15 text-red-300 border-red-500/40" }
+  const verdict = loading || loadError || outreachEnabled === null
+    ? { label: "ÉTAT NON CONFIRMÉ", cause: loadError ?? "Lecture des autorisations et des événements…", action: "Rafraîchir les données.", tone: "bg-amber-500/15 text-amber-300 border-amber-500/40" }
+    : outreachEnabled === false
+    ? { label: "PROSPECTION BLOQUÉE", cause: "L'envoi global est désactivé (OUTREACH_ENABLED).", action: "Vérifier les autorisations de prospection et les destinataires admissibles.", tone: "bg-red-500/15 text-red-300 border-red-500/40" }
+    : commercialEnabled === false
+      ? { label: "ENVOIS BLOQUÉS PAR LE CONTRÔLE OPÉRATIONNEL", cause: "Le contrôle commercial est fermé ou son score est inférieur au seuil requis.", action: "Consulter le diagnostic avant toute reprise.", tone: "bg-amber-500/15 text-amber-300 border-amber-500/40" }
+    : recruitmentEnabled === false
+      ? { label: "AUTOMATISATION EN PAUSE", cause: "Le recrutement global ou la mise en file automatique est désactivé.", action: "Vérifier les contrôles de recrutement.", tone: "bg-amber-500/15 text-amber-300 border-amber-500/40" }
     : attempted > 0
-      ? { label: "LES AGENTS PROSPECTENT", cause: `${attempted} entreprise(s) contactée(s) aujourd'hui.`, action: "Poursuivre jusqu'à 10 activations.", tone: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40" }
+      ? { label: "TENTATIVES ENREGISTRÉES", cause: `${attempted} tentative(s) enregistrée(s) aujourd'hui.`, action: "Vérifier les livraisons et les réponses.", tone: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40" }
       : { label: "AUCUNE PROSPECTION CONFIRMÉE", cause: "Aucun envoi réel enregistré aujourd'hui.", action: "Lancer un cycle et lire le résultat ci-dessous.", tone: "bg-amber-500/15 text-amber-300 border-amber-500/40" };
 
   const tiles: Array<[string, number]> = metrics ? [
     ["Découvertes", metrics.discovered],
-    ["Vérifiées", metrics.verified],
-    ["Contactables", metrics.contactable],
+    ["Vérifiées (total)", metrics.verified],
+    ["Vérifiées non contactées (total)", metrics.contactable],
     ["Contacts tentés", metrics.attempted],
     ["Livrés", metrics.delivered],
-    ["Échecs", metrics.failed],
+    ["Échecs (total)", metrics.failed],
     ["Clics", metrics.clicked],
     ["Inscriptions", metrics.signupStarted],
     ["Codes vérifiés", metrics.otpVerified],
-    ["Bloqués conformité", metrics.blockedCompliance],
+    ["Rejets (total)", metrics.blockedCompliance],
   ] : [];
 
   return (
@@ -194,12 +226,12 @@ export default function ProspectionTodayPanel() {
             <p className="text-xs opacity-75 mt-1">Action : {verdict.action}</p>
           </div>
           <div className="text-right">
-            <div className="text-xs uppercase opacity-70">Activations gratuites</div>
-            <div className="text-3xl font-bold">{metrics?.activated ?? 0} / {FREE_TARGET}</div>
+            <div className="text-xs uppercase opacity-70">Activations gratuites (total)</div>
+            <div className="text-3xl font-bold">{metrics?.activated ?? "—"}</div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 mt-4">
-          <Button size="sm" onClick={runCycle} disabled={!!running}>
+          <Button size="sm" onClick={runCycle} disabled={!!running || loading || !!loadError || outreachEnabled !== true || recruitmentEnabled !== true || commercialEnabled !== true}>
             {running === "cycle" ? <Loader2 className="size-4 mr-2 animate-spin" /> : <PlayCircle className="size-4 mr-2" />}
             Lancer un cycle maintenant
           </Button>
@@ -215,11 +247,11 @@ export default function ProspectionTodayPanel() {
       </Card>
 
       <Card className="p-4">
-        <h2 className="text-lg font-semibold mb-3">Prospection aujourd'hui</h2>
+        <h2 className="text-lg font-semibold mb-3">Prospection — activité du jour et totaux</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {tiles.map(([label, value]) => (
             <div key={label} className="rounded-lg border border-border/60 p-3 min-w-0">
-              <div className="text-[11px] text-muted-foreground truncate">{label}</div>
+              <div className="text-[11px] text-muted-foreground break-words">{label}</div>
               <div className="text-xl font-bold">{value}</div>
             </div>
           ))}

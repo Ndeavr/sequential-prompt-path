@@ -48,7 +48,7 @@ const glassCard = "rounded-2xl border border-border/30 bg-card/40 backdrop-blur-
 const AdminDashboard = () => {
   const { user } = useAuth();
   const { data: stats, isLoading: sL } = useAdminStats();
-  const { data: recent } = useAdminRecentActivity();
+  const { data: recent, error: recentError } = useAdminRecentActivity();
   const { data: blockers = [] } = useBlockers("open");
   const { data: actions = [] } = useActionLogs();
 
@@ -108,10 +108,10 @@ const AdminDashboard = () => {
 
   // Recent wins (combined feed)
   const wins = [
-    ...(recent?.signups ?? []).slice(0, 3).map((s: any) => ({
+    ...(recent?.signups ?? []).filter((s) => !/^(e2e[+_ -]|unpro-qa\d*@)/i.test(s.email ?? "") && !/^E2E[ _-]/i.test(s.full_name ?? "")).slice(0, 3).map((s: any) => ({
       icon: Users, label: `Nouvelle inscription · ${s.full_name || s.email || "—"}`, at: s.created_at,
     })),
-    ...(recent?.contractors ?? []).slice(0, 3).map((c: any) => ({
+    ...(recent?.contractors ?? []).filter((c) => !/^E2E[ _-]/i.test(c.business_name ?? "")).slice(0, 3).map((c: any) => ({
       icon: Briefcase, label: `Entrepreneur ajouté · ${c.business_name}`, at: c.created_at,
     })),
     ...(recent?.quotes ?? []).slice(0, 3).map((q: any) => ({
@@ -150,12 +150,12 @@ const AdminDashboard = () => {
 
   // Module health (lightweight heuristic)
   const modules = [
-    { name: "Outbound", to: "/admin/outbound", status: "ok" as const, hint: "Pipeline actif" },
-    { name: "Clara", to: "/admin/alex", status: "ok" as const, hint: "Voix opérationnelle" },
-    { name: "Stripe", to: "/admin/pricing", status: "ok" as const, hint: "Paiements live" },
+    { name: "Outbound", to: "/admin/outbound", status: "warn" as const, hint: "État à vérifier" },
+    { name: "Clara", to: "/admin/alex", status: "warn" as const, hint: "État à vérifier" },
+    { name: "Stripe", to: "/admin/pricing", status: "warn" as const, hint: "Encaissements à vérifier" },
     { name: "Email", to: "/admin/outbound/email-health", status: critical.length ? "warn" : "ok", hint: "SPF/DKIM/DMARC" },
     { name: "Automation", to: "/admin/automation", status: blockers.length ? "warn" : "ok", hint: `${blockers.length} blocage(s)` },
-    { name: "SEO", to: "/admin/local-seo", status: "ok" as const, hint: "Indexation OK" },
+    { name: "SEO", to: "/admin/local-seo", status: "warn" as const, hint: "État à vérifier" },
   ];
 
   return (
@@ -243,33 +243,18 @@ const AdminDashboard = () => {
         </Section>
 
         {/* PIPELINE */}
-        <Section title="Pipeline" subtitle="De la cible à la conversion" icon={Activity}>
-          <div className={`${glassCard} p-4`}>
-            <div className="flex items-center justify-between gap-2 overflow-x-auto">
-              {[
-                { label: "Cibles", value: stats?.users ?? 0 },
-                { label: "Engagés", value: Math.floor((stats?.users ?? 0) * 0.4) },
-                { label: "Audits", value: stats?.quotes ?? 0 },
-                { label: "Checkouts", value: Math.floor((stats?.contractors ?? 0) * 0.7) },
-                { label: "Convertis", value: stats?.contractors ?? 0 },
-              ].map((s, i, arr) => (
-                <div key={s.label} className="flex items-center gap-2 flex-1 min-w-[100px]">
-                  <div className="text-center flex-1">
-                    <p className="text-lg font-bold text-foreground tabular-nums">{s.value.toLocaleString("fr-CA")}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.label}</p>
-                  </div>
-                  {i < arr.length - 1 && <ArrowRight className="h-3 w-3 text-muted-foreground/40 shrink-0" />}
-                </div>
-              ))}
-            </div>
+        <Section title="Conversions" subtitle="Résultats mesurés" icon={Activity}>
+          <div className={`${glassCard} p-4 text-sm text-muted-foreground`}>
+            Les totaux de comptes ne mesurent ni les contacts ni les ventes.
+            <Link to="/admin/acquisition" className="block mt-2 text-primary">Consulter les événements de prospection →</Link>
           </div>
         </Section>
 
         <div className="grid lg:grid-cols-2 gap-6">
           {/* WINS */}
-          <Section title="Fait aujourd'hui" subtitle="Activité récente" icon={CheckCircle2}>
+          <Section title="Activité récente" subtitle="Historique — comptes de test identifiables exclus" icon={CheckCircle2}>
             <div className={`${glassCard} divide-y divide-border/20`}>
-              {wins.length ? wins.map((w, i) => (
+              {recentError ? <p className="p-4 text-xs text-amber-400">Historique indisponible. Réessayez plus tard.</p> : wins.length ? wins.map((w, i) => (
                 <div key={i} className="flex items-center gap-3 p-3">
                   <w.icon className="h-3.5 w-3.5 text-emerald-400/70 shrink-0" />
                   <p className="text-xs text-foreground truncate flex-1">{w.label}</p>
