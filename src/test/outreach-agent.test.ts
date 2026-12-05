@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  businessHoursOpen, claimKey, decideEmailClaim, leadEmailBlock, priorityTier, sharedUsage, type ClaimDeps,
+  businessHoursOpen, claimKey, decideEmailClaim, evaluateGmailAgentGate, leadEmailBlock, priorityTier, sharedUsage, type ClaimDeps,
 } from "../../supabase/functions/_shared/outreachAgent";
 
 const OPEN = new Date("2026-12-01T15:00:00Z"); // Tue 10:00 Toronto
@@ -36,10 +36,27 @@ describe("first-contact blockers", () => {
     expect(leadEmailBlock(null)).toBe("lead_not_found");
     expect(leadEmailBlock(lead())).toBeNull();
   });
-  it("business hours are weekdays 9–17 Toronto", () => {
-    expect(businessHoursOpen(OPEN)).toBe(true);
-    expect(businessHoursOpen(new Date("2026-12-01T23:00:00Z"))).toBe(false); // 18:00
-    expect(businessHoursOpen(new Date("2026-12-05T15:00:00Z"))).toBe(false); // Saturday
+  it("Gmail is open 08:00–21:00 Toronto on every day of the week", () => {
+    for (let day = 6; day <= 12; day++) {
+      expect(businessHoursOpen(new Date(`2026-12-${String(day).padStart(2, "0")}T17:00:00Z`))).toBe(true); // noon Toronto
+    }
+  });
+  it("Gmail refuses 07:59 and 21:00 Toronto, including weekends", () => {
+    expect(businessHoursOpen(new Date("2026-12-05T12:59:00Z"))).toBe(false); // Sat 07:59
+    expect(businessHoursOpen(new Date("2026-12-05T13:00:00Z"))).toBe(true);  // Sat 08:00
+    expect(businessHoursOpen(new Date("2026-12-06T01:59:00Z"))).toBe(true);  // Sat 20:59
+    expect(businessHoursOpen(new Date("2026-12-06T02:00:00Z"))).toBe(false); // Sat 21:00
+  });
+});
+
+describe("dedicated Gmail gate", () => {
+  it("is closed by default and never treats an unset sender as authorized", () => {
+    expect(evaluateGmailAgentGate(undefined, "ventes@example.test")).toEqual({ allowed: false, reason: "GMAIL_AGENT_OUTREACH_MISSING" });
+    expect(evaluateGmailAgentGate("false", "ventes@example.test")).toEqual({ allowed: false, reason: "GMAIL_AGENT_OUTREACH_DISABLED" });
+    expect(evaluateGmailAgentGate("true", undefined)).toEqual({ allowed: false, reason: "GMAIL_AGENT_SENDER_NOT_CONFIGURED" });
+  });
+  it("opens only the explicitly enabled Gmail path with a valid configured sender", () => {
+    expect(evaluateGmailAgentGate("true", "ventes@example.test")).toEqual({ allowed: true, reason: "GMAIL_AGENT_OUTREACH_ENABLED" });
   });
 });
 

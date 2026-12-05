@@ -49,13 +49,34 @@ export function torontoDate(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TORONTO_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-/** Weekdays 9:00–17:00 America/Toronto. */
+/** Gmail agent only: 08:00–21:00 America/Toronto, seven days a week. */
 export function businessHoursOpen(d: Date): boolean {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: TORONTO_TZ, weekday: "short", hour: "numeric", hour12: false }).formatToParts(d);
-  const wd = parts.find((p) => p.type === "weekday")?.value ?? "";
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: TORONTO_TZ, hour: "numeric", minute: "numeric", hour12: false }).formatToParts(d);
   const h = Number(parts.find((p) => p.type === "hour")?.value ?? "-1") % 24;
-  return !["Sat", "Sun"].includes(wd) && h >= 9 && h < 17;
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? "-1");
+  const minutes = h * 60 + m;
+  return minutes >= 8 * 60 && minutes < 21 * 60;
 }
+
+/**
+ * Dedicated, fail-closed Gmail-agent configuration. The legacy global outreach
+ * switch and its Stripe/SMS operational score intentionally do not open or
+ * close this path; existing SMS senders and their historical pause stay intact.
+ */
+export function evaluateGmailAgentGate(enabled: unknown, configuredSender: unknown): OutreachGateDecision {
+  if (enabled === undefined || enabled === null || String(enabled).trim() === "") {
+    return { allowed: false, reason: "GMAIL_AGENT_OUTREACH_MISSING" };
+  }
+  if (String(enabled).trim().toLowerCase() !== "true") {
+    return { allowed: false, reason: "GMAIL_AGENT_OUTREACH_DISABLED" };
+  }
+  if (!normalizeEmail(configuredSender)) {
+    return { allowed: false, reason: "GMAIL_AGENT_SENDER_NOT_CONFIGURED" };
+  }
+  return { allowed: true, reason: "GMAIL_AGENT_OUTREACH_ENABLED" };
+}
+
+export type OutreachGateDecision = { allowed: boolean; reason: string };
 
 /** Lead-level blockers for a first-contact email (before suppression/CASL). */
 export function leadEmailBlock(l: AgentLead | null): string | null {

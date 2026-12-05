@@ -9,9 +9,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
-import { assertCommercialOutreachAllowed } from "../_shared/outreachGate.ts";
 import {
-  claimKey, contactHistory, decideEmailClaim, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
+  businessHoursOpen, claimKey, contactHistory, decideEmailClaim, evaluateGmailAgentGate, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
 } from "../_shared/outreachAgent.ts";
 
 const cors = {
@@ -100,12 +99,15 @@ Deno.serve(async (req) => {
       const usage0 = sharedUsage(claims ?? [], 0, now);
       const { count: smsCount, error: re } = await sb.from("outreach_daily_sms_reservations").select("id", { count: "exact", head: true }).eq("day_local", usage0.day_local);
       if (re) return json({ ok: false, error: "reservations_unreadable" }, 503);
-      const gate = await assertCommercialOutreachAllowed(sb as any);
+      const gate = evaluateGmailAgentGate(
+        Deno.env.get("GMAIL_AGENT_OUTREACH_ENABLED"),
+        Deno.env.get("OUTREACH_SENDER_EMAIL"),
+      );
       return json({
         ok: true, ...sharedUsage(claims ?? [], smsCount ?? 0, now),
         sms_cap: Math.min(25, Math.max(0, Number(settings.sms_daily_limit ?? 0))),
-        outreach_open: gate.allowed, outreach_reason: gate.allowed ? null : gate.reason ?? "disabled",
-        timezone: "America/Toronto",
+        outreach_open: gate.allowed, outreach_reason: gate.allowed ? null : gate.reason,
+        gmail_window_open: businessHoursOpen(now), timezone: "America/Toronto",
       });
     }
 
@@ -159,7 +161,10 @@ Deno.serve(async (req) => {
     if (body.action === "claim_email") {
       const r = await decideEmailClaim(body.lead_id, body.campaign, {
         now, loadLead, isSuppressed, caslBasis,
-        outreachAllowed: async () => { const g = await assertCommercialOutreachAllowed(sb as any); return { allowed: g.allowed, reason: g.reason }; },
+        outreachAllowed: async () => evaluateGmailAgentGate(
+          Deno.env.get("GMAIL_AGENT_OUTREACH_ENABLED"),
+          Deno.env.get("OUTREACH_SENDER_EMAIL"),
+        ),
         claim: async (key, email, campaign) => {
           const { data, error } = await sb.rpc("claim_outreach_email", { p_key: key, p_recipient: email, p_campaign: campaign });
           if (error) throw error;
