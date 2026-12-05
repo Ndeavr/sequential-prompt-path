@@ -103730,6 +103730,16 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_activate_free_year: {
+        Args: {
+          p_contractor_id: string
+          p_legal_name: string
+          p_rbq_number: string
+          p_reason: string
+          p_source_url: string
+        }
+        Returns: Json
+      }
       admin_affiliate_attribution_chain: {
         Args: { p_affiliate_id: string }
         Returns: Json
