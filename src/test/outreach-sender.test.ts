@@ -78,6 +78,6 @@ describe("fictional prospect full chain (no send)", () => {
     }
     const results = await Promise.all([...s.leads.keys()].map((lid) => decideEmailClaim(lid, "cap_test", s.deps())));
     expect(results.filter((r) => r.ok).length).toBe(25);
-    expect(results.filter((r) => !r.ok && r.reason === "daily_cap_reached").length).toBe(1);
+    expect(results.filter((r) => !r.ok && "reason" in r && r.reason === "daily_cap_reached").length).toBe(1);
   });
 });
