@@ -89,6 +89,18 @@ Deno.serve(async (req) => {
   let errors = 0;
   const results: Array<Record<string, unknown>> = [];
 
+  // This is only identity reconciliation. The canonical compliance gate still
+  // owns all consent, exclusions, and send capacity. Never send from here.
+  const reconcileLead = async (id: string): Promise<Record<string, unknown>> => {
+    if (segment !== "laval_peintres") return {};
+    const { data, error } = await supabase.rpc("reconcile_laval_import_lead", { p_verified_id: id });
+    if (error) {
+      console.error("[import-contractors] reconciliation failed", { code: error.code });
+      return { lead_reconciliation: "retryable_error" };
+    }
+    return { lead_reconciliation: data?.status ?? "unknown", contractor_lead_id: data?.contractor_lead_id ?? null };
+  };
+
   for (let i = 0; i < rows.length; i++) {
     const raw = rows[i];
     const company = get(raw, ["company", "entreprise", "business", "business_name", "name"]);
@@ -184,7 +196,7 @@ Deno.serve(async (req) => {
     }
     if (dupId) {
       await supabase.from("acquisition_manual_import_rows").insert({ ...rowBase, prospect_id: dupId, status: "duplicate", error: `duplicate_${dupBy}` });
-      results.push({ row: i + 1, status: "duplicate", duplicate_by: dupBy, prospect_id: dupId });
+      results.push({ row: i + 1, status: "duplicate", duplicate_by: dupBy, prospect_id: dupId, ...await reconcileLead(dupId) });
       continue;
     }
     const write = await supabase.from("verified_contractor_prospects").insert(prospectPayload).select("id,business_name,city,category,source,verification_status").single();
@@ -233,7 +245,7 @@ Deno.serve(async (req) => {
     }
 
     await supabase.from("acquisition_manual_import_rows").insert({ ...rowBase, prospect_id: write.data.id, status: rowStatus, normalized: prospectPayload });
-    results.push({ row: i + 1, status: rowStatus, prospect_id: write.data.id });
+    results.push({ row: i + 1, status: rowStatus, prospect_id: write.data.id, ...await reconcileLead(write.data.id) });
   }
 
   let sendResult: any = auto_send
