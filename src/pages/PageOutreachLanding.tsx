@@ -52,11 +52,10 @@ export default function PageOutreachLanding() {
       <motion.section className="relative px-4 pt-16 pb-12 md:pt-24 md:pb-16 max-w-4xl mx-auto text-center" {...fadeUp}>
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none rounded-3xl" />
         <h1 className="font-display text-3xl md:text-4xl font-bold mb-4 leading-tight">
-          Nous avons commencé à analyser la présence numérique de{" "}
-          <span className="text-primary">{model.businessName}</span>.
+          Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?
         </h1>
         <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-8">
-          UNPRO détecte vos signaux publics réels pour révéler ce qui aide votre visibilité, ce qui la bloque, et ce qu'il faut corriger en priorité.
+          UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs. Les bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l’ère de l’IA.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Button size="lg" onClick={handleLaunchAudit} className="gap-2">

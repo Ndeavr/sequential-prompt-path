@@ -56,6 +56,9 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
             "Tu écris en français québécois, ton calme et précis. " +
             "INTERDIT: 'leads', 'leads partagés', 'annuaire', 'soumission partagée'. " +
             "TOUJOURS: 'rendez-vous exclusifs', 'visibilité IA', 'territoire', 'capacité'. " +
+            "ACCROCHE: 'Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?' " +
+            "MÉCANISME: UNPRO aide l'entreprise à se faire découvrir à l'ère de l'IA; Clara qualifie les besoins et réserve des rendez-vous exclusifs. " +
+            "INTERDIT: placement, recommandation ou classement garanti sur ChatGPT; partenariat officiel avec OpenAI. " +
             "Retourne UNIQUEMENT du JSON valide selon le schéma demandé.",
         },
         { role: "user", content: prompt },

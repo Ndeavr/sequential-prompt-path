@@ -118,7 +118,7 @@ describe("staged send-verified-batch dry_run transmits nothing", () => {
     const r = await h.run();
     expect(r.eligible[0].first_touch_score.status).not.toBe("verified");
     expect(r.eligible[0].sms_preview).not.toMatch(/\/100|score|analys/i);
-    expect(r.eligible[0].sms_preview).toContain("Voyez la proposition pour votre entreprise");
+    expect(r.eligible[0].sms_preview).toContain("Tes prochains clients utilisent déjà ChatGPT");
     expect(h.sends).not.toHaveBeenCalled();
     expect(h.fetch).not.toHaveBeenCalled();
     expect(h.writes).toHaveLength(0);

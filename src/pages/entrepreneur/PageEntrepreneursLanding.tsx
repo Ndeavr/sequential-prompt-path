@@ -33,10 +33,10 @@ const PageEntrepreneursLanding = () => {
   return (
     <>
       <Helmet>
-        <title>{fr ? "Moins de soumissions inutiles. Plus de projets faits pour vous. | UNPRO" : "Fewer pointless quotes. More projects made for you. | UNPRO"}</title>
+        <title>{fr ? "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? | UNPRO" : "Your next customers already use ChatGPT. What about your business? | UNPRO"}</title>
         <meta
           name="description"
-          content={fr ? "Rénovation, construction, entretien, services : présentez vos spécialités à UNPRO. Clara recherche une compatibilité entre les projets des propriétaires et votre entreprise." : "Renovation, construction, maintenance, services: introduce your specialties to UNPRO. Clara looks for a fit between homeowner projects and your business."}
+          content={fr ? "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs, directement dans ton agenda." : "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments, directly in your calendar."}
         />
         <link rel="canonical" href="https://unpro.ca/entrepreneurs" />
       </Helmet>

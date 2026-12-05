@@ -1,12 +1,30 @@
 // PROTECTED — Master outreach copy (AI Visibility narrative).
 // Every email/SMS in this file follows the mandatory dual-CTA rule:
 //   1. tracked CTA (a unpro.ca URL that the dispatcher will wrap through /r/{id})
-//   2. reply CTA ("Répondez … OUI")
+//   2. reply CTA ("Répondez … OUI" / "Reply … YES / OUI")
 // Do NOT remove either path. The validator will block the send otherwise.
+// These functions only render future drafts; they never update existing messages.
 
-import { outreachSubjectNoun, sparseSafeGreeting, type IdentityStatus } from "./sparseLead.ts";
+import { sparseSafeGreeting, type IdentityStatus } from "./sparseLead.ts";
 
 const PUBLIC_BASE = "https://unpro.ca";
+
+export const AI_ERA_OUTREACH_COPY = {
+  fr: {
+    hook: "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?",
+    mechanism: "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs.",
+    outcome: "Les bons clients, au bon moment, directement dans ton agenda.",
+    welcome: "Bienvenue dans l’ère de l’IA.",
+  },
+  en: {
+    hook: "Your next customers already use ChatGPT. What about your business?",
+    mechanism: "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments.",
+    outcome: "The right customers, at the right time, directly in your calendar.",
+    welcome: "Welcome to the age of AI.",
+  },
+} as const;
+
+export type OutreachLanguage = keyof typeof AI_ERA_OUTREACH_COPY;
 
 export type OutreachContext = {
   first_name?: string | null;
@@ -14,6 +32,7 @@ export type OutreachContext = {
   slug?: string | null;
   prospect_id?: string | null;
   utm_campaign?: string | null;
+  language?: OutreachLanguage | null;
   /**
    * Sparse leads (person name + phone only) must be addressed by first name and
    * must never be told we know their business.
@@ -27,24 +46,19 @@ function landing(ctx: OutreachContext, campaign: string): string {
   return `${PUBLIC_BASE}/pro/${id}?${utm}`;
 }
 
-function firstName(ctx: OutreachContext): string {
-  const n = (ctx.first_name || "").trim();
-  return n || "Bonjour";
+function language(ctx: OutreachContext): OutreachLanguage {
+  return ctx.language === "en" ? "en" : "fr";
 }
 
-function isSparse(ctx: OutreachContext): boolean {
-  return ctx.identity_status ? ctx.identity_status !== "company_confirmed" : !ctx.business_name;
-}
-
-/** "Groupe X" / "votre entreprise" when confirmed, "vos services" when sparse. */
-function subjectNoun(ctx: OutreachContext): string {
-  return outreachSubjectNoun(
-    (ctx.identity_status as IdentityStatus) ?? (ctx.business_name ? "company_confirmed" : "sparse_person"),
-    ctx.business_name,
-  );
+function copy(ctx: OutreachContext) {
+  return AI_ERA_OUTREACH_COPY[language(ctx)];
 }
 
 function greeting(ctx: OutreachContext): string {
+  if (language(ctx) === "en") {
+    const name = (ctx.first_name || "").trim();
+    return name ? `Hello ${name},` : "Hello,";
+  }
   return sparseSafeGreeting(ctx.first_name);
 }
 
@@ -54,59 +68,81 @@ function greeting(ctx: OutreachContext): string {
 
 export type EmailCopy = { subject: string; html: string };
 
-function emailShell(body: string, ctaUrl: string): string {
+function emailShell(body: string, ctaUrl: string, lang: OutreachLanguage = "fr"): string {
+  const en = lang === "en";
   return `
 <div style="font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;color:#0F172A;line-height:1.65;font-size:15px;max-width:560px;margin:0 auto;padding:32px 24px;">
   ${body}
   <div style="text-align:center;margin:28px 0;">
     <a href="${ctaUrl}" style="background:#0F172A;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 28px;border-radius:10px;display:inline-block;">
-      Voir mon aperçu IA →
+      ${en ? "View my AI overview →" : "Voir mon aperçu IA →"}
     </a>
   </div>
   <p style="font-size:14px;color:#374151;margin:20px 0 0;">
-    Ou répondez simplement <strong style="background:#fef3c7;padding:2px 6px;border-radius:4px;">OUI</strong> à ce message — nous vous enverrons votre aperçu gratuitement.
+    ${en
+      ? "Or simply reply <strong>YES / OUI</strong> to this message — we will send you your overview for free."
+      : "Ou répondez <strong>OUI</strong> à ce message — nous vous enverrons votre aperçu gratuitement."}
   </p>
-  <p style="font-size:12px;color:#9CA3AF;margin:32px 0 0;">L'équipe UNPRO</p>
+  <p style="font-size:12px;color:#9CA3AF;margin:32px 0 0;">${en ? "The UNPRO team" : "L'équipe UNPRO"}</p>
 </div>`.trim();
 }
 
 export function masterEmail1(ctx: OutreachContext): EmailCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_email_1");
-  const body = `
-<p>Bonjour,</p>
-<p>De plus en plus de propriétaires demandent à l'IA :</p>
-<p style="border-left:3px solid #0F172A;padding-left:14px;color:#374151;font-style:italic;">« Quel entrepreneur me recommandes-tu ? »</p>
-<p>Nous analysons actuellement comment certaines entreprises du Québec apparaissent dans ces résultats.</p>
+  const body = lang === "en"
+    ? `
+<p>${greeting(ctx)}</p>
+<p><strong>${c.hook}</strong></p>
+<p>${c.mechanism}</p>
+<p>${c.outcome} ${c.welcome}</p>
+<p>${ctx.business_name ? `<strong>${ctx.business_name}</strong> has been selected` : "You have been selected"} for a free overview.</p>`.trim()
+    : `
+<p>${greeting(ctx)}</p>
+<p><strong>${c.hook}</strong></p>
+<p>${c.mechanism}</p>
+<p>${c.outcome} ${c.welcome}</p>
 <p>${ctx.business_name ? `<strong>${ctx.business_name}</strong> a été sélectionnée` : "Vous avez été sélectionné"} pour un aperçu gratuit.</p>`.trim();
-  return {
-    subject: "L'IA trouve-t-elle déjà votre entreprise?",
-    html: emailShell(body, cta),
-  };
+  return { subject: c.hook, html: emailShell(body, cta, lang) };
 }
 
 export function masterEmailFollowup3d(ctx: OutreachContext): EmailCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_email_followup_3d");
-  const body = `
-<p>Bonjour,</p>
-<p>Petit suivi.</p>
-<p>Les propriétaires utilisent maintenant ChatGPT, Gemini, Google AI et d'autres outils pour trouver des entrepreneurs.</p>
-<p>Mais plusieurs entreprises n'apparaissent <em>jamais</em> dans ces recommandations.</p>
-<p>Nous pouvons vérifier <strong>gratuitement</strong> votre visibilité.</p>`.trim();
-  return {
-    subject: "L'IA recommande-t-elle votre entreprise?",
-    html: emailShell(body, cta),
-  };
+  const body = lang === "en"
+    ? `
+<p>${greeting(ctx)}</p>
+<p>${c.hook}</p>
+<p>${c.mechanism}</p>
+<p>${c.outcome}</p>`.trim()
+    : `
+<p>${greeting(ctx)}</p>
+<p>${c.hook}</p>
+<p>${c.mechanism}</p>
+<p>${c.outcome}</p>`.trim();
+  return { subject: c.hook, html: emailShell(body, cta, lang) };
 }
 
 export function masterEmailFollowup7d(ctx: OutreachContext): EmailCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_email_followup_7d");
-  const body = `
-<p>Bonjour,</p>
-<p>Même lorsque l'IA mentionne une entreprise, les informations affichées sont parfois <strong>incomplètes ou erronées</strong>.</p>
-<p>Nous pouvons vous montrer exactement ce que l'IA voit aujourd'hui à propos de ${ctx.business_name ? `<strong>${ctx.business_name}</strong>` : "votre entreprise"}.</p>`.trim();
+  const body = lang === "en"
+    ? `
+<p>${greeting(ctx)}</p>
+<p>${c.outcome} ${c.welcome}</p>
+<p>${c.mechanism}</p>
+<p>Your free UNPRO overview is the next step for ${ctx.business_name ? `<strong>${ctx.business_name}</strong>` : "your business"}.</p>`.trim()
+    : `
+<p>${greeting(ctx)}</p>
+<p>${c.outcome} ${c.welcome}</p>
+<p>${c.mechanism}</p>
+<p>Ton aperçu UNPRO gratuit est la prochaine étape pour ${ctx.business_name ? `<strong>${ctx.business_name}</strong>` : "ton entreprise"}.</p>`.trim();
   return {
-    subject: "Ce que l'IA dit de votre entreprise (en ce moment)",
-    html: emailShell(body, cta),
+    subject: lang === "en" ? c.outcome : "Les bons clients, au bon moment.",
+    html: emailShell(body, cta, lang),
   };
 }
 
@@ -123,50 +159,35 @@ export const MASTER_EMAIL_SEQUENCES: Record<string, (ctx: OutreachContext) => Em
 export type SmsCopy = { body: string };
 
 export function masterSms1(ctx: OutreachContext): SmsCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_sms_1");
   return {
-    body:
-    isSparse(ctx)
-      ? `${greeting(ctx)},
-De plus en plus de propriétaires demandent à l'IA quel entrepreneur choisir.
-Voulez-vous voir si ${subjectNoun(ctx)} y apparaissent?
-Répondez OUI ou consultez : ${cta}`
-      : `Bonjour ${firstName(ctx)},
-De plus en plus de propriétaires demandent à l'IA quel entrepreneur choisir.
-Voulez-vous voir comment ${subjectNoun(ctx)} apparaît?
-Répondez OUI ou consultez : ${cta}`,
+    body: lang === "en"
+      ? `${c.hook}\n${c.mechanism}\nReply YES / OUI or view your overview: ${cta}`
+      : `${c.hook}\n${c.mechanism}\nRépondez OUI ou consultez : ${cta}`,
   };
 }
 
 export function masterSms2(ctx: OutreachContext): SmsCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_sms_2");
   return {
-    body:
-    isSparse(ctx)
-      ? `${greeting(ctx)},
-L'IA recommande déjà certains entrepreneurs au Québec.
-Vérifiez si vous en faites partie : ${cta}
-Répondez OUI pour recevoir votre aperçu.`
-      : `${firstName(ctx)},
-L'IA recommande déjà certaines entreprises dans votre secteur.
-Vérifiez si la vôtre en fait partie : ${cta}
-Répondez OUI pour recevoir votre aperçu.`,
+    body: lang === "en"
+      ? `${c.outcome} ${c.welcome}\nView your UNPRO overview: ${cta}\nReply YES / OUI to receive it.`
+      : `${c.outcome} ${c.welcome}\nVoir ton aperçu UNPRO : ${cta}\nRéponds OUI pour le recevoir.`,
   };
 }
 
 export function masterSms3(ctx: OutreachContext): SmsCopy {
+  const lang = language(ctx);
+  const c = copy(ctx);
   const cta = landing(ctx, "ai_visibility_sms_3");
   return {
-    body:
-    isSparse(ctx)
-      ? `Dernier suivi.
-Comment ChatGPT, Google AI et Gemini parlent-ils des entrepreneurs comme vous aujourd'hui?
-Voir l'aperçu : ${cta}
-Ou répondez OUI.`
-      : `Dernier suivi.
-Comment ChatGPT, Google AI et Gemini décrivent-ils votre entreprise aujourd'hui?
-Voir l'aperçu : ${cta}
-Ou répondez OUI.`,
+    body: lang === "en"
+      ? `Final follow-up.\n${c.hook}\nView your UNPRO overview: ${cta}\nOr reply YES / OUI.`
+      : `Dernier suivi.\n${c.hook}\nVoir ton aperçu UNPRO : ${cta}\nOu réponds OUI.`,
   };
 }
 

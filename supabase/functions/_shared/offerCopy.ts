@@ -10,6 +10,10 @@
  * « 7 jours pour 1 $ ». L'offre d'entrée est la Présence IA 350 $ + taxes par année.
  */
 
+import { AI_ERA_OUTREACH_COPY } from "./masterOutreachCopy.ts";
+
+const AI_ERA = AI_ERA_OUTREACH_COPY.fr;
+
 export const OFFER = {
   price_label: "350 $",
   price_cents: 35000,
@@ -33,11 +37,8 @@ export const COPY_VERSION = "agreement_v2_2026-10-01";
 const nm = (b: string, max = 40) => (b || "votre entreprise").trim().slice(0, max);
 
 /** Premier contact SMS — proposition personnalisée, lien direct ajouté par l'appelant. */
-export function firstTouchSms(businessName: string): string {
-  return (
-    `Bonjour ${nm(businessName)}, UNPRO vise des rendez-vous exclusifs adaptés à vos services ` +
-    `et à votre territoire, sans soumissions partagées. Voyez la proposition pour votre entreprise :`
-  );
+export function firstTouchSms(_businessName: string): string {
+  return `${AI_ERA.hook} Découvre UNPRO :`;
 }
 
 /** Alias historique : même message v2 (plus d'affirmation « nous avons analysé »). */
@@ -46,23 +47,17 @@ export function firstTouchScoreSms(businessName: string): string {
 }
 
 /** Relance — même proposition, aucune nouvelle offre. */
-export function secondTouchSms(businessName: string): string {
-  return (
-    `${nm(businessName)} : je vous renvoie le lien vers votre proposition UNPRO. ` +
-    `Vous confirmez votre entreprise et vos objectifs; le forfait est calculé selon votre capacité :`
-  );
+export function secondTouchSms(_businessName: string): string {
+  return `${AI_ERA.mechanism} ${AI_ERA.outcome} Voir UNPRO :`;
 }
 
 /** Récupération d'un clic sans suite. */
-export function clickRecoverySms(businessName: string): string {
-  return (
-    `${nm(businessName)} : votre proposition UNPRO reste disponible. ` +
-    `Deux minutes pour confirmer vos objectifs et voir le prix exact :`
-  );
+export function clickRecoverySms(_businessName: string): string {
+  return `${AI_ERA.outcome} ${AI_ERA.welcome} Ta proposition UNPRO reste disponible :`;
 }
 
-export function emailSubject(businessName: string): string {
-  return `${nm(businessName, 60)} — activer votre profil UNPRO`;
+export function emailSubject(_businessName: string): string {
+  return AI_ERA.hook;
 }
 
 export function escapeOfferHtml(value: string): string {
@@ -74,7 +69,7 @@ export function escapeOfferHtml(value: string): string {
 
 /** Plain text mirrors the base offer; a separate server quote remains separate. */
 export function emailText(businessName: string, link: string): string {
-  return `Bonjour ${nm(businessName, 80)},\n\n${OFFER.headline}.\n${OFFER.payment_note}\n${OFFER.disclaimer}\n\n${OFFER.cta} : ${link}\n\nClara d'UNPRO`;
+  return `Bonjour ${nm(businessName, 80)},\n\n${AI_ERA.hook}\n${AI_ERA.mechanism}\n${AI_ERA.outcome} ${AI_ERA.welcome}\n\n${OFFER.headline}.\n${OFFER.payment_note}\n${OFFER.disclaimer}\n\n${OFFER.cta} : ${link}\n\nClara d'UNPRO`;
 }
 
 export function emailHtml(businessName: string, link: string): string {
@@ -88,8 +83,9 @@ export function emailHtml(businessName: string, link: string): string {
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:16px;padding:24px;max-width:560px;overflow-wrap:anywhere;">
           <tr><td>
-            <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px 0;color:#111;">Bonjour ${name},</h1>
-            <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">UNPRO jumelle les propriétaires québécois avec l'entrepreneur le plus compatible avec leur projet — jamais de demandes partagées entre plusieurs entrepreneurs.</p>
+            <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px 0;color:#111;">${AI_ERA.hook}</h1>
+            <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">Bonjour ${name},</p>
+            <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">${AI_ERA.mechanism} ${AI_ERA.outcome} ${AI_ERA.welcome}</p>
             <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">${OFFER.headline}. ${OFFER.payment_note}</p>
             <p style="font-size:14px;line-height:1.55;margin:0 0 24px 0;color:#444;">Aucun rendez-vous n'est inclus par défaut ni garanti. Des rendez-vous ne sont offerts que par une entente distincte, au prix confirmé avant tout paiement.</p>
             <p style="margin:0 0 24px 0;">

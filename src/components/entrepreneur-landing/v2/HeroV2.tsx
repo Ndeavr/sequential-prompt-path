@@ -30,10 +30,12 @@ export default function HeroV2({ onTrackCta }: Props) {
       </div>
       <div className="mx-auto max-w-3xl text-center">
         <h1 className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">
-          {fr ? "Moins de soumissions inutiles. Plus de projets faits pour vous." : "Fewer pointless quotes. More projects made for you."}
+          {fr ? "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?" : "Your next customers already use ChatGPT. What about your business?"}
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          {fr ? "Présentez votre entreprise, vos services et vos territoires pour être considéré pour des demandes compatibles avec votre capacité et vos préférences." : "Present your business, services and service areas to be considered for requests that fit your capacity and preferences."}
+          {fr
+            ? "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs. Les bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l’ère de l’IA."
+            : "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments. The right customers, at the right time, directly in your calendar. Welcome to the age of AI."}
         </p>
         <form className="mx-auto mt-8 max-w-lg text-left" onSubmit={(event) => {
           event.preventDefault();
