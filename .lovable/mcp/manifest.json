@@ -302,6 +302,12 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               }
             },
+            "campaign_key": {
+              "description": "Optional with prospect_ids: the campaign must apply to the prospect's trade, otherwise campaign_not_applicable. Omitted = the single applicable campaign.",
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 80
+            },
             "read_only": {
               "description": "Inspect the queue and blockers without capture, external requests or writes.",
               "type": "boolean"
