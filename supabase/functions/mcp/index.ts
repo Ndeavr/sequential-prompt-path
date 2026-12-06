@@ -183,7 +183,7 @@ var outreach_check_default = defineTool6({
   title: "Check outreach eligibility",
   description: "Admin only. Email eligibility of one prospect: prior contact, opt-out/suppression, compliance review and CASL evidence. Read-only.",
   inputSchema: {
-    lead_id: z5.string().uuid().describe("Prospect (contractor lead) id."),
+    lead_id: z5.string().uuid().describe("contractor_leads id, or the verified_contractor_prospects id returned by import (resolved to its bridged lead)."),
     campaign: z5.string().regex(/^[a-z0-9_-]{3,64}$/).describe("Campaign key.")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

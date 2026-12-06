@@ -51,6 +51,24 @@ Deno.serve(async (req) => {
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const now = new Date();
+  // Accept a verified_contractor_prospects id (returned by import-contractors) and resolve it
+  // to its canonical bridged contractor_leads id. Unbridged or ambiguous ids stay refused.
+  let resolvedFrom: string | null = null;
+  if ("lead_id" in body && typeof (body as any).lead_id === "string") {
+    const id = (body as any).lead_id as string;
+    const { data: direct, error: dErr } = await sb.from("contractor_leads").select("id").eq("id", id).maybeSingle();
+    if (dErr) return json({ ok: false, error: "leads_unreadable" }, 503);
+    if (!direct) {
+      const { data: linked, error: lErr } = await sb.from("contractor_leads").select("id").eq("metadata_json->>verified_prospect_id", id).limit(2);
+      if (lErr) return json({ ok: false, error: "leads_unreadable" }, 503);
+      if ((linked ?? []).length > 1) return json({ ok: false, refused: "lead_ambiguous", verified_prospect_id: id }, 409);
+      if (linked?.length === 1) { resolvedFrom = id; (body as any).lead_id = linked[0].id; }
+      else {
+        const { data: vp } = await sb.from("verified_contractor_prospects").select("id").eq("id", id).maybeSingle();
+        if (vp) return json({ ok: false, refused: "verified_prospect_not_bridged", verified_prospect_id: id, next_action: "qualify_commercial_email_batch(prospect_ids=[id])" }, 409);
+      }
+    }
+  }
   const audit = async (result: unknown, leadId?: string) => {
     try {
       await sb.from("admin_action_logs").insert({
@@ -167,7 +185,7 @@ Deno.serve(async (req) => {
         }
       }
       const { data: c } = await sb.from("outreach_email_claims").select("status").eq("idempotency_key", claimKey(body.lead_id, body.campaign)).maybeSingle();
-      const out = { ok: true, lead_id: body.lead_id, priority_tier: lead ? priorityTier(lead) : null, ...result, history: contactHistory(lead, (c?.status as string) ?? null) };
+      const out = { ok: true, lead_id: body.lead_id, resolved_from_verified_prospect_id: resolvedFrom, priority_tier: lead ? priorityTier(lead) : null, ...result, history: contactHistory(lead, (c?.status as string) ?? null) };
       await audit(result, body.lead_id);
       return json(out);
     }
