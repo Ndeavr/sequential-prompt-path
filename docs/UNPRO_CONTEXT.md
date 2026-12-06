@@ -87,3 +87,10 @@ Affiliate traffic uses `get_affiliate_visit_stats(uuid)`, derived from historic 
 - File bloquée ou épuisée : chercher et importer de nouveaux prospects qualifiables (site officiel vérifié, courriel au domaine officiel) au lieu de réexaminer la même file.
 - Prospects importés (`add_prospects` → `verified_contractor_prospects`) : `qualify_commercial_email_batch` avec `prospect_ids` relie l'ancrage canonique `contractor_prospects` (créé seulement s'il n'existe pas, sans écraser courriel/suppression/consentement), capture la page officielle réelle, puis crée ou réutilise la fiche `contractor_leads` réclamable.
 - Chaque prospect retourné porte une prochaine action explicite (`claim_email`, révision humaine sur /admin/commercial-eligibility, ou motif bloquant). Aucune signature humaine n'est jamais produite par une machine.
+
+### Sélection de campagne et parcours gratuit (6 déc. 2026)
+- La campagne courriel est choisie **par métier du prospect** (`_shared/campaignSelection.ts`) en qualification ciblée, par lot, revérification et `claim_email`. `campaign_key` optionnel doit s'appliquer au métier, sinon `campaign_not_applicable`.
+- `petits-services-gratuit-2026` (offer_code `free_small_service`, 12 mois gratuits) = nettoyage de conduits seulement (Montréal, Laval, Terrebonne, Blainville, Mirabel, places serveur `local_service_offer_status`). Le `claim_email` renvoie le lien `/unpro/activate/:token` → `activation-claim` → `claim_local_service_free_year` et le texte exact `localServiceFreeYearEmail*`. Ville manquante = `free_offer_city_missing`.
+- `entry350-hiver-2026` reste pour les autres métiers compatibles (ventilation hors conduits). Peinture : aucune campagne approuvée.
+- Correspondance des ID : `verified_contractor_prospects.id` → `contractor_prospects.source_record_id` (ancrage, garde `trade`/`category_slug`) → `contractor_leads.source_prospect_id` = ancrage, `metadata_json.verified_prospect_id` = prospect vérifié.
+- Chaque lot importé : `qualify` read_only → capture → `claim_email(lead_id, campaign)` si `auto_validated`, sinon révision sur /admin/commercial-eligibility; `campaign_not_applicable` = aucune action commerciale.

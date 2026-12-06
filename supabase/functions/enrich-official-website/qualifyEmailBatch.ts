@@ -1,12 +1,12 @@
 import { machineCaptureEmail } from "../_shared/caslFirstParty.ts";
+import { POLICY_COLS, campaignForAnchor } from "../_shared/campaignSelection.ts";
 
 // One canonical qualification worker, shared by the admin and existing loop.
 export async function qualifyEmailBatch(sb: any, io: Parameters<typeof machineCaptureEmail>[3], options: { offset?: number; readOnly?: boolean } = {}) {
   const { data: policies, error: policyError } = await sb.from("casl_campaign_policies")
-    .select("campaign_key,channel_scope").eq("active", true).eq("offer_operational", true);
+    .select(POLICY_COLS).eq("active", true).eq("offer_operational", true);
   if (policyError) throw new Error("campaign_unreadable");
-  const campaign = policies?.find((p: any) => p.channel_scope?.includes("email"))?.campaign_key;
-  if (!campaign) return { ok: true, checked: 0, results: [], reason: "no_operational_email_campaign", sent: 0 };
+  if (!(policies ?? []).some((p: any) => p.channel_scope?.includes("email"))) return { ok: true, checked: 0, results: [], reason: "no_operational_email_campaign", sent: 0 };
   const { data: logs, error: logError } = await sb.from("agent_logs").select("metadata")
     .eq("agent_name", "casl-machine-email-capture").gte("created_at", new Date(Date.now() - 86400_000).toISOString()).order("created_at", { ascending: false }).limit(501);
   if (logError || !logs) throw new Error("agent_history_unreadable");
@@ -32,7 +32,11 @@ export async function qualifyEmailBatch(sb: any, io: Parameters<typeof machineCa
     Number(apchqEmails.has(b.destination_normalized)) - Number(apchqEmails.has(a.destination_normalized))).slice(0, 5);
   const results: any[] = [];
   for (const e of options.readOnly ? [] : candidates) {
-    try { results.push({ id: e.id, ...(await machineCaptureEmail(sb, e.id, campaign, io, false)) }); }
+    try {
+      const sel = await campaignForAnchor(sb, policies ?? [], e.contractor_prospect_id);
+      if (sel.ok === false) { results.push({ id: e.id, decision: "blocked", reason: sel.reason, sent: 0 }); continue; }
+      results.push({ id: e.id, campaign_key: sel.campaign_key, ...(await machineCaptureEmail(sb, e.id, sel.campaign_key, io, false)) });
+    }
     catch (err) {
       const reason = err instanceof Error && /^[a-z_]{3,70}$/.test(err.message) ? err.message : "capture_failed";
       results.push({ id: e.id, decision: "needs_review", reason, sent: 0 });
@@ -56,7 +60,7 @@ export async function qualifyEmailBatch(sb: any, io: Parameters<typeof machineCa
   if (!options.readOnly) {
     const { error } = await sb.from("agent_logs").insert({ agent_name: "casl-machine-email-capture", log_type: "info",
       message: `Qualification courriel : ${results.length} dossiers; aucun envoi.`,
-      metadata: { campaign_key: campaign, results, next_offset: nextOffset, sent: 0 } });
+      metadata: { campaign_key: "per_prospect", results, next_offset: nextOffset, sent: 0 } });
     if (error) throw new Error("qualification_log_failed");
   }
   return { ok: true, checked: results.length, results, remaining, pending_total: totalPending ?? null,

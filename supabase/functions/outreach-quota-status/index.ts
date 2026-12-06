@@ -6,6 +6,9 @@
  * OAuth as an admin) records an atomic reservation through the
  * canonical `claim_outreach_email`, sends from Gmail, then settles here.
  */
+import { FREE_OFFER_CODE, POLICY_COLS, prospectTradeSlug, selectEmailCampaign } from "../_shared/campaignSelection.ts";
+import { localServiceFreeYearEmailHtml, localServiceFreeYearEmailSubject } from "../_shared/offerCopy.ts";
+import { categoryName } from "../_shared/localServiceCategories.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
@@ -170,6 +173,26 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "claim_email") {
+      // The campaign must apply to this lead's trade (free-year trades never get the 350 offer).
+      const pre = await loadLead(body.lead_id);
+      if (!pre) return json({ ok: false, refused: "lead_not_found" }, 409);
+      const { data: pols, error: pe2 } = await sb.from("casl_campaign_policies").select(POLICY_COLS).eq("active", true).eq("offer_operational", true);
+      if (pe2) return json({ ok: false, error: "campaign_unreadable" }, 503);
+      const meta = (pre.metadata_json ?? {}) as Record<string, unknown>;
+      const slug = prospectTradeSlug([meta.trade_slug as string, pre.category_primary, pre.trade]);
+      const sel = selectEmailCampaign(pols ?? [], { slug, text: `${pre.category_primary ?? ""} ${pre.trade ?? ""}` }, body.campaign);
+      if (sel.ok === false) { await audit({ refused: sel.reason, applicable: sel.applicable }, body.lead_id); return json({ ok: false, refused: sel.reason, applicable_campaigns: sel.applicable }, 409); }
+      const isFree = (pols ?? []).find((p: any) => p.campaign_key === body.campaign)?.offer_code === FREE_OFFER_CODE;
+      let free: { vpId: string; city: string; slug: string; cap: number; remaining: number } | null = null;
+      if (isFree) {
+        const vpId = typeof meta.verified_prospect_id === "string" ? meta.verified_prospect_id : null;
+        const city = String(pre.city ?? "").trim();
+        if (!vpId || !city || !slug) return json({ ok: false, refused: !city ? "free_offer_city_missing" : "free_offer_prospect_unlinked" }, 409);
+        const { data: st, error: se0 } = await sb.rpc("local_service_offer_status", { p_city: city, p_category_slug: slug });
+        const row = Array.isArray(st) ? st[0] : st;
+        if (se0 || !row || row.eligible !== true || Number(row.remaining ?? 0) <= 0) return json({ ok: false, refused: "free_offer_not_available" }, 409);
+        free = { vpId, city, slug, cap: Number(row.cap ?? 0), remaining: Number(row.remaining ?? 0) };
+      }
       const r = await decideEmailClaim(body.lead_id, body.campaign, {
         now, loadLead, isSuppressed, caslBasis,
         outreachAllowed: async () => evaluateGmailAgentGate(
@@ -197,8 +220,21 @@ Deno.serve(async (req) => {
           return json({ ok: false, refused: "unsubscribe_token_failed" }, 503);
         }
       }
+      let offer: Record<string, unknown> | null = null;
+      if (free) {
+        // Validated free path: /unpro/activate/:token → activation-claim → claim_local_service_free_year (server-side place).
+        const atoken = crypto.randomUUID().replace(/-/g, "").slice(0, 22);
+        const { error: te } = await sb.from("verified_prospect_tokens").insert({ token: atoken, prospect_id: free.vpId, acquisition_origin: "ai_agent", agent_name: "gmail-sales-agent", first_touch_source: "ai_agent", last_touch_source: "ai_agent" });
+        if (te) {
+          await sb.rpc("settle_outreach_email", { p_key: r.key, p_status: "failed_retryable", p_provider_id: null, p_error: "activation_token_failed" });
+          return json({ ok: false, refused: "activation_token_failed" }, 503);
+        }
+        const link = `https://unpro.ca/unpro/activate/${atoken}?utm_campaign=${encodeURIComponent(body.campaign)}`;
+        const ctx = { businessName: String(pre.business_name ?? pre.company_name ?? ""), city: free.city, categoryName: categoryName(free.slug) ?? free.slug, link, cap: free.cap, remaining: free.remaining };
+        offer = { offer_code: FREE_OFFER_CODE, activation_url: link, email_subject: localServiceFreeYearEmailSubject(ctx), email_html: localServiceFreeYearEmailHtml(ctx), price: "0 $ pendant 12 mois" };
+      }
       await audit({ claimed: r.status, basis: r.basis }, body.lead_id);
-      return json({
+      return json({ ...(offer ? { offer } : {}),
         ok: true, status: r.status, lead_id: body.lead_id, campaign: body.campaign, recipient: r.email, casl_basis: r.basis,
         required_footer: { sender_identity: "UNPRO", postal_address: POSTAL_ADDRESS, unsubscribe_url: `https://unpro.ca/unsubscribe?token=${token}` },
         next: "Send exactly one email from the approved Gmail sender, then call settle_email with the result.",

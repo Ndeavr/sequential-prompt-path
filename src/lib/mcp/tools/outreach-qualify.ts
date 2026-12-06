@@ -9,6 +9,7 @@ export default defineTool({
   inputSchema: {
     offset: z.number().int().min(0).max(10000000).optional().describe("Evidence page offset; omitted resumes the existing ledger."),
     prospect_ids: z.array(z.string().uuid()).min(1).max(5).optional().describe("Verified imported prospect IDs (from add_prospects) to link and capture from their official site; returns lead_id when evidence exists."),
+    campaign_key: z.string().min(3).max(80).optional().describe("Optional with prospect_ids: the campaign must apply to the prospect's trade, otherwise campaign_not_applicable. Omitted = the single applicable campaign."),
     read_only: z.boolean().optional().describe("Inspect the queue and blockers without capture, external requests or writes."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
