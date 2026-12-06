@@ -79,3 +79,11 @@ When those details are necessary, use an imported Codex conversation or a local 
 ## Affiliate visit counters
 
 Affiliate traffic uses `get_affiliate_visit_stats(uuid)`, derived from historic and future `contractor_funnel_events` landing/audit entry events, one session per affiliate. Identifiable internal/test sessions are separate; ambiguous code ownership and multi-affiliate sessions fail closed. The RPC returns only aggregates for the caller’s affiliate (or all for admins). Never infer signups, payments or commissions from traffic, and never display a query failure as zero. Legacy `affiliates.total_clicks` is not this traffic source.
+
+## Opérations commerciales via MCP (état durable, déc. 2026)
+
+- Le propriétaire a levé les plafonds internes de 25 contacts/jour et 750/mois; seules les limites réelles des fournisseurs, la conformité LCAP, les refus et les révisions humaines s'appliquent.
+- Une modification d'outil MCP n'est servie qu'après une **publication complète** de l'application; une révision déployée hors publication ou un manifeste extrait ne suffit pas. Le propriétaire a vérifié en exécution réelle `read_only` et la pagination.
+- File bloquée ou épuisée : chercher et importer de nouveaux prospects qualifiables (site officiel vérifié, courriel au domaine officiel) au lieu de réexaminer la même file.
+- Prospects importés (`add_prospects` → `verified_contractor_prospects`) : `qualify_commercial_email_batch` avec `prospect_ids` relie l'ancrage canonique `contractor_prospects` (créé seulement s'il n'existe pas, sans écraser courriel/suppression/consentement), capture la page officielle réelle, puis crée ou réutilise la fiche `contractor_leads` réclamable.
+- Chaque prospect retourné porte une prochaine action explicite (`claim_email`, révision humaine sur /admin/commercial-eligibility, ou motif bloquant). Aucune signature humaine n'est jamais produite par une machine.

@@ -29,6 +29,7 @@ import {
 } from "../_shared/officialSiteCrawler.ts";
 import { sanitizeEmail } from "../_shared/emailHygiene.ts";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
+import { qualifyImportedProspects } from "./qualifyImportedProspects.ts";
 import { captureFirstPartyPhone, machineCaptureEmail, recheckCasl } from "./caslFirstParty.ts";
 import { runAgentEvidenceBatch } from "./agentEvidenceBatch.ts";
 import { pinnedPublicFetch, PINNED_TLS_TRANSPORT_VERSION } from "./pinnedPublicFetch.ts";
@@ -67,8 +68,14 @@ Deno.serve(async (req) => {
     if (body.action === "qualify_commercial_email" || body.action === "agent_machine_capture_email") {
       if (body.action === "qualify_commercial_email" && caller.kind !== "admin") return jr({ ok: false, code: "admin_session_required", sent: 0 }, 403, rid);
       if (body.action === "agent_machine_capture_email" && caller.kind !== "service") return jr({ ok: false, code: "service_role_required", sent: 0 }, 403, rid);
-      const parsed = z.object({ action: z.enum(["qualify_commercial_email", "agent_machine_capture_email"]), source: z.literal("autonomy-loop").optional(), offset: z.number().int().min(0).max(10000000).optional(), read_only: z.boolean().optional() }).strict().safeParse(body);
+      const parsed = z.object({ action: z.enum(["qualify_commercial_email", "agent_machine_capture_email"]), source: z.literal("autonomy-loop").optional(), offset: z.number().int().min(0).max(10000000).optional(), read_only: z.boolean().optional(), prospect_ids: z.array(z.string().uuid()).min(1).max(5).optional() }).strict().safeParse(body);
       if (!parsed.success) return jr({ ok: false, code: "invalid_qualification_request", sent: 0 }, 400, rid);
+      const qio = { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } };
+      if (parsed.data.prospect_ids) {
+        if (caller.kind !== "admin") return jr({ ok: false, code: "admin_session_required", sent: 0 }, 403, rid);
+        try { return jr(await qualifyImportedProspects(supabase, parsed.data.prospect_ids, qio, parsed.data.read_only ?? false), 200, rid); }
+        catch (e) { return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "qualification_failed", sent: 0 }, 503, rid); }
+      }
       try {
         return jr(await qualifyEmailBatch(supabase, { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } }, { offset: parsed.data.offset, readOnly: parsed.data.read_only }), 200, rid);
       } catch (e) {

@@ -274,7 +274,7 @@
       {
         "name": "qualify_commercial_email_batch",
         "title": "Qualify a batch of prospects",
-        "description": "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable). Never sends and never signs a human review.",
+        "description": "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable), or targeted prospect_ids from add_prospects. Never sends and never signs a human review.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -290,6 +290,17 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 10000000
+            },
+            "prospect_ids": {
+              "description": "Verified imported prospect IDs (from add_prospects) to link and capture from their official site; returns lead_id when evidence exists.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
             },
             "read_only": {
               "description": "Inspect the queue and blockers without capture, external requests or writes.",

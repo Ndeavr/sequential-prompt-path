@@ -229,9 +229,10 @@ import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.0";
 var outreach_qualify_default = defineTool9({
   name: "qualify_commercial_email_batch",
   title: "Qualify a batch of prospects",
-  description: "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable). Never sends and never signs a human review.",
+  description: "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable), or targeted prospect_ids from add_prospects. Never sends and never signs a human review.",
   inputSchema: {
     offset: z8.number().int().min(0).max(1e7).optional().describe("Evidence page offset; omitted resumes the existing ledger."),
+    prospect_ids: z8.array(z8.string().uuid()).min(1).max(5).optional().describe("Verified imported prospect IDs (from add_prospects) to link and capture from their official site; returns lead_id when evidence exists."),
     read_only: z8.boolean().optional().describe("Inspect the queue and blockers without capture, external requests or writes.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

@@ -250,13 +250,20 @@ export async function machineCaptureEmail(sb: any, evidenceId: string, campaignK
     prospectId = matches[0].id;
   }
   if (!prospectId) throw new Error("prospect_anchor_missing");
+  return captureProspectEmail(sb, e, prospectId, campaignKey, io, dryRun);
+}
+
+// Same capture for a verified anchor without a prior evidence row (verified
+// imports). The seed is never persisted; only a real first-party page is.
+export async function captureProspectEmail(sb: any, e: any, prospectId: string, campaignKey: string, io: IO, dryRun: boolean) {
+  if (dryRun && !e.id) throw new Error("dry_run_requires_evidence");
   const { data: p, error: pe } = await sb.from("contractor_prospects")
     .select("id,business_name,website_url,normalized_domain,trade,trade_category,category_slug,do_not_contact,suppression_reason")
     .eq("id", prospectId).maybeSingle();
   if (pe || !p) throw new Error("company_lookup_failed");
   if (p.do_not_contact || p.suppression_reason) throw new Error("opted_out_or_suppressed");
   const official = p.normalized_domain ? `https://${String(p.normalized_domain).replace(/^https?:\/\//, "")}` : p.website_url;
-  const target: Target = { ...e, source_type: "company_website" };
+  const target: Target = { ...e, source_url: e.source_url ?? official, source_type: "company_website" };
   const observation = await observeFirstParty(target, { ...p, website_url: official }, io);
   const email = String(e.destination_normalized).toLowerCase();
   const page = observation.pages.find(x => x.snippet.toLowerCase().includes(email));
@@ -299,5 +306,5 @@ export async function machineCaptureEmail(sb: any, evidenceId: string, campaignK
   }
   const { data: decision, error: de } = await sb.rpc("casl_machine_evaluate", { p_evidence_id: newId, p_campaign_key: campaignKey, p_capture: capture, p_dry_run: false });
   if (de) throw new Error("machine_evaluate_failed");
-  return { decision: (decision as any)?.decision ?? "unknown", evaluation: decision, evidence_id: newId, source_evidence_id: e.id, dry_run: false, sent: 0, human_signature_claimed: false };
+  return { decision: (decision as any)?.decision ?? "unknown", evaluation: decision, evidence_id: newId, source_evidence_id: e.id ?? null, dry_run: false, sent: 0, human_signature_claimed: false };
 }
