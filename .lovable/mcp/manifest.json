@@ -106,7 +106,7 @@
       {
         "name": "outreach_budget_status",
         "title": "Outreach budget status",
-        "description": "Admin only. Today's shared outreach budget (25 companies/day, America/Toronto, email + SMS combined) and whether commercial outreach is currently open.",
+        "description": "Admin only. Today's atomic email/SMS usage in America/Toronto and the Gmail gate. Internal daily/monthly contact caps are abolished; actual provider limits and compliance still apply. A null cap is not provider clearance.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -122,7 +122,7 @@
       {
         "name": "list_outreach_candidates",
         "title": "List outreach candidates",
-        "description": "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. No contact details returned.",
+        "description": "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. Admissible results only by default; follow next_offset even when a page has none. Blockers are not queue exhaustion. No contact details returned.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -137,8 +137,18 @@
               "type": "string",
               "pattern": "^[a-z0-9_-]{3,64}$"
             },
+            "offset": {
+              "description": "Resume from next_offset returned by the previous scan; default 0.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "include_blocked": {
+              "description": "Include non-admissible records for human review; default false, never authorizes them.",
+              "type": "boolean"
+            },
             "limit": {
-              "description": "Max results (default 10).",
+              "description": "Page result count, not a daily contact cap (default 10).",
               "type": "integer",
               "minimum": 1,
               "maximum": 25
@@ -182,7 +192,7 @@
       {
         "name": "claim_email_send",
         "title": "Reserve an email send",
-        "description": "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically reserves one of today's 25 shared slots. Returns the recipient and required footer, or the refusal reason. Does not send.",
+        "description": "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically records one reservation (no arbitrary daily/monthly contact cap; provider limits still apply). Returns the recipient and required footer, or the refusal reason. Does not send.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -274,7 +284,18 @@
         "inputSchema": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
-          "properties": {}
+          "properties": {
+            "offset": {
+              "description": "Evidence page offset; omitted resumes the existing ledger.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "read_only": {
+              "description": "Inspect the queue and blockers without capture, external requests or writes.",
+              "type": "boolean"
+            }
+          }
         },
         "outputSchema": null
       },

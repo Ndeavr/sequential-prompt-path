@@ -2,15 +2,15 @@
  * UNPRO — Admin sales-agent outreach policy (pure, fail-closed).
  * Used by `outreach-quota-status` (admin-only) for the external Gmail agent via
  * the app MCP server. It never sends: it qualifies, claims a slot of the shared
- * 25 companies/day budget through `claim_outreach_email`, and settles it.
+ * accounting ledger through `claim_outreach_email`, and settles it.
  */
 
-export const SHARED_DAILY_CAP = 25; // mirrors claim_outreach_email / reserve_outreach_sms_slot
 export const TORONTO_TZ = "America/Toronto";
 export const POSTAL_ADDRESS = "281, rue Saint-Paul, Montréal (Québec) H2Y 1H1, Canada";
 
 export interface AgentLead {
   id: string;
+  internal_block?: string;
   company_name?: string | null;
   business_name?: string | null;
   city?: string | null;
@@ -81,6 +81,7 @@ export type OutreachGateDecision = { allowed: boolean; reason: string };
 /** Lead-level blockers for a first-contact email (before suppression/CASL). */
 export function leadEmailBlock(l: AgentLead | null): string | null {
   if (!l) return "lead_not_found";
+  if (l.internal_block) return l.internal_block;
   if (l.archived_at) return "archived";
   if (l.do_not_contact) return "do_not_contact";
   if (l.unsubscribed_at) return "unsubscribed";
@@ -110,7 +111,51 @@ export function sharedUsage(
     c.status === "sending" || torontoDate(new Date(c.created_at)) === today || torontoDate(new Date(c.updated_at)) === today
   ).length;
   const used = email + smsReservationsToday;
-  return { day_local: today, cap: SHARED_DAILY_CAP, used_email: email, used_sms: smsReservationsToday, used, remaining: Math.max(0, SHARED_DAILY_CAP - used) };
+  return { day_local: today, cap: null, monthly_cap: null, used_email: email, used_sms: smsReservationsToday, used, remaining: null, limit_policy: "provider_and_compliance", provider_limits_verified: false };
+}
+
+/** Canonical recipient identity: duplicate CRM rows must not multiply contacts. */
+export function duplicateLeadBlock(lead: AgentLead, siblings: AgentLead[]): string | null {
+  for (const sibling of siblings) {
+    // Archiving a redundant record is not an opt-out; its contact/refusal history still is.
+    const block = leadEmailBlock({ ...sibling, archived_at: null });
+    if (block && block !== "no_email") return block;
+  }
+  if (siblings.some((s) => !s.archived_at && s.id < lead.id)) return "duplicate_recipient";
+  return leadEmailBlock(lead);
+}
+
+/** Bounded scan; blocked rows never consume the requested admissible result count. */
+export async function candidatePage(
+  leads: AgentLead[], offset: number, limit: number,
+  check: (lead: AgentLead) => Promise<{ ok: boolean; reason: string }>,
+  includeBlocked = false,
+) {
+  const candidates = [];
+  const blockers: Record<string, number> = {};
+  const seen = new Set<string>();
+  let scanned = 0;
+  let admissible = 0;
+  for (const lead of leads) {
+    if (candidates.length >= limit || scanned >= 100) break;
+    scanned++;
+    const email = normalizeEmail(lead.email);
+    const result = !email ? { ok: false, reason: "no_email" }
+      : seen.has(email) ? { ok: false, reason: "duplicate_recipient" } : await check(lead);
+    if (email) seen.add(email);
+    if (!result.ok) blockers[result.reason] = (blockers[result.reason] ?? 0) + 1;
+    if (result.ok) admissible++;
+    if (result.ok || includeBlocked) candidates.push({
+      lead_id: lead.id, company: lead.company_name ?? lead.business_name ?? null,
+      city: lead.city ?? null, trade: lead.trade ?? lead.category_primary ?? null,
+      priority_tier: priorityTier(lead), email_status: result.ok ? "admissible" : "a_revoir", reason: result.reason,
+    });
+  }
+  candidates.sort((a, b) => Number(b.email_status === "admissible") - Number(a.email_status === "admissible") || a.priority_tier - b.priority_tier);
+  // The loader fetches 101 rows; the final row is a lookahead, not work.
+  const hasMore = scanned < leads.length;
+  return { candidates, scanned, admissible, blockers, next_offset: hasMore ? offset + scanned : null,
+    queue_exhausted: !hasMore, reason: admissible ? null : hasMore ? "continue_scan" : "no_admissible_in_remaining_queue" };
 }
 
 export interface ClaimDeps {
@@ -135,7 +180,8 @@ export async function decideEmailClaim(leadId: string, campaign: string, d: Clai
     const lead = await d.loadLead(leadId);
     const block = leadEmailBlock(lead);
     if (block) return { ok: false, reason: block };
-    const email = normalizeEmail(lead!.email)!;
+    const email = normalizeEmail(lead?.email);
+    if (!email) return { ok: false, reason: "no_email" };
     if (await d.isSuppressed(email)) return { ok: false, reason: "suppressed" };
     const basis = await d.caslBasis(email, campaign);
     if (!basis.ok) return { ok: false, reason: `casl_${basis.reason ?? "no_basis"}` };

@@ -152,7 +152,7 @@ function asResult(r) {
 var outreach_budget_default = defineTool4({
   name: "outreach_budget_status",
   title: "Outreach budget status",
-  description: "Admin only. Today's shared outreach budget (25 companies/day, America/Toronto, email + SMS combined) and whether commercial outreach is currently open.",
+  description: "Admin only. Today's atomic email/SMS usage in America/Toronto and the Gmail gate. Internal daily/monthly contact caps are abolished; actual provider limits and compliance still apply. A null cap is not provider clearance.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "status" }))
@@ -164,10 +164,12 @@ import { z as z4 } from "npm:zod@^4.4.3";
 var outreach_candidates_default = defineTool5({
   name: "list_outreach_candidates",
   title: "List outreach candidates",
-  description: "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. No contact details returned.",
+  description: "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. Admissible results only by default; follow next_offset even when a page has none. Blockers are not queue exhaustion. No contact details returned.",
   inputSchema: {
     campaign: z4.string().regex(/^[a-z0-9_-]{3,64}$/).optional().describe("Campaign key used for the CASL check."),
-    limit: z4.number().int().min(1).max(25).optional().describe("Max results (default 10).")
+    offset: z4.number().int().min(0).max(1e7).optional().describe("Resume from next_offset returned by the previous scan; default 0."),
+    include_blocked: z4.boolean().optional().describe("Include non-admissible records for human review; default false, never authorizes them."),
+    limit: z4.number().int().min(1).max(25).optional().describe("Page result count, not a daily contact cap (default 10).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "outreach-quota-status", { action: "candidates", ...a }))
@@ -194,7 +196,7 @@ import { z as z6 } from "npm:zod@^4.4.3";
 var outreach_claim_default = defineTool7({
   name: "claim_email_send",
   title: "Reserve an email send",
-  description: "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically reserves one of today's 25 shared slots. Returns the recipient and required footer, or the refusal reason. Does not send.",
+  description: "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically records one reservation (no arbitrary daily/monthly contact cap; provider limits still apply). Returns the recipient and required footer, or the refusal reason. Does not send.",
   inputSchema: {
     lead_id: z6.string().uuid().describe("Prospect (contractor lead) id."),
     campaign: z6.string().regex(/^[a-z0-9_-]{3,64}$/).describe("Campaign key.")
@@ -222,35 +224,39 @@ var outreach_settle_default = defineTool8({
 });
 
 // src/lib/mcp/tools/outreach-qualify.ts
+import { z as z8 } from "npm:zod@^4.4.3";
 import { defineTool as defineTool9 } from "npm:@lovable.dev/mcp-js@0.20.0";
 var outreach_qualify_default = defineTool9({
   name: "qualify_commercial_email_batch",
   title: "Qualify a batch of prospects",
   description: "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable). Never sends and never signs a human review.",
-  inputSchema: {},
+  inputSchema: {
+    offset: z8.number().int().min(0).max(1e7).optional().describe("Evidence page offset; omitted resumes the existing ledger."),
+    read_only: z8.boolean().optional().describe("Inspect the queue and blockers without capture, external requests or writes.")
+  },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  handler: async (_a, ctx) => asResult(await callAdminFunction(ctx, "enrich-official-website", { action: "qualify_commercial_email" }))
+  handler: async (a, ctx) => asResult(await callAdminFunction(ctx, "enrich-official-website", { action: "qualify_commercial_email", ...a }))
 });
 
 // src/lib/mcp/tools/outreach-add-prospects.ts
 import { defineTool as defineTool10 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { z as z8 } from "npm:zod@^4.4.3";
-var Row = z8.object({
-  company: z8.string().min(1).max(200).describe("Business name."),
-  city: z8.string().max(120).optional(),
-  category: z8.string().max(120).optional().describe("Trade, e.g. 'peintre'."),
-  website: z8.string().max(300).optional(),
-  email: z8.string().max(254).optional().describe("Published business email."),
-  phone: z8.string().max(40).optional().describe("Published business phone."),
-  source_url: z8.string().url().max(500).describe("Public https page where the contact was found.")
+import { z as z9 } from "npm:zod@^4.4.3";
+var Row = z9.object({
+  company: z9.string().min(1).max(200).describe("Business name."),
+  city: z9.string().max(120).optional(),
+  category: z9.string().max(120).optional().describe("Trade, e.g. 'peintre'."),
+  website: z9.string().max(300).optional(),
+  email: z9.string().max(254).optional().describe("Published business email."),
+  phone: z9.string().max(40).optional().describe("Published business phone."),
+  source_url: z9.string().url().max(500).describe("Public https page where the contact was found.")
 }).strict();
 var outreach_add_prospects_default = defineTool10({
   name: "add_prospects",
   title: "Add prospects",
   description: "Admin only. Adds up to 25 public business prospects to the existing UNPRO CRM import with deduplication (Google place, phone, email, domain, name+city). Never overwrites, never sends; a public listing is not consent.",
   inputSchema: {
-    rows: z8.array(Row).min(1).max(25),
-    segment: z8.string().regex(/^[a-z0-9_-]{2,80}$/).optional().describe("Acquisition segment for traceability.")
+    rows: z9.array(Row).min(1).max(25),
+    segment: z9.string().regex(/^[a-z0-9_-]{2,80}$/).optional().describe("Acquisition segment for traceability.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   handler: async ({ rows, segment }, ctx) => asResult(await callAdminFunction(ctx, "import-contractors", {
@@ -267,7 +273,7 @@ var mcp_default = defineMcp({
   name: "unpro-mcp",
   title: "UNPRO \u2014 Home Intelligence Platform",
   version: "0.2.0",
-  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Never send when a reservation is refused.",
+  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Internal daily/monthly contact ceilings are abolished, but actual provider limits, CASL and human reviews remain mandatory; null cap does not authorize provider spending. Follow candidate next_offset through blocked pages; no_basis or a missing anchor never means consent. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

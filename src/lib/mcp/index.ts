@@ -18,7 +18,7 @@ export default defineMcp({
   title: "UNPRO — Home Intelligence Platform",
   version: "0.2.0",
   instructions:
-    "UNPRO is a Québec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Never send when a reservation is refused.",
+    "UNPRO is a Québec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Internal daily/monthly contact ceilings are abolished, but actual provider limits, CASL and human reviews remain mandatory; null cap does not authorize provider spending. Follow candidate next_offset through blocked pages; no_basis or a missing anchor never means consent. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

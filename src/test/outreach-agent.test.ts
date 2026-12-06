@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  businessHoursOpen, claimKey, decideEmailClaim, evaluateGmailAgentGate, leadEmailBlock, priorityTier, sharedUsage, type ClaimDeps,
+  businessHoursOpen, candidatePage, duplicateLeadBlock, claimKey, decideEmailClaim, evaluateGmailAgentGate, leadEmailBlock, priorityTier, sharedUsage, type ClaimDeps,
 } from "../../supabase/functions/_shared/outreachAgent";
 
 const OPEN = new Date("2026-12-01T15:00:00Z"); // Tue 10:00 Toronto
@@ -80,11 +80,11 @@ describe("claim decision (never sends)", () => {
     }
     expect(await decideEmailClaim("x", "camp_1", deps({ claim: async () => { throw new Error("db"); } }))).toEqual({ ok: false, reason: "check_failed" });
   });
-  it("concurrent claims never exceed the shared cap when the store serializes", async () => {
-    let used = 0;
-    const claim = async () => { await Promise.resolve(); if (used >= 25) return "daily_cap_reached"; used++; return "claimed"; };
-    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => decideEmailClaim(`l${i}`, "camp_1", deps({ claim }))));
-    expect(results.filter((r) => r.ok)).toHaveLength(25);
+  it("does not reject the 26th admissible company with an invented ceiling", async () => {
+    const claim = vi.fn(async () => "claimed");
+    const results = await Promise.all(Array.from({ length: 26 }, (_, i) => decideEmailClaim(`l${i}`, "camp_1", deps({ claim }))));
+    expect(results.filter((r) => r.ok)).toHaveLength(26);
+    expect(claim).toHaveBeenCalledTimes(26);
   });
   it("uses a deterministic idempotency key per lead and campaign", () => {
     expect(claimKey("abc", "camp_1")).toBe("gmail-agent:abc:camp_1");
@@ -92,12 +92,42 @@ describe("claim decision (never sends)", () => {
 });
 
 describe("shared usage", () => {
-  it("counts today's Toronto email claims plus SMS reservations against 25", () => {
+  it("counts Toronto email/SMS usage without inventing daily or monthly caps", () => {
     const u = sharedUsage([
       { created_at: "2026-12-01T14:00:00Z", updated_at: "2026-12-01T14:00:00Z", status: "sent" },
       { created_at: "2026-11-30T14:00:00Z", updated_at: "2026-11-30T14:00:00Z", status: "sent" },
       { created_at: "2026-11-29T14:00:00Z", updated_at: "2026-11-29T14:00:00Z", status: "sending" },
     ], 3, OPEN);
-    expect(u).toMatchObject({ cap: 25, used_email: 2, used_sms: 3, used: 5, remaining: 20 });
+    expect(u).toMatchObject({ cap: null, monthly_cap: null, used_email: 2, used_sms: 3, used: 5, remaining: null, provider_limits_verified: false });
+  });
+});
+
+describe("candidate scan and deduplication", () => {
+  it("does not hide an admissible company behind 25 no-basis rows", async () => {
+    const leads = Array.from({ length: 26 }, (_, i) => lead({ id: String(i), email: `e${i}@example.test` }));
+    const page = await candidatePage(leads, 0, 1, async (l) => ({ ok: l.id === "25", reason: l.id === "25" ? "casl_human" : "no_basis" }));
+    expect(page.candidates.map(l => l.lead_id)).toEqual(["25"]);
+    expect(page.blockers.no_basis).toBe(25);
+    expect(page.admissible).toBe(1);
+  });
+  it("preserves a next offset on an entirely blocked full page", async () => {
+    const rows = Array.from({ length: 101 }, (_, i) => lead({ id: String(i), email: `e${i}@example.test` }));
+    const page = await candidatePage(rows, 500, 10, async () => ({ ok: false, reason: "no_basis" }));
+    expect(page.candidates).toEqual([]);
+    expect(page.next_offset).toBe(600);
+    expect(page.queue_exhausted).toBe(false);
+  });
+  it("deduplicates recipient rows and preserves opt-outs from any sibling", async () => {
+    const a = lead({ id: "a" }); const b = lead({ id: "b" });
+    expect(duplicateLeadBlock(b, [a, b])).toBe("duplicate_recipient");
+    expect(duplicateLeadBlock(a, [a, { ...b, unsubscribed_at: "2026-12-06" }])).toBe("unsubscribed");
+    const page = await candidatePage([a, b], 0, 10, async () => ({ ok: true, reason: "casl_human" }));
+    expect(page.candidates).toHaveLength(1);
+    expect(page.blockers.duplicate_recipient).toBe(1);
+  });
+  it("an archived duplicate does not hide the active admissible recipient", () => {
+    const active = lead({ id: "b" });
+    expect(duplicateLeadBlock(active, [lead({ id: "a", archived_at: "2026-12-06" }), active])).toBeNull();
+    expect(duplicateLeadBlock(active, [lead({ id: "a", archived_at: "2026-12-06", last_email_at: "2026-12-05" }), active])).toBe("already_contacted");
   });
 });
