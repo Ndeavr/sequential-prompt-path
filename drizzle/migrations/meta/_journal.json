@@ -449,6 +449,13 @@
       "when": 1796570072572,
       "tag": "0063_remove_arbitrary_outreach_contact_caps",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796572800000,
+      "tag": "0064_restore_shared_outreach_ceiling",
+      "breakpoints": true
     }
   ]
 }
