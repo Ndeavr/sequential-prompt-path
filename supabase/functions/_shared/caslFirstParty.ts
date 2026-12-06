@@ -136,7 +136,16 @@ export async function observeFirstParty(e: Target, company: Company, io: IO): Pr
       for (const m of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
         const label = norm(`${m[1]} ${text(m[2])}`); const isContact = /contact|joindre/.test(label); const isPolicy = /privacy|politique|confidential|terms|conditions/.test(label);
         if (!isContact && !isPolicy) continue;
-        const next = safeUrl(new URL(m[1], u).toString(), source.hostname);
+        const href = m[1].trim();
+        if (!href || href.startsWith("#")) continue;
+        const resolved = new URL(href, u);
+        if (!["http:", "https:"].includes(resolved.protocol)) {
+          // A matching contact action corroborates context only; never fetch it,
+          // never use it as a policy page or substitute for visible publication.
+          if (isContact && resolved.protocol === "mailto:" && !isPhone && resolved.pathname.toLowerCase() === email) contact = true;
+          continue;
+        }
+        const next = safeUrl(resolved.toString(), source.hostname);
         contact ||= isContact; policy ||= isPolicy;
         if (!queue.includes(next.toString())) queue.push(next.toString());
       }

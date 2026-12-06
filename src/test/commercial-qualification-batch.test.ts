@@ -7,7 +7,7 @@ function db(recent: string[] = [], failLog = false, size = 10, anchored = true) 
   const writes: any[] = [];
   const rows = Array.from({ length: size }, (_, i) => ({ id: `e${i}`, destination_normalized: `e${i}@example.test`, contractor_prospect_id: anchored ? `p${i}` : null }));
   const sb = { from(table: string) {
-    const data = table === "casl_campaign_policies" ? [{ campaign_key: "real-policy", channel_scope: ["email"] }] : table === "agent_logs" ? [{ metadata: { results: recent.map(id => ({ id })) } }] : table === "casl_consent_evidence" ? rows : table === "acquisition_manual_import_batches" ? { id: "batch" } : [{ id: "import", email: "e9@example.test" }];
+    const data = table === "casl_campaign_policies" ? [{ campaign_key: "real-policy", channel_scope: ["email"], season_services: ["nettoyage-conduits"], offer_code: "free_small_service" }] : table === "contractor_prospects" ? { category_slug: "nettoyage-conduits", trade: "Nettoyage de conduits" } : table === "agent_logs" ? [{ metadata: { results: recent.map(id => ({ id })) } }] : table === "casl_consent_evidence" ? rows : table === "acquisition_manual_import_batches" ? { id: "batch" } : [{ id: "import", email: "e9@example.test" }];
     let page = data;
     const q: any = { then: (resolve: any) => Promise.resolve({ data: page, count: rows.length, error: null }).then(resolve), maybeSingle: async () => ({ data, error: null }), insert: async (r: any) => { writes.push(r); return { error: failLog ? {} : null }; } };
     for (const name of ["select", "eq", "is", "gte", "order", "limit", "in"]) q[name] = () => q;

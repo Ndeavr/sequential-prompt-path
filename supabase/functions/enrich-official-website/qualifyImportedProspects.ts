@@ -3,6 +3,18 @@ import { POLICY_COLS, prospectTradeSlug, selectEmailCampaign } from "../_shared/
 
 const host = (u: string) => { try { return new URL(/^https?:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
 
+export async function fillImportedAnchorTrade(sb: any, anchor: any, imported: any, slug: string | null) {
+  if (anchor.source_record_id !== imported.id) return;
+  // Each field is filled independently with a conditional write. A populated
+  // category must not prevent repairing a missing trade, or vice versa.
+  for (const [field, value] of [["trade", imported.category], ["category_slug", slug]] as const) {
+    if (anchor[field] != null || !value) continue;
+    const { error } = await sb.from("contractor_prospects").update({ [field]: value })
+      .eq("id", anchor.id).eq("source_record_id", imported.id).is(field, null);
+    if (error) throw new Error("anchor_trade_update_failed");
+  }
+}
+
 // Links verified imports (verified_contractor_prospects) to the canonical
 // capture anchor (contractor_prospects) and claimable record (contractor_leads),
 // then runs the existing official-site capture. Never signs, never sends,
@@ -35,7 +47,7 @@ export async function qualifyImportedProspects(sb: any, ids: string[], io: any, 
       if (sErr) throw new Error("suppression_unreadable");
       if (sup?.length) { r.decision = "blocked"; r.reason = "suppressed"; continue; }
       const { data: anchors, error: aErr } = await sb.from("contractor_prospects")
-        .select("id,email,trade,category_slug,do_not_contact,suppression_reason").eq("normalized_domain", domain).limit(3);
+        .select("id,email,trade,category_slug,source_record_id,do_not_contact,suppression_reason").eq("normalized_domain", domain).limit(3);
       if (aErr) throw new Error("anchor_unreadable");
       if ((anchors ?? []).length > 1) { r.decision = "needs_review"; r.reason = "anchor_ambiguous"; continue; }
       let anchor = anchors?.[0];
@@ -53,11 +65,7 @@ export async function qualifyImportedProspects(sb: any, ids: string[], io: any, 
         const { error: uErr } = await sb.from("contractor_prospects").update({ email, email_normalized: email }).eq("id", anchor.id).is("email", null);
         if (uErr) throw new Error("anchor_update_failed");
       }
-      if (anchor.trade == null && anchor.category_slug == null && (v.category || slug)) {
-        // Fill-only: keeps the trade the evaluator scores on, never overwrites a declared one.
-        const { error: tErr } = await sb.from("contractor_prospects").update({ trade: v.category ?? null, category_slug: slug }).eq("id", anchor.id).is("trade", null).is("category_slug", null);
-        if (tErr) throw new Error("anchor_trade_update_failed");
-      }
+      await fillImportedAnchorTrade(sb, anchor, v, slug);
       r.anchor_id = anchor.id;
       const cap = await captureProspectEmail(sb, {
         id: null, destination_type: "email", destination_normalized: email, outbound_company_id: null,
