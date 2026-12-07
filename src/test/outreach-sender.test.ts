@@ -18,14 +18,12 @@ describe("single designated sender", () => {
 });
 
 describe("fictional prospect full chain (no send)", () => {
-  // In-memory store mirroring claim_outreach_email: shared cap, idempotency, cooldown.
-  function store(cap = 25) {
+  // In-memory store mirroring claim_outreach_email: idempotency and cooldown, without an internal daily cap.
+  function store() {
     const claims = new Map<string, { email: string; status: string }>();
     const leads = new Map<string, AgentLead>();
     const suppressed = new Set<string>();
     const claim = async (key: string, email: string) => {
-      const used = [...claims.values()].length;
-      if (used >= cap) return "daily_cap_reached";
       const r = claims.get(key);
       if (r) return r.status === "sent" ? "duplicate_sent" : "duplicate_in_flight";
       if ([...claims.values()].some((c) => c.email === email)) return "recipient_cooldown";
@@ -70,14 +68,14 @@ describe("fictional prospect full chain (no send)", () => {
     expect(s.claims.size).toBe(0);
   });
 
-  it("the 26th company of the day is refused", async () => {
+  it("the 26th admissible company is not refused by an internal daily cap", async () => {
     const s = store();
     for (let i = 0; i < 26; i++) {
       const lid = `33333333-3333-4333-8333-${String(i).padStart(12, "0")}`;
       s.leads.set(lid, { id: lid, email: `p${i}@example.test` });
     }
     const results = await Promise.all([...s.leads.keys()].map((lid) => decideEmailClaim(lid, "cap_test", s.deps())));
-    expect(results.filter((r) => r.ok).length).toBe(25);
-    expect(results.filter((r) => !r.ok && "reason" in r && r.reason === "daily_cap_reached").length).toBe(1);
+    expect(results.filter((r) => r.ok).length).toBe(26);
+    expect(results.filter((r) => !r.ok).length).toBe(0);
   });
 });

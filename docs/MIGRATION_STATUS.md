@@ -66,3 +66,7 @@ Never include passwords, connection strings, secret values, raw personal records
 - Refs `uspqjllklgqtfoyodkjx` and `mfffwgzmyswsanmxeahn` come from older CLI/restoration contexts. They are NOT validated production targets. Never write, restore, or send from them.
 - Twilio (2026-09-29 22:14 UTC, GET-only audit, no SMS): account active (Full), sender +1 450 328-6776 owned with SMS capability, Messaging and Verify services OK. The 20003 failures of 2026-09-24 are no longer reproduced.
 - Outreach master switch `system_flags.OUTREACH_ENABLED` remains `false`. Reason: cron job 142 (`acquisition-queue-worker`, every 15 min) would resume daily sending (cap 25/channel/day, recurring), and no existing mechanism limits resumption to a single batch. Resume only on explicit founder request inside the SMS window, then switch back off after the batch.
+
+## Contact-cap correction (2026-12-06)
+
+The founder abolished the internal daily/monthly contact ceiling. Canonical email/SMS reservations retain atomic locks, duplicate refusals and existing access grants; no provider allowance is inferred from an absent internal cap. Historical safety switches, consent requirements and sender ownership remain unchanged. Rollback uses the privately retained, checksum-verified original function definitions, applied only through the managed migration workflow.

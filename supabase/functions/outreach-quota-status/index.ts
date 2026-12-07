@@ -3,14 +3,17 @@
  * Actions: status (default) · candidates · check · claim_email · settle_email.
  * claim/settle are limited to the OUTREACH_SENDER_EMAIL account (single sender).
  * Never sends a message. The external Gmail agent (via the app MCP server,
- * OAuth as an admin) reserves one of the shared 25 companies/day through the
+ * OAuth as an admin) records an atomic reservation through the
  * canonical `claim_outreach_email`, sends from Gmail, then settles here.
  */
+import { FREE_OFFER_CODE, POLICY_COLS, prospectTradeSlug, selectEmailCampaign } from "../_shared/campaignSelection.ts";
+import { localServiceFreeYearEmailHtml, localServiceFreeYearEmailSubject } from "../_shared/offerCopy.ts";
+import { categoryName } from "../_shared/localServiceCategories.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
 import {
-  businessHoursOpen, claimKey, contactHistory, decideEmailClaim, evaluateGmailAgentGate, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
+  businessHoursOpen, candidatePage, claimKey, contactHistory, decideEmailClaim, duplicateLeadBlock, evaluateGmailAgentGate, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
 } from "../_shared/outreachAgent.ts";
 
 const cors = {
@@ -23,7 +26,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const Campaign = z.string().regex(/^[a-z0-9_-]{3,64}$/);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }).strict(),
-  z.object({ action: z.literal("candidates"), limit: z.number().int().min(1).max(25).optional(), campaign: Campaign.optional() }).strict(),
+  z.object({ action: z.literal("candidates"), limit: z.number().int().min(1).max(25).optional(), campaign: Campaign.optional(), offset: z.number().int().min(0).max(10000000).optional(), include_blocked: z.boolean().optional() }).strict(),
   z.object({ action: z.literal("check"), lead_id: z.string().uuid(), campaign: Campaign }).strict(),
   z.object({ action: z.literal("claim_email"), lead_id: z.string().uuid(), campaign: Campaign }).strict(),
   z.object({
@@ -48,6 +51,24 @@ Deno.serve(async (req) => {
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const now = new Date();
+  // Accept a verified_contractor_prospects id (returned by import-contractors) and resolve it
+  // to its canonical bridged contractor_leads id. Unbridged or ambiguous ids stay refused.
+  let resolvedFrom: string | null = null;
+  if ("lead_id" in body && typeof (body as any).lead_id === "string") {
+    const id = (body as any).lead_id as string;
+    const { data: direct, error: dErr } = await sb.from("contractor_leads").select("id").eq("id", id).maybeSingle();
+    if (dErr) return json({ ok: false, error: "leads_unreadable" }, 503);
+    if (!direct) {
+      const { data: linked, error: lErr } = await sb.from("contractor_leads").select("id").eq("metadata_json->>verified_prospect_id", id).limit(2);
+      if (lErr) return json({ ok: false, error: "leads_unreadable" }, 503);
+      if ((linked ?? []).length > 1) return json({ ok: false, refused: "lead_ambiguous", verified_prospect_id: id }, 409);
+      if (linked?.length === 1) { resolvedFrom = id; (body as any).lead_id = linked[0].id; }
+      else {
+        const { data: vp } = await sb.from("verified_contractor_prospects").select("id").eq("id", id).maybeSingle();
+        if (vp) return json({ ok: false, refused: "verified_prospect_not_bridged", verified_prospect_id: id, next_action: "qualify_commercial_email_batch(prospect_ids=[id])" }, 409);
+      }
+    }
+  }
   const audit = async (result: unknown, leadId?: string) => {
     try {
       await sb.from("admin_action_logs").insert({
@@ -70,7 +91,16 @@ Deno.serve(async (req) => {
   const loadLead = async (id: string) => {
     const { data, error } = await sb.from("contractor_leads").select(LEAD_COLS).eq("id", id).maybeSingle();
     if (error) throw error;
-    return (data as AgentLead | null) ?? null;
+    const lead = (data as AgentLead | null) ?? null;
+    const email = normalizeEmail(lead?.email);
+    if (!lead || !email) return lead;
+    // Inspect all matching recipient rows, including archived/contacted/opted-out siblings.
+    const escaped = email.replace(/[\\%_]/g, "\\$&");
+    const { data: siblings, error: siblingError } = await sb.from("contractor_leads").select(LEAD_COLS).ilike("email", escaped).order("id").limit(1001);
+    if (siblingError || !siblings || siblings.length > 1000) throw new Error("duplicate_history_unreadable");
+    const block = duplicateLeadBlock(lead, siblings as AgentLead[]);
+    if (block) return { ...lead, internal_block: block };
+    return lead;
   };
 
   // Sends are reserved to the single designated Gmail sales agent (fail-closed).
@@ -89,9 +119,6 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "status") {
-      const { data: settings, error: se } = await sb.from("outreach_settings").select("sms_daily_limit, email_daily_limit, founder_override").limit(1).maybeSingle();
-      if (se) return json({ ok: false, error: "settings_unreadable" }, 503);
-      if (!settings) return json({ ok: false, error: "settings_missing" }, 503);
       const since = new Date(now.getTime() - 48 * 3600_000).toISOString();
       const { data: claims, error: ce } = await sb.from("outreach_email_claims").select("created_at, updated_at, status")
         .or(`created_at.gte.${since},updated_at.gte.${since},status.eq.sending`);
@@ -105,38 +132,42 @@ Deno.serve(async (req) => {
       );
       return json({
         ok: true, ...sharedUsage(claims ?? [], smsCount ?? 0, now),
-        sms_cap: Math.min(25, Math.max(0, Number(settings.sms_daily_limit ?? 0))),
+        sms_cap: null,
         outreach_open: gate.allowed, outreach_reason: gate.allowed ? null : gate.reason,
         gmail_window_open: businessHoursOpen(now), timezone: "America/Toronto",
       });
     }
 
     if (body.action === "candidates") {
+      let campaign = body.campaign;
+      if (!campaign) {
+        const { data: policies, error: pe } = await sb.from("casl_campaign_policies").select("campaign_key,channel_scope")
+          .eq("active", true).eq("offer_operational", true).order("campaign_key");
+        if (pe) return json({ ok: false, error: "campaign_unreadable" }, 503);
+        const emailPolicies = (policies ?? []).filter((p) => p.channel_scope?.includes("email"));
+        if (emailPolicies.length !== 1) return json({ ok: false, error: "explicit_email_campaign_required" }, 409);
+        campaign = emailPolicies[0].campaign_key;
+      }
+      const offset = body.offset ?? 0;
       const { data, error } = await sb.from("contractor_leads").select(LEAD_COLS)
         .not("email", "is", null).is("archived_at", null).is("unsubscribed_at", null)
         .is("last_sms_at", null).is("last_email_at", null).is("last_contacted_at", null).is("personal_sms_sent_at", null)
         .or("do_not_contact.is.null,do_not_contact.eq.false").or("compliance_review_required.is.null,compliance_review_required.eq.false")
-        .limit(500);
+        .order("priority_score", { ascending: false, nullsFirst: false }).order("id").range(offset, offset + 100);
       if (error) return json({ ok: false, error: "leads_unreadable" }, 503);
-      const ranked = ((data ?? []) as AgentLead[])
-        .filter((l) => !leadEmailBlock(l))
-        .map((l) => ({ l, tier: priorityTier(l) }))
-        .sort((a, b) => a.tier - b.tier || Number(b.l.priority_score ?? 0) - Number(a.l.priority_score ?? 0))
-        .slice(0, body.limit ?? 10);
-      const out = [];
-      for (const { l, tier } of ranked) {
-        const email = normalizeEmail(l.email)!;
-        const suppressed = await isSuppressed(email);
-        const basis = suppressed ? { ok: false, reason: "suppressed" } : await caslBasis(email, body.campaign ?? "");
-        out.push({
-          lead_id: l.id, company: l.company_name ?? l.business_name ?? null, city: l.city ?? null,
-          trade: l.trade ?? l.category_primary ?? null, priority_tier: tier,
-          email_status: basis.ok ? "admissible" : suppressed ? "exclu" : "a_revoir",
-          reason: basis.ok ? `casl_${basis.basis}` : (basis.reason ?? "no_basis"),
-        });
-      }
-      await audit({ returned: out.length });
-      return json({ ok: true, tiers: { 1: "warm", 2: "institutional_partner", 3: "laval_painter", 4: "other" }, candidates: out });
+      const rows = (data ?? []) as AgentLead[];
+      const page = await candidatePage(rows, offset, body.limit ?? 10, async (l) => {
+        const canonical = await loadLead(l.id);
+        const block = leadEmailBlock(canonical);
+        if (block) return { ok: false, reason: block };
+        const email = normalizeEmail(canonical?.email);
+        if (!email) return { ok: false, reason: "no_email" };
+        if (await isSuppressed(email)) return { ok: false, reason: "suppressed" };
+        const b = await caslBasis(email, campaign ?? "");
+        return { ok: b.ok, reason: b.ok ? `casl_${b.basis}` : b.reason ?? "no_basis" };
+      }, body.include_blocked ?? false);
+      await audit({ returned: page.candidates.length, scanned: page.scanned, blockers: page.blockers });
+      return json({ ok: true, campaign, tiers: { 1: "warm", 2: "institutional_partner", 3: "laval_painter", 4: "other" }, ...page });
     }
 
     if (body.action === "check") {
@@ -145,7 +176,8 @@ Deno.serve(async (req) => {
       let result: Record<string, unknown>;
       if (block) result = { email_status: block === "lead_not_found" ? "inconnu" : "exclu", reason: block };
       else {
-        const email = normalizeEmail(lead!.email)!;
+        const email = normalizeEmail(lead?.email);
+        if (!email) return json({ ok: false, error: "no_email" }, 409);
         if (await isSuppressed(email)) result = { email_status: "exclu", reason: "suppressed" };
         else {
           const b = await caslBasis(email, body.campaign);
@@ -153,12 +185,32 @@ Deno.serve(async (req) => {
         }
       }
       const { data: c } = await sb.from("outreach_email_claims").select("status").eq("idempotency_key", claimKey(body.lead_id, body.campaign)).maybeSingle();
-      const out = { ok: true, lead_id: body.lead_id, priority_tier: lead ? priorityTier(lead) : null, ...result, history: contactHistory(lead, (c?.status as string) ?? null) };
+      const out = { ok: true, lead_id: body.lead_id, resolved_from_verified_prospect_id: resolvedFrom, priority_tier: lead ? priorityTier(lead) : null, ...result, history: contactHistory(lead, (c?.status as string) ?? null) };
       await audit(result, body.lead_id);
       return json(out);
     }
 
     if (body.action === "claim_email") {
+      // The campaign must apply to this lead's trade (free-year trades never get the 350 offer).
+      const pre = await loadLead(body.lead_id);
+      if (!pre) return json({ ok: false, refused: "lead_not_found" }, 409);
+      const { data: pols, error: pe2 } = await sb.from("casl_campaign_policies").select(POLICY_COLS).eq("active", true).eq("offer_operational", true);
+      if (pe2) return json({ ok: false, error: "campaign_unreadable" }, 503);
+      const meta = (pre.metadata_json ?? {}) as Record<string, unknown>;
+      const slug = prospectTradeSlug([meta.trade_slug as string, pre.category_primary, pre.trade]);
+      const sel = selectEmailCampaign(pols ?? [], { slug, text: `${pre.category_primary ?? ""} ${pre.trade ?? ""}` }, body.campaign);
+      if (sel.ok === false) { await audit({ refused: sel.reason, applicable: sel.applicable }, body.lead_id); return json({ ok: false, refused: sel.reason, applicable_campaigns: sel.applicable }, 409); }
+      const isFree = (pols ?? []).find((p: any) => p.campaign_key === body.campaign)?.offer_code === FREE_OFFER_CODE;
+      let free: { vpId: string; city: string; slug: string; cap: number; remaining: number } | null = null;
+      if (isFree) {
+        const vpId = typeof meta.verified_prospect_id === "string" ? meta.verified_prospect_id : null;
+        const city = String(pre.city ?? "").trim();
+        if (!vpId || !city || !slug) return json({ ok: false, refused: !city ? "free_offer_city_missing" : "free_offer_prospect_unlinked" }, 409);
+        const { data: st, error: se0 } = await sb.rpc("local_service_offer_status", { p_city: city, p_category_slug: slug });
+        const row = Array.isArray(st) ? st[0] : st;
+        if (se0 || !row || row.eligible !== true || Number(row.remaining ?? 0) <= 0) return json({ ok: false, refused: "free_offer_not_available" }, 409);
+        free = { vpId, city, slug, cap: Number(row.cap ?? 0), remaining: Number(row.remaining ?? 0) };
+      }
       const r = await decideEmailClaim(body.lead_id, body.campaign, {
         now, loadLead, isSuppressed, caslBasis,
         outreachAllowed: async () => evaluateGmailAgentGate(
@@ -186,8 +238,21 @@ Deno.serve(async (req) => {
           return json({ ok: false, refused: "unsubscribe_token_failed" }, 503);
         }
       }
+      let offer: Record<string, unknown> | null = null;
+      if (free) {
+        // Validated free path: /unpro/activate/:token → activation-claim → claim_local_service_free_year (server-side place).
+        const atoken = crypto.randomUUID().replace(/-/g, "").slice(0, 22);
+        const { error: te } = await sb.from("verified_prospect_tokens").insert({ token: atoken, prospect_id: free.vpId, acquisition_origin: "ai_agent", agent_name: "gmail-sales-agent", first_touch_source: "ai_agent", last_touch_source: "ai_agent" });
+        if (te) {
+          await sb.rpc("settle_outreach_email", { p_key: r.key, p_status: "failed_retryable", p_provider_id: null, p_error: "activation_token_failed" });
+          return json({ ok: false, refused: "activation_token_failed" }, 503);
+        }
+        const link = `https://unpro.ca/unpro/activate/${atoken}?utm_campaign=${encodeURIComponent(body.campaign)}`;
+        const ctx = { businessName: String(pre.business_name ?? pre.company_name ?? ""), city: free.city, categoryName: categoryName(free.slug) ?? free.slug, link, cap: free.cap, remaining: free.remaining };
+        offer = { offer_code: FREE_OFFER_CODE, activation_url: link, email_subject: localServiceFreeYearEmailSubject(ctx), email_html: localServiceFreeYearEmailHtml(ctx), price: "0 $ pendant 12 mois" };
+      }
       await audit({ claimed: r.status, basis: r.basis }, body.lead_id);
-      return json({
+      return json({ ...(offer ? { offer } : {}),
         ok: true, status: r.status, lead_id: body.lead_id, campaign: body.campaign, recipient: r.email, casl_basis: r.basis,
         required_footer: { sender_identity: "UNPRO", postal_address: POSTAL_ADDRESS, unsubscribe_url: `https://unpro.ca/unsubscribe?token=${token}` },
         next: "Send exactly one email from the approved Gmail sender, then call settle_email with the result.",
