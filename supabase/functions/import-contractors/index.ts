@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { normalizeServiceCategory } from "../_shared/localServiceCategories.ts";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
+import { resolveImportedLead } from "../enrich-official-website/qualifyImportedProspects.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -89,16 +90,21 @@ Deno.serve(async (req) => {
   let errors = 0;
   const results: Array<Record<string, unknown>> = [];
 
-  // This is only identity reconciliation. The canonical compliance gate still
-  // owns all consent, exclusions, and send capacity. Never send from here.
+  // Resolve only through the existing qualification bridge. Imports never
+  // create a second identity pipeline or grant consent.
   const reconcileLead = async (id: string): Promise<Record<string, unknown>> => {
     if (segment !== "laval_peintres") return {};
-    const { data, error } = await supabase.rpc("reconcile_laval_import_lead", { p_verified_id: id });
-    if (error) {
-      console.error("[import-contractors] reconciliation failed", { code: error.code });
-      return { lead_reconciliation: "retryable_error" };
+    try {
+      const found = await resolveImportedLead(supabase, id);
+      return {
+        lead_reconciliation: found.reason ?? (found.lead_id ? "existing_lead" : "pending_qualification"),
+        contractor_lead_id: found.lead_id,
+        next_action: found.reason ? "human_review" : found.lead_id ? "check_commercial_email" : "qualify_commercial_email",
+      };
+    } catch {
+      errors++;
+      return { lead_reconciliation: "retryable_error", contractor_lead_id: null };
     }
-    return { lead_reconciliation: data?.status ?? "unknown", contractor_lead_id: data?.contractor_lead_id ?? null };
   };
 
   for (let i = 0; i < rows.length; i++) {
@@ -251,7 +257,7 @@ Deno.serve(async (req) => {
   let sendResult: any = auto_send
     ? { ok: true, sent: 0, blocked: true, reason: "channel_validation_required_before_outreach" }
     : null;
-  if (auto_send && queued > 0) {
+  if (auto_send && queued > 0 && segment !== "laval_peintres") {
     const res = await fetch(`${url}/functions/v1/send-verified-batch`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },

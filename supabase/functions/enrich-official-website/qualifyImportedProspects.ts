@@ -97,6 +97,14 @@ export async function qualifyImportedProspects(sb: any, ids: string[], io: any, 
   return { ok: true, targeted: true, read_only: readOnly, results, sent: 0 };
 }
 
+/** Read-only resolution for safe reimports; qualification remains the only bridge writer. */
+export async function resolveImportedLead(sb: any, verifiedId: string) {
+  const { data: prospect, error } = await sb.from("verified_contractor_prospects")
+    .select("email").eq("id", verifiedId).single();
+  if (error || !prospect) throw new Error("imported_prospect_unreadable");
+  return findBridgedLead(sb, verifiedId, String(prospect.email ?? "").trim().toLowerCase());
+}
+
 /** Lead bridged to a verified import: metadata link first, then unique recipient email. */
 export async function findBridgedLead(sb: any, verifiedId: string, email: string): Promise<{ lead_id: string | null; reason?: string; row?: any }> {
   const { data: byLink, error: e1 } = await sb.from("contractor_leads").select("id,metadata_json,source_prospect_id,trade,category_primary,city,website_url,official_domain")
@@ -104,6 +112,7 @@ export async function findBridgedLead(sb: any, verifiedId: string, email: string
   if (e1) throw new Error("lead_unreadable");
   if ((byLink ?? []).length > 1) return { lead_id: null, reason: "lead_ambiguous" };
   if (byLink?.length) return { lead_id: byLink[0].id, row: byLink[0] };
+  if (!email) return { lead_id: null };
   const { data: byEmail, error: e2 } = await sb.from("contractor_leads").select("id,metadata_json,source_prospect_id,trade,category_primary,city,website_url,official_domain")
     .eq("email_normalized", email).limit(2);
   if (e2) throw new Error("lead_unreadable");
