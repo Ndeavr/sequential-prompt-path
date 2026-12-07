@@ -9,7 +9,7 @@ import { contractorLoginPath } from "@/lib/routing/contractorAuthHandoff";
 import { resumeContractorActivation } from "@/services/contractorActivationResume";
 import { reconcileQuoteDetail, planReturnUrl } from "@/lib/billing/reconcileQuotePayment";
 import { returnConfirmationMode } from "../../../supabase/functions/_shared/checkoutGuards";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
@@ -28,6 +28,7 @@ import {
   fetchPricingQuote,
   formatCAD,
   formatCADFromDollars,
+  formatCADCents,
   type PricingQuote,
 } from "@/services/contractorPricingQuoteService";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,10 +36,16 @@ import { redirectToCheckout } from "@/lib/redirectToCheckout";
 import { setActiveQuoteId } from "@/lib/checkoutUrl";
 import { buildCommercialLines } from "@/lib/pricing/priceBreakdown";
 import { buildAppointmentGuarantee } from "@/lib/pricing/appointmentGuarantee";
+import { appointmentPlanPayable } from "../../../supabase/functions/_shared/pricingModes";
 
 import { trackFunnelStep, trackFunnelFailure } from "@/lib/analytics/funnelSteps";
-import { FallbackCredit350Card } from "@/components/entrepreneur/FallbackCredit350Card";
+import { PlanGoalAdjuster, type GoalAdjusterState } from "@/components/contractor-plan/PlanGoalAdjuster";
+import { ClaraBudgetFallback } from "@/components/contractor-plan/ClaraBudgetFallback";
+import { quebecTaxes } from "@/lib/pricing/planGoalModel";
+import { ENTRY_350 } from "@/lib/copy/offer350";
+import { needsFromExplanation } from "@/lib/pricing/planNeedsView";
 import { EntryActivation350Card } from "@/components/entrepreneur/EntryActivation350Card";
+import { annualPresenceLines, readPresenceDecision, type PresenceDecisionView } from "@/lib/pricing/annualPresenceView";
 import {
   CONTRACTOR_OBJECTIVE_CTA,
   isContractorObjective,
@@ -101,6 +108,10 @@ export default function PageContractorPersonalizedPlan() {
   const [breakdownOpen, setBreakdownOpen] = useState(true);
   const [fallbackVisible, setFallbackVisible] = useState(false);
   const [fallbackDeclined, setFallbackDeclined] = useState(false);
+  const [goalState, setGoalState] = useState<GoalAdjusterState>({ dirty: false, recomputing: false, valid: true, error: null });
+  const onGoalState = useCallback((s: GoalAdjusterState) => setGoalState(s), []);
+  // Devis recalculé sur place : adopté sans recharger la page.
+  const adoptedQuoteRef = useRef<string | null>(null);
 
   // Aucune offre n'est affichée sans preuve serveur : un entrepreneur organique
   // non attribué ne voit jamais l'offre affilié.
@@ -123,6 +134,7 @@ export default function PageContractorPersonalizedPlan() {
 
   useEffect(() => {
     if (!quoteId) return;
+    if (adoptedQuoteRef.current === quoteId) return;
     let cancelled = false;
     setLoading(true);
     setLoadError(false);
@@ -171,15 +183,51 @@ export default function PageContractorPersonalizedPlan() {
   // Taxes du Québec affichées avant paiement : TPS 5 % + TVQ 9,975 %.
   // Les mêmes taux sont appliqués par le serveur sur la page de paiement.
   const baseCents = quote?.recommended_monthly_price ?? 0;
-  const gstCents = Math.round(baseCents * 0.05);
-  const qstCents = Math.round(baseCents * 0.09975);
-  const totalWithTaxCents = baseCents + gstCents + qstCents;
+  const { gst: gstCents, qst: qstCents, total: totalWithTaxCents } = quebecTaxes(baseCents);
 
   // Offre d'entrée 350 $ : jamais affichée si une promotion (affilié, gratuité)
   // est déjà validée côté serveur, si le devis est payé ou en liste d'attente.
   const personalizedView = activationConfirmed || searchParams.get("view") === "personalized" || objective === "upgrade";
   const promotionGranted = !!offerState && (offerState.promo_valid || (offerState.offer_exists && ["granted", "accepted", "offered"].includes(offerState.status ?? "")));
   const entryEligible = !!quote && !activationConfirmed && !personalizedView && quote.pricing_status !== "paid" && !waitlisted && !promotionGranted && totalWithTaxCents > 0;
+  // Présence IA annuelle : lue depuis la décision serveur du propriétaire connecté
+  // (affichage seulement — le paiement redécide côté serveur au cent près).
+  const [presenceDecision, setPresenceDecision] = useState<PresenceDecisionView>({ state: "unknown" });
+  const [presenceRefresh, setPresenceRefresh] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      if (!sess?.session) { if (alive) setPresenceDecision({ state: "unknown" }); return; }
+      const { data, error } = await supabase.rpc("my_annual_presence_decision" as never);
+      if (!alive) return;
+      setPresenceDecision(readPresenceDecision(error ? undefined : data));
+    })();
+    return () => { alive = false; };
+  }, [quote?.id, presenceRefresh]);
+  const presenceLines = annualPresenceLines(quote && quote.pricing_status !== "paid" ? baseCents : 0, presenceDecision);
+  const checkoutBlocked = goalState.dirty || goalState.recomputing || !goalState.valid;
+  // Repli budgétaire (Clara) : l'objectif initial reste celui du devis d'origine.
+  const budgetFallback = (quote?.input_payload as Record<string, unknown> | undefined)?.budget_fallback as
+    | { from_quote_id?: string | null; initial_target_monthly_appointments?: number | null; monthly_budget_cents?: number }
+    | undefined;
+  const isBudgetQuote = quote?.pricing_mode === "budget" || (quote?.input_payload as Record<string, unknown> | undefined)?.pricing_mode === "budget";
+  const initialTarget = isBudgetQuote
+    ? (budgetFallback?.initial_target_monthly_appointments ?? null)
+    : (quote?.target_monthly_appointments ?? null);
+  const adoptBudgetQuote = (q: PricingQuote) => {
+    setGoalState({ dirty: false, recomputing: false, valid: true, error: null });
+    adoptQuote(q);
+  };
+  const adoptQuote = (q: PricingQuote) => {
+    adoptedQuoteRef.current = q.id;
+    setQuote(q);
+    navigate(`/entrepreneur/plan-personnalise/${q.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`, { replace: true });
+  };
+  const openPresence = () => {
+    setFallbackVisible(true);
+    setTimeout(() => document.getElementById("presence-fallback")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   // Étape « plan présenté » : écrite une seule fois par session et par devis.
   useEffect(() => {
@@ -290,6 +338,10 @@ export default function PageContractorPersonalizedPlan() {
             // Le montant affiché est transmis pour contrôle : le serveur refuse
             // la transaction si elle ne correspond pas au devis, au cent près.
             displayedPriceCents: quote.recommended_monthly_price,
+            // Contrôle de parité : le serveur refuse si sa Présence IA ou le
+            // total du premier paiement diffère de ce qui est affiché.
+            displayedTodayCents: presenceLines.today.total,
+            ...(presenceDecision.state !== "unknown" && { displayedPresenceIncluded: presenceLines.includePresence }),
             ...(promoCode && { promoCode }),
             ...(affiliateRef && { ref: affiliateRef }),
             ...(offerId && { offerId }),
@@ -299,9 +351,33 @@ export default function PageContractorPersonalizedPlan() {
           },
         },
       );
-      if (error) throw error;
-      const payload = data as { url?: string; sessionId?: string; error?: string } | null;
+      let payload = data as { url?: string; sessionId?: string; error?: string; code?: string } | null;
+      if (!payload && error) {
+        const ctx = (error as { context?: Response }).context;
+        try { if (ctx && typeof ctx.json === "function") payload = await ctx.clone().json(); } catch { /* corps illisible */ }
+      }
+      if (payload?.code === "appointment_commitment_missing") {
+        // Ancien devis sans volume inclus : jamais facturé; on montre la reprise.
+        setCheckoutError(payload.error ?? "Le nombre de rendez-vous inclus n'est pas encore confirmé. Aucun paiement n'a été créé.");
+        setCheckoutLoading(false);
+        setQuote((q) => (q ? { ...q, guaranteed_appointments: 0 } : q));
+        return;
+      }
+      if (payload?.code === "presence_mismatch" || payload?.code === "checkout_total_mismatch") {
+        setCheckoutError(payload.error ?? "Le montant affiché ne correspond plus au montant à payer. Aucun paiement n'a été créé.");
+        setCheckoutLoading(false);
+        setPresenceRefresh((n) => n + 1);
+        return;
+      }
+      if (payload?.code === "annual_presence_due_with_free_plan" || payload?.code === "annual_presence_unverified") {
+        setCheckoutError(payload.error ?? "Impossible de vérifier votre Présence IA. Aucun paiement n'a été créé.");
+        setCheckoutLoading(false);
+        setPresenceRefresh((n) => n + 1);
+        if (payload.code === "annual_presence_due_with_free_plan") openPresence();
+        return;
+      }
       if (payload?.error) throw new Error(payload.error);
+      if (error) throw error;
       const url = payload?.url;
       if (!url) throw new Error("url_manquante");
 
@@ -549,7 +625,7 @@ export default function PageContractorPersonalizedPlan() {
           <EntryActivation350Card
             quoteId={quote.id}
             contractorId={quote.contractor_id ?? null}
-            guaranteedAppointments={quote.guaranteed_appointments ?? null}
+            guaranteedAppointments={null}
             affiliateRef={affiliateRef}
             activationToken={activationToken}
             successUrl={planReturnUrl(window.location.origin, quote.id, window.location.search, "success")}
@@ -568,9 +644,32 @@ export default function PageContractorPersonalizedPlan() {
           />
         )}
         {/* Une seule carte : offre → prestations → conditions → prix → action */}
+        {/* Une proposition affiliée ou promotionnelle reste liée à son devis : pas de recalcul ici. */}
+        {quote.pricing_status !== "paid" && !entryEligible && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id && (
+          isBudgetQuote ? (
+            <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-5 mb-4" data-testid="budget-start-summary">
+              <h2 className="text-base font-semibold">Votre budget de départ : {formatCADCents(budgetFallback?.monthly_budget_cents ?? quote.monthly_budget ?? 0)} / mois</h2>
+              <p className="mt-1 text-sm text-white/75">
+                {initialTarget ? `Votre objectif initial (${initialTarget} RDV/mois) est conservé.` : "Votre objectif initial est conservé."} Le volume ci-dessous est ce que ce budget inclut réellement.
+              </p>
+              {budgetFallback?.from_quote_id && (
+                <button type="button" data-testid="back-to-initial-objective"
+                  onClick={() => navigate(`/entrepreneur/plan-personnalise/${budgetFallback.from_quote_id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`)}
+                  className="mt-3 min-h-11 rounded-[18px] border border-white/20 bg-white/5 px-4 text-sm text-white">
+                  Revenir à mon offre selon mes objectifs
+                </button>
+              )}
+            </section>
+          ) : (
+            <PlanGoalAdjuster quote={quote} onQuote={adoptQuote} onState={onGoalState} />
+          )
+        )}
         {quote.pricing_status !== "paid" && !entryEligible && (() => {
           const guarantee = buildAppointmentGuarantee(quote.guaranteed_appointments ?? null);
-          const included = quote.guaranteed_appointments ?? quote.target_monthly_appointments;
+          // Nombre EXACT du contrat serveur : jamais la cible ni la capacité.
+          const included = typeof quote.guaranteed_appointments === "number" ? quote.guaranteed_appointments : null;
+          // Un forfait mensuel payant n'est proposé qu'avec un volume inclus positif (même règle que le serveur).
+          const commitmentReady = appointmentPlanPayable(quote.recommended_monthly_price, included).payable;
           return (
             <GlassCard className="p-6 mb-4">
               <div id="plan-volume" data-testid="starter-offer-card">
@@ -580,23 +679,22 @@ export default function PageContractorPersonalizedPlan() {
                 </div>
                 <p className="text-2xl font-semibold tracking-[-0.03em]" data-testid="plan-name">{entryTier ? planLabel : `Forfait ${planLabel}`}</p>
                 {typeof quote.input_payload?.monthly_capacity === "number" && (
-                  <p className="mt-2 text-sm text-white/80" data-testid="plan-capacity">Votre capacité déclarée pour le mois prochain : {quote.input_payload.monthly_capacity} rendez-vous.</p>
+                  <p className="mt-2 text-sm text-white/80" data-testid="plan-capacity">Votre capacité déclarée : {quote.input_payload.monthly_capacity} rendez-vous par mois.</p>
                 )}
                 {(() => {
-                  const qc = quote.input_payload?.qualification as { priorities?: string[]; preferred_work?: string[]; excluded_work?: string[]; no_excluded_work?: boolean; service_areas?: string[]; excluded_areas?: string[]; no_excluded_areas?: boolean } | undefined;
+                  const qc = quote.input_payload?.qualification as { preferred_work?: string[]; excluded_work?: string[]; no_excluded_work?: boolean; service_areas?: string[]; excluded_areas?: string[]; no_excluded_areas?: boolean } | undefined;
                   if (!qc) return null;
-                  const j = (v?: string[]) => (v ?? []).join(", ");
+                  const j = (v?: string[]) => { const l = v ?? []; return l.length > 4 ? `${l.slice(0, 4).join(", ")} +${l.length - 4}` : l.join(", "); };
                   return (
                     <dl className="mt-3 space-y-1 text-sm text-white/80" data-testid="plan-declared-preferences">
-                      <dt className="text-xs uppercase tracking-wider text-white/60">Vos préférences (déclarées)</dt>
-                      {qc.priorities?.length ? <dd>Priorités : {j(qc.priorities)}</dd> : null}
-                      {qc.preferred_work?.length ? <dd>Travaux recherchés : {j(qc.preferred_work)}</dd> : null}
-                      <dd>Travaux exclus : {qc.no_excluded_work ? "aucune exclusion" : j(qc.excluded_work) || "—"}</dd>
-                      {qc.service_areas?.length ? <dd>Territoires : {j(qc.service_areas)}</dd> : null}
-                      <dd>Secteurs exclus : {qc.no_excluded_areas ? "aucun" : j(qc.excluded_areas) || "—"}</dd>
+                      <dt className="text-xs uppercase tracking-wider text-white/60">{quote.company_name ? `${quote.company_name} · ` : ""}{quote.trade_primary} · déclaré</dt>
+                      {qc.preferred_work?.length ? <dd>Recherché : {j(qc.preferred_work)}</dd> : null}
+                      <dd>Refusé : {qc.no_excluded_work ? "aucune exclusion" : j(qc.excluded_work) || "non précisé"}</dd>
+                      {qc.service_areas?.length ? <dd>Territoire : {j(qc.service_areas)}{qc.excluded_areas?.length ? ` · sauf ${j(qc.excluded_areas)}` : ""}</dd> : null}
                     </dl>
                   );
                 })()}
+                <p className="text-sm text-white/85 mt-1" data-testid="plan-promise">Moins de soumissions inutiles, plus de contrats adaptés.</p>
                 <p className="text-sm text-white/70 mt-1" data-testid="plan-relevance">
                   {entryTier
                     ? "Pour atteindre vos objectifs, nous vous recommandons de commencer avec cette entente."
@@ -610,9 +708,21 @@ export default function PageContractorPersonalizedPlan() {
 
                 <div className="mt-5 space-y-2 text-sm text-white/85">
                   <p className="text-xs uppercase tracking-wider text-white/50">Ce qui est inclus</p>
-                  <p className="flex gap-2" data-testid="included-appointments"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{entryTier ? "Rendez-vous exclusifs selon votre entente et votre capacité" : guarantee.checkoutPrimaryLabel}</p>
-                  <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Rendez-vous exclusifs, jamais partagés avec d'autres entrepreneurs</p>
-                  <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Profil public UNPRO pour {quote.trade_primary}</p>
+                  <p className="flex gap-2" data-testid="included-appointments"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{commitmentReady && included ? (entryTier ? `Rendez-vous inclus selon votre entente : ${included} par mois (qualifiés, exclusifs)` : guarantee.checkoutPrimaryLabel) : "Forfait de rendez-vous à confirmer : le nombre de rendez-vous inclus n'est pas encore établi."}</p>
+                  {(initialTarget ?? 0) > 0 && (
+                    <p className="pl-6 text-xs text-white/65" data-testid="target-appointments">Votre objectif : {initialTarget} RDV/mois. C'est un objectif, pas un nombre inclus.</p>
+                  )}
+                  {(() => {
+                    const needs = needsFromExplanation(quote.pricing_explanation);
+                    if (!needs) return null;
+                    return (
+                      <p className="pl-6 text-xs text-white/65" data-testid="appointments-needed">
+                        Scénario déclaré, non garanti : {needs.contractsPerMonth.toLocaleString("fr-CA")} contrats par mois avec {needs.closeRatePct.toLocaleString("fr-CA")} % de fermeture demandent environ {needs.needed} rendez-vous par mois.{commitmentReady && included ? ` Votre entente en comprend ${included}.` : ""}
+                      </p>
+                    );
+                  })()}
+                  <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Chaque rendez-vous est exclusif, jamais partagé avec d'autres entrepreneurs</p>
+                  <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Profil UNPRO pour {quote.trade_primary}, publié après vérification</p>
                 </div>
 
                 <div className="mt-5 space-y-1 text-xs text-white/60 leading-relaxed">
@@ -629,20 +739,45 @@ export default function PageContractorPersonalizedPlan() {
                   {waitlisted && <p className="text-amber-200/90">Votre métier est en forte demande dans ce territoire : une place d'attente vous est proposée.</p>}
                 </div>
 
+                {!commitmentReady && !waitlisted ? (
+                  <div className="mt-6 border-t border-white/10 pt-5" data-testid="appointment-plan-pending">
+                    <p className="text-lg font-semibold text-white">Forfait de rendez-vous à confirmer</p>
+                    <p className="mt-2 text-sm text-white/80">Nous ne pouvons pas encore confirmer un nombre de rendez-vous inclus pour votre métier, votre territoire et votre capacité. Aucun forfait mensuel ne vous est facturé.</p>
+                    {checkoutError && (
+                      <div role="alert" className="mt-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">{checkoutError}</div>
+                    )}
+                    {!promotionGranted && (
+                      <button type="button" onClick={openPresence} data-testid="pending-presence-only" className="mt-5 w-full min-h-14 rounded-[18px] bg-amber-500 px-4 text-black font-semibold">
+                        Présence IA seule — 350 $ + taxes, paiement unique
+                      </button>
+                    )}
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button type="button" data-testid="pending-recompute" onClick={() => { const c = new URLSearchParams(searchParams); c.delete("checkout"); c.set("view", "personalized"); navigate(`/entrepreneur/devis-personnalise?${c.toString()}`); }} className="min-h-11 rounded-[18px] border border-white/20 bg-white/5 px-3 text-sm text-white">Recalculer mon offre</button>
+                      <button type="button" data-testid="pending-clara" onClick={() => openAlex("contractor_plan", "user_tapped_plan_clara", "floating")} className="min-h-11 rounded-[18px] border border-white/20 bg-white/5 px-3 text-sm text-white">En parler à Clara</button>
+                    </div>
+                  </div>
+                ) : (<>
                 <div className="mt-6 border-t border-white/10 pt-5" data-testid="price-block">
                   <div className="flex items-baseline gap-2">
-                    <div className="text-4xl font-semibold tracking-[-0.04em]" data-testid="plan-price">{formatCAD(quote.recommended_monthly_price)}</div>
+                    <div className="text-4xl font-semibold tracking-[-0.04em]" data-testid="plan-price">{formatCADCents(quote.recommended_monthly_price)}</div>
                     <div className="text-white/60">/ mois, avant taxes</div>
                   </div>
                   <div className="mt-3 space-y-1 text-sm text-white/75" data-testid="tax-breakdown">
-                    <div className="flex justify-between"><span>Abonnement mensuel</span><span>{formatCAD(quote.recommended_monthly_price)}</span></div>
-                    <div className="flex justify-between"><span>TPS (5 %)</span><span>{formatCAD(gstCents)}</span></div>
-                    <div className="flex justify-between"><span>TVQ (9,975 %)</span><span>{formatCAD(qstCents)}</span></div>
+                    {presenceLines.includePresence && (
+                      <div className="flex justify-between gap-3" data-testid="presence-line"><span>Présence IA — paiement unique (profil + 12 mois)</span><span>{formatCADCents(35000)}</span></div>
+                    )}
+                    <div className="flex justify-between gap-3" data-testid="plan-line"><span>Forfait de rendez-vous — abonnement mensuel{included && included > 0 ? ` (${included} RDV inclus/mois)` : ""}</span><span>{formatCADCents(quote.recommended_monthly_price)}</span></div>
+                    <div className="flex justify-between"><span>TPS (5 %)</span><span data-testid="gst-today">{formatCADCents(presenceLines.today.gst)}</span></div>
+                    <div className="flex justify-between"><span>TVQ (9,975 %)</span><span data-testid="qst-today">{formatCADCents(presenceLines.today.qst)}</span></div>
                     <div className="flex justify-between border-t border-white/10 pt-1 font-semibold text-white">
-                      <span>Total dû aujourd'hui</span><span data-testid="total-with-tax">{formatCAD(totalWithTaxCents)}</span>
+                      <span>À payer aujourd'hui</span><span data-testid="total-with-tax">{formatCADCents(presenceLines.today.total)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 font-semibold text-white" data-testid="recurring-total">
+                      <span>Ensuite par mois (forfait, taxes incluses)</span><span>{formatCADCents(totalWithTaxCents)}</span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-white/50 mt-2">Aucuns frais d'ouverture. Le même montant, taxes incluses, est facturé chaque mois.</p>
+                  <p className="text-[11px] text-white/60 mt-2">Les dates de facturation sont celles confirmées par Stripe au paiement.</p>
+                  <p className="text-[11px] text-white/70 mt-1" data-testid="presence-note">{presenceLines.note}</p>
                 </div>
 
                 {checkoutError && (
@@ -650,12 +785,14 @@ export default function PageContractorPersonalizedPlan() {
                 )}
                 <button
                   onClick={() => (waitlisted ? navigate("/entrepreneur/devis-personnalise?status=waitlisted") : handleActivate())}
-                  disabled={checkoutLoading}
+                  disabled={checkoutLoading || (!waitlisted && checkoutBlocked)}
+                  aria-describedby="quote-sync"
                   data-testid="activate-offer"
                   className="mt-5 w-full h-14 rounded-[18px] bg-amber-500 text-black font-semibold flex items-center justify-center disabled:opacity-60"
                 >
-                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : totalWithTaxCents > 0 ? (activationConfirmed ? "Choisir ce forfait mensuel" : entryTier ? "Commencer avec cette entente" : "Continuer vers le paiement") : "Activer mon offre gratuite"}
+                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? (activationConfirmed ? "Choisir ce forfait mensuel" : "Continuer vers le paiement") : "Activer mon offre gratuite"}
                 </button>
+                </>)}
                 {entryTier && entryTiers && !waitlisted && (
                   <div className="mt-3 text-center">
                     <button type="button" onClick={() => setOptionsOpen((o) => !o)} className="text-sm text-white/70 underline underline-offset-4" data-testid="other-options">
@@ -663,7 +800,7 @@ export default function PageContractorPersonalizedPlan() {
                     </button>
                     {optionsOpen && (
                       <div className="mt-3 grid grid-cols-2 gap-2" data-testid="tier-options">
-                        {entryTiers.map((t) => (
+                        {entryTiers.filter((t) => !isBudgetQuote || t.cents <= (budgetFallback?.monthly_budget_cents ?? quote.monthly_budget ?? 0)).map((t) => (
                           <button
                             key={t.cents}
                             type="button"
@@ -700,35 +837,49 @@ export default function PageContractorPersonalizedPlan() {
           );
         })()}
 
+        {/* Temps 2 : si l'entrepreneur hésite, Clara demande son budget (une seule question). */}
+        {quote.pricing_status !== "paid" && !entryEligible && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id && (
+          <ClaraBudgetFallback quote={quote} initialTarget={initialTarget} onQuote={adoptBudgetQuote} onPresence={openPresence} />
+        )}
 
-        {/* Offre de repli — proposée seulement après le forfait, une seule fois. */}
-        {!activationConfirmed && !waitlisted && !fallbackDeclined && !entryEligible && quote.pricing_status !== "paid" && (
-          <div className="mt-8">
+
+        {/* Repli : Présence IA annuelle, sans forfait de rendez-vous. */}
+        {!activationConfirmed && !waitlisted && !fallbackDeclined && !entryEligible && !promotionGranted && quote.pricing_status !== "paid" && (
+          <div className="mt-8" id="presence-fallback">
             {fallbackVisible ? (
-              <FallbackCredit350Card
-                quoteId={quote.id}
-                contractorId={quote.contractor_id ?? null}
-                affiliateRef={affiliateRef ?? null}
-                onDecline={() => {
+              <>
+                <EntryActivation350Card
+                  variant="fallback"
+                  quoteId={quote.id}
+                  contractorId={quote.contractor_id ?? null}
+                  guaranteedAppointments={null}
+                  affiliateRef={affiliateRef}
+                  activationToken={activationToken}
+                  successUrl={planReturnUrl(window.location.origin, quote.id, window.location.search, "success")}
+                  cancelUrl={planReturnUrl(window.location.origin, quote.id, window.location.search, "canceled")}
+                  onLogin={() => {
+                    setActiveQuoteId(quote.id);
+                    navigate(contractorLoginPath(`${window.location.pathname}${window.location.search}`));
+                  }}
+                />
+                <button type="button" className="mx-auto block min-h-11 text-sm text-white/60 underline" onClick={() => {
                   setFallbackDeclined(true);
-                  void supabase.functions.invoke("contractor-relance-abandon", {
-                    body: { action: "fallback_status", quote_id: quote.id, status: "fallback_350_declined" },
-                  });
-                }}
-                returnPath={`/entrepreneur/plan-personnalise/${quote.id}`}
-              />
+                  void supabase.functions.invoke("contractor-relance-abandon", { body: { action: "fallback_status", quote_id: quote.id, status: "fallback_350_declined" } });
+                }}>Pas maintenant</button>
+              </>
             ) : (
               <button
                 type="button"
+                data-testid="presence-fallback-open"
                 onClick={() => {
                   setFallbackVisible(true);
                   void supabase.functions.invoke("contractor-relance-abandon", {
                     body: { action: "fallback_status", quote_id: quote.id, status: "fallback_350_offered" },
                   });
                 }}
-                className="w-full text-center text-sm text-white/50 underline-offset-4 hover:underline"
+                className="w-full min-h-11 text-center text-sm text-white/75 underline-offset-4 hover:underline"
               >
-                Je ne suis pas prêt à choisir un forfait aujourd'hui
+                {ENTRY_350.fallback.title}
               </button>
             )}
           </div>

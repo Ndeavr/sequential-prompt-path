@@ -30,3 +30,39 @@ describe("matching profile ownership recovery", () => {
     expect(openAuthOverlay).not.toHaveBeenCalled();
   });
 });
+describe("background resume of an account-owned draft while signed out", () => {
+  it("never opens the sign-in overlay and remembers the refusal for the tab", async () => {
+    const body = { action: "get", session_key: "owned_background_draft" };
+    getSession.mockResolvedValueOnce({ data: { session: { user: { id: "isolated-qa" } } }, error: null });
+    invoke.mockResolvedValueOnce({ data: null, error: { context: new Response(JSON.stringify({ ok: false, error: "authentication_required" }), { status: 401 }) } });
+    const first = await invokeMatchingProfile(body, { promptSignIn: false });
+    expect(first.data?.error).toBe("authentication_required");
+    expect(openAuthOverlay).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem("unpro_matching_blocked_drafts") || "[]")).toContain("owned_background_draft");
+    getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    await invokeMatchingProfile(body, { promptSignIn: false });
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(openAuthOverlay).not.toHaveBeenCalled();
+  });
+  it("does not send a background profile read without a session, including on the first attempt", async () => {
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+    const result = await invokeMatchingProfile(
+      { action: "get", session_key: "signed_out_resume" },
+      { promptSignIn: false },
+    );
+    expect(result.data?.error).toBe("authentication_required");
+    expect(invoke).not.toHaveBeenCalled();
+    expect(openAuthOverlay).not.toHaveBeenCalled();
+  });
+  it("resumes the background read after sign-in", async () => {
+    getSession.mockResolvedValue({ data: { session: { user: { id: "isolated-qa" } } }, error: null });
+    invoke.mockResolvedValueOnce({ data: { ok: true, profile: { answers: { territories: ["Laval"] } } }, error: null });
+    const result = await invokeMatchingProfile(
+      { action: "get", session_key: "signed_in_resume" },
+      { promptSignIn: false },
+    );
+    expect(result.data?.profile.answers.territories).toEqual(["Laval"]);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(openAuthOverlay).not.toHaveBeenCalled();
+  });
+});

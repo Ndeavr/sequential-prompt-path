@@ -13,9 +13,10 @@ import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
 import { trackAuthEvent } from "@/services/auth/trackAuthEvent";
 import { readRoleIntent } from "@/services/auth/roleIntent";
 import { Smartphone, Mail, Lock, CheckCircle2, ArrowRight, AlertTriangle } from "lucide-react";
+import { readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 export default function LoginPageUnpro() {
-  const [mode, setMode] = useState<"main" | "phone" | "email">("main");
+  const [mode, setMode] = useState<"main" | "phone" | "email">(() => readFreeProfilePrefill() ? "email" : "main");
   const { destination, goNow, showFallback, redirected } = useAuthReturn({ auto: true, delayMs: 350 });
   const [searchParams] = useSearchParams();
   const authError = searchParams.get("auth_error");

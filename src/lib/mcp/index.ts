@@ -2,20 +2,27 @@ import { auth, defineMcp } from "@lovable.dev/mcp-js";
 import searchContractors from "./tools/search-contractors";
 import getContractor from "./tools/get-contractor";
 import listCities from "./tools/list-cities";
+import outreachBudget from "./tools/outreach-budget";
+import outreachCandidates from "./tools/outreach-candidates";
+import outreachCheck from "./tools/outreach-check";
+import outreachClaim from "./tools/outreach-claim";
+import outreachSettle from "./tools/outreach-settle";
+import outreachQualify from "./tools/outreach-qualify";
+import outreachAddProspects from "./tools/outreach-add-prospects";
 
-const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, "");
-if (!supabaseUrl) throw new Error("SUPABASE_URL is required to protect the MCP server");
+// Vite inlines the stable ref; the runtime SUPABASE_URL may be a proxy whose issuer differs.
+const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
 
 export default defineMcp({
   name: "unpro-mcp",
   title: "UNPRO — Home Intelligence Platform",
-  version: "0.1.0",
+  version: "0.2.0",
   instructions:
-    "UNPRO is a Québec home intelligence platform. Use `search_contractors` to find verified contractors by city and trade, `get_contractor` for a full public profile, and `list_cities` to discover served Québec cities. All responses are in French (fr-CA).",
+    "UNPRO is a Québec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Internal daily/monthly contact ceilings are abolished, but actual provider limits, CASL and human reviews remain mandatory; null cap does not authorize provider spending. Follow candidate next_offset through blocked pages; no_basis or a missing anchor never means consent. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
-    issuer: `${supabaseUrl}/auth/v1`,
+    issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
-    jwksUri: `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
+    requireOAuthClientClaim: true,
   }),
-  tools: [searchContractors, getContractor, listCities],
+  tools: [searchContractors, getContractor, listCities, outreachBudget, outreachCandidates, outreachCheck, outreachClaim, outreachSettle, outreachQualify, outreachAddProspects],
 });

@@ -302,6 +302,153 @@
       "when": 1793647632626,
       "tag": "0042_casl_machine_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794170879972,
+      "tag": "0043_annual_presence_renewal_combined_registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794172697537,
+      "tag": "0044_checkout_reservation_and_historical_right_provenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794175375844,
+      "tag": "0045_checkout_reservation_recovery_and_presence_review_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794184129571,
+      "tag": "0046_invited_checkout_reservation_and_mode_separated_presence_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794243190110,
+      "tag": "0047_contract_guarantee_offer",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794249038932,
+      "tag": "0048_lock_unused_open_rls_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794262462589,
+      "tag": "0049_contractor_calendar_delegations",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794267774997,
+      "tag": "0050_contractor_booking_rules_evening_cap",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794270218495,
+      "tag": "0051_booking_travel_pref_and_calendar_integration_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794319757815,
+      "tag": "0052_free_portfolio_projects_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1794321642916,
+      "tag": "0053_public_portfolio_feed_pagination",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1794325404509,
+      "tag": "0054_portfolio_completion_month",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794517990582,
+      "tag": "0055_founder_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795025111984,
+      "tag": "0056_presence_founder_120_months",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795205188415,
+      "tag": "0057_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795205442270,
+      "tag": "0058_tighten_open_rules_round2",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795205575228,
+      "tag": "0059_restrict_remaining_public_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795205626843,
+      "tag": "0060_public_contractor_visibility_helper",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795446039358,
+      "tag": "0061_representative_applications_consent_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796438039294,
+      "tag": "0062_admin_complimentary_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796570072572,
+      "tag": "0063_remove_arbitrary_outreach_contact_caps",
+      "breakpoints": true
     }
   ]
 }

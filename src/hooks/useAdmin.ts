@@ -42,6 +42,9 @@ export const useAdminRecentActivity = () =>
         supabase.from("storage_documents").select("id, file_name, bucket, created_at").order("created_at", { ascending: false }).limit(5),
         supabase.from("quotes").select("id, title, amount, status, created_at").order("created_at", { ascending: false }).limit(5),
       ]);
+      for (const result of [signups, recentContractors, recentDocs, recentQuotes]) {
+        if (result.error) throw result.error;
+      }
       return {
         signups: signups.data ?? [],
         contractors: recentContractors.data ?? [],

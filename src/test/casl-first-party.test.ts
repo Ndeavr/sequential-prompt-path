@@ -13,6 +13,26 @@ function io(overrides: Record<string, any> = {}) {
   return o as any;
 }
 describe("first-party mechanical observations, never consent", () => {
+  it.each(["mailto:info@synthetic-roof.ca", "tel:5145550100", "javascript:void(0)", "#contact", "#?contact"])('never crawls non-page contact link %s', async href => {
+    const d = io({ fetch: vi.fn(async (u: any) => new Response(String(u).endsWith("robots.txt") ? "User-agent: *\nDisallow:" : html + `<a href="${href}">Nous joindre</a>`, { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } })) });
+    const r = await observeFirstParty(evidence, company, d);
+    expect(r.status).toBe("machine_verified");
+    expect(d.fetch).toHaveBeenCalledTimes(4);
+    expect(d.fetch.mock.calls.every(([url]: any[]) => String(url).startsWith("https://synthetic-roof.ca/"))).toBe(true);
+  });
+  it('uses an exact mailto contact context without fetching it, still checking the HTTPS policy', async () => {
+    const d = io({ fetch: vi.fn(async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : html.replace('href="/contact"', 'href="mailto:info@synthetic-roof.ca"'), { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } })) });
+    const r = await observeFirstParty(evidence, company, d);
+    expect(r.status).toBe("machine_verified"); expect(r.pages).toHaveLength(2); expect(r.legal_consent_established).toBe(false);
+  });
+  it('does not infer contact context from a different mailto recipient', async () => {
+    const d = io({ fetch: async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : html.replace('href="/contact"', 'href="mailto:other@synthetic-roof.ca"'), { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } }) });
+    expect((await observeFirstParty(evidence, company, d)).reason).toBe("contact_or_policy_missing");
+  });
+  it.each(['http://synthetic-roof.ca/contact', 'https://127.0.0.1/contact', 'https://other.test/contact'])('still rejects unsafe HTTP navigation %s', async href => {
+    const d = io({ fetch: vi.fn(async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : html + `<a href="${href}">Contact</a>`, { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } })) });
+    expect((await observeFirstParty(evidence, company, d)).reason).toBe("unsafe_source"); expect(d.fetch).toHaveBeenCalledTimes(2);
+  });
   it("observes exact visible first party email and hashes every page", async () => { const r = await observeFirstParty(evidence, company, io()); expect(r.status).toBe("machine_verified"); expect(r.pages).toHaveLength(3); expect(r.pages[0].page_sha256).toMatch(/^[a-f0-9]{64}$/); expect(r.legal_consent_established).toBe(false); expect(r.policy.auto_eligibility_enabled).toBe(false); });
   it("rejects third-party evidence before any request", async () => { const d = io(); const r = await observeFirstParty({ ...evidence, source_type: "government_registry" }, company, d); expect(r.status).toBe("pending"); expect(d.fetch).not.toHaveBeenCalled(); });
   it("does not accept an address absent from the page", async () => { const r = await observeFirstParty(evidence, company, io({ fetch: async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : html.replace("info@synthetic-roof.ca", "other@synthetic-roof.ca"), { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } }) })); expect(r.reason).toBe("exact_email_not_visible"); });

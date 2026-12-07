@@ -1,0 +1,14 @@
+import vm from 'node:vm';import assert from 'node:assert/strict';import fs from 'node:fs';
+const app=fs.readFileSync('public/reno-bulles/reno-app.js','utf8');
+const engine=fs.readFileSync('public/reno-bulles/clara-engine.js','utf8');
+const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',remove(){}});return nodes.get(id)};
+let audio,finished=0;const keys=[];
+const ctx=vm.createContext({currentLine:null,maudeAudio:null,maudeRequest:null,introduced:false,AbortController,DOMException,get,MAUDE_LINES:{intro:'Bonjour, moi c’est Clara.'},URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},crystalState(){},fetch:async(_,o)=>{keys.push(JSON.parse(o.body).key);return {ok:true,headers:{get:()=> '2CjvGoUw3yLswYUbWLpH'},blob:async()=>({})}},Audio:class{constructor(){audio=this}play(){this.onplaying?.();return Promise.resolve()}pause(){}},stopClaraSpeech(){ctx.currentLine=null;ctx.maudeRequest?.abort()},done(){finished++}});
+vm.runInContext(app.slice(app.indexOf('async function speakClara('),app.indexOf('function introduce(')),ctx);
+const pending=vm.runInContext("speakClara(MAUDE_LINES.intro,done,true)",ctx);
+await new Promise(r=>setImmediate(r));assert.deepEqual(keys,['intro']);assert.equal(finished,0);assert.equal(ctx.introduced,false);audio.onended();await pending;assert.equal(finished,1);assert.equal(ctx.introduced,true);
+let listened=0;Object.assign(ctx,{currentRecognition:null,recording:null,turnController:null,transcribing:false,openingMicrophone:false,currentLine:{},setBubbleView(){throw Error('Speech was interrupted')},listen(){listened++}});
+vm.runInContext(engine.slice(engine.indexOf("get('voice').onclick="),engine.indexOf("get('voiceLabel').textContent='Parler")),ctx);get('voice').onclick();assert.equal(listened,0);
+assert.match(engine,/if\(action==='newRequest'\)\{filters.reset\(\)/);
+assert.match(engine,/window.renoRecommendation=null;lastAudioTicket=null/);
+console.log('PASS introduction plays without a canned question; listening waits for ended; mic tap preserves speech; new request uses reset.');

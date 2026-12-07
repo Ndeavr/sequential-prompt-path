@@ -15,6 +15,7 @@ vi.mock("@/lib/analytics/logFunnelEvent", () => ({ logFunnelEvent: vi.fn() }));
 
 import LoginMagicLinkForm from "../LoginMagicLinkForm";
 import { clearRoleIntent, saveRoleIntent } from "@/services/auth/roleIntent";
+import { readFreeProfilePrefill, saveFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 beforeEach(() => {
   localStorage.clear();
@@ -75,5 +76,18 @@ describe("magic link fail-closed on role intent", () => {
     expect(rpc).not.toHaveBeenCalled();
     const options = signInWithOtp.mock.calls[0][0].options as { emailRedirectTo: string };
     expect(options.emailRedirectTo).not.toMatch(/[?&]ri=/);
+  });
+  it("carries the declared first name only for the privately prefilled email", async () => {
+    saveFreeProfilePrefill({ first_name: "Test", email: "qa@example.invalid" });
+    await submit("qa@example.invalid");
+    await waitFor(() => expect(signInWithOtp).toHaveBeenCalled());
+    expect(signInWithOtp.mock.calls[0][0].options.data).toEqual({ first_name: "Test" });
+    expect(readFreeProfilePrefill()).toBeNull();
+  });
+  it("does not apply a previous first name when the signup email changes", async () => {
+    saveFreeProfilePrefill({ first_name: "Test", email: "qa@example.invalid" });
+    await submit("other@example.invalid");
+    await waitFor(() => expect(signInWithOtp).toHaveBeenCalled());
+    expect(signInWithOtp.mock.calls[0][0].options.data).toBeUndefined();
   });
 });

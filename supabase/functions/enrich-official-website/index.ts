@@ -29,11 +29,12 @@ import {
 } from "../_shared/officialSiteCrawler.ts";
 import { sanitizeEmail } from "../_shared/emailHygiene.ts";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
+import { POLICY_COLS, campaignForAnchor } from "../_shared/campaignSelection.ts";
+import { qualifyImportedProspects } from "./qualifyImportedProspects.ts";
 import { captureFirstPartyPhone, machineCaptureEmail, recheckCasl } from "./caslFirstParty.ts";
 import { runAgentEvidenceBatch } from "./agentEvidenceBatch.ts";
 import { pinnedPublicFetch, PINNED_TLS_TRANSPORT_VERSION } from "./pinnedPublicFetch.ts";
 import { z } from "https://esm.sh/zod@3.25.76";
-
 import { qualifyEmailBatch } from "./qualifyEmailBatch.ts";
 
 const FN = "enrich-official-website";
@@ -68,10 +69,16 @@ Deno.serve(async (req) => {
     if (body.action === "qualify_commercial_email" || body.action === "agent_machine_capture_email") {
       if (body.action === "qualify_commercial_email" && caller.kind !== "admin") return jr({ ok: false, code: "admin_session_required", sent: 0 }, 403, rid);
       if (body.action === "agent_machine_capture_email" && caller.kind !== "service") return jr({ ok: false, code: "service_role_required", sent: 0 }, 403, rid);
-      const parsed = z.object({ action: z.enum(["qualify_commercial_email", "agent_machine_capture_email"]), source: z.literal("autonomy-loop").optional() }).strict().safeParse(body);
+      const parsed = z.object({ action: z.enum(["qualify_commercial_email", "agent_machine_capture_email"]), source: z.literal("autonomy-loop").optional(), offset: z.number().int().min(0).max(10000000).optional(), read_only: z.boolean().optional(), prospect_ids: z.array(z.string().uuid()).min(1).max(5).optional(), campaign_key: z.string().min(3).max(80).optional() }).strict().safeParse(body);
       if (!parsed.success) return jr({ ok: false, code: "invalid_qualification_request", sent: 0 }, 400, rid);
+      const qio = { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } };
+      if (parsed.data.prospect_ids) {
+        if (caller.kind !== "admin") return jr({ ok: false, code: "admin_session_required", sent: 0 }, 403, rid);
+        try { return jr(await qualifyImportedProspects(supabase, parsed.data.prospect_ids, qio, parsed.data.read_only ?? false, parsed.data.campaign_key ?? null), 200, rid); }
+        catch (e) { return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "qualification_failed", sent: 0 }, 503, rid); }
+      }
       try {
-        return jr(await qualifyEmailBatch(supabase, { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } }), 200, rid);
+        return jr(await qualifyEmailBatch(supabase, { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } }, { offset: parsed.data.offset, readOnly: parsed.data.read_only }), 200, rid);
       } catch (e) {
         return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "qualification_failed", sent: 0 }, 503, rid);
       }
@@ -136,9 +143,11 @@ Deno.serve(async (req) => {
       const { data: ev, error: evErr } = await supabase.from("casl_consent_evidence").select("destination_type,contractor_prospect_id").eq("id", parsed.data.evidence_id).maybeSingle();
       if (evErr) return jr({ ok: false, code: "evidence_lookup_failed", sent: 0 }, 503, rid);
       if (ev?.destination_type === "email") {
-        const { data: pol, error: polErr } = await supabase.from("casl_campaign_policies").select("campaign_key,channel_scope").eq("active", true).eq("offer_operational", true);
-        const campaign = (pol ?? []).find((c: any) => (c.channel_scope ?? []).includes("email"))?.campaign_key;
-        if (polErr || !campaign) return jr({ ok: true, blocked: true, reason: "no_operational_email_campaign", sent: 0 }, 200, rid);
+        const { data: pol, error: polErr } = await supabase.from("casl_campaign_policies").select(POLICY_COLS).eq("active", true).eq("offer_operational", true);
+        if (polErr) return jr({ ok: false, code: "campaign_unreadable", sent: 0 }, 503, rid);
+        const sel = await campaignForAnchor(supabase, pol ?? [], ev.contractor_prospect_id);
+        if (sel.ok === false) return jr({ ok: true, blocked: true, reason: sel.reason, sent: 0 }, 200, rid);
+        const campaign = sel.campaign_key;
         const io = { fetch: pinnedPublicFetch, resolve: async (host: string) => { try { return await Deno.resolveDns(host, "A"); } catch { return []; } } };
         try { return jr({ ok: true, machine: await machineCaptureEmail(supabase, parsed.data.evidence_id, campaign, io, parsed.data.dry_run), dry_run: parsed.data.dry_run, sent: 0 }, 200, rid); }
         catch (e) { return jr({ ok: false, code: e instanceof Error && /^[a-z_]{3,70}$/.test(e.message) ? e.message : "capture_failed", sent: 0 }, 422, rid); }

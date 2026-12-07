@@ -9,16 +9,17 @@ import MainLayout from "@/layouts/MainLayout";
 import { AlexProvider } from "@/features/alex";
 import HeroHomeownerLight from "@/components/home-light/HeroHomeownerLight";
 import { SectionMatchingPaths } from "@/components/home-light/HomeLightSections";
+import SectionProjectInspiration from "@/components/home-light/SectionProjectInspiration";
 import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
 import { DEFAULT_OG_IMAGE } from "@/seo/ogImage";
 import { CLARA_HOMEOWNER_REQUEST_EVENT } from "@/services/clara/claraContractorResume";
 
 export default function PageHomeLight() {
   const { lang } = useLanguage();
-  const title = lang === "fr" ? "UNPRO | De la soumission à la réalisation" : "UNPRO | The right professional. For the right need.";
+  const title = lang === "fr" ? "UNPRO | Le bon PRO. Le bon projet. Un prix juste." : "UNPRO | The right PRO. The right project. A fair price.";
   const description = lang === "fr"
-    ? "Le lien le plus court entre une soumission et la réalisation. L’IA au service de la rénovation, de l’entretien et de l’immobilier. Clara vous aide à trouver le bon professionnel."
-    : "UNPRO helps you find a professional based on your situation, criteria and region. Real estate, property care, renovation and repairs in Quebec.";
+    ? "Expliquez votre projet à Clara. Elle vous aide à trouver un professionnel compatible avec vos besoins, vos priorités et votre budget. Rénovation, construction, entretien, services."
+    : "Tell Clara about your project. She helps you find a professional suited to your needs, priorities and budget in Quebec. Renovation, construction, maintenance, services.";
   const ogImage = lang === "fr" ? "https://unpro.ca/og/link/unpro-v1.jpg" : DEFAULT_OG_IMAGE;
   useEffect(() => {
     trackCopilotEvent("homepage_loaded");
@@ -33,7 +34,7 @@ export default function PageHomeLight() {
     url: "https://unpro.ca",
     areaServed: { "@type": "Place", name: "Quebec" },
     provider: { "@type": "Organization", name: "UNPRO", url: "https://unpro.ca" },
-    serviceType: ["Immobilier et services professionnels", "Entretien et services", "Rénovation et réparations"],
+    serviceType: lang === "fr" ? ["Rénovation", "Construction", "Entretien", "Services"] : ["Renovation", "Construction", "Maintenance", "Services"],
   };
 
   return (
@@ -66,6 +67,7 @@ export default function PageHomeLight() {
 
         <div className="home-light">
           <div id="clara-home"><HeroHomeownerLight /></div>
+          <SectionProjectInspiration />
           <SectionMatchingPaths onStartHomeowner={() => {
             window.dispatchEvent(new Event(CLARA_HOMEOWNER_REQUEST_EVENT));
             const field = document.querySelector<HTMLTextAreaElement>("#clara-home textarea");

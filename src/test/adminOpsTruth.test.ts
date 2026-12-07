@@ -52,7 +52,7 @@ describe("SMS banner", () => {
   const base = { status: "WARNING" as const, last_callback_at: old, last_test_success_at: null, delivery_rate_24h: null };
   it("unknown on error", () => expect(smsBannerState({ view: null, last: null, error: "permission" }).tone).toBe("unknown"));
   it("absent test is warning, not outage", () => expect(smsBannerState({ view: base, last: null, error: null }).msg).toMatch(/aucun test E2E réussi/));
-  it("stale test", () => expect(smsBannerState({ view: { ...base, last_test_success_at: old }, last: null, error: null }).msg).toMatch(/périmé/));
+  it("stale test", () => expect(smsBannerState({ view: { ...base, last_test_success_at: old }, last: null, error: null }).msg).toMatch(/ne prouve pas une panne/));
   it("failed test", () => expect(smsBannerState({ view: base, last: { created_at: recent, success: false, callback_received: false, error: "x" }, error: null }).msg).toMatch(/échoué/));
   it("healthy hidden", () => expect(smsBannerState({ view: { ...base, status: "HEALTHY" }, last: null, error: null }).tone).toBeNull());
 });

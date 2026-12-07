@@ -16,6 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProfessionalVerificationsCard from "@/components/compliance/ProfessionalVerificationsCard";
+import ServiceTerritoryMap from "./ServiceTerritoryMap";
+import ProfileSummary, { areaLabel } from "./ProfileSummary";
+import { useGold } from "@/features/gold/useGold";
+import GoldBadge from "@/features/gold/GoldBadge";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -27,6 +32,7 @@ import { usePublicContractorReviews } from "@/hooks/usePublicContractors";
 import type { Json } from "@/integrations/supabase/types";
 
 type ContractorRecord = {
+  unpro_registered_at?: string | null;
   id?: string;
   business_name?: string | null;
   specialty?: string | null;
@@ -59,7 +65,7 @@ type ProfileData = ContractorRecord & {
     photos?: Json;
   }>;
   services?: Array<{ service_name_fr?: string | null }>;
-  service_areas?: Array<{ city_name?: string | null }>;
+  service_areas?: Array<{ city_name?: string | null; city_slug?: string | null; is_primary?: boolean | null }>;
   media?: Array<{ media_type?: string | null; public_url?: string | null; title?: string | null; description?: string | null; alt_text?: string | null }>;
 };
 
@@ -108,6 +114,7 @@ const tabs = [
 export default function ContractorPublicExperience({ profileData, compact = false }: Props) {
   const contractor = profileData.contractor ?? profileData;
   const contractorId = contractor.id as string | undefined;
+  const gold = useGold(contractorId);
   const website = publicWebsite(contractor.website);
   const phone = contractor.phone?.replace(/[^+\d]/g, "");
   const services = profileData.services ?? [];
@@ -127,23 +134,17 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const [logoBroken, setLogoBroken] = useState(false);
   const logoUrl = resolvePublicAsset(contractor.logo_url);
   const awards = media.filter((item) => item.media_type === "award" && item.public_url).map((item) => ({ ...item, public_url: resolvePublicAsset(item.public_url) }));
-  const projectMedia = media.filter((item) => item.media_type !== "award");
+  const videos = media.filter((item) => item.media_type === "video" && item.public_url);
+  const projectMedia = media.filter((item) => item.media_type !== "award" && item.media_type !== "video");
   const cover = projectMedia.find((item) => item.public_url)?.public_url ?? contractor.portfolio_urls?.find(Boolean) ?? null;
   const gallery = useMemo(() => {
     const mediaUrls = projectMedia.map((item) => item.public_url).filter(Boolean);
     return Array.from(new Set([...mediaUrls, ...(contractor.portfolio_urls ?? [])]));
   }, [contractor.portfolio_urls, projectMedia]);
-  const initials = (contractor.business_name ?? "UN")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word: string) => word[0])
-    .join("")
-    .toUpperCase();
   const googleSource = reviewSources.find((source) => source.source_name.toLowerCase().includes("google"));
   const projectImages = Array.from(new Set(projects.flatMap((project) => [project.after_url, project.before_url, ...(Array.isArray(project.photos) ? project.photos.filter((p): p is string => typeof p === "string") : [])]).filter((u): u is string => !!u).concat(gallery as string[]))).slice(0, 9);
-  const visibleTabs = tabs.filter((tab) => tab.id !== "projects" || projectImages.length > 0);
+  const visibleTabs = tabs.filter((tab) => tab.id !== "projects" || projectImages.length > 0 || videos.length > 0);
   const serviceNames = (services.length ? services.map((service) => service.service_name_fr) : [contractor.specialty]).filter((service): service is string => !!service);
-  const cityNames = Array.from(new Set((areas.length ? areas.map((area) => area.city_name) : [contractor.city]).filter((city): city is string => !!city)));
   const placeId = googleSource?.profile_url?.match(/query_place_id=([\w-]+)/)?.[1] ?? null;
   const googleReviewsUrl = placeId ? `https://search.google.com/local/reviews?placeid=${placeId}` : googleSource?.profile_url ?? null;
   const unproRating = reviews.length > 0 ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null;
@@ -162,41 +163,46 @@ export default function ContractorPublicExperience({ profileData, compact = fals
     );
   };
 
+  const { lang } = useLanguage();
+  const checkWithClara = () => {
+    if (!contractorId) return;
+    clara.openAlex(
+      "contractor_compatibility",
+      `Le propriétaire veut vérifier si ${contractor.business_name} convient à son projet. Comprendre le besoin d'abord, une question à la fois, puis évaluer la compatibilité selon les données vérifiées seulement. Entrepreneur: ${contractorId}`,
+    );
+  };
+
   const bookingPath = user ? `/dashboard/book/${contractorId}` : `/login?redirect=${encodeURIComponent(`/dashboard/book/${contractorId}`)}`;
+
+  if (new URLSearchParams(window.location.search).get("gold_badge") === "1") {
+    return <article className="alex-immersive bg-background p-2 text-foreground"><GoldBadge member={gold.data} lang={lang} /></article>;
+  }
 
   return (
     <article className={`alex-immersive min-h-full bg-background text-foreground ${compact ? "text-[13px]" : ""}`}>
       <section ref={(node) => { sectionRefs.current.overview = node; }} className="scroll-mt-28">
-        <div className={`relative overflow-hidden ${compact ? "h-52" : cover ? "h-[280px] sm:h-[380px]" : "h-auto min-h-44 sm:min-h-52"}`}>
+        <div className="relative overflow-hidden">
           {cover ? (
-            <img src={cover} alt={`Réalisation de ${contractor.business_name}`} className="h-full w-full object-cover" />
+            <img src={cover} alt={`Réalisation de ${contractor.business_name}`} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-[#152443] via-[#0c1629] to-background" aria-hidden="true" />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/35 to-background" aria-hidden="true" />
-          <div className={`${cover || compact ? "absolute inset-x-0 bottom-0" : "relative pt-8"} px-4 pb-5 sm:px-6`}>
-            <div className="flex items-end gap-3">
-              <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary/40 bg-card shadow-glow sm:h-20 sm:w-20">
-                {logoUrl && !logoBroken ? (
-                  <img src={logoUrl} alt={`Logo ${contractor.business_name}`} onError={() => setLogoBroken(true)} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-xl font-bold text-primary">{initials}</span>
-                )}
-              </div>
-              <div className="min-w-0 pb-1">
-                <h1 className="text-xl font-bold leading-tight text-text-strong sm:text-3xl">{contractor.business_name}</h1>
-                {contractor.specialty && <p className="mt-1 text-sm text-text-secondary">{contractor.specialty}</p>}
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-text-muted-2">
-                  {contractor.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{contractor.city}</span>}
-                  {contractor.public_status === "verified_active" ? (
-                    <span className="inline-flex items-center gap-1 text-success"><CheckCircle2 className="h-3 w-3" />Vérifié par UNPRO</span>
-                  ) : contractor.public_status === "published_pending_verification" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-text-secondary">Profil publié — vérification en cours</span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-            {!compact && contractorId && <Button asChild className="mt-4 h-11 w-full rounded-button sm:w-auto"><Link to={bookingPath}><CalendarDays className="h-4 w-4" />Prendre rendez-vous</Link></Button>}
+          <div className={`relative px-4 pb-5 sm:px-6 ${cover ? (compact ? "pt-24" : "pt-40 sm:pt-56") : "pt-8"}`}>
+            <ProfileSummary
+              gold={gold.data}
+              registeredAt={contractor.unpro_registered_at}
+              name={contractor.business_name ?? ""}
+              logoUrl={logoUrl && !logoBroken ? logoUrl : null}
+              onLogoError={() => setLogoBroken(true)}
+              specialty={contractor.specialty}
+              publicStatus={contractor.public_status}
+              chips={serviceNames}
+              area={areaLabel(areas.find((a) => a.is_primary)?.city_name ?? areas[0]?.city_name ?? contractor.city, areas.length, lang)}
+              phone={phone}
+              lang={lang}
+              onPrimary={!compact && contractorId ? checkWithClara : undefined}
+            />
           </div>
         </div>
       </section>
@@ -256,16 +262,22 @@ export default function ContractorPublicExperience({ profileData, compact = fals
 
         <section ref={(node) => { sectionRefs.current.territory = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="territory-title">
           <h2 id="territory-title" className="flex items-center gap-2 font-semibold text-text-strong"><MapPin className="h-4 w-4 text-primary" />Territoire</h2>
-          {placeId && <iframe title={`Emplacement de ${contractor.business_name} sur Google Maps`} src={`https://www.google.com/maps?q=place_id:${placeId}&z=9&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="mt-3 h-52 w-full rounded-lg border border-border" />}
-          {placeId && <p className="mt-1 text-[11px] text-text-muted-2">Carte : emplacement de l’entreprise (Google). Les villes desservies sont déclarées par l’entreprise.</p>}
-          {cityNames.length ? <details className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-text-strong">{cityNames.length} ville{cityNames.length > 1 ? "s" : ""} desservie{cityNames.length > 1 ? "s" : ""}</summary>
-            <p className="mt-2 text-sm text-text-secondary">{cityNames.join(" · ")}</p>
-          </details> : <p className="mt-3 text-sm text-text-muted-2">Aucun territoire publié.</p>}
+          <ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} />
         </section>
 
-        {projectImages.length > 0 && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
+        {(projectImages.length > 0 || videos.length > 0) && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
           <h2 id="projects-title" className="flex items-center gap-2 font-semibold text-text-strong"><Images className="h-4 w-4 text-primary" />Réalisations</h2>
+          {projects.filter(project => project.before_url && project.after_url).map(project => (
+            <div key={project.id} className="mt-4">
+              <h3 className="font-medium">{project.title}</h3>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <figure><img src={project.before_url!} alt={`Avant — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Avant</figcaption></figure>
+                <figure><img src={project.after_url!} alt={`Après — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Après</figcaption></figure>
+              </div>
+              {project.description && <p className="mt-2 text-sm text-muted-foreground">{project.description}</p>}
+            </div>
+          ))}
+          {videos.map((item, index) => <figure key={item.public_url ?? index} className="mt-4"><video controls playsInline preload="metadata" src={item.public_url!} className="max-h-[36rem] w-full rounded-lg" aria-label={item.title ?? "Vidéo des réalisations"} /><figcaption className="mt-2 text-sm">{item.title ?? "Vidéo des réalisations"}</figcaption></figure>)}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {projectImages.map((url, index) => (
               <img key={`${url}-${index}`} src={url} alt={`Réalisation ${index + 1} de ${contractor.business_name}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />

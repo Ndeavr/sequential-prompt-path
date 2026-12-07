@@ -15,11 +15,14 @@ import { Button } from "@/components/ui/button";
 import { captureAttribution, trackReferralEvent } from "@/hooks/useReferralAttribution";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import ClaraConversationBox from "@/components/home-light/ClaraConversationBox";
+import { GUARANTEE_COPY, isGuaranteeOfferParam } from "../../../supabase/functions/_shared/contractGuarantee";
 import Entry350FastCheckout from "@/components/entrepreneur/Entry350FastCheckout";
+import { ClaraWorkPanel } from "@/components/entrepreneur/ClaraContractorWorkspace";
 import UnproLogo from "@/components/brand/UnproLogo";
 import AuditVideoBlock from "@/components/audit-ia/AuditVideoBlock";
 import { buildActivation350Links, normalizeRef } from "@/lib/activation350Links";
 import WinterFreeCodeClaim from "@/components/entrepreneur/WinterFreeCodeClaim";
+import PioneerOffer from "@/features/gold/PioneerOffer";
 
 export const ACTIVATION_350_APPT_DISCLOSURE =
   "Profil + 12 mois de présence UNPRO.";
@@ -48,6 +51,7 @@ export default function PageActivation350() {
   const links = useMemo(() => buildActivation350Links(sp), [sp]);
   const [chatOpen, setChatOpen] = useState(false);
   const reviewOpen = sp.get("activate") === "1";
+  const guarantee = isGuaranteeOfferParam(sp.get("offre"));
 
   useEffect(() => {
     if (reviewOpen) requestAnimationFrame(() => document.getElementById("inscription")?.scrollIntoView({ block: "start" }));
@@ -67,8 +71,8 @@ export default function PageActivation350() {
   return (
     <main className="home-light activation-clara-page min-h-screen bg-background pb-28 text-foreground sm:pb-10">
       <Helmet>
-        <title>Profil AIPP — activation unique 350 $ + taxes | UNPRO</title>
-        <meta name="description" content="Le profil AIPP est un profil professionnel structuré qui aide les outils IA à comprendre votre entreprise. 12 mois de présence IA sur UNPRO, activation unique 350 $ + taxes." />
+        <title>Profil UNPRO — Présence IA 350 $ + taxes, paiement unique | UNPRO</title>
+        <meta name="description" content="Le profil AIPP est un profil professionnel structuré qui aide les outils IA à comprendre votre entreprise. 12 mois de présence IA sur UNPRO, 350 $ + taxes, paiement unique." />
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -83,9 +87,10 @@ export default function PageActivation350() {
 
         <div className="mt-5 rounded-[28px] border border-border bg-card p-5" data-testid="activation-350-offer">
           <p className="text-lg font-semibold">Profil AIPP + 12 mois de présence IA sur UNPRO</p>
-          <p className="mt-1 text-3xl font-semibold">350 $ <span className="text-base font-normal text-muted-foreground">+ taxes · activation unique</span></p>
+          <p className="mt-1 text-3xl font-semibold">350 $ <span className="text-base font-normal text-muted-foreground">+ taxes · paiement unique · 12 mois</span></p>
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="activation-350-monthly-equivalent">L’équivalent de 29,17 $ par mois pendant un an — 350 $ + taxes, payable en un versement.</p>
           <ul className="mt-4 space-y-2 text-sm">
-            {["Profil entreprise UNPRO complet", "12 mois de présence sur UNPRO", "Vos préférences : mandats voulus, exclusions et territoires desservis", "Aucun abonnement, aucun renouvellement automatique"].map((x) => (
+            {["Profil entreprise UNPRO complet", "12 mois de présence sur UNPRO", "Vos préférences : mandats voulus, exclusions et territoires desservis", "Couvre 12 mois, aucun renouvellement automatique"].map((x) => (
               <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{x}</li>
             ))}
           </ul>
@@ -102,6 +107,7 @@ export default function PageActivation350() {
           </div>
         </div>
 
+        {!guarantee && !reviewOpen && <PioneerOffer />}
         <p className="mt-4 text-sm text-muted-foreground">
           Vous désirez aussi des rendez-vous exclusifs&nbsp;? C'est une option distincte, jamais incluse par défaut. <Link to={links.more} className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Voir les options</Link>
         </p>
@@ -118,6 +124,7 @@ export default function PageActivation350() {
         {(sp.get("code") || "").toUpperCase().startsWith("HIVER-") || sp.get("offre") === "hiver" ? <WinterFreeCodeClaim initialCode={sp.get("code")} /> : null}
 
         {reviewOpen && <div id="inscription" className="scroll-mt-4"><Entry350FastCheckout query={sp} /></div>}
+        {sp.get("checkout") === "success" && <div className="mt-4"><ClaraWorkPanel fr returnedFromCheckout /></div>}
 
         <div id="activation-clara-chat" className="activation-clara-chat mt-4" hidden={!chatOpen}>
           <ClaraConversationBox
@@ -154,7 +161,7 @@ export default function PageActivation350() {
 
           <div className="mt-5 border-t border-border pt-5">
             <p className="text-3xl font-semibold">350 $ <span className="text-base font-normal text-muted-foreground">+ taxes</span></p>
-            <p className="mt-2 text-xs text-muted-foreground">Valeur de référence : l'ancien forfait Présence (49 $/mois) totalisait 588 $ sur 12 mois.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Tarifs réguliers Pionnier : 50 $/mois ou 500 $/an payé d’avance, avant taxes. Renouvellement seulement avec consentement explicite.</p>
           </div>
 
           <Link to={links.activate} onClick={onActivate} className={`mt-5 ${ctaCls}`}>
@@ -170,7 +177,9 @@ export default function PageActivation350() {
               <li>Prochaine étape : confirmer votre entreprise, votre métier et votre territoire, puis paiement sécurisé par Stripe. Le profil est activé seulement après confirmation du paiement.</li>
               <li>Le paiement ne vérifie pas votre licence : la vérification RBQ (si requise) se fait séparément. Sans licence valide, le profil reste privé et n'est pas jumelé.</li>
               <li>ChatGPT, Google et les autres assistants sont des outils indépendants. UNPRO ne les contrôle pas et ne garantit ni classement, ni réponse, ni indexation de leur part.</li>
-              <li>Aucun rendez-vous, recommandation ou résultat n'est garanti par l'activation.</li>
+              {guarantee
+                ? <li>Offre 10 contrats garantis : {GUARANTEE_COPY.conditions} Aucun rendez-vous ni recommandation n'est garanti séparément.</li>
+                : <li>Aucun rendez-vous, recommandation ou résultat n'est garanti par l'activation.</li>}
             </ul>
           </details>
         </section>
@@ -189,11 +198,14 @@ export default function PageActivation350() {
 
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur sm:hidden">
-        <Link to={links.activate} onClick={onActivate} className={ctaCls}>
-          Activer mon profil AIPP · 350 $
-        </Link>
-      </div>
+      {/* Barre collante masquée pendant le récapitulatif : le choix Lancement/Fondateur y porte son propre bouton et son prix. */}
+      {!reviewOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur sm:hidden" data-testid="activation-350-sticky">
+          <Link to={links.activate} onClick={onActivate} className={ctaCls}>
+            Activer mon profil AIPP · 350 $
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,0 +1,15 @@
+import vm from 'node:vm';import assert from 'node:assert/strict';import fs from 'node:fs';
+const glass=fs.readFileSync('public/reno-bulles/clara-glass.js','utf8');
+const app=fs.readFileSync('public/reno-bulles/reno-app.js','utf8');
+let d='idle';const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',remove(){}});return nodes.get(id)};
+const context=vm.createContext({currentLine:null,maudeAudio:null,maudeRequest:null,turnController:null,transcribing:false,introduced:false,AbortController,DOMException,URL:{createObjectURL:()=> 'blob:synthetic',revokeObjectURL(){}},MAUDE_LINES:{0:'Question?'},get,document:{getElementById:()=>({dataset:{state:d}})},crystalState:s=>d=s,fetch:async()=>({ok:true,headers:{get:()=> '2CjvGoUw3yLswYUbWLpH'},blob:async()=>({})}),Audio:class {paused=false;play(){this.onplaying?.();queueMicrotask(()=>{this.paused=true;this.onended?.();});return Promise.resolve();}pause(){this.paused=true;}},stopClaraSpeech(){context.currentLine=null;context.maudeRequest?.abort();context.maudeRequest=null;context.maudeAudio=null;}});
+vm.runInContext(glass.slice(glass.indexOf('function state()'),glass.indexOf('// ---- render')),context);
+vm.runInContext(app.slice(app.indexOf('async function speakClara('),app.indexOf('function introduce(')),context);
+await vm.runInContext("speakClara('Question?')",context);
+assert(context.maudeRequest,'Reproduce retained controller after actual speech completion');
+assert.equal(context.currentLine,null);assert.equal(vm.runInContext('state()',context),'idle');
+context.currentLine={};context.maudeRequest=new AbortController();assert.equal(vm.runInContext('state()',context),'thinking');
+context.maudeRequest.abort();assert.equal(vm.runInContext('state()',context),'idle');
+context.turnController=new AbortController();assert.equal(vm.runInContext('state()',context),'thinking');context.turnController=null;
+context.fetch=async()=>({ok:false,status:503});await vm.runInContext("speakClara('Question?')",context);assert.equal(vm.runInContext('state()',context),'idle');
+console.log('PASS actual Maude completion and error return idle; active preparation thinks; aborted requests do not.');

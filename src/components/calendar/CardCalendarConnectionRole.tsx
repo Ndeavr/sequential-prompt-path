@@ -1,6 +1,7 @@
 /**
  * CardCalendarConnectionRole — generic role-aware connection card with prompt + CTAs.
  */
+import GoogleCalendarSelector from "./GoogleCalendarSelector";
 import { motion } from "framer-motion";
 import { Calendar, Sparkles } from "lucide-react";
 import ButtonConnectGoogleCalendar from "./ButtonConnectGoogleCalendar";
@@ -8,6 +9,7 @@ import ButtonSubscribeAppleCalendar from "./ButtonSubscribeAppleCalendar";
 import PanelCalendarConnectionBenefits from "./PanelCalendarConnectionBenefits";
 import PanelCalendarPermissionsExplainer from "./PanelCalendarPermissionsExplainer";
 import BadgeCalendarConnectionStatus from "./BadgeCalendarConnectionStatus";
+import CalendarIntegrationRequest from "./CalendarIntegrationRequest";
 import { useCalendarConnections, useCalendarPrompt, useCalendarConversionTracking } from "@/hooks/useCalendarConnection";
 import { useEffect } from "react";
 
@@ -63,6 +65,19 @@ export default function CardCalendarConnectionRole({
         </p>
       )}
 
+      {!loading && (
+        <ul aria-label="Statut des calendriers" className="mb-4 space-y-1 text-sm">
+          <li data-testid="status-google" className="text-foreground">
+            <span className="font-semibold">Google Agenda :</span>{" "}
+            {isConnected ? "connecté (lecture des disponibilités)" : "non connecté"}
+          </li>
+          <li data-testid="status-apple" className="text-foreground">
+            <span className="font-semibold">Apple Calendar :</span>{" "}
+            {hasExternalAppleFeed ? "lien d'abonnement sortant créé" : "aucun lien créé"}
+          </li>
+        </ul>
+      )}
+
       {!loading && !isConnected && (
         <div className="space-y-2.5 mb-5">
           {hasExternalAppleFeed && (
@@ -78,7 +93,7 @@ export default function CardCalendarConnectionRole({
             surface={surface}
             role={role}
             returnTo={returnTo}
-            label={prompt?.primary_cta ?? "Connecter Google Calendar"}
+            label="Connecter Google Agenda"
             className="w-full"
           />
           {showAppleCTA && !hasExternalAppleFeed && (
@@ -106,6 +121,7 @@ export default function CardCalendarConnectionRole({
 
       {isConnected ? (
         <div className="space-y-4">
+          <GoogleCalendarSelector lang={lang} />
           <PanelCalendarConnectionBenefits role={role} />
           <PanelCalendarPermissionsExplainer />
         </div>
@@ -113,6 +129,12 @@ export default function CardCalendarConnectionRole({
         <p className="text-sm text-muted-foreground">
           Les suggestions selon vos créneaux occupés seront disponibles après une connexion Google autorisée.
         </p>
+      )}
+
+      {!loading && role !== "homeowner" && (
+        <div className="mt-5">
+          <CalendarIntegrationRequest surface={surface} />
+        </div>
       )}
     </motion.div>
   );

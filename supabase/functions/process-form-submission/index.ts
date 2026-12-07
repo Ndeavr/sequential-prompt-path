@@ -8,6 +8,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
+import { captureLaunchNotification } from './launchNotification.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -121,6 +122,10 @@ Deno.serve(async (req) => {
   let submissionId: string | undefined
   try {
     const body = await req.json()
+    if (body.action === 'capture_launch_notification') {
+      if (req.method !== 'POST') return new Response(null, { status: 405, headers: corsHeaders })
+      return await captureLaunchNotification(req, body, supabase)
+    }
     submissionId = body.submission_id || body.submissionId
   } catch { /* allow */ }
   if (!submissionId) {
@@ -132,6 +137,13 @@ Deno.serve(async (req) => {
   if (error || !sub) {
     return new Response(JSON.stringify({ error: 'not_found' }),
       { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  }
+
+  // A launch opt-in authorizes one future notification, not confirmation,
+  // admin email or generic transactional retries. Preserve the consent scope.
+  if (sub.form_type === 'launch_notification') {
+    return new Response(JSON.stringify({ ok: false, error: 'launch_notification_not_open' }),
+      { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 
   // Idempotency: if already sent, just return success

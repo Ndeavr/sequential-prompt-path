@@ -20,6 +20,7 @@ import PageHomeUnicorn from "@/pages/PageHomeUnicorn";
 // Eager on purpose: the E2E test verifies this route marker in the main bundle.
 import PageQaE2eFixture from "@/pages/qa/PageQaE2eFixture";
 // HomeAbSwitch kept on disk for legacy A/B variants (/v2, /v3).
+import RenoBulles from "@/pages/RenoBulles";
 import MainLayout from "@/layouts/MainLayout";
 const PageHomeVariantB = lazyWithRetry(() => import("@/pages/home/PageHomeVariantB"));
 const PageHomeVariantC = lazyWithRetry(() => import("@/pages/home/PageHomeVariantC"));
@@ -34,6 +35,7 @@ const PageRecommendations = lazyWithRetry(() => import("@/pages/PageRecommendati
 const PageRegistrationSuccess = lazyWithRetry(() => import("@/pages/PageRegistrationSuccess"));
 import StaticContentPage from "@/pages/static/StaticContentPage";
 import PageLanguagePolicy from "@/pages/static/PageLanguagePolicy";
+import ClaraEntrySeoHead from "@/seo/components/ClaraEntrySeoHead";
 const PageAdminLiveRuns = lazyWithRetry(() => import("@/pages/admin/PageAdminLiveRuns"));
 const AdminFunnelAudit = lazyWithRetry(() => import("@/pages/admin/AdminFunnelAudit"));
 const AdminFunnelDebug = lazyWithRetry(() => import("@/pages/admin/AdminFunnelDebug"));
@@ -41,6 +43,12 @@ const AdminConversionTruth = lazyWithRetry(() => import("@/pages/admin/AdminConv
 const PageContractorGeneratorHealth = lazyWithRetry(() => import("@/pages/admin/PageContractorGeneratorHealth"));
 const PageMemoryHealth = lazyWithRetry(() => import("@/pages/admin/PageMemoryHealth"));
 const PageRevenueReality = lazyWithRetry(() => import("@/pages/admin/PageRevenueReality"));
+const PageAdminKddV1 = lazyWithRetry(() => import("@/pages/admin/PageAdminKddV1"));
+const PageAdminPortfolioModeration = lazyWithRetry(() => import("@/pages/admin/PageAdminPortfolioModeration"));
+const PageFreePortfolio = lazyWithRetry(() => import("@/pages/entrepreneur/PageFreePortfolio"));
+const PageAdminHistoricalPresenceReview = lazyWithRetry(() => import("@/pages/admin/PageAdminHistoricalPresenceReview"));
+const PageAdminContractGuarantees = lazyWithRetry(() => import("@/pages/admin/PageAdminContractGuarantees"));
+const PageContractGuarantee = lazyWithRetry(() => import("@/pages/pro/PageContractGuarantee"));
 const PageContactedContractors = lazyWithRetry(() => import("@/pages/admin/PageContactedContractors"));
 const PageContractorForensics = lazyWithRetry(() => import("@/pages/admin/PageContractorForensics"));
 const PageRevenueDebug = lazyWithRetry(() => import("@/pages/admin/PageRevenueDebug"));
@@ -184,8 +192,11 @@ const PageGoogleProjectUsageAudit = lazyWithRetry(() => import("@/pages/admin/Pa
 // Calculators
 const PageCalculateurTaxesQuebec = lazyWithRetry(() => import("@/pages/calculators/PageCalculateurTaxesQuebec"));
 const PageIsRoyalCalculateurTaxes = lazyWithRetry(() => import("@/pages/calculators/PageIsRoyalCalculateurTaxes"));
+const InteriorPaintingPage = lazyWithRetry(() => import("@/pages/painting/InteriorPaintingPage"));
 const PaintingCalculatorPage = lazyWithRetry(() => import("@/pages/painting/PaintingCalculatorPage"));
 const PageRenovationEstimator = lazyWithRetry(() => import("@/pages/calculators/PageRenovationEstimator"));
+const PageSubventionCalculator = lazyWithRetry(() => import("@/pages/calculators/PageSubventionCalculator"));
+const PageAtticIntelligence = lazyWithRetry(() => import("@/pages/calculators/PageAtticIntelligence"));
 const PageAIGrowthDiagnostic = lazyWithRetry(() => import("@/pages/diagnostic/PageAIGrowthDiagnostic"));
 const PageDiagnostic = lazyWithRetry(() => import("@/pages/diagnostic/PageDiagnostic"));
 
@@ -202,29 +213,6 @@ const LegacyRedirect = ({ to }: { to: string }) => {
   return <Navigate to={`${to}${search}${hash}`} replace />;
 };
 
-const PageAvenirCampaign = () => {
-  const { search } = useLocation();
-  const params = new URLSearchParams(search);
-  const english = params.get("lang") === "en" || params.get("lang") === "EN";
-  const destination = `/entrepreneurs/audit-ia${search}`;
-  return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      <section className="mx-auto flex min-h-[85vh] max-w-4xl flex-col justify-center px-6 py-20 sm:px-12">
-        <p className="mb-8 text-xl font-bold tracking-widest">UNPRO <span className="block text-xs font-normal tracking-wide text-slate-300">{english ? "RENOVATION – CONSTRUCTION" : "RÉNOVATION – CONSTRUCTION"}</span></p>
-        <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-emerald-300">{english ? "The future of customer acquisition" : "L’avenir de l’acquisition de clients"}</p>
-        <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-6xl">{english ? "In five years, how will new customers find your business?" : "Dans 5 ans, comment vos nouveaux clients trouveront-ils votre entreprise?"}</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">{english ? "Search is changing. Prepare your professional profile for UNPRO’s AI-powered matching and help Clara understand which projects are right for your business." : "La recherche évolue. Préparez votre profil professionnel pour les recommandations IA d’UNPRO et aidez Clara à comprendre quels projets correspondent à votre entreprise."}</p>
-        <a href={destination} className="mt-8 inline-flex w-fit items-center justify-center rounded-xl bg-white px-6 py-4 text-base font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">{english ? "Start my free AI assessment" : "Commencer mon audit IA gratuit"}</a>
-        <p className="mt-3 text-sm text-slate-400">{english ? "Discover your next steps before choosing an offer." : "Découvrez les prochaines étapes avant de choisir une offre."}</p>
-        <div className="mt-12 grid gap-5 border-t border-slate-700 pt-8 sm:grid-cols-3">
-          {(english ? ["A professional profile", "AI-powered project matching", "Qualified, exclusive appointments when available"] : ["Un profil professionnel", "Des projets compatibles grâce à l’IA", "Des rendez-vous qualifiés et exclusifs, selon disponibilité"]).map(item => <p key={item} className="text-sm font-medium text-slate-200">{item}</p>)}
-        </div>
-        <a className="mt-10 w-fit text-sm underline text-slate-300" href={`/avenir?${new URLSearchParams([...Array.from(params.entries()).filter(([key]) => key !== "lang"), ["lang", english ? "fr" : "en"]]).toString()}`}>{english ? "Français" : "English"}</a>
-      </section>
-    </main>
-  );
-};
-
 // ─── Lazy loaded pages ───
 const PlaceholderPage = lazyWithRetry(() => import("@/pages/PlaceholderPage"));
 const Unsubscribe = lazyWithRetry(() => import("@/pages/Unsubscribe"));
@@ -233,6 +221,7 @@ const StartPage = lazyWithRetry(() => import("@/pages/StartPage"));
 const AuthCallbackPage = lazyWithRetry(() => import("@/pages/AuthCallbackPage"));
 const OnboardingPageUnpro = lazyWithRetry(() => import("@/pages/OnboardingPageUnpro"));
 const LoginPageUnpro = lazyWithRetry(() => import("@/pages/LoginPageUnpro"));
+const OAuthConsent = lazyWithRetry(() => import("@/pages/OAuthConsent"));
 const PreLoginRolePage = lazyWithRetry(() => import("@/pages/PreLoginRolePage"));
 const NotFound = lazyWithRetry(() => import("@/pages/NotFound"));
 const PageManifesto = lazyWithRetry(() => import("@/pages/PageManifesteUnpro"));
@@ -320,6 +309,7 @@ const PageAdminCriticalPathAudit = lazyWithRetry(() => import("@/pages/admin/Pag
 const AdminUIHealthMonitor = lazyWithRetry(() => import("@/pages/admin/AdminUIHealthMonitor"));
 const Search = lazyWithRetry(() => import("@/pages/Search"));
 const ContractorProfile = lazyWithRetry(() => import("@/pages/ContractorProfile"));
+const RenoBullesProfile = lazyWithRetry(() => import("@/pages/RenoBullesProfile"));
 const Login = lazyWithRetry(() => import("@/pages/Login"));
 const Signup = lazyWithRetry(() => import("@/pages/Signup"));
 const HomeownersPage = lazyWithRetry(() => import("@/pages/HomeownersPage"));
@@ -381,6 +371,9 @@ const LocalSeoPage = lazyWithRetry(() => import("@/pages/seo/LocalSeoPage"));
 const AdminLocalSeo = lazyWithRetry(() => import("@/pages/admin/AdminLocalSeo"));
 const AdminSeoArticles = lazyWithRetry(() => import("@/pages/admin/AdminSeoArticles"));
 const SeoDirectoryPage = lazyWithRetry(() => import("@/pages/seo/SeoDirectoryPage"));
+const PageSoundproofingPillar = lazyWithRetry(() => import("@/pages/seo/PageSoundproofingPillar"));
+const PageCommissionPartnership = lazyWithRetry(() => import("@/pages/entrepreneur/PageCommissionPartnership"));
+const PagePerformancePartnership = lazyWithRetry(() => import("@/pages/entrepreneur/PagePerformancePartnership"));
 const SeoArticlePage = lazyWithRetry(() => import("@/pages/seo/SeoArticlePage"));
 const PageArticlesRecentCompressedFeed = lazyWithRetry(() => import("@/pages/articles/PageArticlesRecentCompressedFeed"));
 const ProblemPage = lazyWithRetry(() => import("@/pages/seo/ProblemPage"));
@@ -404,6 +397,9 @@ const PropertyGraphPage = lazyWithRetry(() => import("@/pages/PropertyGraphPage"
 const PagePasseportMaison = lazyWithRetry(() => import("@/pages/PagePasseportMaison"));
 const AlexChat = lazyWithRetry(() => import("@/pages/AlexChat"));
 const AuthorityDashboardPage = lazyWithRetry(() => import("@/pages/AuthorityDashboardPage"));
+const PageCombinedSavings = lazyWithRetry(() => import("@/pages/PageCombinedSavings"));
+const PageTannes = lazyWithRetry(() => import("@/pages/campaign/PageTannes"));
+const PageAllume = lazyWithRetry(() => import("@/pages/campaign/PageAllume"));
 const PressRelease = lazyWithRetry(() => import("@/pages/PressRelease"));
 const AlexVoicePage = lazyWithRetry(() => import("@/pages/AlexVoicePage"));
 const AlexVoiceRealtimePage = lazyWithRetry(() => import("@/pages/AlexVoiceRealtimePage"));
@@ -720,6 +716,7 @@ const PageCalendrierIntelligent = lazyWithRetry(() => import("@/pages/entreprene
 const PageActivation350 = lazyWithRetry(() => import("@/pages/entrepreneur/PageActivation350"));
 const PageMatchingProfileWizard = lazyWithRetry(() => import("@/pages/entrepreneur/PageMatchingProfileWizard"));
 const PageForfaitGrowthCalculator = lazyWithRetry(() => import("@/pages/entrepreneur/PageForfaitGrowthCalculator"));
+const PageCroissance = lazyWithRetry(() => import("@/pages/entrepreneur/PageCroissance"));
 
 
 const PageEntrepreneurGoalToPlanLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurGoalToPlanLanding"));
@@ -922,6 +919,8 @@ const PageAffiliateActionMode = lazyWithRetry(() => import("@/pages/affiliate/Pa
 const PageAffiliateCompanyWorkspace = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliateCompanyWorkspace"));
 const PageAffiliateAssignment = lazyWithRetry(() => import("@/pages/admin/affiliate/PageAffiliateAssignment"));
 const PageAffiliateAttribution = lazyWithRetry(() => import("@/pages/admin/affiliate/PageAffiliateAttribution"));
+const PagePlusDeContrats = lazyWithRetry(() => import("@/pages/contracts/PagePlusDeContrats"));
+const PageRepresentantsConstruction = lazyWithRetry(() => import("@/pages/careers/PageRepresentantsConstruction"));
 const PageAffiliesPublic = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliesPublic"));
 const PageAffiliateOnboarding = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliateOnboarding"));
 const PageAffiliateAliasRedirect = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliateAliasRedirect"));
@@ -986,6 +985,10 @@ export const AppRouter = () => (
     <AuthOverlayPremium />
     <Suspense fallback={<LazyFallback />}>
       <Routes>
+        <Route path="/croissance" element={<PageCroissance />} />
+        <Route path="/en/croissance" element={<PageCroissance />} />
+        <Route path="/reno-bulles" element={<RenoBulles />} />
+        <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}
         <Route path="/index" element={<HomeWithFeatureFlag />} />
         <Route path="/isolation-solution-royal" element={<ContractorProfile slug="isolation-solution-royal" />} />
@@ -1005,11 +1008,11 @@ export const AppRouter = () => (
 
         {/* Public */}
         <Route path="/home-intent" element={<Suspense fallback={<LazyFallback />}><PageHomeIntentUNPRO /></Suspense>} />
-        <Route path="/alex" element={<Suspense fallback={<LazyFallback />}><PageHomeAlexConversationalLite /></Suspense>} />
-        <Route path="/alex/voice" element={<Suspense fallback={<LazyFallback />}><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/alex" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/alex/voice" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
         <Route path="/alex/demo" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationAnimated /></Suspense>} />
-        <Route path="/alex/analysis" element={<Suspense fallback={<LazyFallback />}><PageHomeAlexConversationalLite /></Suspense>} />
-        <Route path="/conversation" element={<Suspense fallback={<LazyFallback />}><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/alex/analysis" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/conversation" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
         {/* `/` = « La fin des 3 soumissions » (PageHomeSimple). Legacy A/B variants stay on /v2 and /v3. */}
         <Route path="/" element={<HomeWithFeatureFlag />} />
         <Route path="/v2" element={<Suspense fallback={<LazyFallback />}><PageHomeVariantB /></Suspense>} />
@@ -1060,8 +1063,14 @@ export const AppRouter = () => (
         <Route path="/cest-quoi-unpro" element={<Suspense fallback={<LazyFallback />}><PageUnproFAQ25 /></Suspense>} />
         <Route path="/calculateur-taxes-quebec" element={<Suspense fallback={<LazyFallback />}><PageCalculateurTaxesQuebec /></Suspense>} />
         <Route path="/isroyal/calculateur-taxes" element={<Suspense fallback={<LazyFallback />}><PageIsRoyalCalculateurTaxes /></Suspense>} />
+        <Route path="/services/peinture-interieure" element={<Suspense fallback={<LazyFallback />}><InteriorPaintingPage /></Suspense>} />
         <Route path="/peinture/calculateur" element={<Suspense fallback={<LazyFallback />}><PaintingCalculatorPage /></Suspense>} />
         <Route path="/:city/peinture/calculateur" element={<Suspense fallback={<LazyFallback />}><PaintingCalculatorPage /></Suspense>} />
+        <Route path="/calculateur-subventions" element={<Suspense fallback={<LazyFallback />}><PageSubventionCalculator /></Suspense>} />
+        {["/subventions/renoclimat", "/en/renoclimat", "/valeur-r-isolation-entretoit", "/en/attic-insulation-r-value", "/types-isolants-entretoit", "/en/attic-insulation-materials"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAtticIntelligence /></Suspense>} />)}
+        <Route path="/renoclimat" element={<Navigate to="/subventions/renoclimat" replace />} />
+        <Route path="/subventions/isolation-entretoit" element={<Navigate to="/subventions/renoclimat" replace />} />
+        <Route path="/subventions/:slug" element={<Suspense fallback={<LazyFallback />}><PageSubventionCalculator /></Suspense>} />
         <Route path="/calculateur-renovation" element={<Suspense fallback={<LazyFallback />}><PageRenovationEstimator /></Suspense>} />
         <Route path="/:city/calculateur-renovation" element={<Suspense fallback={<LazyFallback />}><PageRenovationEstimator /></Suspense>} />
         <Route path="/diagnostic-ia" element={<Suspense fallback={<LazyFallback />}><PageAIGrowthDiagnostic /></Suspense>} />
@@ -1091,6 +1100,7 @@ export const AppRouter = () => (
         <Route path="/entrepreneur/:slug/reclamer" element={<Suspense fallback={<LazyFallback />}><PageClaimWizard /></Suspense>} />
         <Route path="/entrepreneur/:slug" element={<Suspense fallback={<LazyFallback />}><ContractorSeoPage /></Suspense>} />
         <Route path="/login" element={<LoginPageUnpro />} />
+        <Route path="/.lovable/oauth/consent" element={<Suspense fallback={<LazyFallback />}><OAuthConsent /></Suspense>} />
         <Route path="/qa/e2e-fixture" element={<PageQaE2eFixture />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/signup" element={<LoginPageUnpro />} />
@@ -1154,7 +1164,6 @@ export const AppRouter = () => (
         <Route path="/entrepreneur" element={<Suspense fallback={<LazyFallback />}><PageEntrepreneurDiagnosticLanding /></Suspense>} />
         <Route path="/entrepreneur/aipp-import" element={<PageEntrepreneurLandingAIPP />} />
         <Route path="/entrepreneurs" element={<PageEntrepreneursLanding />} />
-        <Route path="/avenir" element={<PageAvenirCampaign />} />
         <Route path="/entrepreneur/analysis/loading" element={<PageAIPPAnalysisLoading />} />
         <Route path="/entrepreneur/score" element={<PageEntrepreneurScoreResult />} />
         <Route path="/aipp/:token/results" element={<PageAIPPScoreReveal />} />
@@ -1168,6 +1177,7 @@ export const AppRouter = () => (
         <Route path="/entrepreneurs/thermopompes" element={<Suspense fallback={<LazyFallback />}><PageThermopompes /></Suspense>} />
         <Route path="/calendrier-intelligent" element={<Suspense fallback={<LazyFallback />}><PageCalendrierIntelligent /></Suspense>} />
         <Route path="/entrepreneurs/activation-350" element={<Suspense fallback={<LazyFallback />}><PageActivation350 /></Suspense>} />
+        <Route path="/entrepreneurs/realisations" element={<Suspense fallback={<LazyFallback />}><PageFreePortfolio /></Suspense>} />
         {/* Profil de matching — complétion progressive avant les forfaits */}
         <Route path="/entrepreneurs/profil" element={<Suspense fallback={<LazyFallback />}><PageMatchingProfileWizard /></Suspense>} />
         {/* Founder offer — local services & professionals (12 mois gratuits, puis 350 $/an) */}
@@ -1281,6 +1291,13 @@ export const AppRouter = () => (
         <Route path="/carte" element={<PropertyMapPage />} />
         <Route path="/flywheel" element={<FlywheelPage />} />
         <Route path="/communique" element={<PressRelease />} />
+        <Route path="/tannes" element={<PageTannes />} />
+        <Route path="/allume" element={<PageAllume />} />
+        <Route path="/vision" element={<PageCombinedSavings />} />
+        <Route path="/en/vision" element={<PageCombinedSavings />} />
+        <Route path="/articles/economiser-ensemble" element={<PageCombinedSavings kind="article" />} />
+        <Route path="/en/articles/saving-together" element={<PageCombinedSavings kind="article" />} />
+        <Route path="/en/press-release" element={<PressRelease />} />
         <Route path="/authority" element={<AuthorityDashboardPage />} />
         <Route path="/energy" element={<EnergyPage />} />
         <Route path="/preventive-maintenance" element={<PreventiveMaintenancePage />} />
@@ -1311,6 +1328,16 @@ export const AppRouter = () => (
 
         {/* SEO Pages — French-first routes */}
         <Route path="/services" element={<SeoDirectoryPage />} />
+        <Route path="/insonorisation" element={<Suspense fallback={<LazyFallback />}><PageSoundproofingPillar /></Suspense>} />
+        <Route path="/en/soundproofing" element={<Suspense fallback={<LazyFallback />}><PageSoundproofingPillar lang="en" /></Suspense>} />
+        <Route path="/plus-de-contrats" element={<Suspense fallback={<LazyFallback />}><PagePlusDeContrats /></Suspense>} />
+        <Route path="/en/more-contracts" element={<Suspense fallback={<LazyFallback />}><PagePlusDeContrats lang="en" /></Suspense>} />
+        <Route path="/carrieres/representants-construction" element={<Suspense fallback={<LazyFallback />}><PageRepresentantsConstruction /></Suspense>} />
+        <Route path="/en/careers/construction-sales-representatives" element={<Suspense fallback={<LazyFallback />}><PageRepresentantsConstruction lang="en" /></Suspense>} />
+        <Route path="/commission" element={<Suspense fallback={<LazyFallback />}><PageCommissionPartnership /></Suspense>} />
+        <Route path="/en/commission" element={<Suspense fallback={<LazyFallback />}><PageCommissionPartnership lang="en" /></Suspense>} />
+        <Route path="/partenariat-performance" element={<Suspense fallback={<LazyFallback />}><PagePerformancePartnership /></Suspense>} />
+        <Route path="/en/performance-partnership" element={<Suspense fallback={<LazyFallback />}><PagePerformancePartnership lang="en" /></Suspense>} />
         <Route path="/services/:category/:city" element={<ServiceLocationPage />} />
         <Route path="/problemes" element={<ProblemGraphPage />} />
         <Route path="/probleme/:slug" element={<ProblemPage />} />
@@ -1340,6 +1367,8 @@ export const AppRouter = () => (
 
         {/* Programmatic SEO Pages */}
         <Route path="/s/:slug" element={<SeoPageRenderer />} />
+        {/* City-scoped programmatic slugs (e.g. montreal/couvreur) — canonical /s/:city/:service */}
+        <Route path="/s/:city/:service" element={<SeoPageRenderer />} />
         <Route path="/plan-du-site" element={<SeoSitemapPage />} />
 
         {/* Legacy English routes */}
@@ -1536,6 +1565,7 @@ export const AppRouter = () => (
 
         {/* Contractor Pro */}
         <Route path="/pro" element={<ProtectedRoute requiredRole="contractor"><ProDashboard /></ProtectedRoute>} />
+        <Route path="/pro/garantie-contrats" element={<ProtectedRoute requiredRole="contractor"><Suspense fallback={<LazyFallback />}><PageContractGuarantee /></Suspense></ProtectedRoute>} />
         <Route path="/pro/profile" element={<ProtectedRoute requiredRole="contractor"><ProProfile /></ProtectedRoute>} />
         <Route path="/pro/recycler-un-lead" element={<ProtectedRoute requiredRole="contractor"><Suspense fallback={<LazyFallback />}><PageRecyclerUnLead /></Suspense></ProtectedRoute>} />
         <Route path="/pro/aipp-score" element={<ProtectedRoute requiredRole="contractor"><ProAIPPScore /></ProtectedRoute>} />
@@ -1609,6 +1639,10 @@ export const AppRouter = () => (
         <Route path="/admin/acquisition/stripe" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminAcquisitionStripe /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/acquisition/activation" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminAcquisitionActivation /></Suspense></AdminProtectedRoute>} />
         <Route path="/contractor/ai-score/:prospectId" element={<Suspense fallback={<LazyFallback />}><PageContractorAIScoreLanding /></Suspense>} />
+        {/* Pages ISR en double retirées : renvoi vers la fiche canonique. */}
+        <Route path="/aipp/isolation-solution-royal" element={<Navigate to="/entrepreneur/isolation-solution-royal" replace />} />
+        <Route path="/ai-indexed-profiles/isolation-solution-royal" element={<Navigate to="/entrepreneur/isolation-solution-royal" replace />} />
+        <Route path="/ai/isolation-solution-royal" element={<Navigate to="/entrepreneur/isolation-solution-royal" replace />} />
         <Route path="/aipp/:slug" element={<PageAippPublic />} />
         <Route path="/ai-indexed-profiles/:slug" element={<PageAiIndexedProfile />} />
         <Route path="/ai/:slug" element={<Suspense fallback={<LazyFallback />}><PageAiEntity /></Suspense>} />
@@ -1770,6 +1804,10 @@ export const AppRouter = () => (
         <Route path="/activer/:slug/succes" element={<Suspense fallback={<LazyFallback />}><PageActivationSprint /></Suspense>} />
         <Route path="/admin/content-audit" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminContentAudit /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/acquisition-tests" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminAcquisitionTests /></Suspense></AdminProtectedRoute>} />
+        <Route path="/admin/kdd" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminKddV1 /></Suspense></AdminProtectedRoute>} />
+        <Route path="/admin/realisations" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminPortfolioModeration /></Suspense></AdminProtectedRoute>} />
+        <Route path="/admin/presence-historique" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminHistoricalPresenceReview /></Suspense></AdminProtectedRoute>} />
+        <Route path="/admin/garanties-contrats" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminContractGuarantees /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/revenue-gate-audit" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminRevenueGateAudit /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/revenue-path-audit" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminRevenuePathAudit /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/tunnel-reality" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageTunnelReality /></Suspense></AdminProtectedRoute>} />

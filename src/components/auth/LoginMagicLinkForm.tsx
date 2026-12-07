@@ -16,6 +16,7 @@ import { Mail, CheckCircle, Loader2 } from "lucide-react";
 import { authDebug } from "@/services/auth/authDebugBus";
 import { readRoleIntent } from "@/services/auth/roleIntent";
 import { issueRoleIntentToken, withIntentToken } from "@/services/auth/crossDeviceRoleIntent";
+import { clearFreeProfilePrefill, readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -32,7 +33,7 @@ export default function LoginMagicLinkForm({
   label,
   placeholder = "votre@courriel.com",
 }: Props) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => readFreeProfilePrefill()?.email || "");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -73,15 +74,18 @@ export default function LoginMagicLinkForm({
         return;
       }
       const intentToken = intentResult.status === "ok" ? intentResult.token : null;
+      const prefill = readFreeProfilePrefill();
       const { error } = await supabase.auth.signInWithOtp({
         email: cleaned,
         options: {
           shouldCreateUser: true,
           emailRedirectTo: withIntentToken(`${window.location.origin}/auth/callback`, intentToken),
+          ...(prefill?.email === cleaned ? { data: { first_name: prefill.first_name } } : {}),
         },
       });
       window.clearTimeout(safety);
       if (error) throw error;
+      clearFreeProfilePrefill();
       authDebug.set({ auth_step: "magic_link_sent" });
       setSent(true);
       toast.success(successMessage);

@@ -23,6 +23,8 @@ import ContractorCommsTimeline from "@/components/contractor/ContractorCommsTime
 import ContractorAccountOriginCard from "@/components/admin/contractor/ContractorAccountOriginCard";
 import ContractorRevenueJourneyCard from "@/components/admin/contractor/ContractorRevenueJourneyCard";
 import CompatibilityAdminPanel from "@/components/contractor-compatibility/CompatibilityAdminPanel";
+import GoldPanel from "@/features/gold/GoldPanel";
+import ComplimentaryActivationCard from "@/components/admin/contractor/ComplimentaryActivationCard";
 
 const statusLabels: Record<string, string> = {
   unverified: "Non vérifié",
@@ -146,6 +148,7 @@ const AdminContractorDetail = () => {
 
         {/* Origine du compte */}
         <ContractorAccountOriginCard contractorId={contractor.id} />
+        <GoldPanel contractorId={contractor.id} slug={contractor.slug} name={contractor.business_name} admin />
 
         {/* Parcours revenu */}
         <ContractorRevenueJourneyCard contractorId={contractor.id} />
@@ -318,6 +321,7 @@ const AdminContractorDetail = () => {
             </Button>
           </CardContent>
         </Card>
+        <ComplimentaryActivationCard key={contractor.id} contractorId={contractor.id} />
       </div>
     </AdminLayout>
   );

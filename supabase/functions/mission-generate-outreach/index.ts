@@ -70,11 +70,14 @@ Deno.serve(async (req) => {
 Génère des messages courts, spécifiques, axés revenus.
 Ton: direct, confiant, sans jargon d'agence marketing.
 Mentionne SEULEMENT les faiblesses fournies (jamais inventées).
+Utilise l'accroche: « Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? »
+Explique que UNPRO aide l'entreprise à se faire découvrir à l'ère de l'IA, que Clara qualifie les besoins et réserve des rendez-vous exclusifs.
+Ne promets jamais de placement, recommandation ou classement garanti sur ChatGPT, ni de partenariat officiel avec OpenAI.
 Réponds en JSON strict avec ces champs: subject, email_body, sms_body, landing_hook.
 - subject: max 60 caractères, accrocheur, sans emoji.
 - email_body: 4 à 6 phrases max, en français du Québec, avec 1 faiblesse concrète + bénéfice + CTA "Voir mon analyse complète".
-- sms_body: max 160 caractères, urgence territoire (places restantes à {ville}).
-- landing_hook: 1 phrase choc affichée en haut de la landing.`;
+- sms_body: max 160 caractères, bénéfice concret, sans rareté inventée.
+- landing_hook: accroche ci-dessus, affichée en haut de la landing.`;
 
     let generated = 0;
     for (const lead of leads) {

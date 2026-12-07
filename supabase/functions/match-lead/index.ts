@@ -4,6 +4,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 import { evaluateInsulationRules } from "../_shared/insulationProject.ts";
+import { ADDRESS_FIELD_MASK, effectiveTerritoryRules, needsAddressDetail, pickAddressHit, placesToHits, propertyPoint, territoryVerdict, type HomeownerLocation, type StoredTerritoryRule } from "../_shared/territoryRules.ts";
+import { projectSizeFit, readDeclaredSizes, type DeclaredSize } from "../_shared/projectSizeFit.ts";
+import { placesSearchTextRaw } from "../_shared/googleMapsConnector.ts";
+import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
+import { validateRenoPreview, resolveRenoCandidates } from "../_shared/renoMatchPreview.ts";
+
+const atticPreviewWindows = new Map<string, { count: number; until: number }>();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -136,16 +143,18 @@ Deno.serve(async (req) => {
     );
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } =
-      await (supabaseAuth.auth as any).getClaims(token);
-    if (claimsError || !claimsData?.claims) {
+    // This pinned SDK exposes getUser, not getClaims. Verify the bearer
+    // with Auth rather than trusting a decoded/client-supplied subject.
+    const { data: authData, error: authError } =
+      await supabaseAuth.auth.getUser(token);
+    if (authError || !authData?.user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const callerId = String((claimsData.claims as any).sub ?? "");
+    const callerId = authData.user.id;
     if (!callerId) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -153,8 +162,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { leadId } = await req.json();
-    if (!leadId) {
+    const rawBody = await req.text();
+    if (rawBody.length > 16000) return new Response(JSON.stringify({ error: "request_too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const body = JSON.parse(rawBody);
+    const renoPreview = validateRenoPreview(body);
+    const atticPreview = body.action === "attic_preview" ? validateAtticPreview(body) : null;
+    let preview: { address: string; city: string; project: Record<string, unknown> } | null = atticPreview;
+    const leadId = typeof body.leadId === "string" ? body.leadId : null;
+    if (!leadId && !preview && !renoPreview) {
       return new Response(JSON.stringify({ error: "leadId is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -166,11 +181,27 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const { data: lead, error: leadErr } = await supabase
-      .from("leads")
-      .select("*")
-      .eq("id", leadId)
-      .single();
+    if (renoPreview) {
+      const { data: property, error } = await supabase.from("properties").select("id, city, address")
+        .eq("id", renoPreview.propertyId).eq("user_id", callerId).eq("is_active", true).maybeSingle();
+      if (error) throw Error("property_read_failed");
+      if (!property || !/\d/.test(property.address ?? "") || !property.city) return new Response(JSON.stringify({ error: "property_required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // Existing preview branch exits before all match/lead writes.
+      preview = { address: property.address, city: property.city, project: renoPreview.project };
+    }
+
+    if (preview) {
+      const now = Date.now();
+      for (const [id, window] of atticPreviewWindows) if (window.until <= now) atticPreviewWindows.delete(id);
+      const window = atticPreviewWindows.get(callerId) ?? { count: 0, until: now + 3600000 };
+      if (window.count >= 30 || atticPreviewWindows.size >= 5000 && !atticPreviewWindows.has(callerId)) return new Response(JSON.stringify({ error: "preview_rate_limit" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      window.count++; atticPreviewWindows.set(callerId, window);
+    }
+    const { data: lead, error: leadErr } = preview ? { data: {
+      id: "", lead_type: "contractor", city: preview.city, project_category: renoPreview?.category ?? "isolation", specialty_needed: renoPreview ? String(renoPreview.project.surface ?? renoPreview.category) : "attic",
+      ...(renoPreview ? { property_id: renoPreview.propertyId } : {}),
+      budget_min: null, budget_max: null, language: preview.project.language, payload: { project_context: preview.project },
+    }, error: null } : await supabase.from("leads").select("*").eq("id", leadId).single();
 
     if (leadErr || !lead) {
       return new Response(JSON.stringify({ error: "Lead introuvable" }), {
@@ -181,7 +212,7 @@ Deno.serve(async (req) => {
 
     // Autorisation : le demandeur doit posséder la demande, ou être admin.
     const ownerId = (lead as any).owner_profile_id ?? null;
-    let authorized = !!ownerId && String(ownerId) === callerId;
+    let authorized = !!preview || !!ownerId && String(ownerId) === callerId;
     if (!authorized) {
       const { data: adminRole } = await supabase
         .from("user_roles")
@@ -285,7 +316,7 @@ Deno.serve(async (req) => {
     const poolRes = await supabase
       .from("contractors")
       .select(
-        "id, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, languages_spoken, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
+        "id, slug, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, languages_spoken, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
       )
       .eq("account_status", "active")
       .eq("booking_enabled", true)
@@ -319,6 +350,7 @@ Deno.serve(async (req) => {
 
     const contractorIds = contractors.map((c: any) => c.id);
     if (contractorIds.length === 0) {
+      if (preview) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0, reason: "no_eligible_pool" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { error: emptyPoolErr } = await supabase
         .from("leads")
         .update({
@@ -368,6 +400,77 @@ Deno.serve(async (req) => {
     const cats = assertQueryOk<any[]>("contractor_categories_read", catsRes);
     const catRow = assertQueryOk<any>("service_category_read", catRowRes);
     const compatRules = assertQueryOk<any[]>("contractor_matching_rules_read", compatRulesRes);
+    // No product/attic evidence means no reason to read private plans or pay
+    // for address detail. This early preview exit is strictly read-only.
+    if (atticPreview || renoPreview?.project.insulation_zone === "attic") {
+      const atticCandidates = contractors.filter((c: any) => atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
+      const supported = atticCandidates.filter((c: any) => atticMaterialSupported(String(preview?.project.preferred_material ?? "unknown"), (compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
+      if (!supported.length) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0,
+        reason: atticCandidates.length ? "material_support_unconfirmed" : "attic_support_unconfirmed" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Territoires et tailles DÉCLARÉS par l'entrepreneur (profil de jumelage,
+    // plan personnalisé). Erreur de lecture = échec explicite, jamais un repli.
+    const [profilesRes, quotesRes] = await Promise.all([
+      supabase.from("contractor_matching_profiles").select("contractor_id, answers, updated_at")
+        .in("contractor_id", contractorIds).order("updated_at", { ascending: false }),
+      supabase.from("contractor_pricing_quotes").select("contractor_id, input_payload, created_at")
+        .in("contractor_id", contractorIds).not("input_payload->project_size_mix", "is", null)
+        .order("created_at", { ascending: false }).limit(500),
+    ]);
+    const profiles = assertQueryOk<any[]>("contractor_matching_profiles_read", profilesRes);
+    const sizeQuotes = assertQueryOk<any[]>("contractor_size_quotes_read", quotesRes);
+    const territoryByContractor = new Map<string, StoredTerritoryRule[]>();
+    for (const p of profiles ?? []) {
+      const id = String(p.contractor_id);
+      if (territoryByContractor.has(id)) continue; // plus récent d'abord
+      // Inclusions : seulement si l'entrepreneur a confirmé ses préférences.
+      // Exclusions : toujours appliquées (restreindre ne crée aucune couverture).
+      territoryByContractor.set(id, effectiveTerritoryRules(p.answers));
+    }
+    // Tailles : profil de jumelage canonique d'abord (survit au devis), puis
+    // dernier devis seulement pour les dossiers antérieurs à cette copie.
+    const sizesByContractor = new Map<string, DeclaredSize[]>();
+    for (const p of profiles ?? []) {
+      const id = String(p.contractor_id);
+      if (sizesByContractor.has(id)) continue;
+      const fromProfile = readDeclaredSizes(p.answers);
+      if (fromProfile.length) sizesByContractor.set(id, fromProfile);
+    }
+    for (const q of sizeQuotes ?? []) {
+      const id = String(q.contractor_id);
+      if (!sizesByContractor.has(id)) sizesByContractor.set(id, readDeclaredSizes(q.input_payload));
+    }
+    // Adresse du propriétaire : coordonnées de la fiche propriété, sinon adresse
+    // géocodée sans ambiguïté (un seul résultat de niveau adresse). Le centre de
+    // la ville n'établit JAMAIS un rayon. Lecture seule : rien n'est réécrit.
+    let leadLocation: HomeownerLocation = { city: typedLead.city ?? null };
+    if (atticPreview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
+      try {
+        const res = await placesSearchTextRaw(`${preview.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
+        const hit = pickAddressHit(placesToHits(res.places));
+        leadLocation.point = hit?.point ?? null; leadLocation.areas = hit?.areas ?? null;
+      } catch { /* Fail closed for radius and uncertain exclusions, exactly like existing matching. */ }
+    }
+    if ((lead as { property_id?: string | null }).property_id) {
+      const { data: prop, error: propErr } = await supabase.from("properties")
+        .select("latitude, longitude, neighborhood, full_address, normalized_address, postal_code, city")
+        .eq("id", (lead as { property_id: string }).property_id).maybeSingle();
+      if (propErr) throw new Error(`property_read: ${propErr.message}`);
+      if (prop) {
+        leadLocation = { city: typedLead.city ?? prop.city ?? null, neighborhood: prop.neighborhood ?? null, point: propertyPoint(prop) };
+        const addr = prop.normalized_address || prop.full_address;
+        const needsDetail = [...territoryByContractor.values()].some((rules) => needsAddressDetail(rules, leadLocation));
+        if (needsDetail && addr) {
+          try {
+            const res = await placesSearchTextRaw(`${addr}${prop.postal_code ? `, ${prop.postal_code}` : ""}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
+            const hit = pickAddressHit(placesToHits(res.places));
+            if (!leadLocation.point) leadLocation.point = hit?.point ?? null;
+            leadLocation.areas = hit?.areas ?? null;
+          } catch { /* précision manquante : les exclusions non vérifiables restent bloquantes */ }
+        }
+      }
+    }
 
 
     // Profil de compatibilité → règles appliquées au classement.
@@ -438,12 +541,26 @@ Deno.serve(async (req) => {
     const targetCategorySlug = (catRow as any)?.slug ?? (catRow as any)?.data?.slug ?? canonicalCategory;
     const wantedCat = targetCategorySlug;
 
-    const scored = (contractors ?? [])
+    let scored = (contractors ?? [])
       .map((c: any) => {
+        const atticProject = typedLead.payload?.project_context as Record<string, unknown> | undefined;
+        if ((atticPreview || renoPreview?.project.insulation_zone === "attic") && !atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
+          return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compétence entretoit non confirmée"] };
+        }
+        if (atticProject?.insulation_zone === "attic" && typeof atticProject.preferred_material === "string" &&
+          !atticMaterialSupported(atticProject.preferred_material, (compatRules ?? []).filter((r: any) => r.contractor_id === c.id))) {
+          return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: ["Compatibilité du matériau non confirmée"] };
+        }
         const areaSet = areasByContractor.get(c.id) ?? new Set<string>();
         // Territoire : une rangée `contractor_service_areas` explicite est
         // obligatoire. La ville inscrite au profil ne qualifie jamais seule.
-        const servesCity = servesCityGate(areaSet, typedLead.city);
+        // Exclusion déclarée prioritaire, puis zone explicite ou rayon prouvé.
+        const territory = territoryVerdict(territoryByContractor.get(String(c.id)) ?? [], leadLocation);
+        if (territory.verdict === "excluded") {
+          return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: [territory.reason] };
+        }
+        // Zone exclue non vérifiable (adresse imprécise) : jamais desservi.
+        const servesCity = !territory.exclusionUncertain && (servesCityGate(areaSet, typedLead.city) || territory.verdict === "covered");
         const catSet = catsByContractor.get(c.id) ?? new Set<string>();
         const matchesCategory = !!wantedCat && catSet.has(wantedCat);
         // Admissibilité dure : catégorie canonique assignée ET territoire desservi.
@@ -451,6 +568,10 @@ Deno.serve(async (req) => {
           return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: [] };
         }
         const base = scoreContractor(c as ContractorRow, servesCity, matchesCategory, typedLead);
+        if (territory.verdict === "covered" && !servesCityGate(areaSet, typedLead.city)) base.reasons.push(territory.reason);
+        const size = projectSizeFit(sizesByContractor.get(String(c.id)) ?? [], { min: typedLead.budget_min, max: typedLead.budget_max });
+        if (size.fit === "refused") return { ...base, score: 0, reasons: [...base.reasons, size.reason as string] };
+        if (size.fit === "preferred") { base.score = Math.min(100, base.score + 5); base.reasons.push(size.reason as string); }
         const projectFit = evaluateInsulationRules(typedLead.payload?.project_context, (compatRules ?? []).filter((r: any) => r.contractor_id === c.id));
         if (!projectFit.eligible) return { ...base, score: 0, reasons: projectFit.reasons };
         base.score = Math.min(100, base.score + projectFit.boost);
@@ -493,9 +614,25 @@ Deno.serve(async (req) => {
       })
       // catégorie canonique + territoire déjà exigés : score résiduel requis
       .filter((m) => m.score >= 50)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
+    if (renoPreview) {
+      const resolved = resolveRenoCandidates(scored, compatRules ?? [], renoPreview.project.financingPreference);
+      const winner = resolved.winner;
+      const match = winner ? { id: winner.id, name: winner.business_name, slug: contractors.find((c: any) => c.id === winner.id)?.slug ?? null, score: winner.score } : null;
+      return new Response(JSON.stringify({ ok: true, preview: true, question: resolved.question, match, matches_count: match ? 1 : 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (preview) {
+      const matches = scored.slice(0, 3).map(m => ({ id: m.id, business_name: m.business_name,
+        slug: contractors.find((c: any) => c.id === m.id)?.slug ?? null,
+        reasons: m.reasons.filter(reason => !/AIPP|minimum de projet/i.test(reason)) }));
+      return new Response(JSON.stringify({ ok: true, preview: true, matches, matches_count: matches.length,
+        reason: matches.length ? null : preview.project.preferred_material === "unknown" ? "no_compatible_contractor" : "material_support_unconfirmed" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    // The saved final request uses the same preference as the read-only preview,
+    // without changing scores or letting unknown financing bypass eligibility.
+    scored = resolveRenoCandidates(scored, compatRules ?? [], (typedLead.payload?.project_context as Record<string, unknown> | undefined)?.financingPreference).ranked.slice(0, 5);
     const eligibleIds = new Set(scored.map((m) => String(m.id)));
 
     // ── Rejeu idempotent ───────────────────────────────────────────────

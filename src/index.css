@@ -6,6 +6,9 @@
 
 /* Existing auth overlay: brand surfaces scoped here, never to other routes. */
 :root {
+  --gold-surface: hsl(220 25% 7%);
+  --gold-foreground: hsl(43 78% 74%);
+  --gold-border: hsl(43 46% 47%);
   --auth-modal-start: #071329;
   --auth-modal-end: #102345;
   --auth-electric: #1269F3;
@@ -18,6 +21,11 @@
   --auth-modal-gradient: linear-gradient(160deg, var(--auth-modal-start), var(--auth-modal-end));
 }
 .dark { --auth-backdrop: hsl(220 71% 9% / 0.94); }
+.unpro-gold-badge {
+  background: var(--gold-surface);
+  color: var(--gold-foreground);
+  border-color: var(--gold-border);
+}
 .auth-overlay-backdrop {
   background: var(--auth-backdrop);
   backdrop-filter: blur(12px);
@@ -2775,6 +2783,14 @@ html[data-theme-ready="true"] .glass-btn {
 .home-light .home-clara-quick { gap: .55rem; }
 .home-light .home-clara-quick button { background: hsl(var(--muted) / .6); border-color: hsl(var(--border)); font-weight: 500; padding: .65rem 1rem; }
 .home-light .home-clara-quick button:hover:not(:disabled) { transform: none; background: hsl(var(--primary) / .15); border-color: hsl(var(--primary) / .5); }
+/* Keep selected choices legible after the shared light-theme and hover rules. */
+.home-light .home-clara-quick button[data-selected="true"],
+.home-light .home-clara-quick button[data-selected="true"]:hover:not(:disabled) {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--primary));
+}
+
 .home-light .home-clara-prompt [data-slot="input-group"] { border-color: hsl(var(--border)); box-shadow: none; border-radius: 22px; }
 .home-light .home-clara-prompt:focus-within [data-slot="input-group"] { box-shadow: 0 0 0 3px hsl(var(--primary) / .12); }
 .home-light .home-clara-mic { color: #93c5fd; background: #3b82f61a; border: 1px solid #60a5fa38; box-shadow: 0 0 18px -6px #3b82f680; }
@@ -2925,3 +2941,27 @@ html[data-theme-ready="true"] .glass-btn {
 .unpro-article th + th, .unpro-article td + td { border-left: 1px solid hsl(var(--border)); }
 .unpro-article thead th, .unpro-article tr:first-child th { background: hsl(var(--muted)); font-weight: 700; }
 .unpro-article tbody tr:last-child td { border-bottom: 0; }
+
+/* Contractor website entry: clear highlighted field on the dark contractor page. */
+.contractor-entry-field {
+  background-color: hsl(var(--foreground) / 0.12);
+  border: 2px solid hsl(var(--accent));
+  color: hsl(var(--foreground));
+  box-shadow: 0 0 0 0 hsl(var(--accent) / 0);
+}
+.contractor-entry-field::placeholder { color: hsl(var(--foreground) / 0.72); }
+.contractor-entry-field[data-empty="true"]:not(:focus) { animation: contractor-entry-glow 2.8s ease-in-out infinite; }
+.contractor-entry-field:focus,
+.contractor-entry-field:focus-visible {
+  outline: none;
+  background-color: hsl(var(--foreground) / 0.16);
+  border-color: hsl(var(--primary-tint));
+  box-shadow: 0 0 0 4px hsl(var(--accent) / 0.45);
+}
+@keyframes contractor-entry-glow {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--accent) / 0.15); }
+  50% { box-shadow: 0 0 0 6px hsl(var(--accent) / 0.4), 0 0 22px hsl(var(--accent) / 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contractor-entry-field[data-empty="true"]:not(:focus) { animation: none; box-shadow: 0 0 0 4px hsl(var(--accent) / 0.35); }
+}

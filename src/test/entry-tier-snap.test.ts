@@ -7,9 +7,11 @@ describe("entry ladder", () => {
     for (const c of [10000, 20000, 35000, 50000]) expect(src).toContain(`cents: ${c}`);
     expect(src).toContain("snapToEntryTier(finalPrice)");
   });
-  it("agreement screen never shows a guarantee number on a tier", () => {
+  it("agreement screen shows only the EXACT server-included count, never the target or capacity", () => {
     const ui = readFileSync("src/pages/contractor-funnel/PageContractorPersonalizedPlan.tsx", "utf8");
-    expect(ui).toContain("Rendez-vous exclusifs selon votre entente et votre capacité");
+    expect(ui).toContain("Forfait de rendez-vous à confirmer");
+    expect(ui).toContain("C'est un objectif, pas un nombre inclus.");
+    expect(ui).not.toContain("quote.guaranteed_appointments ?? quote.target_monthly_appointments");
     expect(ui).toContain("Voir les autres options");
   });
 });
