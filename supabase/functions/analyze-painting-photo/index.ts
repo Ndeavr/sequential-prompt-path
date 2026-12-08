@@ -1,6 +1,7 @@
 // Painting photo analyzer — Lovable AI Gateway (Gemini 2.5 Flash vision)
-// Returns wall condition + surface estimate from a photo URL.
+// Accepts an owned storage path; guest URLs are signed only inside this function.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { canAnalyzePaintingPath } from "./pathRules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,7 +10,8 @@ const corsHeaders = {
 };
 
 interface Body {
-  image_url: string;
+  image_url?: string;
+  storage_path?: string;
   estimate_id?: string;
 }
 
@@ -17,7 +19,36 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { image_url, estimate_id }: Body = await req.json();
+    const body: Body = await req.json();
+    const { estimate_id, storage_path } = body;
+    let image_url = body.image_url;
+    if (storage_path !== undefined) {
+      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+      const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      let userId: string | null = null;
+      let isAdmin = false;
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      if (token) {
+        const { data } = await admin.auth.getUser(token);
+        userId = data?.user?.id ?? null;
+        if (userId) {
+          const { data: role } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+          isAdmin = !!role;
+        }
+      }
+      if (!canAnalyzePaintingPath(storage_path, { userId, isAdmin })) {
+        return new Response(JSON.stringify({ error: "forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: signed } = await admin.storage.from("painting-photos").createSignedUrl(storage_path, 600);
+      if (!signed?.signedUrl) {
+        return new Response(JSON.stringify({ error: "not_found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      image_url = signed.signedUrl;
+    }
     if (!image_url || typeof image_url !== "string") {
       return new Response(JSON.stringify({ error: "image_url required" }), {
         status: 400,
@@ -71,14 +102,12 @@ Deno.serve(async (req) => {
     const raw: string = data?.choices?.[0]?.message?.content ?? "{}";
     let parsed: Record<string, unknown> = {};
     try {
-      // Strip fenced code blocks if any
       const cleaned = raw.replace(/```json|```/g, "").trim();
       parsed = JSON.parse(cleaned);
     } catch {
       parsed = { summary: raw.slice(0, 200) };
     }
 
-    // Persist if estimate_id provided (uses service role)
     if (estimate_id) {
       const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
       const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -91,7 +120,7 @@ Deno.serve(async (req) => {
           detected_condition: (parsed.detectedCondition as string) || null,
         })
         .eq("estimate_id", estimate_id)
-        .eq("image_url", image_url);
+        .eq("image_url", storage_path ?? image_url);
     }
 
     return new Response(JSON.stringify({ ok: true, analysis: parsed }), {

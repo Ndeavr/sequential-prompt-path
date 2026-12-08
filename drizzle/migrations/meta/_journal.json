@@ -470,6 +470,20 @@
       "when": 1796695748059,
       "tag": "0066_reuse_owned_property_for_design_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796738655810,
+      "tag": "0067_tighten_internal_access_and_public_projections",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796738925051,
+      "tag": "0068_bound_owner_access_and_published_slots",
+      "breakpoints": true
     }
   ]
 }

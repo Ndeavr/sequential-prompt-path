@@ -35,18 +35,19 @@ export async function uploadPaintingPhoto(
     .from("painting-photos")
     .upload(path, file, { upsert: false, contentType: file.type });
   if (error) return null;
-  // For private bucket use signed URL
+  // Guests never receive a signing capability: the server authorizes the unguessable path.
+  if (path.startsWith("guest/")) return { publicUrl: "", storagePath: path };
   const { data: signed } = await supabase.storage
     .from("painting-photos")
-    .createSignedUrl(path, 60 * 60 * 24 * 7);
+    .createSignedUrl(path, 60 * 60);
   if (!signed?.signedUrl) return null;
   return { publicUrl: signed.signedUrl, storagePath: path };
 }
 
-export async function analyzePhotoInline(imageUrl: string): Promise<Record<string, unknown> | null> {
+export async function analyzePhotoInline(storagePath: string): Promise<Record<string, unknown> | null> {
   try {
     const { data, error } = await supabase.functions.invoke("analyze-painting-photo", {
-      body: { image_url: imageUrl },
+      body: { storage_path: storagePath },
     });
     if (error) return null;
     return (data as { analysis?: Record<string, unknown> })?.analysis ?? null;

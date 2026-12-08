@@ -171,7 +171,7 @@ export default function PaintingCalculatorPage() {
   // --- Handlers
   async function handlePhotoUpload(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const ownerKey = user?.id ?? "guest";
+    const ownerKey = user?.id ?? `guest/${getGuestSessionId()}`;
     for (const file of Array.from(files).slice(0, 6)) {
       const placeholder: PaintingPhoto = {
         url: URL.createObjectURL(file),
@@ -188,12 +188,12 @@ export default function PaintingCalculatorPage() {
         continue;
       }
       // Inline analysis (Gemini Vision)
-      const ai = await analyzePhotoInline(uploaded.publicUrl);
+      const ai = await analyzePhotoInline(uploaded.storagePath);
       setPhotos((p) =>
         p.map((ph) =>
           ph === placeholder
             ? {
-                url: uploaded.publicUrl,
+                url: uploaded.publicUrl || placeholder.url,
                 storagePath: uploaded.storagePath,
                 analyzing: false,
                 aiNotes: (ai as any) ?? undefined,

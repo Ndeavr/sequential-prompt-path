@@ -104583,6 +104583,10 @@ export type Database = {
         Args: { _contractor_id: string }
         Returns: Json
       }
+      get_public_contractor_reputation: {
+        Args: { _slug: string }
+        Returns: Json
+      }
       get_public_impact_snapshot: {
         Args: Record<PropertyKey, never>
         Returns: Json

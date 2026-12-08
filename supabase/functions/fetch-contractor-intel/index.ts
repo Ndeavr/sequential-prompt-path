@@ -74,6 +74,25 @@ Deno.serve(async (req) => {
     const slug = url.searchParams.get("slug") ?? "";
     const force = url.searchParams.get("force") === "1";
 
+    const supaUrl = Deno.env.get("SUPABASE_URL")!;
+    const supaKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supaUrl, supaKey);
+
+    if (force) {
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: authData } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
+      const userId = authData.user?.id;
+      const { data: adminRole } = userId
+        ? await supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle()
+        : { data: null };
+      if (!adminRole) {
+        return new Response(JSON.stringify({ error: "admin_required" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const identity = REGISTRY[slug];
     if (!identity) {
       return new Response(
@@ -82,15 +101,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supaUrl = Deno.env.get("SUPABASE_URL")!;
-    const supaKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supaUrl, supaKey);
-
-    // Cache check
+    // Cache check — return only the public payload, never admin_notes or internal columns.
     if (!force) {
       const { data: cached } = await supabase
         .from("contractor_intel_snapshots")
-        .select("*")
+        .select("payload,fetched_at")
         .eq("slug", slug)
         .eq("source", "firecrawl")
         .maybeSingle();
@@ -144,7 +159,7 @@ Deno.serve(async (req) => {
         { slug, source: "firecrawl", payload, fetched_at: new Date().toISOString() },
         { onConflict: "slug,source" },
       )
-      .select("*")
+      .select("payload,fetched_at")
       .maybeSingle();
 
     return new Response(
