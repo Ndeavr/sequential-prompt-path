@@ -27,49 +27,93 @@ const turn=runClaraTurn;
 runClaraTurn=function(m){cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
 async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...init,headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(init.headers||{})}});if(r.status===401)throw Error('auth');if(!r.ok)throw Error('db');return r.json();}
-function goLogin(){const back='/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
+// Same-tab handoff for the UNPRO-hosted experience: no popup dependency,
+// no address in the URL, and no second property writer.
+const HANDOFF='reno-address-handoff-v1';
+function readHandoff(){
+ try{const v=JSON.parse(sessionStorage.getItem(HANDOFF)||'null');return v&&typeof v.request==='string'&&v.expires>Date.now()?v:null;}catch{return null;}
+}
+function beginAddressBridge(mode,prefill={},ownerId=null){
+ const request=crypto.randomUUID();
+ try{
+  sessionStorage.setItem('clara-dialogue-v1',JSON.stringify(dialogue));
+  sessionStorage.setItem(HANDOFF,JSON.stringify({request,mode,ownerId,expires:Date.now()+60*60*1000,...prefill}));
+ }catch{
+  const status=el('p',{role:'alert',textContent:'Impossible de conserver votre recherche sur cet appareil. Autorisez le stockage du navigateur, puis réessayez.'});
+  get('dockBody').append(status);return;
+ }
+ const path='/reno-bulles/profile?source=unpro&flow=address&mode='+mode+'&request='+encodeURIComponent(request);
+ try{(window.top||window).location.assign(path);}catch{window.location.assign(path);}
+}
+function goLogin(){beginAddressBridge('choose');}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
-function resume(p){
- home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
- if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
- const pending=sessionStorage.getItem('reno-booking-slug');
- if(pending&&Object.hasOwn(actionsByProfile,pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
- turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
+function resume(p,ownerId){
+ home={city:p.city||'',propertyId:p.id,confirmedLocation:true,ownerId};
+ try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}
+ dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
+ if(dockDialog.open)dockDialog.close();
+ if(location.hash==='#address'){
+  history.replaceState(null,'',location.pathname+'#bubbles');
+  try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}
+ }
+ let pending=null;try{pending=sessionStorage.getItem('reno-booking-slug');}catch{}
+ if(pending&&Object.hasOwn(actionsByProfile,pending)){
+  sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;
+ }
+ // Continue the existing qualification or rerun the matcher with the same facts.
+ // Do not manufacture a new answer for the language model.
+ window.resumeRenoSearch();
 }
-async function openAddressGate(){
+function exactAddress(address){return /^\d+[A-Za-z]?\s+\S.{2,}/.test((address||'').trim());}
+async function openAddressGate(preferredId){
  const body=dockPanel('Adresse du projet','Vérification de votre compte UNPRO…');body.classList.add('shared-profile');
- const status=el('p',{role:'status'});body.append(status);
+ stopVoiceCapture();cancelIntro();
  const s=session();
- if(!s){body.replaceChildren(el('p',{textContent:'Connectez-vous ou créez votre compte UNPRO gratuit. Votre conversation est conservée et vous reviendrez ici pour créer votre fiche propriété.'}),el('button',{type:'button',className:'action',textContent:'Me connecter ou créer mon compte',onclick:goLogin}));return;}
- let props;
- try{props=await rest('properties?select=id,address,city,postal_code&user_id=eq.'+s.user.id+'&is_active=eq.true&order=created_at.desc&limit=5',s);}
- catch(e){if(e.message==='auth')return goLogin();body.replaceChildren(el('p',{role:'alert',textContent:'Impossible de lire vos propriétés pour le moment.'}),el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:openAddressGate}));return;}
- const exact=props.filter(p=>/\d/.test(p.address||'')&&(p.address||'').trim().length>4);
- if(exact.length){
-  body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
-  for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
-  body.append(el('button',{type:'button',className:'action',textContent:'Changer d’adresse',onclick:()=>form(body,s)}));
- }else form(body,s);
+ if(!s){
+  body.replaceChildren(el('p',{textContent:'Connectez-vous ou créez votre compte UNPRO gratuit. Votre conversation est conservée et vous reviendrez ici.'}),el('button',{type:'button',className:'action',textContent:'Me connecter ou créer mon compte',onclick:goLogin}));return;
+ }
+ let props,profile;
+ try{
+  [props,profile]=await Promise.all([
+   rest('properties?select=id,address,city,postal_code&user_id=eq.'+encodeURIComponent(s.user.id)+'&is_active=eq.true&order=created_at.desc',s),
+   rest('profiles?select=address_line_1,city&user_id=eq.'+encodeURIComponent(s.user.id)+'&limit=1',s)
+  ]);
+ }catch(e){
+  if(e.message==='auth')return goLogin();
+  body.replaceChildren(el('p',{role:'alert',textContent:'Impossible de lire vos propriétés pour le moment.'}),el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:()=>openAddressGate(preferredId)}));return;
+ }
+ if(session()?.user.id!==s.user.id)return goLogin();
+ const exact=props.filter(p=>exactAddress(p.address)&&String(p.city||'').trim().length>=2);
+ const handoff=readHandoff();
+ const selected=preferredId||(handoff?.mode==='add'&&handoff.ownerId===s.user.id?handoff.selectedPropertyId:null);
+ const restored=selected&&exact.find(p=>p.id===selected);
+ if(restored){
+  try{sessionStorage.removeItem(HANDOFF);}catch{}
+  return resume(restored,s.user.id);
+ }
+ if(handoff&&(handoff.mode==='choose'||handoff.ownerId!==s.user.id||handoff.selectedPropertyId)){
+  try{sessionStorage.removeItem(HANDOFF);}catch{}
+ }
+ body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
+ if(selected)body.append(el('p',{role:'alert',textContent:'Cette propriété ne peut pas être sélectionnée. Choisissez une adresse de votre dossier.'}));
+ for(const p of exact){
+  body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p,s.user.id)}));
+ }
+ const saved=profile?.[0];
+ const profileAddress=String(saved?.address_line_1||'').trim(),profileCity=String(saved?.city||'').trim();
+ if(exactAddress(profileAddress)&&profileCity&&!exact.some(p=>normalize(p.address)===normalize(profileAddress)&&normalize(p.city)===normalize(profileCity))){
+  body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+profileAddress+', '+profileCity,onclick:()=>beginAddressBridge('add',{address:profileAddress,city:profileCity},s.user.id)}));
+ }else if(profileCity&&!exact.length){
+  body.append(el('p',{textContent:'Votre ville au dossier : '+profileCity+'. Complétez votre adresse.'}));
+ }
+ if(!exact.length&&!profileAddress)body.append(el('p',{textContent:'Ajoutez votre première propriété à votre compte UNPRO.'}));
+ body.append(el('button',{type:'button',className:'action',textContent:exact.length||profileAddress?'Autre adresse':'Ajouter mon adresse',onclick:()=>beginAddressBridge('add',{city:profileCity||dialogue.facts.city||''},s.user.id)}));
 }
-function form(body,s){
- const f=el('form',{noValidate:true});
- const field=(id,label,ac,req)=>{const i=el('input',{id,name:id,autocomplete:ac,required:req});i.style.cssText='width:100%;padding:12px;border-radius:12px;margin:4px 0 10px;color:#17191b';return [el('label',{htmlFor:id,textContent:label}),i];};
- const [la,a]=field('rbAddress','Adresse (numéro et rue)','street-address',true),[lc,c]=field('rbCity','Ville','address-level2',true),[lp,pc]=field('rbPostal','Code postal','postal-code',true);
- const err=el('p',{role:'alert'});const save=el('button',{type:'submit',className:'action',textContent:'Créer ma fiche propriété'});
- f.append(la,a,lc,c,lp,pc,err,save);body.replaceChildren(el('h3',{textContent:'Créez votre fiche propriété'}),f);a.focus();
- f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
-  const addr=a.value.trim(),city=c.value.trim(),postal=pc.value.trim().toUpperCase().replace(/\s+/g,'');
-  if(!/^\d+[A-Za-z]?\s+\S.{2,}/.test(addr)){err.textContent='Indiquez le numéro civique et la rue (une ville seule ne suffit pas).';return;}
-  if(city.length<2){err.textContent='Indiquez la ville.';return;}
-  if(!/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(postal)){err.textContent='Code postal invalide (ex. H2Y 1H1).';return;}
-  save.disabled=true;save.textContent='Enregistrement…';
-  const pf=postal.slice(0,3)+' '+postal.slice(3);
-  try{const rows=await rest('properties',s,{method:'POST',body:JSON.stringify({user_id:s.user.id,address:addr,city,postal_code:pf,province:'QC',full_address:addr+', '+city+', QC '+pf})});
-   if(!rows?.[0]?.id)throw Error('db');resume(rows[0]);}
-  catch(e){if(e.message==='auth')return goLogin();save.disabled=false;save.textContent='Réessayer';err.textContent='La fiche n’a pas été enregistrée. Vos informations sont conservées : réessayez.';}
- };
-}
-try{const saved=JSON.parse(sessionStorage.getItem('reno-property')||'null');if(saved?.propertyId)home=saved;}catch{}
+try{
+ const saved=JSON.parse(sessionStorage.getItem('reno-property')||'null');
+ if(saved?.propertyId&&saved.ownerId===session()?.user.id)home=saved;
+ else sessionStorage.removeItem('reno-property');
+}catch{}
 // Reuse canonical leads and match-lead; user JWT/RLS owns every private write.
 window.requestRenoMatch=async function(facts){
  const s=session();

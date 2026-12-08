@@ -9,15 +9,11 @@ function openUnproProfile(){
  body.classList.add('shared-profile');
  if(unproProfile){
   const heading=document.createElement('h3');heading.textContent='Pour quelle propriété?';body.append(heading);
-  if(!unproProfile.properties.length){const p=document.createElement('p');p.textContent='Ajoutez votre première propriété dans UNPRO.';body.append(p);}
+  if(!unproProfile.properties.length){const p=document.createElement('p');p.textContent='Ajoutez votre première propriété ou confirmez l’adresse de votre dossier.';body.append(p);}
   for(const property of unproProfile.properties){
-   const b=profileButton(body,[property.address,property.city].filter(Boolean).join(' · ')||'Ma propriété',()=>{
-    home={city:property.city,propertyId:property.id};
-    dockDialog.close();
-    if(get('bubblePage').hidden)location.hash='bubbles';
-    runClaraTurn('Je cherche un entrepreneur pour ma propriété à '+property.city+(property.property_type?' ('+property.property_type+')':'')+'.');
-   });b.classList.add('property-choice');
+   const b=profileButton(body,[property.address,property.city].filter(Boolean).join(' · ')||'Ma propriété',()=>window.openAddressGate(property.id));b.classList.add('property-choice');
   }
+  profileButton(body,'Autre adresse',()=>window.openAddressGate());
   profileButton(body,'Actualiser mon profil',connectUnproProfile);
   profileButton(body,'Masquer mon profil sur cet appareil',()=>{unproProfile=null;profileConnection=null;home=null;openUnproProfile();});
  }else profileButton(body,'Connecter mon compte UNPRO',connectUnproProfile);
@@ -43,5 +39,6 @@ window.addEventListener('message',event=>{
  unproProfile={name:data.profile.name.slice(0,120),properties};profileConnection=null;
  pending.popup.close();
  if(dockDialog.open)dockDialog.close();
- openUnproProfile();
+ const selected=properties.find(p=>p.id===data.selectedPropertyId);
+ if(selected)window.openAddressGate(selected.id);else openUnproProfile();
 });
