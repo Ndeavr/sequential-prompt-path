@@ -1,84 +1,37 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Award,
-  CalendarDays,
-  CheckCircle2,
-  ExternalLink,
-  Images,
-  MapPin,
-  MessageCircleMore,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Wrench,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, ExternalLink, Images, MapPin, MessageCircleMore, Phone, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import ProfessionalVerificationsCard from "@/components/compliance/ProfessionalVerificationsCard";
 import ServiceTerritoryMap from "./ServiceTerritoryMap";
 import ProfileSummary, { areaLabel } from "./ProfileSummary";
+import { publicProfileAction } from "./profileAction";
 import { useGold } from "@/features/gold/useGold";
 import GoldBadge from "@/features/gold/GoldBadge";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
-import { useAuth } from "@/hooks/useAuth";
-import {
-  useContractorPublicProjects,
-  useContractorReviewSources,
-  useHomeownerContractorCompatibility,
-} from "@/hooks/useContractorPublicPage";
+import { useContractorPublicProjects, useContractorReviewSources, useHomeownerContractorCompatibility } from "@/hooks/useContractorPublicPage";
 import { usePublicContractorReviews } from "@/hooks/usePublicContractors";
+import { useAuth } from "@/hooks/useAuth";
 import type { Json } from "@/integrations/supabase/types";
+import "./publicProfile.css";
 
 type ContractorRecord = {
-  unpro_registered_at?: string | null;
-  id?: string;
-  business_name?: string | null;
-  specialty?: string | null;
-  city?: string | null;
-  admin_verified?: boolean | null;
-  public_status?: string | null;
-  logo_url?: string | null;
-  portfolio_urls?: string[] | null;
-  profession_code?: string | null;
-  neq?: string | null;
-  rbq_number?: string | null;
-  description?: string | null;
-  legal_name?: string | null;
-  website?: string | null;
-  phone?: string | null;
-  rating?: number | null;
-  review_count?: number | null;
+  id?: string; slug?: string | null; unpro_registered_at?: string | null;
+  business_name?: string | null; specialty?: string | null; city?: string | null;
+  public_status?: string | null; logo_url?: string | null; portfolio_urls?: string[] | null;
+  profession_code?: string | null; neq?: string | null; rbq_number?: string | null;
+  description?: string | null; legal_name?: string | null; website?: string | null; phone?: string | null;
+  rating?: number | null; review_count?: number | null;
+  booking_enabled?: boolean | null; is_accepting_appointments?: boolean | null;
 };
-
 type ProfileData = ContractorRecord & {
   contractor?: ContractorRecord;
-  projects?: Array<{
-    id: string;
-    title?: string | null;
-    city?: string | null;
-    year?: number | null;
-    description?: string | null;
-    before_url?: string | null;
-    after_url?: string | null;
-    photos?: Json;
-  }>;
-  services?: Array<{ service_name_fr?: string | null }>;
+  projects?: Array<{ id: string; title?: string | null; city?: string | null; year?: number | null; description?: string | null; before_url?: string | null; after_url?: string | null; photos?: Json }>;
+  services?: Array<{ service_name_fr?: string | null; service_name_en?: string | null; description_fr?: string | null; description_en?: string | null }>;
   service_areas?: Array<{ city_name?: string | null; city_slug?: string | null; is_primary?: boolean | null }>;
   media?: Array<{ media_type?: string | null; public_url?: string | null; title?: string | null; description?: string | null; alt_text?: string | null }>;
 };
-
-type Props = {
-  profileData: ProfileData;
-  compact?: boolean;
-};
-
-function publicWebsite(value?: string | null) {
-  if (!value) return null;
-  try { const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`); return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : null; } catch { return null; }
-}
-
 const RAW_PUBLIC = /^https:\/\/raw\.githubusercontent\.com\/Ndeavr\/sequential-prompt-path\/[^/]+\/public(\/.+)$/;
 // Native raster files extracted from the brand's official site (same artwork, crisp).
 const NATIVE_ASSETS: Record<string, string> = {
@@ -92,247 +45,138 @@ export function resolvePublicAsset(url?: string | null) {
   return NATIVE_ASSETS[path] ?? path;
 }
 
-const SERVICE_HINTS: Array<[RegExp, string]> = [
-  [/fibre de verre|isolation d.entretoit/i, "Ajout d’isolant soufflé dans l’entretoit pour réduire les pertes de chaleur."],
-  [/ventilation|déflecteur/i, "Circulation d’air sous le toit pour limiter condensation et barrages de glace."],
-  [/étanchéité|calfeutrage/i, "Colmatage des fuites d’air entre la maison et l’entretoit."],
-  [/moisissure/i, "Traitement des surfaces touchées dans l’entretoit."],
-  [/vermiculite/i, "Retrait encadré de l’ancien isolant vermiculite."],
-  [/soffite/i, "Dégagement des soffites pour rétablir l’entrée d’air."],
-];
-const serviceHint = (name: string) => SERVICE_HINTS.find(([re]) => re.test(name))?.[1] ?? null;
 
 const tabs = [
-  { id: "overview", label: "Aperçu", icon: Sparkles },
-  { id: "services", label: "Services", icon: Wrench },
-  { id: "territory", label: "Territoire", icon: MapPin },
-  { id: "projects", label: "Réalisations", icon: Images },
-  { id: "verifications", label: "Vérifications", icon: ShieldCheck },
-  { id: "reviews", label: "Avis", icon: MessageCircleMore },
+  { id: "overview", label: "Aperçu", en: "Overview", icon: Sparkles },
+  { id: "services", label: "Services", en: "Services", icon: Wrench },
+  { id: "projects", label: "Réalisations", en: "Projects", icon: Images },
+  { id: "territory", label: "Territoire", en: "Service area", icon: MapPin },
+  { id: "verifications", label: "Vérifications", en: "Credentials", icon: ShieldCheck },
+  { id: "reviews", label: "Avis", en: "Reviews", icon: MessageCircleMore },
 ] as const;
 
-export default function ContractorPublicExperience({ profileData, compact = false }: Props) {
+export default function ContractorPublicExperience({ profileData, compact = false }: { profileData: ProfileData; compact?: boolean }) {
   const contractor = profileData.contractor ?? profileData;
-  const contractorId = contractor.id as string | undefined;
+  const contractorId = contractor.id;
+  const { lang } = useLanguage();
+  const fr = lang === "fr";
+  const t = (a: string, b: string) => fr ? a : b;
   const gold = useGold(contractorId);
-  const website = publicWebsite(contractor.website);
-  const phone = contractor.phone?.replace(/[^+\d]/g, "");
-  const services = profileData.services ?? [];
-  const areas = profileData.service_areas ?? [];
-  const media = useMemo(() => profileData.media ?? [], [profileData.media]);
-  const { user } = useAuth();
   const clara = useAlexVoice();
+  const { user } = useAuth();
   const { data: compatibility } = useHomeownerContractorCompatibility(contractorId);
   const { data: reviews = [] } = usePublicContractorReviews(contractorId);
   const { data: reviewSources = [] } = useContractorReviewSources(contractorId);
   const { data: queriedProjects = [] } = useContractorPublicProjects(contractorId);
   const projects = profileData.projects ?? queriedProjects;
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]["id"]>("overview");
-  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-
-  const [brokenAwards, setBrokenAwards] = useState<Record<number, boolean>>({});
+  const areas = profileData.service_areas ?? [];
+  const services = profileData.services ?? [];
+  const serviceNames = Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).filter((s): s is string => !!s)));
+  const media = useMemo(() => profileData.media ?? [], [profileData.media]);
+  const awards = media.filter(m => m.media_type === "award" && m.public_url);
+  const videos = media.filter(m => m.media_type === "video" && m.public_url);
+  const images = useMemo(() => Array.from(new Set([
+    ...media.filter(m => !m.media_type || ["photo", "before_after", "project"].includes(m.media_type)).map(m => resolvePublicAsset(m.public_url)),
+    ...(contractor.portfolio_urls ?? []).map(resolvePublicAsset),
+    ...projects.flatMap(p => [p.after_url, p.before_url, ...(Array.isArray(p.photos) ? p.photos.filter((v): v is string => typeof v === "string") : [])]),
+  ].filter((v): v is string => !!v))), [media, contractor.portfolio_urls, projects]);
+  const [brokenImages, setBrokenImages] = useState<string[]>([]);
   const [logoBroken, setLogoBroken] = useState(false);
+  const visibleImages = images.filter(src => !brokenImages.includes(src));
+  const cover = visibleImages[0];
+  const imageFailed = (src: string) => setBrokenImages(prev => prev.includes(src) ? prev : [...prev, src]);
   const logoUrl = resolvePublicAsset(contractor.logo_url);
-  const awards = media.filter((item) => item.media_type === "award" && item.public_url).map((item) => ({ ...item, public_url: resolvePublicAsset(item.public_url) }));
-  const videos = media.filter((item) => item.media_type === "video" && item.public_url);
-  const projectMedia = media.filter((item) => item.media_type !== "award" && item.media_type !== "video");
-  const cover = projectMedia.find((item) => item.public_url)?.public_url ?? contractor.portfolio_urls?.find(Boolean) ?? null;
-  const gallery = useMemo(() => {
-    const mediaUrls = projectMedia.map((item) => item.public_url).filter(Boolean);
-    return Array.from(new Set([...mediaUrls, ...(contractor.portfolio_urls ?? [])]));
-  }, [contractor.portfolio_urls, projectMedia]);
-  const googleSource = reviewSources.find((source) => source.source_name.toLowerCase().includes("google"));
-  const projectImages = Array.from(new Set(projects.flatMap((project) => [project.after_url, project.before_url, ...(Array.isArray(project.photos) ? project.photos.filter((p): p is string => typeof p === "string") : [])]).filter((u): u is string => !!u).concat(gallery as string[]))).slice(0, 9);
-  const visibleTabs = tabs.filter((tab) => tab.id !== "projects" || projectImages.length > 0 || videos.length > 0);
-  const serviceNames = (services.length ? services.map((service) => service.service_name_fr) : [contractor.specialty]).filter((service): service is string => !!service);
-  const placeId = googleSource?.profile_url?.match(/query_place_id=([\w-]+)/)?.[1] ?? null;
-  const googleReviewsUrl = placeId ? `https://search.google.com/local/reviews?placeid=${placeId}` : googleSource?.profile_url ?? null;
-  const unproRating = reviews.length > 0 ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null;
-  const hasGoogleAggregate = !!googleSource && contractor.rating != null && (contractor.review_count ?? 0) > 0;
-
-  const selectTab = (id: (typeof tabs)[number]["id"]) => {
+  const action = publicProfileAction(contractor, lang);
+  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [activeTab, setActiveTab] = useState<string>("overview");
+  const hasReviews = reviews.length > 0 || reviewSources.length > 0;
+  const visibleTabs = tabs.filter(tab =>
+    (tab.id !== "projects" || visibleImages.length > 0 || videos.length > 0) &&
+    (tab.id !== "reviews" || hasReviews) &&
+    (tab.id !== "services" || serviceNames.length > 0) &&
+    (tab.id !== "territory" || areas.length > 0 || contractor.city)
+  );
+  const googleSource = reviewSources.find(source => source.source_name.toLowerCase().includes("google"));
+  const googleReviewsUrl = googleSource?.profile_url;
+  const unproRating = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null;
+  const selectTab = (id: string) => {
     setActiveTab(id);
-    sectionRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    sectionRefs.current[id]?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
-
-  const openCompatibility = () => {
-    if (compatibility || !contractorId) return;
-    clara.openAlex(
-      "contractor_compatibility",
-      `Calculer la compatibilité avec ${contractor.business_name}. Recueillir seulement les renseignements manquants pour le projet actif. Entrepreneur: ${contractorId}`,
-    );
-  };
-
-  const { lang } = useLanguage();
   const checkWithClara = () => {
     if (!contractorId) return;
-    clara.openAlex(
-      "contractor_compatibility",
-      `Le propriétaire veut vérifier si ${contractor.business_name} convient à son projet. Comprendre le besoin d'abord, une question à la fois, puis évaluer la compatibilité selon les données vérifiées seulement. Entrepreneur: ${contractorId}`,
-    );
+    clara.openAlex("contractor_compatibility", `Le propriétaire veut vérifier si ${contractor.business_name} convient à son projet. Comprendre le besoin d'abord, une question à la fois. Recueillir seulement les renseignements manquants pour le projet actif, conserver l'adresse et le contexte déjà déclarés. Évaluer selon les données vérifiées seulement. Entrepreneur: ${contractorId}`);
   };
+  const primary = (className = "") => action && (
+    <Button asChild size="lg" className={`min-h-12 h-auto w-full gap-2 whitespace-normal rounded-button px-5 py-3 text-center ${className}`}>
+      {action.kind === "booking" ? <Link to={user ? action.href : `/login?redirect=${encodeURIComponent(action.href)}`}><CalendarDays className="h-4 w-4 shrink-0" aria-hidden />{action.label}</Link> : <a href={action.href} {...(action.kind === "website" ? { target: "_blank", rel: "noopener noreferrer" } : {})}><Phone className="h-4 w-4 shrink-0" aria-hidden />{action.label}</a>}
+    </Button>
+  );
+  const actions = <>
+    {primary()}
+    {action && action.kind !== "booking" && <p className="text-sm leading-relaxed text-text-secondary">{t("Contact direct · réservation en ligne non disponible", "Direct contact · online booking unavailable")}</p>}
+    {contractorId && <Button variant="outline" onClick={checkWithClara} className="min-h-12 h-auto w-full gap-2 whitespace-normal rounded-button border-primary/30 bg-card py-3 text-primary"><MessageCircleMore className="h-4 w-4 shrink-0" aria-hidden />{t("Parler avec Clara", "Talk with Clara")}</Button>}
+  </>;
 
-  const bookingPath = user ? `/dashboard/book/${contractorId}` : `/login?redirect=${encodeURIComponent(`/dashboard/book/${contractorId}`)}`;
-
-  if (new URLSearchParams(window.location.search).get("gold_badge") === "1") {
-    return <article className="alex-immersive bg-background p-2 text-foreground"><GoldBadge member={gold.data} lang={lang} /></article>;
-  }
+  if (new URLSearchParams(window.location.search).get("gold_badge") === "1") return <article className="contractor-public-light p-2"><GoldBadge member={gold.data} lang={lang} /></article>;
 
   return (
-    <article className={`alex-immersive min-h-full bg-background text-foreground ${compact ? "text-[13px]" : ""}`}>
-      <section ref={(node) => { sectionRefs.current.overview = node; }} className="scroll-mt-28">
-        <div className="relative overflow-hidden">
-          {cover ? (
-            <img src={cover} alt={`Réalisation de ${contractor.business_name}`} className="absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#152443] via-[#0c1629] to-background" aria-hidden="true" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/35 to-background" aria-hidden="true" />
-          <div className={`relative px-4 pb-5 sm:px-6 ${cover ? (compact ? "pt-24" : "pt-40 sm:pt-56") : "pt-8"}`}>
-            <ProfileSummary
-              gold={gold.data}
-              registeredAt={contractor.unpro_registered_at}
-              name={contractor.business_name ?? ""}
-              logoUrl={logoUrl && !logoBroken ? logoUrl : null}
-              onLogoError={() => setLogoBroken(true)}
-              specialty={contractor.specialty}
-              publicStatus={contractor.public_status}
-              chips={serviceNames}
-              area={areaLabel(areas.find((a) => a.is_primary)?.city_name ?? areas[0]?.city_name ?? contractor.city, areas.length, lang)}
-              phone={phone}
-              lang={lang}
-              onPrimary={!compact && contractorId ? checkWithClara : undefined}
-            />
+    <article className="contractor-public-light min-h-full" lang={fr ? "fr-CA" : "en-CA"}>
+      <section ref={node => { sectionRefs.current.overview = node; }} className={`scroll-mt-24 px-5 pt-8 pb-7 ${compact ? "" : "sm:px-8 sm:pt-12 lg:px-12"}`}>
+        <div className={`grid items-center gap-7 ${compact ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12"}`}>
+          <div className="min-w-0">
+            <p className="mb-5 text-sm font-semibold text-primary">{contractor.specialty || t("Votre projet, votre professionnel", "Your project, your professional")}</p>
+            <ProfileSummary name={contractor.business_name ?? ""} logoUrl={logoBroken ? null : logoUrl} onLogoError={() => setLogoBroken(true)} publicStatus={contractor.public_status} area={areaLabel(areas.find(a => a.is_primary)?.city_name ?? areas[0]?.city_name ?? contractor.city, areas.length, lang)} lang={lang} />
+            {contractor.description && <p className="mt-5 line-clamp-3 text-base leading-relaxed text-text-body">{contractor.description}</p>}
+            <div className={`mt-6 space-y-3 ${compact ? "" : "lg:max-w-sm"}`}>{actions}</div>
           </div>
+          {cover && <figure className="min-w-0 overflow-hidden rounded-lg"><img src={cover} alt={media.find(m => resolvePublicAsset(m.public_url) === cover)?.alt_text || t(`Réalisation de ${contractor.business_name}`, `Project by ${contractor.business_name}`)} onError={() => imageFailed(cover)} className="aspect-[4/3] w-full object-cover" loading="eager" decoding="async" /></figure>}
         </div>
       </section>
-
-      <nav aria-label="Sections du profil" className="sticky top-14 z-20 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-y border-border/70 bg-background/95 backdrop-blur-xl">
-        <div className="flex min-w-max px-2">
-          {visibleTabs.map(({ id, label, icon: Icon }) => (
-            <Button
-              key={id}
-              type="button"
-              variant="ghost"
-              onClick={() => selectTab(id)}
-              aria-current={activeTab === id ? "page" : undefined}
-              className={`relative h-16 min-w-[76px] flex-col gap-1 rounded-none px-2 text-[10px] ${activeTab === id ? "text-primary" : "text-text-muted-2"}`}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-              {activeTab === id && <span className="absolute inset-x-2 bottom-0 h-0.5 bg-primary shadow-glow" />}
-            </Button>
-          ))}
+      <nav aria-label={t("Sections du profil", "Profile sections")} className="sticky top-14 z-20 overflow-x-auto border-y border-border bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-max px-3">
+          {visibleTabs.map(({ id, label, en }) => <Button key={id} variant="ghost" onClick={() => selectTab(id)} aria-current={activeTab === id ? "page" : undefined} className={`h-12 rounded-none border-b-2 px-4 text-sm ${activeTab === id ? "border-primary text-primary" : "border-transparent text-text-secondary"}`}>{fr ? label : en}</Button>)}
         </div>
       </nav>
-
-      <div className="space-y-4 px-4 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-8">
-        {(contractor.description || contractor.legal_name || website || phone) && <section className="rounded-xl border border-border bg-card p-4" aria-label="À propos"><h2 className="font-semibold">À propos de {contractor.business_name}</h2>{contractor.description && <p className="mt-2 whitespace-pre-line break-words text-sm text-text-secondary">{contractor.description}</p>}{contractor.legal_name && <p className="mt-2 text-xs text-muted-foreground">Nom légal : {contractor.legal_name}</p>}<div className="mt-3 flex flex-wrap gap-3 text-sm">{website && <a href={website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline">Site web de l’entreprise<ExternalLink className="h-3 w-3" /></a>}{phone && <a href={`tel:${phone}`} className="text-primary underline">{contractor.phone}</a>}</div></section>}
-        {awards.length > 0 && <section className="rounded-xl border border-border bg-card p-4" aria-label="Distinctions reçues">
-          <h2 className="mb-3 flex items-center gap-2 font-semibold text-text-strong"><Award className="h-4 w-4 text-amber-500" />Distinctions</h2>
-          {awards.map((award, index) => <div key={`${award.public_url}-${index}`} className="flex items-center gap-4">
-            {brokenAwards[index] ? <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted"><Award className="h-7 w-7 text-amber-500" aria-hidden="true" /></span> : <img src={award.public_url!} alt={award.alt_text || award.title || "Distinction externe"} onError={() => setBrokenAwards((prev) => ({ ...prev, [index]: true }))} className="h-24 w-20 shrink-0 object-contain" loading="lazy" />}
-            <div className="min-w-0"><p className="font-medium text-sm text-text-strong">{award.title || "Distinction reçue"}</p><p className="mt-1 text-xs text-text-secondary">{award.description || "Reconnaissance d’un organisme externe"}</p></div>
-          </div>)}
-        </section>}
-        <section aria-labelledby="compatibility-title">
-          {compatibility ? (
-            <div className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4">
-              <span className="text-2xl font-bold text-text-strong">{`${compatibility.score}%`}</span>
-              <div><h2 id="compatibility-title" className="font-semibold text-text-strong">Compatibilité avec votre projet</h2><p className="text-xs text-text-secondary">Calculé pour votre projet actif selon les informations disponibles.</p></div>
-            </div>
-          ) : (
-            <Button type="button" variant="outline" onClick={openCompatibility} className="h-12 w-full justify-start gap-2 whitespace-normal rounded-button border-primary/40 bg-primary/10 text-left text-text-strong">
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" /><span id="compatibility-title">Est-ce le bon pro pour mon projet ?</span>
-            </Button>
-          )}
-        </section>
-
-        <section ref={(node) => { sectionRefs.current.services = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="services-title">
-          <h2 id="services-title" className="flex items-center gap-2 font-semibold text-text-strong"><Wrench className="h-4 w-4 text-primary" />Services</h2>
-          {serviceNames.length ? <ul className="mt-3 divide-y divide-border/70">
-            {serviceNames.map((service) => (
-              <li key={service} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <div><p className="text-sm font-medium text-text-strong">{service}</p>{serviceHint(service) && <p className="mt-0.5 text-xs text-text-secondary">{serviceHint(service)}</p>}</div>
-              </li>
-            ))}
-          </ul> : <p className="mt-3 text-sm text-text-muted-2">Aucun service publié.</p>}
-        </section>
-
-        <section ref={(node) => { sectionRefs.current.territory = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="territory-title">
-          <h2 id="territory-title" className="flex items-center gap-2 font-semibold text-text-strong"><MapPin className="h-4 w-4 text-primary" />Territoire</h2>
-          <ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} />
-        </section>
-
-        {(projectImages.length > 0 || videos.length > 0) && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
-          <h2 id="projects-title" className="flex items-center gap-2 font-semibold text-text-strong"><Images className="h-4 w-4 text-primary" />Réalisations</h2>
-          {projects.filter(project => project.before_url && project.after_url).map(project => (
-            <div key={project.id} className="mt-4">
-              <h3 className="font-medium">{project.title}</h3>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <figure><img src={project.before_url!} alt={`Avant — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Avant</figcaption></figure>
-                <figure><img src={project.after_url!} alt={`Après — ${project.title ?? "travaux"}`} loading="lazy" className="w-full rounded-lg" /><figcaption>Après</figcaption></figure>
-              </div>
-              {project.description && <p className="mt-2 text-sm text-muted-foreground">{project.description}</p>}
-            </div>
-          ))}
-          {videos.map((item, index) => <figure key={item.public_url ?? index} className="mt-4"><video controls playsInline preload="metadata" src={item.public_url!} className="max-h-[36rem] w-full rounded-lg" aria-label={item.title ?? "Vidéo des réalisations"} /><figcaption className="mt-2 text-sm">{item.title ?? "Vidéo des réalisations"}</figcaption></figure>)}
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {projectImages.map((url, index) => (
-              <img key={`${url}-${index}`} src={url} alt={`Réalisation ${index + 1} de ${contractor.business_name}`} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
-            ))}
-          </div>
-        </section>}
-
-        <section ref={(node) => { sectionRefs.current.verifications = node; }} className="scroll-mt-32" aria-label="Vérifications">
-          {contractorId && <ProfessionalVerificationsCard contractorId={contractorId} professionCode={contractor.profession_code} businessName={contractor.business_name} neq={contractor.neq} rbqNumber={contractor.rbq_number} className="border-border bg-card" />}
-        </section>
-
-        <section ref={(node) => { sectionRefs.current.reviews = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="reviews-title">
-          <h2 id="reviews-title" className="flex items-center gap-2 font-semibold text-text-strong"><Star className="h-4 w-4 text-warning" />Consulter les avis</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {reviews.length > 0 && <ReviewSource title="Avis UNPRO" rating={unproRating} count={reviews.length} provenance="Avis publiés sur UNPRO" />}
-            {googleReviewsUrl ? (
-              <ReviewSource
-                title="Avis Google"
-                rating={hasGoogleAggregate ? contractor.rating : null}
-                count={hasGoogleAggregate ? contractor.review_count : 0}
-                provenance={googleSource?.sync_status === "manual_snapshot" ? "Source : Google · relevé manuel" : "Source : fiche Google"}
-                href={googleReviewsUrl}
-              />
-            ) : reviews.length === 0 && <p className="text-sm text-text-muted-2">Les avis seront affichés dès qu’une source publique sera reliée.</p>}
-          </div>
-          {reviews.length > 0 && (
-            <div className="mt-4 space-y-3">
-              {reviews.map((review) => (
-                <article key={review.id} className="rounded-lg border border-border bg-muted/40 p-3">
-                  <div className="flex items-center justify-between gap-3"><strong className="text-sm text-text-strong">{review.title || "Avis UNPRO"}</strong><span className="text-xs text-text-muted-2">{review.rating}/5</span></div>
-                  {review.content && <p className="mt-2 text-sm text-text-secondary">{review.content}</p>}
-                  <p className="mt-2 text-[11px] text-text-muted-2">Provenance : UNPRO{review.verification_status === "verified" ? " · Vérifié" : ""}</p>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <Button asChild size="lg" className="h-12 w-full rounded-button">
-          <Link to={bookingPath}><CalendarDays className="h-4 w-4" />Planifier un rendez-vous</Link>
-        </Button>
+      <div className={`grid gap-8 px-5 pb-10 ${compact ? "" : "sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 lg:px-12"}`}>
+        <div className="min-w-0">
+          {serviceNames.length > 0 && <section ref={node => { sectionRefs.current.services = node; }} className="profile-section" aria-labelledby="services-title">
+            <h2 id="services-title">{t("Services offerts", "Services offered")}</h2>
+            <ul className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">{serviceNames.map(service => <li key={service} className="flex items-start gap-3"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="text-base text-text-body">{service}</span></li>)}</ul>
+          </section>}
+          {(visibleImages.length > 0 || videos.length > 0) && <section ref={node => { sectionRefs.current.projects = node; }} className="profile-section" aria-labelledby="projects-title">
+            <h2 id="projects-title">{t("Le travail, en images", "The work, in pictures")}</h2>
+            {projects.filter(p => p.before_url && p.after_url).map(project => <div key={project.id} className="mt-5">
+              {project.title && <h3 className="mb-3 font-semibold">{project.title}</h3>}
+              <div className="grid grid-cols-2 gap-3">{[{ src: project.before_url, label: t("Avant", "Before") }, { src: project.after_url, label: t("Après", "After") }].map(({ src, label }) => src && !brokenImages.includes(src) && <figure key={label}><img src={src} alt={`${label} — ${project.title ?? contractor.business_name}`} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" /><figcaption className="mt-2 text-sm text-text-secondary">{label}</figcaption></figure>)}</div>
+              {project.description && <p className="mt-3 text-sm leading-relaxed text-text-secondary">{project.description}</p>}
+            </div>)}
+            <div className="mt-5 grid grid-cols-2 gap-3">{visibleImages.map((src, index) => <img key={src} src={src} alt={media.find(m => resolvePublicAsset(m.public_url) === src)?.alt_text || t(`Réalisation ${index + 1} de ${contractor.business_name}`, `Project ${index + 1} by ${contractor.business_name}`)} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />)}</div>
+            {videos.map(video => video.public_url && <video key={video.public_url} src={video.public_url} controls playsInline preload="metadata" aria-label={video.title || t("Vidéo de réalisation", "Project video")} className="mt-5 w-full rounded-lg" />)}
+          </section>}
+          {contractor.description && <section className="profile-section"><h2>{t("À propos", "About")}</h2><p className="mt-4 whitespace-pre-line text-base leading-relaxed text-text-body">{contractor.description}</p></section>}
+          {contractorId && <section ref={node => { sectionRefs.current.verifications = node; }} className="profile-section" aria-label={t("Vérifications", "Credentials")}><ProfessionalVerificationsCard contractorId={contractorId} professionCode={contractor.profession_code} businessName={contractor.business_name} neq={contractor.neq} rbqNumber={contractor.rbq_number} className="border-border bg-card" /></section>}
+          {awards.length > 0 && <section className="profile-section"><h2>{t("Distinctions", "Recognition")}</h2><div className="mt-4 space-y-4">{awards.map(award => {
+            const src = resolvePublicAsset(award.public_url);
+            return <div key={src} className="flex items-center gap-4">{src && !brokenImages.includes(src) && <img src={src} onError={() => imageFailed(src)} alt={award.alt_text || award.title || t("Distinction externe", "External recognition")} loading="lazy" className="h-24 w-24 shrink-0 object-contain" />}<div className="min-w-0">{award.title && <h3 className="font-semibold">{award.title}</h3>}{award.description && <p className="mt-1 text-sm text-text-secondary">{award.description}</p>}</div></div>;
+          })}</div></section>}
+          {hasReviews && <section ref={node => { sectionRefs.current.reviews = node; }} className="profile-section" aria-labelledby="reviews-title"><h2 id="reviews-title">{t("Les avis, à la source", "Reviews, at the source")}</h2><div className="mt-4 space-y-4">
+            {reviews.length > 0 && <ReviewSource title="Avis UNPRO" rating={unproRating} count={reviews.length} provenance={t("Source : avis publiés sur UNPRO", "Source: reviews published on UNPRO")} />}
+            {googleReviewsUrl && <ReviewSource title="Avis Google" rating={(contractor.review_count ?? 0) > 0 ? contractor.rating ?? null : null} count={contractor.review_count ?? 0} provenance={t("Source : fiche Google", "Source: Google business profile")} href={googleReviewsUrl} lang={lang} />}
+            {reviews.map(review => <blockquote key={review.id} className="border-l-2 border-primary pl-4">{review.content && <p className="text-base leading-relaxed text-text-body">{review.content}</p>}<p className="mt-2 text-sm text-text-secondary">UNPRO · {review.rating}/5{review.verification_status === "verified" ? t(" · Vérifié", " · Verified") : ""}</p></blockquote>)}
+          </div></section>}
+          {(areas.length > 0 || contractor.city) && <section ref={node => { sectionRefs.current.territory = node; }} className="profile-section" aria-labelledby="territory-title"><h2 id="territory-title">{t("Près de votre projet", "Near your project")}</h2><ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} /></section>}
+          <section className="profile-section"><h2>{t("Votre prochaine étape", "Your next step")}</h2><div className="mt-5 max-w-sm space-y-3">{actions}</div>
+            {(contractor.legal_name || contractor.website) && <div className="mt-5 space-y-2 text-sm text-text-secondary">{contractor.legal_name && <p>{contractor.legal_name}</p>}{publicProfileAction({ website: contractor.website }, lang)?.href && <a href={publicProfileAction({ website: contractor.website }, lang)?.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-primary underline">{t("Site officiel", "Official website")}<ExternalLink className="h-4 w-4" /></a>}</div>}
+            <div className="mt-5"><GoldBadge member={gold.data} registeredAt={contractor.unpro_registered_at} lang={lang} /></div>
+          </section>
+        </div>
+        {!compact && <aside className="hidden min-w-0 pt-8 lg:block"><div className="sticky top-32 space-y-4 border-l border-border pl-7"><h2 className="text-xl font-bold">{t("Parlons de votre projet", "Let’s talk about your project")}</h2><p className="text-base leading-relaxed text-text-secondary">{contractor.specialty}</p>{actions}{compatibility ? <p className="text-sm text-text-secondary">{t("Compatibilité avec votre projet", "Compatibility with your project")} : {compatibility.score}%</p> : <Button variant="ghost" onClick={checkWithClara} className="h-auto min-h-12 w-full whitespace-normal text-left text-primary">{t("Est-ce le bon pro pour mon projet ?", "Is this the right pro for my project?")}</Button>}</div></aside>}
       </div>
     </article>
   );
 }
 
-function ReviewSource({ title, rating, count, provenance, href }: { title: string; rating: number | null; count: number; provenance: string; href?: string | null }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/35 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <strong className="text-sm text-text-strong">{title}</strong>
-      </div>
-      {rating != null && count > 0 && <p className="mt-2 text-lg font-bold text-text-strong">{rating.toFixed(1)} <span className="text-xs font-normal text-text-muted-2">· {count} avis</span></p>}
-      {href && <a href={href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline">Lire les avis sur Google<ExternalLink className="h-3.5 w-3.5" /></a>}
-      <p className="mt-1 text-[11px] text-text-muted-2">{provenance}</p>
-    </div>
-  );
+function ReviewSource({ title, rating, count, provenance, href, lang = "fr" }: { title: string; rating: number | null; count: number; provenance: string; href?: string | null; lang?: "fr" | "en" }) {
+  return <div className="rounded-lg border border-border bg-card p-4"><h3 className="font-semibold">{title}</h3>{rating != null && count > 0 && <p className="mt-2 text-lg font-bold">{rating.toFixed(1)} / 5 <span className="text-sm font-normal text-text-secondary">· {count} {lang === "fr" ? "avis" : "reviews"}</span></p>}{href && <a href={href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline">{lang === "fr" ? "Lire les avis sur Google" : "Read reviews on Google"}<ExternalLink className="h-4 w-4" /></a>}<p className="mt-2 text-sm text-text-secondary">{provenance}</p></div>;
 }

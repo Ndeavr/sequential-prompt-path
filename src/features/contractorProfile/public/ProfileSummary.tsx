@@ -4,8 +4,9 @@
  * Statut affiché uniquement s'il provient de `contractors.public_status`.
  */
 import { CheckCircle2, Clock3, MapPin, MessageSquare, Phone, Sparkles } from "lucide-react";
-import GoldBadge from "@/features/gold/GoldBadge";
 import type { GoldMembership } from "@/features/gold/model";
+import { Button } from "@/components/ui/button";
+import "./publicProfile.css";
 
 export type SummaryLang = "fr" | "en";
 export type SummaryStatus = { kind: "verified" | "pending"; label: string } | null;
@@ -44,9 +45,10 @@ type Props = {
   /** Aperçu non interactif (dans un bouton parent). */
   preview?: boolean;
   onPrimary?: () => void;
+  primaryLabel?: string;
 };
 
-export default function ProfileSummary({ name, logoUrl, onLogoError, specialty, publicStatus, chips = [], area, photoUrl, phone, lang = "fr", preview = false, onPrimary, gold, registeredAt }: Props) {
+export default function ProfileSummary({ name, logoUrl, onLogoError, specialty, publicStatus, chips = [], area, photoUrl, phone, lang = "fr", preview = false, onPrimary, primaryLabel }: Props) {
   const t = COPY[lang] ?? COPY.fr;
   const status = profileStatus(publicStatus, lang);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "UN";
@@ -56,40 +58,39 @@ export default function ProfileSummary({ name, logoUrl, onLogoError, specialty, 
   const secondary = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-button border border-border bg-card/70 font-medium text-text-strong";
 
   return (
-    <div className="space-y-3" data-testid="profile-summary">
-      {photoUrl && <img src={photoUrl} alt={t.photo(name)} className={`w-full rounded-2xl object-cover ${preview ? "h-24" : "h-36"}`} loading="lazy" />}
-      <div className="flex items-center gap-3">
-        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary/40 bg-card shadow-glow ${preview ? "h-12 w-12" : "h-[72px] w-[72px] sm:h-20 sm:w-20"}`}>
-          {logoUrl ? <img src={logoUrl} alt={`Logo ${name}`} onError={onLogoError} className="h-full w-full object-cover" /> : <span className={`font-bold text-primary ${preview ? "text-base" : "text-xl"}`}>{initials}</span>}
+    <div className="contractor-public-light space-y-4" data-testid="profile-summary">
+      {photoUrl && <img src={photoUrl} alt={t.photo(name)} className={`w-full rounded-lg object-cover ${preview ? "h-28" : "aspect-[16/9]"}`} loading={preview ? "lazy" : "eager"} />}
+      <div className="flex items-start gap-4">
+        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card ${preview ? "h-14 w-14" : "h-20 w-20 sm:h-24 sm:w-24"}`}>
+          {logoUrl ? <img src={logoUrl} alt={`Logo ${name}`} onError={onLogoError} className="h-full w-full object-contain p-1" /> : <span className={`font-bold text-primary ${preview ? "text-base" : "text-xl"}`}>{initials}</span>}
         </div>
         <div className="min-w-0">
-          {preview ? <p className="break-words text-sm font-semibold leading-tight text-text-strong">{name}</p> : <h1 className="break-words text-xl font-bold leading-tight text-text-strong sm:text-3xl">{name}</h1>}
+          {preview ? <p className="break-words text-base font-bold leading-tight text-text-strong">{name}</p> : <h1 className="break-words text-3xl font-bold leading-tight text-text-strong sm:text-4xl">{name}</h1>}
           {specialty && <p className={`mt-0.5 text-text-secondary ${preview ? "text-[11px]" : "text-sm"}`}>{specialty}</p>}
           {status && (
-            <span data-testid="profile-status" className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${small} ${status.kind === "verified" ? "border-success/40 text-success" : "border-border text-text-secondary"}`}>
+            <span data-testid="profile-status" className={`mt-2 inline-flex items-center gap-1 ${small} ${status.kind === "verified" ? "text-success" : "text-text-secondary"}`}>
               {status.kind === "verified" ? <CheckCircle2 className="h-3 w-3" aria-hidden /> : <Clock3 className="h-3 w-3" aria-hidden />}{status.label}
             </span>
           )}
         </div>
       </div>
-      <GoldBadge member={gold} registeredAt={registeredAt} lang={lang} />
       {shownChips.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Services">
-          {shownChips.map((chip) => <li key={chip} className={`rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-text-strong ${small}`}>{chip}</li>)}
+          {shownChips.map((chip) => <li key={chip} className={`border-l-2 border-primary pl-2 text-text-secondary ${small}`}>{chip}</li>)}
         </ul>
       )}
       {area && <p className={`flex items-center gap-1.5 text-text-secondary ${small}`}><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{area}</p>}
       {preview ? (
         <div className="space-y-2" aria-hidden>
-          <span className="flex items-center justify-center gap-1.5 rounded-button bg-primary py-2 text-xs font-medium text-primary-foreground"><Sparkles className="h-3.5 w-3.5" />{t.cta}</span>
+          <span className="flex items-center justify-center gap-1.5 rounded-button bg-primary py-2 text-xs font-medium text-primary-foreground"><Sparkles className="h-3.5 w-3.5" />{primaryLabel || t.cta}</span>
           {tel && <span className="flex gap-2 text-[11px]"><span className={`${secondary} py-1.5`}><Phone className="h-3 w-3" />{t.call}</span><span className={`${secondary} py-1.5`}><MessageSquare className="h-3 w-3" />{t.message}</span></span>}
         </div>
       ) : (
         <div className="space-y-2 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
           {onPrimary && (
-            <button type="button" onClick={onPrimary} data-testid="profile-primary-cta" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-glow transition-transform duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
+            <Button type="button" onClick={onPrimary} data-testid="profile-primary-cta" className="min-h-12 w-full gap-2 rounded-button px-5 sm:w-auto">
               <Sparkles className="h-4 w-4" aria-hidden />{t.cta}
-            </button>
+            </Button>
           )}
           {tel && (
             <div className="flex gap-2 text-sm">

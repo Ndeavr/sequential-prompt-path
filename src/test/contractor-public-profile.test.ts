@@ -11,11 +11,9 @@ const privatePreview = readFileSync("src/pages/pro/PageProPublicProfile.tsx", "u
 const editor = readFileSync("src/pages/pro/ProProfile.tsx", "utf8");
 
 describe("contractor public profile contract", () => {
-  it("shows the six interactive sections and one public booking CTA", () => {
-    for (const label of ["Aperçu", "Services", "Territoire", "Réalisations", "Vérifications", "Avis"]) {
-      expect(publicExperience).toContain(`label: "${label}"`);
-    }
-    expect(publicExperience.match(/Planifier un rendez-vous/g)).toHaveLength(1);
+  it("resolves booking availability through the shared operational action rule", () => {
+    expect(publicExperience).toContain("publicProfileAction(contractor, lang)");
+    expect(publicExperience).not.toContain("/dashboard/book/${contractorId}");
   });
 
   it("uses an unknown compatibility state and contextual Clara handoff", () => {

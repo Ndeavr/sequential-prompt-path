@@ -12,14 +12,14 @@ import NotFound from "@/pages/NotFound";
 import { canonicals } from "@/seo/services/canonicalManager";
 import { useContractorRecommendation } from "./hooks/useContractorRecommendation";
 import { buildFaqSchema } from "./sections/SmartFAQ";
-import AIReferenceBlock from "./sections/AIReferenceBlock";
 import ContractorPublicExperience from "@/features/contractorProfile/public/ContractorPublicExperience";
 import type { ContractorPageInput } from "@/features/contractorProfile/generator/pageTypes";
-import { registeredLabel } from "@/lib/contractor/accountIndicators";
+import { useContractorFullProfile } from "@/hooks/useContractorPublicPage";
 
 export default function ContractorRecommendationPage() {
   const { slug, city } = useParams<{ slug: string; city?: string }>();
   const { data, isLoading } = useContractorRecommendation(slug);
+  const { data: publicProfile } = useContractorFullProfile(slug);
 
   const canonical = useMemo(() => {
     if (!slug) return "";
@@ -42,7 +42,7 @@ export default function ContractorRecommendationPage() {
 
   if (!data) return <NotFound />;
 
-  const { contractor: c, projects, aiReference } = data;
+  const { contractor: c, projects } = data;
   const cityName = city || c.city || c.service_areas?.[0] || "Québec";
 
   const verified = (c as { public_status?: string }).public_status === "verified_active";
@@ -106,7 +106,7 @@ export default function ContractorRecommendationPage() {
   };
 
   return (
-    <MainLayout>
+    <div className="contractor-public-light"><MainLayout hideMemorySection>
       {/* Hors index tant que la fiche n'est pas vérifiée (verified_active). */}
       <SeoHead title={title} description={description} canonical={canonical} noindex={!verified} />
       <ContractorSchemaStack input={schemaInput} breadcrumbs={breadcrumbs} />
@@ -130,24 +130,17 @@ export default function ContractorRecommendationPage() {
       />
 
       {/* Aucune recommandation de Clara avant vérification serveur. */}
-      {verified && <AIReferenceBlock reference={aiReference} />}
-
-      <div className="mx-auto max-w-3xl overflow-hidden border-x border-border/60 shadow-2xl">
-        {registeredLabel(data.registeredAt) && (
-          <p className="px-5 pt-4 text-xs text-muted-foreground" data-testid="contractor-registered-since">
-            {registeredLabel(data.registeredAt)}
-          </p>
-        )}
+      <div className="mx-auto max-w-6xl">
         <ContractorPublicExperience
           profileData={{
-            contractor: c,
+            contractor: { ...c, unpro_registered_at: data.registeredAt },
             projects,
-            services: data.services,
+            services: publicProfile?.services ?? data.services,
             service_areas: data.serviceAreas,
-            media: gallery.map((item) => ({ public_url: item.url })),
+            media: publicProfile?.media ?? gallery.map((item) => ({ public_url: item.url })),
           }}
         />
       </div>
-    </MainLayout>
+    </MainLayout></div>
   );
 }

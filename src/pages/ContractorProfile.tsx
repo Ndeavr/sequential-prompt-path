@@ -18,10 +18,10 @@ export default function ContractorProfile({ slug }: ContractorProfileProps) {
   if (!data) return <NotFound />;
 
   return (
-    <MainLayout>
-      <div className="mx-auto max-w-3xl overflow-hidden border-x border-border/60 shadow-2xl">
+    <div className="contractor-public-light"><MainLayout hideMemorySection>
+      <div className="mx-auto max-w-6xl">
         <ContractorPublicExperience profileData={data} />
       </div>
-    </MainLayout>
+    </MainLayout></div>
   );
 }
