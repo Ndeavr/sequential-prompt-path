@@ -1,11 +1,13 @@
 /**
  * useAlexHomeownerSession — Manages homeowner voice closer session state.
  */
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { persistDesignChatPhotos, type DesignChatContext } from "@/lib/design/handoff";
 import { isQualificationEngineEnabled } from "@/lib/alexFeatureFlags";
+import type { DesignAddressConfirmation } from "@/lib/design/address";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 
 const FUNCTIONS_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
@@ -14,7 +16,7 @@ interface HomeownerMessage {
   sender: "user" | "alex";
   text: string;
   timestamp: Date;
-  metadata?: { [key: string]: unknown; next_question?: { ui: string; options?: { value: string; label_fr: string }[] }; dossier_error?: string | null };
+  metadata?: { [key: string]: unknown; next_question?: { ui: string; options?: { value: string; label_fr: string; label_en?: string }[] }; dossier_error?: string | null };
 }
 
 interface DiagnosisData {
@@ -32,19 +34,25 @@ interface NextAction {
 
 export function useAlexHomeownerSession(designContext?: DesignChatContext) {
   const { user } = useAuth();
-  const [sessionToken] = useState(() => crypto.randomUUID());
+  const { lang } = useLanguage();
+  const resumeKey = designContext ? `unpro-design-chat:${user?.id ?? "guest"}:${designContext.versionId}` : null;
+  const [sessionToken] = useState(() => {
+    try { if (resumeKey) { const saved = sessionStorage.getItem(resumeKey); if (saved) return saved; const id = crypto.randomUUID(); sessionStorage.setItem(resumeKey, id); return id; } } catch { /* memory-only fallback */ }
+    return crypto.randomUUID();
+  });
   const [messages, setMessages] = useState<HomeownerMessage[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentStep, setCurrentStep] = useState("diagnosis");
   const [diagnosis, setDiagnosis] = useState<DiagnosisData | null>(null);
   const [nextAction, setNextAction] = useState<NextAction | null>(null);
-  const [language, setLanguage] = useState<"fr" | "en">("fr");
+  const [language, setLanguage] = useState<"fr" | "en">(lang);
   const [sessionStarted, setSessionStarted] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [leadId, setLeadId] = useState<string | null>(null);
   const designFilesRef = useRef<{ beforeFileId: string; afterFileId: string } | null>(null);
   const [hasMatches, setHasMatches] = useState(false);
   const startedRef = useRef(false);
+  useEffect(() => { setLanguage(lang); }, [lang]);
 
   const getToken = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -82,7 +90,7 @@ export function useAlexHomeownerSession(designContext?: DesignChatContext) {
     }
   }, [sessionToken, user, designContext]);
 
-  const sendMessage = useCallback(async (text: string, addressConfirmation?: { address: string; lat?: number; lng?: number; city?: string; postalCode?: string }) => {
+  const sendMessage = useCallback(async (text: string, addressConfirmation?: DesignAddressConfirmation) => {
     if (!text.trim() || isProcessing) return;
 
     const userMsg: HomeownerMessage = {
@@ -100,7 +108,7 @@ export function useAlexHomeownerSession(designContext?: DesignChatContext) {
       if (designContext && user && !designFilesRef.current) designFilesRef.current = await persistDesignChatPhotos(designContext);
       const endpoint = useV3 ? "alex-qualify-turn" : "alex-homeowner-process-turn";
       const payload = useV3
-        ? { session_token: sessionToken, user_message: text, address_confirmation: addressConfirmation,
+        ? { session_token: sessionToken, user_message: text, language, address_confirmation: addressConfirmation,
             design_context: designContext ? { description: designContext.description, room_type: designContext.roomType, version_id: designContext.versionId, ...designFilesRef.current } : undefined }
         : { homeowner_session_id: sessionToken, user_message: text, message_mode: "text" };
 
@@ -136,6 +144,7 @@ export function useAlexHomeownerSession(designContext?: DesignChatContext) {
             recommendation_headline_fr: data.recommendation_headline_fr,
             project_id: data.project_id ?? null,
             dossier_error: data.dossier_error ?? null,
+            address_status: data.graph_summary?.address_status ?? null,
           },
         }]);
         if (data.project_id) setProjectId(data.project_id);

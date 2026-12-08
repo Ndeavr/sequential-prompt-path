@@ -1,4 +1,6 @@
 # Edge function rules
+- Design intake accepts structured manual confirmation separately from geocoding; owned property ids are re-read under the authenticated owner and reused by `create_estimator_project`. Why: manual confirmation is not location verification, and profile addresses must not become duplicate properties.
+- Auth email hook retries use the signed hook run as provider idempotency and read back existing sent receipts; provider ids establish acceptance only, delivered status requires a delivery receipt. Why: avoid duplicate auth emails and false delivery health.
 
 ## Contractor publication, funnel and entitlements
 

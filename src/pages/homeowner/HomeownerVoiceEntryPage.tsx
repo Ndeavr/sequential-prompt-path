@@ -8,8 +8,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, X, Home, MapPin, AlertTriangle, CheckCircle2 } from "lucide-react";
 import AlexOrb from "@/components/alex/AlexOrb";
 import type { DesignChatContext } from "@/lib/design/handoff";
-import GooglePlacesInput from "@/components/property/GooglePlacesInput";
-import { ADDRESS_AUTOCOMPLETE_ENABLED } from "@/lib/addressAutocompleteConfig";
+import AddressVerifiedInput from "@/components/address/AddressVerifiedInput";
+import { emptyAddress, type VerifiedAddress } from "@/types/address";
+import { designAddressConfirmation } from "@/lib/design/address";
+import { useProperties } from "@/hooks/useProperties";
 import { openAuthOverlay } from "@/hooks/useAuthOverlay";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -36,13 +38,20 @@ export default function HomeownerVoiceEntryPage({ designContext, onClose }: { de
   const navigate = useNavigate();
   const {
     messages, isProcessing, diagnosis, nextAction, language,
-    sessionStarted, startSession, sendMessage, projectId, leadId,
+    sessionStarted, startSession, sendMessage, projectId, leadId, sessionToken,
   } = useAlexHomeownerSession(designContext);
   const seededDesign = useRef(false);
   const lastReply = [...messages].reverse().find(message => message.sender === "alex");
   const nextQuestion = lastReply?.metadata?.next_question;
 
   const [input, setInput] = useState("");
+  const [addressDraft, setAddressDraft] = useState<VerifiedAddress>(() => {
+    try { const saved = sessionStorage.getItem(`design-address:${sessionToken}`); if (saved) return JSON.parse(saved) as VerifiedAddress; } catch { /* private tab storage may be disabled */ }
+    return emptyAddress();
+  });
+  useEffect(() => { if (!designContext) return; try { sessionStorage.setItem(`design-address:${sessionToken}`, JSON.stringify(addressDraft)); } catch { /* draft remains in memory */ } }, [addressDraft, sessionToken, designContext]);
+  const { data: properties = [] } = useProperties();
+  const manualConfirmation = designAddressConfirmation(addressDraft);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -135,6 +144,11 @@ export default function HomeownerVoiceEntryPage({ designContext, onClose }: { de
           )}
         </AnimatePresence>
 
+        {designContext && nextQuestion?.ui === "address" && <section className="space-y-4 rounded-lg border border-border bg-card p-4">
+          {properties.filter(p => p.address && p.city).map(p => <Button key={p.id} variant="outline" className="h-auto min-h-12 w-full whitespace-normal text-left" disabled={isProcessing} onClick={() => void sendMessage(language === "fr" ? "Utiliser mon adresse enregistrée" : "Use my saved address", { propertyId: p.id, address: p.address, provenance: "profile" })}>{p.address}{p.city ? `, ${p.city}` : ""}</Button>)}
+          <AddressVerifiedInput value={addressDraft} onChange={setAddressDraft} locale={language} label={language === "fr" ? "Adresse de la propriété" : "Property address"} required />
+          <Button className="min-h-12 w-full" disabled={isProcessing || !manualConfirmation} onClick={() => manualConfirmation && void sendMessage(language === "fr" ? "Utiliser cette adresse" : "Use this address", manualConfirmation)}>{language === "fr" ? "Utiliser cette adresse" : "Use this address"}</Button>
+        </section>}
         {/* Diagnosis Card */}
         {diagnosis && (
           <motion.div
@@ -170,10 +184,9 @@ export default function HomeownerVoiceEntryPage({ designContext, onClose }: { de
         )}
       </div>
 
-      {designContext && projectId && <div className="px-4 pb-3"><Button className="w-full" onClick={() => navigate(`/recommendations?project=${encodeURIComponent(projectId)}${leadId ? `&lead=${encodeURIComponent(leadId)}` : ""}`)}>Voir mon entrepreneur recommandé</Button></div>}
+      {designContext && projectId && <div className="px-4 pb-3"><Button className="w-full" onClick={() => navigate(`/recommendations?project=${encodeURIComponent(projectId)}${leadId ? `&lead=${encodeURIComponent(leadId)}` : ""}`)}>{language === "fr" ? "Voir mon entrepreneur recommandé" : "View my recommended contractor"}</Button></div>}
       {designContext && lastReply?.metadata?.dossier_error === "auth_required" && <div className="px-4 pb-3"><Button className="w-full" onClick={() => openAuthOverlay({label:"Créer ma demande avec mes photos",returnPath:"/design"})}>Me connecter pour continuer</Button><Button variant="ghost" className="w-full" onClick={() => sendMessage("Continuer avec mon dossier et mes photos")}>Continuer après connexion</Button></div>}
-      {designContext && nextQuestion?.ui === "choice" && <div className="px-4 pb-3 flex flex-wrap gap-2">{(nextQuestion.options ?? []).map((option: {value:string;label_fr:string}) => <Button key={option.value} size="sm" variant="outline" disabled={isProcessing} onClick={() => sendMessage(option.label_fr)}>{option.label_fr}</Button>)}</div>}
-      {designContext && nextQuestion?.ui === "address" && <div className="px-4 pb-3"><GooglePlacesInput value={input} onChange={setInput} onPlaceSelect={place => {setInput("");void sendMessage(`Adresse confirmée : ${place.address}, ${place.city ?? ""}, ${place.postalCode ?? ""}`, place);}} placeholder="Choisir l’adresse de la propriété" />{!ADDRESS_AUTOCOMPLETE_ENABLED && <Button className="w-full mt-2" disabled={isProcessing || input.trim().length < 8} onClick={() => { const declared = input.trim(); setInput(""); /* Declared address only: no coordinates, so the server keeps it pending (never confirmed). */ void sendMessage(`Adresse déclarée : ${declared}`); }}>Utiliser cette adresse</Button>}</div>}
+      {designContext && nextQuestion?.ui === "choice" && <div className="px-4 pb-3 flex flex-wrap gap-2">{(nextQuestion.options ?? []).map(option => { const label = language === "en" ? option.label_en ?? option.label_fr : option.label_fr; return <Button key={option.value} size="sm" variant="outline" disabled={isProcessing} onClick={() => sendMessage(label)}>{label}</Button>; })}</div>}
       {/* Quick chips (show only at start) */}
       {!designContext && messages.length <= 2 && !isProcessing && (
         <div className="px-4 pb-2">

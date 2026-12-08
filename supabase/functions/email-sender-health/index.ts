@@ -14,6 +14,8 @@
 // probe could never succeed (HTTP 400/401 `restricted_api_key`) even while real
 // sending worked. That false negative is fixed here.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { classifyResendProbe } from "../_shared/providerHealthSemantics.ts";
+import { emailDeliveryCounts } from "../_shared/emailProviderResult.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -79,9 +81,12 @@ Deno.serve(async (req) => {
       try { parsed = JSON.parse(raw); } catch { /* keep raw */ }
       if (viaGateway) {
         const outcome = parsed?.outcome ?? null;
-        if (probe.ok && (outcome === "verified" || outcome === "skipped")) {
+        if (probe.ok && outcome === "verified") {
           apiLevel = "ok";
           apiDetail = `gateway credential check: ${outcome}`;
+        } else if (probe.ok && outcome === "skipped") {
+          apiLevel = "unknown";
+          apiDetail = "gateway credential check skipped; sending not verified";
         } else {
           apiLevel = probe.status === 401 || probe.status === 403 ? "blocked" : "warn";
           apiDetail = parsed?.error ?? parsed?.message ?? raw ?? `HTTP ${probe.status}`;
@@ -90,8 +95,9 @@ Deno.serve(async (req) => {
         apiLevel = "ok";
         apiDetail = "GET /domains 200";
       } else {
-        apiLevel = probe.status === 401 || probe.status === 403 ? "blocked" : "warn";
-        apiDetail = parsed?.message ?? raw ?? `HTTP ${probe.status}`;
+        const verdict = classifyResendProbe({ keyPresent: true, httpStatus: probe.status, responseBody: parsed ?? raw });
+        apiLevel = verdict.hard_block ? "blocked" : "unknown";
+        apiDetail = verdict.message;
       }
     } catch (e) {
       apiLevel = "warn";
@@ -123,10 +129,7 @@ Deno.serve(async (req) => {
 
   // ---- 5. Delivery ----
   const rows = (logs.data ?? []) as { status: string }[];
-  const sent = rows.filter((r) => r.status === "sent").length;
-  const delivered = rows.filter((r) => r.status === "delivered" || r.status === "sent").length;
-  const bounced = rows.filter((r) => r.status === "bounced").length;
-  const failed = rows.filter((r) => r.status === "failed" || r.status === "email_failed" || r.status === "dlq").length;
+  const { sent, delivered, bounced, failed } = emailDeliveryCounts(rows);
   const total = rows.length || 1;
 
   // ---- 6. Last failure, with channel attribution ----
@@ -182,7 +185,7 @@ Deno.serve(async (req) => {
       sender_used: acceptedSender,
     },
     delivery: {
-      level: (bounced / total > 0.05 ? "warn" : "ok") as Level,
+      level: (delivered === 0 ? "unknown" : bounced / total > 0.05 ? "warn" : "ok") as Level,
       delivery_rate: delivered / total,
       bounce_rate: bounced / total,
       failed_rate: failed / total,
@@ -207,7 +210,7 @@ Deno.serve(async (req) => {
     // Back-compat fields (legacy consumers) — now derived from real acceptance.
     sender: { active: EXPECTED_SENDER, address: EXPECTED_ADDRESS, valid: domainLevel === "ok" },
     resend: {
-      status: apiLevel === "ok" ? "ok" : apiLevel === "blocked" ? "auth_error" : "error",
+      status: apiLevel === "ok" ? "ok" : apiLevel === "blocked" ? "auth_error" : "unknown",
       http_status: apiStatusCode,
     },
     last_success_at: lastAcceptedAt,

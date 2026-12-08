@@ -96,6 +96,6 @@ describe("claim surfaces stay honest", () => {
 
   it("public profile hides Clara's recommendation and indexing until verified", () => {
     expect(rec).toContain("noindex={!verified}");
-    expect(rec).toContain("{verified && <AIReferenceBlock");
+    expect(rec).not.toContain("<AIReferenceBlock");
   });
 });

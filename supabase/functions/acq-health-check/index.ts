@@ -1,6 +1,7 @@
 // Health check for acquisition pipeline services
 // Writes results to public.system_config_health
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { classifyResendProbe } from "../_shared/providerHealthSemantics.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,9 +52,9 @@ async function pingResend(): Promise<Result> {
       ? { Authorization: `Bearer ${lovable}`, "X-Connection-Api-Key": key }
       : { Authorization: `Bearer ${key}` };
     const r = await fetch(url, { headers });
-    // Sending-only keys return 401 on /domains: that is "unknown", not an invalid key.
-    if (r.status === 401) return { service_name: "resend", status: "limited", required_for: ["outreach_email"], error_message: `domains_unreadable_401 (${viaGateway ? "gateway" : "direct"}); send path not tested here` };
-    return { service_name: "resend", status: r.ok ? "connected" : "limited", required_for: ["outreach_email"] };
+    const responseBody = await r.text();
+    const verdict = classifyResendProbe({ keyPresent: true, httpStatus: r.status, responseBody });
+    return { service_name: "resend", status: verdict.hard_block ? "invalid" : verdict.introspection_available ? "connected" : "limited", required_for: ["outreach_email"], error_message: verdict.message, metadata: { probe: "domains_read_only", sending_verified: false, code: verdict.code } };
   } catch (e) {
     return { service_name: "resend", status: "invalid", required_for: ["outreach_email"], error_message: String(e) };
   }

@@ -1,0 +1,2 @@
+# Design handoff
+- Address capture reuses `AddressVerifiedInput` and the existing private qualification session; structured manual drafts and session ids stay tab-scoped, while saved properties are resolved by the server for the current owner. Why: preserve photos and progress without exposing addresses or inventing geocoding.

@@ -15,6 +15,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sanitizeInsulationContext } from "../_shared/insulationProject.ts";
 import { loadOwnedDesignBrief, designAccessAction } from "../_shared/designBrief.ts";
+import { resolveDesignAddress } from "../_shared/designAddress.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +44,7 @@ interface Body {
   session_token?: string;
   match_id?: string;
   design_context?: Record<string, unknown>;
+  address_confirmation?: Record<string, unknown>;
   description?: string;
   category?: string;
   category_label?: string;
@@ -134,13 +136,15 @@ Deno.serve(async (req) => {
       return json({ error: "invalid_idempotency_key" }, 400);
     }
 
-    const address = text(body.address, 300);
+    const designAddress = designBrief ? await resolveDesignAddress(body.address_confirmation ?? body, userId, supabase) : null;
+    if (designBrief && !designAddress) return json({ error: "structured_address_required" }, 400);
+    const address = designAddress?.address ?? text(body.address, 300);
     if (!address) return json({ error: "verified_address_required" }, 400);
-    const normalizedAddress = normalizeAddressServer(address);
+    const normalizedAddress = designAddress?.normalized_address ?? normalizeAddressServer(address);
     if (!normalizedAddress) return json({ error: "verified_address_required" }, 400);
 
-    const city = text(body.city, 120);
-    const postalCode = text(body.postal_code, 12);
+    const city = designAddress?.city ?? text(body.city, 120);
+    const postalCode = designAddress?.postal_code ?? text(body.postal_code, 12);
 
     const propertyTypeRaw = text(body.property_type, 40);
     if (propertyTypeRaw && !ALLOWED_PROPERTY_TYPES.has(propertyTypeRaw)) {
@@ -156,12 +160,12 @@ Deno.serve(async (req) => {
       return json({ error: "invalid_budget_range" }, 400);
     }
 
-    const lat =
+    const lat = designAddress ? designAddress.latitude :
       typeof body.latitude === "number" && Number.isFinite(body.latitude) &&
         Math.abs(body.latitude) <= 90
         ? body.latitude
         : null;
-    const lng =
+    const lng = designAddress ? designAddress.longitude :
       typeof body.longitude === "number" && Number.isFinite(body.longitude) &&
         Math.abs(body.longitude) <= 180
         ? body.longitude
@@ -205,6 +209,7 @@ Deno.serve(async (req) => {
       ui_category: category,
       matching_category: source === "renovation_calculator" ? CANONICAL_MATCHING_CATEGORY : category,
       ...(designBrief ? { design_context: designBrief } : {}),
+      ...(designAddress ? { address_confirmation: designAddress } : {}),
     };
 
 

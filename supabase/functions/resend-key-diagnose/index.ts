@@ -1,5 +1,4 @@
-// Resend key diagnostic — never logs the full key.
-// Returns prefix/suffix/length + live Resend API responses.
+// Resend diagnostic — reports presence and provider state only, no secret-derived data.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
 import { classifyKeyDiagnose } from "../_shared/providerHealthSemantics.ts";
@@ -28,15 +27,7 @@ Deno.serve(async (req) => {
   const trimmed = raw.trim();
   const diag = {
     present: raw.length > 0,
-    length: raw.length,
-    trimmed_length: trimmed.length,
-    has_whitespace: raw !== trimmed || /\s/.test(raw),
-    starts_with_re_: trimmed.startsWith("re_"),
-    prefix: trimmed.slice(0, 8),
-    suffix: trimmed.slice(-4),
   };
-
-  console.log("[resend.diagnose] prefix=", diag.prefix, "len=", diag.length, "ws=", diag.has_whitespace);
 
   let apiKeys: any = { status: 0, message: null, count: null, names: [] };
   let domains: any = { status: 0, message: null, count: null, verified: null, items: [] };
@@ -92,8 +83,6 @@ Deno.serve(async (req) => {
   // Persist
   await supabase.from("outreach_health_state").upsert({
     id: 1,
-    resend_key_prefix: diag.prefix || null,
-    resend_key_length: diag.length || null,
     resend_last_checked_at: new Date().toISOString(),
     resend_last_error: apiKeys.status === 200 && domains.status === 200
       ? null
@@ -102,7 +91,7 @@ Deno.serve(async (req) => {
 
   // Root cause classification (shared, tested semantics)
   const verdict = classifyKeyDiagnose({
-    present: diag.present, gatewayKey: isGatewayKey, hasWhitespace: diag.has_whitespace,
+    present: diag.present, gatewayKey: isGatewayKey, hasWhitespace: raw !== trimmed || /\s/.test(raw),
     apiKeys: { status: apiKeys.status, body: apiKeys.raw_excerpt ?? apiKeys.message },
     domains: { status: domains.status, body: domains.raw_excerpt ?? domains.message, verified: domains.verified },
   });

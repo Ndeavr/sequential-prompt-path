@@ -9,6 +9,7 @@ import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
 import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
 import { EmailChangeEmail } from '../_shared/email-templates/email-change.tsx'
 import { ReauthenticationEmail } from '../_shared/email-templates/reauthentication.tsx'
+import { emailProviderResult } from '../_shared/emailProviderResult.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -207,7 +208,7 @@ async function handleWebhook(req: Request): Promise<Response> {
   // The email action type is in payload.data.action_type (e.g., "signup", "recovery")
   // payload.type is the hook event type ("auth")
   const emailType = payload.data.action_type
-  console.log('Received auth event', { emailType, email: payload.data.email, run_id })
+  console.log('Received auth event', { emailType })
 
   const EmailTemplate = EMAIL_TEMPLATES[emailType]
   if (!EmailTemplate) {
@@ -247,13 +248,19 @@ async function handleWebhook(req: Request): Promise<Response> {
     )
   }
 
-  const messageId = crypto.randomUUID()
+  // Same signed hook run => same provider claim, including uncertain retries.
+  const messageId = run_id
 
   // Log to email_send_log
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   )
+
+  const { data: prior, error: priorError } = await supabase.from('email_send_log')
+    .select('message_id').eq('message_id', messageId).eq('status', 'sent').limit(1).maybeSingle()
+  if (priorError) return new Response(JSON.stringify({ error: 'send_history_unavailable' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  if (prior) return new Response(JSON.stringify({ success: true, sent: true, replayed: true, delivered: false }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
   await supabase.from('email_send_log').insert({
     message_id: messageId,
@@ -269,6 +276,7 @@ async function handleWebhook(req: Request): Promise<Response> {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'X-Connection-Api-Key': RESEND_API_KEY,
+        'Idempotency-Key': `auth-${run_id}`,
       },
       body: JSON.stringify({
         from: `${FROM_NAME} <${FROM_EMAIL}>`,
@@ -282,19 +290,21 @@ async function handleWebhook(req: Request): Promise<Response> {
       }),
     })
 
-    const resendData = await resendRes.json()
+    const resendData = await resendRes.json().catch(() => null)
+    const result = emailProviderResult(resendRes.status, resendData)
 
-    if (!resendRes.ok) {
-      console.error('Resend send failed', { status: resendRes.status, resendData, run_id })
+    if (!result.accepted) {
+      console.error('Resend send failed', { status: resendRes.status, code: result.code, retryable: result.retryable })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: emailType,
         recipient_email: payload.data.email,
         status: 'failed',
-        error_message: `Resend ${resendRes.status}: ${JSON.stringify(resendData)}`,
+        error_message: `Resend ${resendRes.status}: ${result.code}`,
+        metadata: { retryable: result.retryable, http_status: resendRes.status },
       })
-      return new Response(JSON.stringify({ error: 'Failed to send via Resend' }), {
-        status: 500,
+      return new Response(JSON.stringify({ error: result.code, retryable: result.retryable, status: resendRes.status }), {
+        status: resendRes.ok ? 502 : resendRes.status,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
@@ -305,22 +315,21 @@ async function handleWebhook(req: Request): Promise<Response> {
       template_name: emailType,
       recipient_email: payload.data.email,
       status: 'sent',
+      metadata: { resend_id: result.providerId, sender: FROM_EMAIL, delivery: 'unconfirmed' },
     })
 
     console.log('Auth email sent via Resend', {
       emailType,
-      email: payload.data.email,
-      run_id,
-      resendId: resendData.id,
+      providerAccepted: true,
     })
   } catch (sendError) {
-    console.error('Resend send exception', { error: sendError, run_id })
+    console.error('Resend send exception', { code: 'provider_delivery_unknown' })
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: emailType,
       recipient_email: payload.data.email,
       status: 'failed',
-      error_message: sendError instanceof Error ? sendError.message : 'Unknown send error',
+      error_message: 'provider_delivery_unknown',
     })
     return new Response(JSON.stringify({ error: 'Send failed' }), {
       status: 500,
@@ -329,7 +338,7 @@ async function handleWebhook(req: Request): Promise<Response> {
   }
 
   return new Response(
-    JSON.stringify({ success: true, sent: true }),
+    JSON.stringify({ success: true, sent: true, delivered: false }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   )
 }

@@ -19,6 +19,8 @@ import CorrectionRequestCard from "@/features/contractorProfile/recommendationPa
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/components/ui/LanguageToggle";
+import { useContractorProfile } from "@/hooks/useContractor";
+import { publicClaimProjection } from "@/lib/contractor/publicClaimProjection";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import {
   isOpaqueToken,
@@ -79,19 +81,16 @@ export default function PageClaimWizard() {
   const { lang } = useLanguage();
   const t = T[lang === "en" ? "en" : "fr"];
   const hasToken = isOpaqueToken(search.get("t"));
+  const { data: ownedContractor } = useContractorProfile();
 
-  const { data: contractor, isLoading } = useQuery({
+  const { data: contractor, isLoading, isError, refetch } = useQuery({
     queryKey: ["claim-entry-contractor", slug],
     enabled: !hasToken && isValidSlug(slug),
     queryFn: async (): Promise<PublicContractorRow | null> => {
-      // Même source que la fiche publique /entrepreneur/:slug (RLS publique).
-      const { data, error } = await supabase
-        .from("contractors")
-        .select("id, user_id, business_name, city, specialty, public_status")
-        .eq("slug", slug)
-        .maybeSingle();
+      // Published-only public RPC already used by the public profile. Never query user_id as anon.
+      const { data, error } = await supabase.rpc("get_contractor_public_profile", { _slug: slug });
       if (error) throw error;
-      return (data as PublicContractorRow | null) ?? null;
+      return publicClaimProjection(data);
     },
     retry: 0,
   });
@@ -99,12 +98,12 @@ export default function PageClaimWizard() {
   const entry = resolveClaimEntry({
     slug,
     search,
-    contractor: contractor ?? null,
+    contractor: contractor ? { ...contractor, user_id: ownedContractor?.id === contractor.id ? user?.id : undefined } : null,
     viewerUserId: user?.id ?? null,
   });
 
   useEffect(() => {
-    if (entry.kind === "redirect_token" || isLoading) return;
+    if (entry.kind === "redirect_token" || isLoading || isError) return;
     void logFunnelEvent({
       event_type: "landing_viewed",
       step: "claim_entry",
@@ -116,7 +115,7 @@ export default function PageClaimWizard() {
       dedupe_key: `claim_entry_view:${slug}`,
       metadata: { surface: "claim_entry", outcome: entry.kind, utm_source: search.get("utm_source"), utm_campaign: search.get("utm_campaign") },
     });
-  }, [entry.kind, isLoading, slug, search]);
+  }, [entry.kind, isLoading, isError, slug, search]);
 
   if (entry.kind === "redirect_token") return <Navigate to={entry.path} replace />;
 
@@ -148,6 +147,12 @@ export default function PageClaimWizard() {
           <div className="flex items-center justify-center py-16" role="status" aria-live="polite">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
           </div>
+        ) : isError ? (
+          <section className="space-y-4 rounded-2xl border border-border bg-card p-6" role="alert">
+            <h1 className="text-2xl font-bold">{lang === "en" ? "Profile temporarily unavailable" : "Fiche momentanément indisponible"}</h1>
+            <p className="text-muted-foreground">{lang === "en" ? "The profile could not be loaded. No ownership change has been made." : "La fiche n’a pas pu être chargée. Aucun changement de propriétaire n’a été effectué."}</p>
+            <Button onClick={() => void refetch()}>{lang === "en" ? "Try again" : "Réessayer"}</Button>
+          </section>
         ) : entry.kind === "not_found" ? (
           <section className="space-y-4 rounded-2xl border border-border bg-card p-6" data-testid="claim-not-found">
             <h1 className="text-2xl font-bold">{t.notFoundTitle}</h1>
