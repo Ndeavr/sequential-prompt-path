@@ -115,8 +115,8 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const actions = <>
     {primary()}
     {action && action.kind !== "booking" && <p className="text-sm leading-relaxed text-text-secondary">{t("Contact direct · réservation en ligne non disponible", "Direct contact · online booking unavailable")}</p>}
-    {contractorId && <Button variant="outline" onClick={checkWithClara} className="min-h-12 h-auto w-full gap-2 whitespace-normal rounded-button border-primary/30 bg-card py-3 text-primary"><MessageCircleMore className="h-4 w-4 shrink-0" aria-hidden />{t("Parler avec Clara", "Talk with Clara")}</Button>}
   </>;
+  const claraAction = contractorId && <Button variant="outline" onClick={checkWithClara} data-testid="profile-clara-cta" className="min-h-12 h-auto w-full gap-2 whitespace-normal rounded-button border-primary/30 bg-card py-3 text-primary"><MessageCircleMore className="h-4 w-4 shrink-0" aria-hidden />{t("Parler avec Clara", "Talk with Clara")}</Button>;
 
   if (new URLSearchParams(window.location.search).get("gold_badge") === "1") return <article className="contractor-public-light p-2"><GoldBadge member={gold.data} lang={lang} /></article>;
 
@@ -166,12 +166,12 @@ export default function ContractorPublicExperience({ profileData, compact = fals
             {reviews.map(review => <blockquote key={review.id} className="border-l-2 border-primary pl-4">{review.content && <p className="text-base leading-relaxed text-text-body">{review.content}</p>}<p className="mt-2 text-sm text-text-secondary">UNPRO · {review.rating}/5{review.verification_status === "verified" ? t(" · Vérifié", " · Verified") : ""}</p></blockquote>)}
           </div></section>}
           {(areas.length > 0 || contractor.city) && <section ref={node => { sectionRefs.current.territory = node; }} className="profile-section" aria-labelledby="territory-title"><h2 id="territory-title">{t("Près de votre projet", "Near your project")}</h2><ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} /></section>}
-          <section className="profile-section"><h2>{t("Votre prochaine étape", "Your next step")}</h2><div className="mt-5 max-w-sm space-y-3">{actions}</div>
+          <section className="profile-section"><h2>{t("Votre prochaine étape", "Your next step")}</h2><div className="mt-5 max-w-sm space-y-3">{claraAction}</div>
             {(contractor.legal_name || contractor.website) && <div className="mt-5 space-y-2 text-sm text-text-secondary">{contractor.legal_name && <p>{contractor.legal_name}</p>}{publicProfileAction({ website: contractor.website }, lang)?.href && <a href={publicProfileAction({ website: contractor.website }, lang)?.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-primary underline">{t("Site officiel", "Official website")}<ExternalLink className="h-4 w-4" /></a>}</div>}
             <div className="mt-5"><GoldBadge member={gold.data} registeredAt={contractor.unpro_registered_at} lang={lang} /></div>
           </section>
         </div>
-        {!compact && <aside className="hidden min-w-0 pt-8 lg:block"><div className="sticky top-32 space-y-4 border-l border-border pl-7"><h2 className="text-xl font-bold">{t("Parlons de votre projet", "Let’s talk about your project")}</h2><p className="text-base leading-relaxed text-text-secondary">{contractor.specialty}</p>{actions}{compatibility ? <p className="text-sm text-text-secondary">{t("Compatibilité avec votre projet", "Compatibility with your project")} : {compatibility.score}%</p> : <Button variant="ghost" onClick={checkWithClara} className="h-auto min-h-12 w-full whitespace-normal text-left text-primary">{t("Est-ce le bon pro pour mon projet ?", "Is this the right pro for my project?")}</Button>}</div></aside>}
+        {!compact && <aside className="hidden min-w-0 pt-8 lg:block"><div className="sticky top-32 space-y-4 border-l border-border pl-7"><h2 className="text-xl font-bold">{t("Parlons de votre projet", "Let’s talk about your project")}</h2><p className="text-base leading-relaxed text-text-secondary">{contractor.specialty}</p>{actions}{compatibility && <p className="text-sm text-text-secondary">{t("Compatibilité avec votre projet", "Compatibility with your project")} : {compatibility.score}%</p>}</div></aside>}
       </div>
     </article>
   );

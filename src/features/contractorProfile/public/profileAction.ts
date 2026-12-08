@@ -10,9 +10,8 @@ type ActionProfile = {
 
 export function publicProfileAction(profile: ActionProfile, lang: "fr" | "en" = "fr") {
   const fr = lang === "fr";
-  const inspection = profile.slug === "isolation-solution-royal";
   if (profile.id && profile.booking_enabled === true && profile.is_accepting_appointments === true) {
-    return { kind: "booking" as const, href: `/dashboard/book/${encodeURIComponent(profile.id)}`, label: inspection ? (fr ? "Planifier mon inspection" : "Schedule my inspection") : (fr ? "Planifier un rendez-vous" : "Schedule an appointment") };
+    return { kind: "booking" as const, href: `/dashboard/book/${encodeURIComponent(profile.id)}`, label: fr ? "Planifier un rendez-vous" : "Schedule an appointment" };
   }
   const phone = profile.phone?.replace(/[^+\d]/g, "");
   if (phone && /\d{7,}/.test(phone)) return { kind: "contact" as const, href: `tel:${phone}`, label: fr ? "Appeler l’entreprise" : "Call the business" };
