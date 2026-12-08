@@ -11,7 +11,7 @@ async function fixture(options: { failRole?: boolean; lookupError?: boolean; liv
     from(table: string) {
       let operation = "read", payload: any, other = false;
       const query: any = {
-        select: () => query, eq: () => query, limit: () => query,
+        select: () => query, eq: () => query, limit: () => query, gte: () => query, in: () => query,
         neq: (key: string) => { other = key === "metadata->>stripe_session_id"; return query; },
         insert: (value: any) => { operation = "insert"; payload = value; return query; },
         update: (value: any) => { operation = "update"; payload = value; return query; },
@@ -31,7 +31,7 @@ async function fixture(options: { failRole?: boolean; lookupError?: boolean; liv
           if (table === "contractors" && operation === "update") state.activated = true;
           if (table === "contractor_pricing_quotes" && operation === "update") state.paid = true;
           if (table === "contractor_funnel_events") state.successEvents++;
-          return Promise.resolve({ error }).then(resolve, reject);
+          return Promise.resolve({ data: operation === "read" ? [] : null, error }).then(resolve, reject);
         },
       };
       return query;

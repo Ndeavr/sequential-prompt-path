@@ -34,7 +34,13 @@ describe("Clara — transition entrepreneur", () => {
 describe("Clara — choix entrepreneur pilotés par l'audience", () => {
   it("remplace les choix propriétaire et navigue après 3 pulsations", () => {
     // Propriétaire par défaut, sauf entrée entrepreneur forcée ou reprise de la même conversation.
-    expect(box).toMatch(/useState<ClaraAudience>\(\(\) => activeCampaign \? "homeowner" : forcedContractor \|\| hasActiveContractorFlow\(\) \? "contractor" : "homeowner"\)/);
+    const initializer = box.match(/useState<ClaraAudience>\(\(\) => ([^;]+)\);/)?.[1];
+    expect(initializer).toBeDefined();
+    const audience = new Function("activeCampaign", "forcedHomeowner", "forcedContractor", "hasActiveContractorFlow", `return ${initializer};`);
+    expect(audience(false, false, false, () => false)).toBe("homeowner");
+    expect(audience(false, false, true, () => false)).toBe("contractor");
+    expect(audience(false, true, true, () => true)).toBe("homeowner");
+    expect(audience(true, false, true, () => true)).toBe("homeowner");
     expect(box).toContain("Vérifier mon score IA");
     expect(box).toContain("Obtenir plus de contrats");
     expect(box).toContain("Compléter mon profil");

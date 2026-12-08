@@ -4,7 +4,9 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 const upsert = vi.fn().mockResolvedValue({ error: null });
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: () => ({
+    from: (table: string) => table === "calendar_integration_requests" ? {
+      select: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }),
+    } : ({
       select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null }) }) }),
       upsert,
     }),
@@ -37,9 +39,12 @@ describe("ClaraBookingPreferences", () => {
     expect(screen.getByText("Combien de représentants peuvent effectuer des visites simultanément?")).toBeTruthy();
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: /continuer/i }));
+    expect(upsert).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Minutes de déplacement maximal" }), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: /continuer/i }));
     await waitFor(() => expect(upsert).toHaveBeenCalled());
     const payload = upsert.mock.calls[0][0];
-    expect(payload).toMatchObject({ max_evenings_per_week: 3, visit_capacity: 1, declared_representatives: 1 });
+    expect(payload).toMatchObject({ max_evenings_per_week: 3, visit_capacity: 1, declared_representatives: 1, max_travel_minutes: 30 });
     expect(onApply.mock.calls[0][0].find((r: { day_of_week: number }) => r.day_of_week === 5).end_time).toBe("16:00");
   });
 
@@ -63,7 +68,10 @@ describe("ClaraBookingPreferences", () => {
     expect(screen.getByText(/répartir les agendas/)).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Chacun son secteur" } });
     fireEvent.click(screen.getByRole("button", { name: /enregistrer/i }));
+    expect(upsert).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Pas de limite précisée" }));
     await waitFor(() => expect(upsert).toHaveBeenCalled());
     expect(upsert.mock.calls[0][0]).toMatchObject({ visit_capacity: 1, declared_representatives: 2, representatives_note: "Chacun son secteur" });
+    expect(upsert.mock.calls[0][0]).not.toHaveProperty("max_travel_minutes");
   });
 });

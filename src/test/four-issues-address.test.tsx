@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-const mocks = vi.hoisted(() => ({ start: vi.fn(), invoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({ start: vi.fn(), invoke: vi.fn(), lookupEnabled: true }));
+vi.mock("@/lib/addressAutocompleteConfig", () => ({ get ADDRESS_AUTOCOMPLETE_ENABLED() { return mocks.lookupEnabled; } }));
 vi.mock("@/services/clara/claraSession", () => ({ startOrResumeClaraSession: mocks.start }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: mocks.invoke } } }));
 import GooglePlacesInput from "@/components/property/GooglePlacesInput";
@@ -14,8 +15,17 @@ function Field({ onSelect }: { onSelect: (...args: unknown[]) => void }) {
   const [value,setValue]=useState("");
   return <GooglePlacesInput value={value} onChange={setValue} onPlaceSelect={onSelect} />;
 }
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.lookupEnabled = true; });
 describe("adresse visiteur — protocole existant", () => {
+  it("lookup disabled preserves the declared address without a provider request", () => {
+    mocks.lookupEnabled = false;
+    const selected = vi.fn();
+    render(<Field onSelect={selected} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "123 rue QA" } });
+    expect(screen.getByRole("textbox")).toHaveValue("123 rue QA");
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(selected).not.toHaveBeenCalled();
+  });
   it("business selection preserves establishment mode and guest ownership on details", async () => {
     mocks.start.mockResolvedValue({ session_token: "confirmed-guest-session" });
     mocks.invoke.mockImplementation(async (_name, {body}) => ({data: body.place_id
