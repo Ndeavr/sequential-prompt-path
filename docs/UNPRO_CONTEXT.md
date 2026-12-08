@@ -82,7 +82,7 @@ Affiliate traffic uses `get_affiliate_visit_stats(uuid)`, derived from historic 
 
 ## Opérations commerciales via MCP (état durable, déc. 2026)
 
-- Le propriétaire a levé les plafonds internes de 25 contacts/jour et 750/mois; seules les limites réelles des fournisseurs, la conformité LCAP, les refus et les révisions humaines s'appliquent.
+- Décision actuelle (8 déc. 2026) : objectif et plafond atomique de **100 nouvelles entreprises uniques/jour**, courriel + SMS combinés, America/Toronto; relances distinctes. Cette décision remplace l'absence de plafond décidée le 6 décembre. Limites fournisseurs, conformité LCAP, refus et révisions humaines restent prioritaires.
 - Une modification d'outil MCP n'est servie qu'après une **publication complète** de l'application; une révision déployée hors publication ou un manifeste extrait ne suffit pas. Le propriétaire a vérifié en exécution réelle `read_only` et la pagination.
 - File bloquée ou épuisée : chercher et importer de nouveaux prospects qualifiables (site officiel vérifié, courriel au domaine officiel) au lieu de réexaminer la même file.
 - Prospects importés (`add_prospects` → `verified_contractor_prospects`) : `qualify_commercial_email_batch` avec `prospect_ids` relie l'ancrage canonique `contractor_prospects` (créé seulement s'il n'existe pas, sans écraser courriel/suppression/consentement), capture la page officielle réelle, puis crée ou réutilise la fiche `contractor_leads` réclamable.
@@ -95,3 +95,11 @@ Affiliate traffic uses `get_affiliate_visit_stats(uuid)`, derived from historic 
 - Correspondance des ID : `verified_contractor_prospects.id` → `contractor_prospects.source_record_id` (ancrage, garde `trade`/`category_slug`) → `contractor_leads.source_prospect_id` = ancrage, `metadata_json.verified_prospect_id` = prospect vérifié.
 - Chaque lot importé : `qualify` read_only → capture → `claim_email(lead_id, campaign)` si `auto_validated`, sinon révision sur /admin/commercial-eligibility; `campaign_not_applicable` = aucune action commerciale.
 - Navigation de capture : les liens `mailto:`, `tel:` et fragments ne sont jamais téléchargés; un `mailto:` de contact exact peut corroborer le contexte, sans remplacer le courriel visible, la vérification des politiques HTTPS ni une décision LCAP. Les champs métier/catégorie manquants sont complétés séparément depuis l'import explicitement lié, jamais écrasés.
+
+### Réservations et aperçu A/B (8 déc. 2026)
+- Réglage canonique : `outreach_settings.new_company_daily_limit`, consommé par la garde commune des réservations existantes. Les anciens `email_daily_limit` et `sms_daily_limit` restent historiques, pas deux budgets.
+- `outreach_budget_snapshot` retourne le comptage unique réel et les relances séparées; `provider_limits_verified=false` demeure tant qu'aucune limite réelle n'est attestée. Une connexion Gmail/Twilio valide n'atteste pas une capacité quotidienne.
+- La campagne payante conserve sa portée et ses contrôles. `claim_email` fournit le message de l'expérience `acquisition-preview-v1`, variante stable 50/50 par entreprise/canal/métier, aperçu gratuit puis activation canonique payante. Promotions et modèles gratuits restent séparés.
+- Les réponses et inscriptions réellement enregistrées reçoivent l'attribution disponible; les activations A/B payées viennent uniquement du registre `entry_activation_350_paid`, source webhook et LIVE. Historique sans attribution = inconnu, jamais succès inventé.
+- SMS non ouvert : le numéro sortant utilise encore une réponse démo et non le traitement STOP du CRM; les deux accroches exactes avec le pied légal dépassent le segment GSM-7 existant. Aucun changement de webhook, de forfait ou de garde d'envoi.
+- PR284/292/293 inspectées sans fusion : PR292 chevauche le pont d'import existant; PR293 réintroduit 25 et porte le même numéro de migration que le correctif actuel, donc exige une réconciliation avant toute fusion. PR284 ne contient actuellement qu'un changement de verrou de dépendances.

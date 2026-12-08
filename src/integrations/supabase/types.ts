@@ -69291,29 +69291,41 @@ export type Database = {
       }
       outreach_daily_sms_reservations: {
         Row: {
+          ab_variant: string | null
+          company_key: string | null
+          contact_kind: string
           created_at: string
           day_local: string
           dedupe_key: string
           id: string
           lane: string
           prospect_id: string | null
+          trade_slug: string | null
         }
         ComputedFields: never
         Insert: {
+          ab_variant?: string | null
+          company_key?: string | null
+          contact_kind?: string
           created_at?: string
           day_local: string
           dedupe_key: string
           id?: string
           lane?: string
           prospect_id?: string | null
+          trade_slug?: string | null
         }
         Update: {
+          ab_variant?: string | null
+          company_key?: string | null
+          contact_kind?: string
           created_at?: string
           day_local?: string
           dedupe_key?: string
           id?: string
           lane?: string
           prospect_id?: string | null
+          trade_slug?: string | null
         }
         Relationships: []
       }
@@ -69593,37 +69605,49 @@ export type Database = {
       }
       outreach_email_claims: {
         Row: {
+          ab_variant: string | null
           attempts: number
           campaign: string
+          company_key: string | null
+          contact_kind: string
           created_at: string
           idempotency_key: string
           last_error: string | null
           provider_message_id: string | null
           recipient_email: string
           status: string
+          trade_slug: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          ab_variant?: string | null
           attempts?: number
           campaign: string
+          company_key?: string | null
+          contact_kind?: string
           created_at?: string
           idempotency_key: string
           last_error?: string | null
           provider_message_id?: string | null
           recipient_email: string
           status?: string
+          trade_slug?: string | null
           updated_at?: string
         }
         Update: {
+          ab_variant?: string | null
           attempts?: number
           campaign?: string
+          company_key?: string | null
+          contact_kind?: string
           created_at?: string
           idempotency_key?: string
           last_error?: string | null
           provider_message_id?: string | null
           recipient_email?: string
           status?: string
+          trade_slug?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -70693,6 +70717,7 @@ export type Database = {
           email_daily_limit: number
           founder_override: boolean
           id: boolean
+          new_company_daily_limit: number
           sms_daily_limit: number
           updated_at: string
           updated_by: string | null
@@ -70703,6 +70728,7 @@ export type Database = {
           email_daily_limit?: number
           founder_override?: boolean
           id?: boolean
+          new_company_daily_limit?: number
           sms_daily_limit?: number
           updated_at?: string
           updated_by?: string | null
@@ -70712,6 +70738,7 @@ export type Database = {
           email_daily_limit?: number
           founder_override?: boolean
           id?: boolean
+          new_company_daily_limit?: number
           sms_daily_limit?: number
           updated_at?: string
           updated_by?: string | null
@@ -104961,6 +104988,27 @@ export type Database = {
       normalize_offer_text: { Args: { p_input: string }; Returns: string }
       outbound_resolve_landing: {
         Args: { p_slug: string; p_token: string }
+        Returns: Json
+      }
+      outreach_ab_bucket: {
+        Args: { p_channel: string; p_company: string; p_trade: string }
+        Returns: string
+      }
+      outreach_budget_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      outreach_company_identity: {
+        Args: { p_channel: string; p_destination: string; p_id?: string }
+        Returns: string
+      }
+      outreach_experiment_context: {
+        Args: {
+          p_contractor: string
+          p_lead: string
+          p_prospect: string
+          p_user?: string
+        }
         Returns: Json
       }
       owns_contractor: { Args: { _contractor_id: string }; Returns: boolean }

@@ -307,14 +307,14 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
     }
   }
 
-  // Shared daily cap (≤25/day, all dispatchers, race-safe). Fail-closed:
+  // Combined new-company ceiling (100/day Toronto), all dispatchers, race-safe.
   // an unreadable reservation never reaches the provider.
   if (!isTransactionalMessageType(input.message_type) && !isAdminMonitoringTest) {
     const lane = input.offer_lane ?? (/hiver|free|gratuit|offert/i.test(`${input.template_key ?? ""} ${input.campaign_id ?? ""}`) ? "free" : "paid");
     const { data: slot, error: slotErr } = await supabase.rpc("reserve_outreach_sms_slot", {
       p_dedupe_key: input.to,
       p_prospect_id: input.prospect_id ?? null,
-      p_lane: lane,
+      p_lane: messageClass === "followup" ? `followup_${lane}` : lane,
     });
     const granted = !slotErr && (slot as { granted?: boolean } | null)?.granted === true;
     if (!granted) {

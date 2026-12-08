@@ -100,20 +100,6 @@ export function claimKey(leadId: string, campaign: string): string {
   return `gmail-agent:${leadId}:${campaign}`;
 }
 
-/** Same counting rule as the SQL claim/reserve functions, by Toronto day. */
-export function sharedUsage(
-  claims: { created_at: string; updated_at: string; status: string }[],
-  smsReservationsToday: number,
-  now: Date,
-) {
-  const today = torontoDate(now);
-  const email = claims.filter((c) =>
-    c.status === "sending" || torontoDate(new Date(c.created_at)) === today || torontoDate(new Date(c.updated_at)) === today
-  ).length;
-  const used = email + smsReservationsToday;
-  return { day_local: today, cap: null, monthly_cap: null, used_email: email, used_sms: smsReservationsToday, used, remaining: null, limit_policy: "provider_and_compliance", provider_limits_verified: false };
-}
-
 /** Canonical recipient identity: duplicate CRM rows must not multiply contacts. */
 export function duplicateLeadBlock(lead: AgentLead, siblings: AgentLead[]): string | null {
   for (const sibling of siblings) {
@@ -204,6 +190,11 @@ export function isDesignatedSender(callerEmail: unknown, configured: unknown): b
   const want = normalizeEmail(configured);
   const got = normalizeEmail(callerEmail);
   return !!want && !!got && want === got;
+}
+
+/** An asserted success without a provider receipt is not a recorded send. */
+export function settlementBlock(status: string, providerId: unknown): string | null {
+  return status === "sent" && (typeof providerId !== "string" || !providerId.trim()) ? "sent_receipt_missing" : null;
 }
 
 /** Contact history summary without contact details. */

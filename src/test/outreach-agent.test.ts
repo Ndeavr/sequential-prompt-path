@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  businessHoursOpen, candidatePage, duplicateLeadBlock, claimKey, decideEmailClaim, evaluateGmailAgentGate, leadEmailBlock, priorityTier, sharedUsage, type ClaimDeps,
+  businessHoursOpen, candidatePage, duplicateLeadBlock, claimKey, decideEmailClaim, evaluateGmailAgentGate, leadEmailBlock, priorityTier, settlementBlock, type ClaimDeps,
 } from "../../supabase/functions/_shared/outreachAgent";
 
 const OPEN = new Date("2026-12-01T15:00:00Z"); // Tue 10:00 Toronto
@@ -61,6 +61,12 @@ describe("dedicated Gmail gate", () => {
 });
 
 describe("claim decision (never sends)", () => {
+  it("requires a provider receipt before recording an email as sent", () => {
+    expect(settlementBlock("sent",undefined)).toBe("sent_receipt_missing");
+    expect(settlementBlock("sent"," ")).toBe("sent_receipt_missing");
+    expect(settlementBlock("sent","synthetic-receipt")).toBeNull();
+    expect(settlementBlock("failed_final",undefined)).toBeNull();
+  });
   it("refuses without reserving when outreach is closed, suppressed or lacks a CASL basis", async () => {
     for (const o of [
       { outreachAllowed: async () => ({ allowed: false, reason: "OUTREACH_FLAG_MISSING" }) },
@@ -88,17 +94,6 @@ describe("claim decision (never sends)", () => {
   });
   it("uses a deterministic idempotency key per lead and campaign", () => {
     expect(claimKey("abc", "camp_1")).toBe("gmail-agent:abc:camp_1");
-  });
-});
-
-describe("shared usage", () => {
-  it("counts Toronto email/SMS usage without inventing daily or monthly caps", () => {
-    const u = sharedUsage([
-      { created_at: "2026-12-01T14:00:00Z", updated_at: "2026-12-01T14:00:00Z", status: "sent" },
-      { created_at: "2026-11-30T14:00:00Z", updated_at: "2026-11-30T14:00:00Z", status: "sent" },
-      { created_at: "2026-11-29T14:00:00Z", updated_at: "2026-11-29T14:00:00Z", status: "sending" },
-    ], 3, OPEN);
-    expect(u).toMatchObject({ cap: null, monthly_cap: null, used_email: 2, used_sms: 3, used: 5, remaining: null, provider_limits_verified: false });
   });
 });
 

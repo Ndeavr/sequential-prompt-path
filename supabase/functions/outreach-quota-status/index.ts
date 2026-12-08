@@ -9,11 +9,12 @@
 import { FREE_OFFER_CODE, POLICY_COLS, prospectTradeSlug, selectEmailCampaign } from "../_shared/campaignSelection.ts";
 import { localServiceFreeYearEmailHtml, localServiceFreeYearEmailSubject } from "../_shared/offerCopy.ts";
 import { categoryName } from "../_shared/localServiceCategories.ts";
+import { previewEmail } from "../_shared/outreachExperiment.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
 import {
-  businessHoursOpen, candidatePage, claimKey, contactHistory, decideEmailClaim, duplicateLeadBlock, evaluateGmailAgentGate, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, sharedUsage, type AgentLead,
+  businessHoursOpen, candidatePage, claimKey, contactHistory, decideEmailClaim, duplicateLeadBlock, evaluateGmailAgentGate, isDesignatedSender, leadEmailBlock, normalizeEmail, POSTAL_ADDRESS, priorityTier, settlementBlock, type AgentLead,
 } from "../_shared/outreachAgent.ts";
 
 const cors = {
@@ -119,19 +120,14 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "status") {
-      const since = new Date(now.getTime() - 48 * 3600_000).toISOString();
-      const { data: claims, error: ce } = await sb.from("outreach_email_claims").select("created_at, updated_at, status")
-        .or(`created_at.gte.${since},updated_at.gte.${since},status.eq.sending`);
-      if (ce) return json({ ok: false, error: "claims_unreadable" }, 503);
-      const usage0 = sharedUsage(claims ?? [], 0, now);
-      const { count: smsCount, error: re } = await sb.from("outreach_daily_sms_reservations").select("id", { count: "exact", head: true }).eq("day_local", usage0.day_local);
-      if (re) return json({ ok: false, error: "reservations_unreadable" }, 503);
+      const { data: usage, error: ue } = await sb.rpc("outreach_budget_snapshot");
+      if (ue || !usage) return json({ ok: false, error: "budget_unreadable" }, 503);
       const gate = evaluateGmailAgentGate(
         Deno.env.get("GMAIL_AGENT_OUTREACH_ENABLED"),
         Deno.env.get("OUTREACH_SENDER_EMAIL"),
       );
       return json({
-        ok: true, ...sharedUsage(claims ?? [], smsCount ?? 0, now),
+        ok: true, ...usage,
         sms_cap: null,
         outreach_open: gate.allowed, outreach_reason: gate.allowed ? null : gate.reason,
         gmail_window_open: businessHoursOpen(now), timezone: "America/Toronto",
@@ -251,8 +247,20 @@ Deno.serve(async (req) => {
         const ctx = { businessName: String(pre.business_name ?? pre.company_name ?? ""), city: free.city, categoryName: categoryName(free.slug) ?? free.slug, link, cap: free.cap, remaining: free.remaining };
         offer = { offer_code: FREE_OFFER_CODE, activation_url: link, email_subject: localServiceFreeYearEmailSubject(ctx), email_html: localServiceFreeYearEmailHtml(ctx), price: "0 $ pendant 12 mois" };
       }
+      let experiment: ReturnType<typeof previewEmail> | null = null;
+      let experimentTrade: string | null = null;
+      if (!isFree && body.campaign === "entry350-hiver-2026") {
+        const { data: assignment, error: ae } = await sb.from("outreach_email_claims").select("ab_variant,trade_slug").eq("idempotency_key",r.key).maybeSingle();
+        if (ae || !assignment || !["A", "B"].includes(String(assignment.ab_variant))) {
+          await sb.rpc("settle_outreach_email", { p_key: r.key, p_status: "failed_retryable", p_provider_id: null, p_error: "experiment_assignment_unreadable" });
+          return json({ ok: false, refused: "experiment_assignment_unreadable" }, 503);
+        }
+        experiment = previewEmail(assignment.ab_variant as "A" | "B", `https://unpro.ca/unsubscribe?token=${token}`);
+        experimentTrade = assignment.trade_slug;
+      }
       await audit({ claimed: r.status, basis: r.basis }, body.lead_id);
       return json({ ...(offer ? { offer } : {}),
+        ...(experiment ? { message: experiment, trade: experimentTrade } : {}),
         ok: true, status: r.status, lead_id: body.lead_id, campaign: body.campaign, recipient: r.email, casl_basis: r.basis,
         required_footer: { sender_identity: "UNPRO", postal_address: POSTAL_ADDRESS, unsubscribe_url: `https://unpro.ca/unsubscribe?token=${token}` },
         next: "Send exactly one email from the approved Gmail sender, then call settle_email with the result.",
@@ -260,6 +268,8 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "settle_email") {
+      const receiptBlock = settlementBlock(body.status, body.provider_message_id);
+      if (receiptBlock) return json({ ok: false, refused: receiptBlock }, 400);
       const key = claimKey(body.lead_id, body.campaign);
       const { data: claim, error } = await sb.from("outreach_email_claims").select("status").eq("idempotency_key", key).maybeSingle();
       if (error) return json({ ok: false, error: "claims_unreadable" }, 503);

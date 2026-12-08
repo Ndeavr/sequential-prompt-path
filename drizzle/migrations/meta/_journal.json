@@ -449,6 +449,20 @@
       "when": 1796570072572,
       "tag": "0063_remove_arbitrary_outreach_contact_caps",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796693139684,
+      "tag": "0064_outreach_unique_company_budget_100",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796693391166,
+      "tag": "0065_outreach_preserve_company_history",
+      "breakpoints": true
     }
   ]
 }

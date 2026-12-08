@@ -70,3 +70,7 @@ Never include passwords, connection strings, secret values, raw personal records
 ## Contact-cap correction (2026-12-06)
 
 The founder abolished the internal daily/monthly contact ceiling. Canonical email/SMS reservations retain atomic locks, duplicate refusals and existing access grants; no provider allowance is inferred from an absent internal cap. Historical safety switches, consent requirements and sender ownership remain unchanged. Rollback uses the privately retained, checksum-verified original function definitions, applied only through the managed migration workflow.
+
+## Current new-company policy (2026-12-08)
+
+The founder superseded the Dec-6 policy with 100 unique new companies per Toronto day across email and SMS combined, followups separate. Managed migrations 0064/0065 add a common company-level reservation guard with pre-ledger contact/refusal checks and preserves the legacy settings, existing access rules, histories, consent and disabled SMS switch. The prior function definitions were reproduced in isolated PostgreSQL and matched both live preflight fingerprints before the write. Provider limits remain unverified; SMS operational release remains blocked. PR293's competing 0064/25-ceiling change must not be merged without reconciliation. Private rollback evidence remains outside Git.
