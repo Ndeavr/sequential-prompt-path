@@ -1,10 +1,11 @@
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-const mocks=vi.hoisted(()=>({session:{user:{id:'synthetic-user'}} as unknown,from:vi.fn(),navigate:vi.fn(),saveReturnPath:vi.fn(),saveAuthIntent:vi.fn(),mutateAsync:vi.fn(),search:'?request=12345678-1234-4234-8234-123456789012'}));
+const mocks=vi.hoisted(()=>({session:{user:{id:'synthetic-user'}} as unknown,from:vi.fn(),navigate:vi.fn(),saveReturnPath:vi.fn(),saveAuthIntent:vi.fn(),returnToRenoAddress:vi.fn(),mutateAsync:vi.fn(),search:'?request=12345678-1234-4234-8234-123456789012'}));
 vi.mock('@/stores/authSessionStore',()=>({useAuthSession:()=>({session:mocks.session,loading:false})}));
 vi.mock('react-router-dom',()=>({useLocation:()=>({pathname:'/reno-bulles/profile',search:mocks.search}),useNavigate:()=>mocks.navigate}));
 vi.mock('@/lib/authReturn',()=>({saveReturnPath:mocks.saveReturnPath}));
 vi.mock('@/services/auth/authIntentService',()=>({saveAuthIntent:mocks.saveAuthIntent}));
+vi.mock('@/lib/renoBullesNavigation',()=>({NATIVE_RENO_RETURN:'/reno-bulles#address',returnToRenoAddress:mocks.returnToRenoAddress}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{from:mocks.from}}));
 vi.mock('@/hooks/useProperties',()=>({useCreateProperty:()=>({mutateAsync:mocks.mutateAsync,isPending:false})}));
 import RenoBullesProfile from '@/pages/RenoBullesProfile';
@@ -98,4 +99,42 @@ it('retries a failed transmission without creating the property twice',async()=>
  fireEvent.click(submit);await waitFor(()=>expect(postMessage).toHaveBeenCalledTimes(1));
  expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
  expect(postMessage.mock.calls[0][0].selectedPropertyId).toBe('new-property');
+});
+
+it('new homeowner: returns from synthetic authentication, creates the first property and preserves the selected ID for Clara',async()=>{
+ const nonce='12345678-1234-4234-8234-123456789012';
+ const key='reno-address-handoff-v1';
+ const facts={service:'isolation',surface:'entretoit',timing:'cet hiver'};
+ sessionStorage.setItem('clara-dialogue-v1',JSON.stringify({facts,history:[{role:'user',content:'Isoler mon entretoit'}]}));
+ mocks.search+='&source=unpro&flow=address&mode=choose';
+ sessionStorage.setItem(key,JSON.stringify({request:nonce,mode:'choose',expires:Date.now()+60000}));
+ mocks.session=null;
+ const view=render(<RenoBullesProfile/>);
+ expect(mocks.navigate).toHaveBeenCalledWith(expect.stringContaining('/login?returnTo='),{replace:true});
+ // The real authentication provider is intentionally replaced by its successful session result.
+ mocks.session={user:{id:'synthetic-user'}};
+ view.rerender(<RenoBullesProfile/>);
+ await waitFor(()=>expect(mocks.returnToRenoAddress).toHaveBeenCalledTimes(1));
+ view.unmount();
+ // The static gate has no active property; it enters the canonical add form.
+ mocks.search=mocks.search.replace('mode=choose','mode=add');
+ sessionStorage.setItem(key,JSON.stringify({request:nonce,mode:'add',ownerId:'synthetic-user',expires:Date.now()+60000}));
+ mocks.mutateAsync.mockResolvedValue({id:'first-property'});
+ render(<RenoBullesProfile/>);
+ fireEvent.change(screen.getByLabelText('Adresse'),{target:{value:'12 Rue Exemple'}});
+ fireEvent.change(screen.getByLabelText('Ville'),{target:{value:'Laval'}});
+ fireEvent.change(screen.getByLabelText('Code postal'),{target:{value:'H0H 0H0'}});
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer et revenir aux bulles'}));
+ await waitFor(()=>expect(mocks.returnToRenoAddress).toHaveBeenCalledTimes(2));
+ expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
+ expect(JSON.parse(sessionStorage.getItem(key)!)).toMatchObject({request:nonce,mode:'add',ownerId:'synthetic-user',selectedPropertyId:'first-property'});
+ expect(JSON.parse(sessionStorage.getItem('clara-dialogue-v1')!).facts).toEqual(facts);
+ expect(mocks.from).not.toHaveBeenCalled();
+});
+it('does not restore a different account’s private address draft',()=>{
+ mocks.search+='&source=unpro&flow=address&mode=add';
+ sessionStorage.setItem('reno-address-handoff-v1',JSON.stringify({request:'12345678-1234-4234-8234-123456789012',mode:'add',ownerId:'another-synthetic-user',expires:Date.now()+60000,address:'12 Rue Exemple',city:'Laval'}));
+ render(<RenoBullesProfile/>);
+ expect(screen.getByRole('alert')).toHaveTextContent('onglet');
+ expect(screen.queryByLabelText('Adresse')).toBeNull();expect(mocks.mutateAsync).not.toHaveBeenCalled();
 });

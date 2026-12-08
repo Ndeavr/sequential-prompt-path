@@ -5,11 +5,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { saveReturnPath } from '@/lib/authReturn';
 import { saveAuthIntent } from '@/services/auth/authIntentService';
 import { useCreateProperty } from '@/hooks/useProperties';
+import { NATIVE_RENO_RETURN, returnToRenoAddress } from '@/lib/renoBullesNavigation';
 
 const RENO_ORIGIN = 'https://unpro-bubbles-lancement.roundlark4.chatgpt.site';
 const RENO_URL = RENO_ORIGIN + '/reno-bulles.html';
 const HANDOFF = 'reno-address-handoff-v1';
-const NATIVE_RETURN = '/reno-bulles#address';
 type Handoff = { request: string; mode: 'choose' | 'add'; ownerId?: string | null; expires: number; address?: string; city?: string; selectedPropertyId?: string };
 
 function readHandoff(request: string, mode: string): Handoff | null {
@@ -50,7 +50,7 @@ export default function RenoBullesProfile() {
  },[valid,loading,session,navigate,location.pathname,location.search,native,!!handoff]);
  useEffect(() => {
   if (valid && native && handoff && !adding && session?.user && !loading) {
-   window.location.assign(NATIVE_RETURN);
+   returnToRenoAddress();
   }
  },[valid,native,!!handoff,adding,session?.user?.id,loading]);
 
@@ -95,7 +95,7 @@ export default function RenoBullesProfile() {
     } catch {
      setStatus('Adresse enregistrée. Le retour automatique a échoué; réessayez ou revenez aux bulles et sélectionnez votre propriété.');return;
     }
-    window.location.assign(NATIVE_RETURN);
+    returnToRenoAddress();
    }else await shareProfile(savedProperty.current);
   }catch(error){setStatus(error instanceof Error && error.name==='PropertyLimitError' ? error.message : savedProperty.current ? 'Adresse enregistrée. Réessayez le retour aux bulles.' : 'L’adresse n’a pas été enregistrée. Réessayez.');}
   finally{submitting.current=false;setBusy(false);}
@@ -115,7 +115,7 @@ export default function RenoBullesProfile() {
     <button disabled={busy||createProperty.isPending} className="w-full rounded-xl p-4 font-semibold" style={{background:'#efb781',color:'#17191b'}}>Enregistrer et revenir aux bulles</button>
    </form>}
    <p role="status">{status}</p>
-   <a className="block underline" href={shareOrigin === window.location.origin ? NATIVE_RETURN : RENO_URL}>Retour à Réno-Bulles</a>
+   <a className="block underline" href={shareOrigin === window.location.origin ? NATIVE_RENO_RETURN : RENO_URL}>Retour à Réno-Bulles</a>
    <a className="block underline" href="/dashboard/properties">Gérer mes propriétés dans UNPRO</a>
   </section>
  </main>;
