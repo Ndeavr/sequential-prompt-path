@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { existingTools, normalize, numberInput, money, mortgage, ownership, transferDuty, annualTaxDifference, estimate, listingUrl } from "@/lib/homeownerToolkit";
 
@@ -121,14 +121,17 @@ export default function HomeownerToolkit(){
  const matches=(title:string,description:string,category:string)=> (cat==="Tous"||category===cat)&&normalize(title+" "+description+" "+category).includes(normalize(query.trim()));
  const selected=localTools.find(t=>t[0]===active);
  const Tool=selected?.[4];
+ const toolPanel=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(active)toolPanel.current?.scrollIntoView({block:"start",behavior:"auto"});},[active]);
  return <section aria-label="Boîte à outils de la propriété" className="max-w-5xl mx-auto px-4 sm:px-8 py-8 text-white">
  <div className="mb-6"><div className="text-xs uppercase tracking-widest text-blue-300">UNPRO · Mon intelligence immobilière</div><h2 className="text-2xl sm:text-3xl font-semibold mt-2">Que voulez-vous faire avec votre propriété?</h2><p className="mt-2 text-sm text-slate-300">Acheter, concevoir, rénover, protéger et gérer. Les nouveaux calculateurs et comparatifs fonctionnent localement, sans compte ni envoi de données.</p></div>
  <label className="block text-sm text-slate-200">Rechercher un outil<input className={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ex. cuisine, RBQ, taxes, Centris"/></label>
  <div className="flex gap-2 flex-wrap my-4">{categories.map(c=><button type="button" key={c} aria-pressed={cat===c} className={cat===c?action:subtle} onClick={()=>setCat(c)}>{c}</button>)}</div>
+ {Tool&&<div className="my-6" ref={toolPanel}><button className={subtle+" mb-3"} type="button" onClick={()=>setActive(null)}>Fermer l’outil</button><Tool key={active}/></div>}
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
  {localTools.filter(t=>matches(t[1],t[2],t[3])).map(([id,title,desc])=><button key={id} type="button" aria-pressed={active===id} className="text-left rounded-2xl border border-blue-500/40 bg-blue-950/70 p-4 hover:bg-blue-900/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300" onClick={()=>setActive(old=>old===id?null:id)}><div className="text-xs text-blue-300">Outil local</div><strong className="block mt-1">{title}</strong><span className="block text-sm mt-1 text-slate-300">{desc}</span></button>)}
  {existingTools.filter(t=>matches(t[0],t[1],t[3])).map(([title,desc,to])=><Link key={to} className="rounded-2xl border border-slate-600 bg-slate-900 p-4 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300" to={to}><div className="text-xs text-blue-300">Module UNPRO existant ↗</div><strong className="block mt-1">{title}</strong><span className="block text-sm mt-1 text-slate-300">{desc}</span></Link>)}
  </div>{!existingTools.some(t=>matches(t[0],t[1],t[3]))&&!localTools.some(t=>matches(t[1],t[2],t[3]))&&<p className="text-slate-300 mt-3">Aucun outil correspondant. Essayez un autre mot-clé.</p>}
- {Tool&&<div className="mt-6"><button className={subtle+" mb-3"} type="button" onClick={()=>setActive(null)}>Fermer l’outil</button><Tool key={active}/></div>}
+ 
  <p className="mt-4 text-xs text-slate-400">Les outils locaux n’enregistrent rien sur le serveur; exportez les brouillons et comparatifs avant de changer d’outil. Les modules existants suivent leurs règles habituelles.</p></section>;
 }
