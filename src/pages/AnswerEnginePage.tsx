@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
+import HomeownerToolkit from "@/components/homeowner/HomeownerToolkit";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Sparkles, AlertTriangle, DollarSign, Wrench, Shield, Clock,
@@ -204,6 +206,7 @@ function RelatedQuestionButton({ question }: { question: string }) {
 }
 
 export default function AnswerEnginePage() {
+  const { pathname } = useLocation();
   const [query, setQuery] = useState("");
   const [currentAnswer, setCurrentAnswer] = useState<StructuredAnswer | null>(null);
   const askQuestion = useAskQuestion();
@@ -219,6 +222,8 @@ export default function AnswerEnginePage() {
   return (
     <MainLayout>
       <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white">
+
+        {pathname.replace(/\/$/, "") === "/outils-ia" && <HomeownerToolkit />}
 
         {/* Hero */}
         <div className="relative px-4 md:px-8 pt-12 pb-8 text-center">
