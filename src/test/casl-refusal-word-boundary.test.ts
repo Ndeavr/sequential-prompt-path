@@ -64,8 +64,9 @@ describe("first-party refusal wording uses complete English tokens", () => {
     const result = await observeFirstParty(evidence, company, io(copy, true));
     expect(result.status).toBe("rejected");
     expect(result.reason).toBe("solicitation_refused");
-    expect(result.pages.at(-1)?.url).toBe("https://synthetic-roof.ca/privacy");
-    expect(result.pages.at(-1)?.refusal).toBe(true);
+    const lastPage = result.pages[result.pages.length - 1];
+    expect(lastPage?.url).toBe("https://synthetic-roof.ca/privacy");
+    expect(lastPage?.refusal).toBe(true);
     expect(result.legal_consent_established).toBe(false);
   });
 });
