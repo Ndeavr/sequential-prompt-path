@@ -19,7 +19,8 @@ describe("contractor public profile contract", () => {
   it("uses an unknown compatibility state and contextual Clara handoff", () => {
     expect(publicExperience).not.toContain('"— %"');
     expect(publicExperience).not.toContain("Clara complétera seulement");
-    expect(publicExperience).toContain("Est-ce le bon pro pour mon projet ?");
+    expect(publicExperience).toMatch(/(?:onClick|onPrimary)=\{[^}]*\bcheckWithClara\b/);
+    expect(publicExperience).toMatch(/const checkWithClara = \(\) => \{[\s\S]*?clara\.openAlex\(\s*"contractor_compatibility"/);
     expect(publicExperience).toContain("Recueillir seulement les renseignements manquants");
   });
 

@@ -16,9 +16,13 @@ export function selectEmailCampaign(policies: CampaignPolicy[], trade: { slug: s
   const email = policies.filter((p) => (p.channel_scope ?? []).includes("email"));
   if (!email.length) return { ok: false, reason: "no_operational_email_campaign", applicable: [] };
   const text = trade.text.toLowerCase();
+  // The free-service normalizer intentionally excludes painting. Recognize
+  // generic, explicitly declared painting trades only for a paid policy that
+  // already authorizes "peintre"; never alter the free-service slug.
+  const genericPainting = /^(?:peinture|peintres?|painters?|painting)(?:\s+(?:peinture|peintres?|painters?|painting))*$/.test(text.trim());
   const exactFree = email.filter((p) => p.offer_code === FREE_OFFER_CODE && !!trade.slug && (p.season_services ?? []).includes(trade.slug));
   const applicable = exactFree.length ? exactFree : email.filter((p) => p.offer_code !== FREE_OFFER_CODE &&
-    (p.season_services ?? []).some((s) => s && (s === trade.slug || text.includes(s.toLowerCase()))));
+    (p.season_services ?? []).some((s) => s && (s === trade.slug || text.includes(s.toLowerCase()) || (genericPainting && s.toLowerCase() === "peintre"))));
   const keys = applicable.map((p) => p.campaign_key).sort();
   if (requested) return keys.includes(requested) ? { ok: true, campaign_key: requested } : { ok: false, reason: "campaign_not_applicable", applicable: keys };
   return keys.length === 1 ? { ok: true, campaign_key: keys[0] } : { ok: false, reason: "campaign_not_applicable", applicable: keys };
