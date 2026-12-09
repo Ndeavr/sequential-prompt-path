@@ -37,7 +37,7 @@ function text(html: string) {
 // Real bot-challenge interstitials only (a reCAPTCHA form widget is not a challenge page).
 export const BOT_CHALLENGE = /cf-challenge|challenge-platform|<title>\s*(?:just a moment|attention required)|cf_chl_/i;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const refusal = (s: string) => /(?:no|not|unsolicited|do not).{0,60}(?:solicitation|marketing|commercial|spam)|(?:pas|aucun|refus|interdit|ne.{0,12}pas).{0,70}(?:sollicit|publicit|commercial|prospect)|(?:sollicit|publicit).{0,50}(?:interdit|refus)/i.test(norm(s));
+const refusal = (s: string) => /\b(?:no|not|unsolicited|do not)\b.{0,60}(?:solicitation|marketing|commercial|spam)|(?:pas|aucun|refus|interdit|ne.{0,12}pas).{0,70}(?:sollicit|publicit|commercial|prospect)|(?:sollicit|publicit).{0,50}(?:interdit|refus)/i.test(norm(s));
 async function read(raw: string, io: IO, host: string, plain = false): Promise<string> {
   if ((io.fetch as unknown as Record<symbol, unknown>)[PINNED_TRANSPORT] !== true) throw new Error("unpinned_transport");
   const u = safeUrl(raw, host);
