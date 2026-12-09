@@ -19,7 +19,7 @@ export function ownership(price: number, down: number, rate: number, years: numb
 }
 export type Bracket = { cap: number | null; percent: number };
 export function transferDuty(base: number, brackets: Bracket[]): number | null {
-  if (!Number.isFinite(base) || base < 0 || !brackets.length || brackets.at(-1)?.cap !== null) return null;
+  if (!Number.isFinite(base) || base < 0 || !brackets.length || brackets[brackets.length - 1]?.cap !== null) return null;
   let previous = 0, result = 0;
   for (let i=0;i<brackets.length;i++){
     const b=brackets[i];
