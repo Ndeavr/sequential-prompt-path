@@ -39,7 +39,7 @@ import { AuditVideoBlock } from "@/components/audit-ia/AuditVideoBlock";
 import { HowItWorksBlock } from "@/components/audit-ia/HowItWorksBlock";
 import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
 import { getClaraQualification } from "@/services/clara/claraContractorQualification";
-import { FallbackCredit350Card } from "@/components/entrepreneur/FallbackCredit350Card";
+import { Presence350ValueCard } from "@/components/entrepreneur/Presence350ValueCard";
 import { AuditPersonalizedOfferCard } from "@/components/entrepreneur/AuditPersonalizedOfferCard";
 import ClaraFormAssistant from "@/components/clara/ClaraFormAssistant";
 
@@ -413,7 +413,7 @@ export default function PageAiRecommendationAudit() {
    * La journalisation d'événements ne peut jamais bloquer la navigation, et un
    * échec réel est affiché avec une action de secours plutôt qu'un cul-de-sac.
    */
-  async function activate() {
+  function activate(presenceOnly = false) {
     if (!result || activating) return;
     setActivating(true);
     setActivationError(null);
@@ -423,15 +423,17 @@ export default function PageAiRecommendationAudit() {
     });
 
     // Journalisation best-effort : jamais bloquante.
-    try {
-      for (const event_type of ["claim_started", "activation_started"] as const) {
-        await supabase.functions.invoke("ai-recommendation-audit", {
-          body: { action: "event", audit_id: result.audit_id, token: result.token, event_type },
-        });
+    void (async () => {
+      try {
+        for (const event_type of ["claim_started", "activation_started"] as const) {
+          await supabase.functions.invoke("ai-recommendation-audit", {
+            body: { action: "event", audit_id: result.audit_id, token: result.token, event_type },
+          });
+        }
+      } catch (error) {
+        console.warn("[audit-ia] activation event non journalisé (non bloquant)", error);
       }
-    } catch (error) {
-      console.warn("[audit-ia] activation event non journalisé (non bloquant)", error);
-    }
+    })();
 
     try {
       const params = new URLSearchParams();
@@ -448,10 +450,14 @@ export default function PageAiRecommendationAudit() {
       // Toute l'attribution suit le dossier jusqu'au paiement.
       for (const k of [
         "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
-        "prospect", "prospect_id", "campaign", "campaign_id", "source", "offer", "promo", "aff", "affiliate",
+        "prospect", "prospect_id", "campaign", "campaign_id", "source", "offer", "offre", "promo", "code", "proposal", "aff", "affiliate",
       ]) {
         const v = sp.get(k);
         if (v) params.set(k, v);
+      }
+      if (presenceOnly) {
+        params.set("entry", "profile");
+        params.set("from", "audit_ia_presence");
       }
       // Reprise à la première étape incomplète, pas au début du parcours.
       const target = `/entrepreneurs/profil?${params.toString()}`;
@@ -633,7 +639,7 @@ export default function PageAiRecommendationAudit() {
             <>
               <AuditReport
                 result={result}
-                onActivate={activate}
+                onActivate={() => activate()}
                 activating={activating}
                 activationError={activationError}
                 onRestart={() => setResult(null)}
@@ -663,12 +669,10 @@ export default function PageAiRecommendationAudit() {
                       Paiement annulé. Votre dossier est conservé tel quel.
                     </p>
                   )}
-                  <p className="mb-3 text-[13.5px] text-muted-foreground">
-                    Pas prêt pour un forfait complet&nbsp;? Sécurisez d'abord votre présence UNPRO.
-                  </p>
-                  <FallbackCredit350Card
-                    affiliateRef={sp.get("ref")}
-                    returnPath={auditReturnPath}
+                  <Presence350ValueCard
+                    onActivate={() => activate(true)}
+                    loading={activating}
+                    error={activationError}
                     onDecline={dismissFallback}
                   />
                 </div>
