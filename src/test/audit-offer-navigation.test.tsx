@@ -95,7 +95,7 @@ describe("audit offer navigation preserves the contractor's context", () => {
   it("carries the chosen standard plan, audit, attribution and promotion to the existing intake", async () => {
     renderOffer();
     fireEvent.click(screen.getByText("Comparer les forfaits"));
-    fireEvent.click(screen.getByRole("button", { name: "Élite", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Élite$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Choisir Élite" }));
 
     const url = await destination();
@@ -110,7 +110,7 @@ describe("audit offer navigation preserves the contractor's context", () => {
   it("opens the custom intake without forcing the selected plan or starting auth or checkout", async () => {
     renderOffer();
     fireEvent.click(screen.getByText("Comparer les forfaits"));
-    fireEvent.click(screen.getByRole("button", { name: "Élite", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Élite$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Construire mon forfait avec Clara" }));
 
     const url = await destination();
