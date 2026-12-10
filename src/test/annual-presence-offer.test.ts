@@ -117,9 +117,14 @@ describe("formulation commerciale (décision 2026-11-18) : paiement unique, 12 m
     expect(OFFER.payment_note).toContain("payés une fois");
     expect(homeFin3.en.entrepreneurs.note).toContain("one-time payment");
   });
-  it("carte de repli : textes approuvés", () => {
-    expect(ENTRY_350.fallback.title).toBe("Pas encore prêt pour un forfait de rendez-vous? Commencez par votre Présence IA.");
-    expect(ENTRY_350.fallback.cta).toBe("Commencer ma Présence IA — 350 $ + taxes");
-    expect(ENTRY_350.fallback.body).toBe("Commencez à bâtir votre présence dès aujourd’hui. Un profil complet, tenu à jour, aide UNPRO à comprendre votre entreprise et à vous présenter pour les projets adaptés. Ajoutez des rendez-vous lorsque vous êtes prêt.");
+  it("carte de présence : bénéfices expliqués et modalités de l’activation conservées", () => {
+    expect(ENTRY_350.fallback.price).toBe("350 $ + taxes");
+    expect(ENTRY_350.fallback.scope).toBe("Votre profil + 12 mois de présence IA sur UNPRO");
+    expect(ENTRY_350.fallback.payment).toContain("Paiement unique");
+    expect(ENTRY_350.fallback.payment).toContain("sans abonnement ni renouvellement automatique");
+    expect(ENTRY_350.fallback.cta).toBe("Bâtir ma présence — 350 $ + taxes");
+    expect(ENTRY_350.fallback.appointments).toBe("Les rendez-vous ne sont pas inclus.");
+    expect(ENTRY_350.fallback.appointmentsHelp).toContain("prix et son volume");
+    expect(ENTRY_350.fallback.aiLimit).toContain("ne garantit pas un classement ni une recommandation externe");
   });
 });

@@ -91,15 +91,36 @@ export const ENTRY_350 = {
   /** Libellé exact approuvé (2026-11-18) pour les deux offres de Présence IA. */
   paymentLabel: "Paiement unique · sans abonnement automatique · taxes en sus",
   fallback: {
-    title: "Pas encore prêt pour un forfait de rendez-vous? Commencez par votre Présence IA.",
-    body: "Commencez à bâtir votre présence dès aujourd’hui. Un profil complet, tenu à jour, aide UNPRO à comprendre votre entreprise et à vous présenter pour les projets adaptés. Ajoutez des rendez-vous lorsque vous êtes prêt.",
-    cta: "Commencer ma Présence IA — 350 $ + taxes",
+    title: "Commencez par votre présence IA — 350 $ + taxes",
+    headline: "Votre expertise mérite d’être trouvée.",
+    body: "Vos clients doivent pouvoir comprendre ce que vous faites, où vous travaillez et pourquoi vous choisir. Donnez à votre entreprise une présence UNPRO claire, structurée et prête à s’enrichir avec vous.",
+    price: "350 $ + taxes",
+    scope: "Votre profil + 12 mois de présence IA sur UNPRO",
+    payment: "Paiement unique · sans abonnement ni renouvellement automatique",
+    cta: "Bâtir ma présence — 350 $ + taxes",
     benefits: [
-      "Profil entrepreneur UNPRO + 12 mois de Présence IA",
-      "Vos services, territoires, spécialités et préférences structurés, utilisés par Clara lorsque votre admissibilité est confirmée",
-      "Enrichissement de votre profil au fil de vos réponses",
-      "Un forfait de rendez-vous peut s'ajouter plus tard, sans deuxième activation pendant la période valide",
+      {
+        title: "Votre savoir-faire, au même endroit",
+        body: "Services, spécialités, territoires et réalisations : un profil professionnel public pour présenter votre entreprise, publié après vérification.",
+      },
+      {
+        title: "Des informations structurées pour l’IA",
+        body: "Clara s’appuie sur vos renseignements et vos préférences pour comprendre votre entreprise et évaluer les projets qui lui correspondent.",
+      },
+      {
+        title: "Une inscription datée, une présence qui évolue",
+        body: "Votre date d’inscription UNPRO est conservée. Vos renseignements et vos réalisations enrichissent ensuite votre profil au fil de votre activité.",
+      },
     ],
+    whyNowTitle: "Pourquoi commencer aujourd’hui plutôt que demain ?",
+    whyNow: "Un profil solide se bâtit avec le temps. En commençant aujourd’hui, vous pouvez déjà compléter votre dossier, faire vérifier vos renseignements et documenter votre savoir-faire. Demain, vous poursuivez ce travail au lieu de le commencer.",
+    whyNowHighlight: "L’avance se construit avec ce que vous ajoutez à votre présence.",
+    aiTitle: "Et ChatGPT, Gemini et les autres IA ?",
+    aiBody: "Un profil public clair et cohérent fournit des informations utiles aux moteurs de recherche et aux assistants IA lorsqu’ils consultent le Web. Vos services, votre territoire et vos réalisations donnent du contexte pour comprendre votre entreprise.",
+    aiLimit: "Chaque plateforme choisit ses sources : la présence sur UNPRO ne garantit pas un classement ni une recommandation externe.",
+    appointments: "Les rendez-vous ne sont pas inclus.",
+    appointmentsHelp: "Ajoutez un forfait de rendez-vous séparément, selon vos objectifs. Son prix et son volume sont précisés avant le paiement.",
+    nextStep: "Prochaine étape : confirmer votre profil avant le paiement.",
   },
 } as const;
 
