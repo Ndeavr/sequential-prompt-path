@@ -1,0 +1,10 @@
+# Réno-Bulles: isolated address continuity after PR 295
+
+Source: lovable-sync 103ae3b39bd975d0cde511e81f37f46c8f3818a5; includes merge 3d2f7d2af621860e6f155332eba2a919923ecfb0. The public static experience is the relevant runtime source; the SPA bridge is the canonical writer. No production identity, address, lead, matching request, SMS, email, quota change, migration, deployment, or Lovable credit is needed.
+
+- New account: save the conversation and same-tab request before canonical login. Preserve the full bridge path with the existing auth intent service; Google uses the canonical callback for this flow. The existing signup trigger creates the homeowner profile and role. The original tab is required for private conversation recovery.
+- Existing address: verify the authenticated active property list before selection. If the address exists only on the profile, prefill the canonical writer, never synthesize a property id.
+- Other address: use the same canonical writer including plan limits and postal code. Retain the nonce, owner and selected property id on return; re-read the authenticated active property list before matching.
+- Clara: preserve facts, user history and current question; qualified searches invoke the existing matching phase, not a new qualification turn. No fake matching or entitlement bypass.
+- Tests use synthetic sessions and addresses, mock all data access, and exercise actual static scripts through an isolated VM plus the bridge component. Run: npx vitest run src/__tests__/renoBullesProfile.test.tsx src/__tests__/renoBullesAddressFlow.test.ts, then npm run ci:critical in the existing isolated CI.
+- Remaining release gates: full CI, browser smoke on an isolated build with intercepted auth/REST/matching, confirmation of provider redirect allowlists and a real authorized release verification. The separately hosted Sites receiver is outside this repository; its message handling and cross-origin continuity require separate verification. Cross-device restoration is not implemented (conversation is tab-local). A second property can be legitimately refused by the server plan. Do not merge or publish until approved.

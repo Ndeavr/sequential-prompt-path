@@ -41,8 +41,10 @@ export default function OAuthButtons({ loading: externalLoading, className = "" 
       }
 
       authDebug.set({ auth_step: "oauth_redirecting" });
+      const pending = peekAuthIntent();
+      const renoReturn = pending?.action === "reno_bulles_address" && /^\/reno-bulles\/profile\?/.test(pending.returnPath);
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: window.location.origin + (renoReturn ? "/auth/callback" : ""),
       });
 
       if (result?.redirected) {
