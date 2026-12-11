@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useCallback } from "react";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
+import { hasConsent } from "@/lib/cookieConsent";
 import { buildCommissionClaraLink } from "@/lib/commissionPartnershipIntake";
 import HeroV2 from "@/components/entrepreneur-landing/v2/HeroV2";
 import SectionPainV2 from "@/components/entrepreneur-landing/v2/SectionPainV2";
@@ -16,19 +17,19 @@ import PioneerOffer from "@/features/gold/PioneerOffer";
 
 
 const PageEntrepreneursLanding = () => {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   const { lang } = useLanguage();
   const fr = lang === "fr";
   const trackCta = useCallback((ctaKey: string, section: string) => {
-    supabase
-      .from("entrepreneur_cta_events")
-      .insert({
-        visitor_id: crypto.randomUUID(),
-        cta_key: ctaKey,
-        page_section: section,
-      })
-      .then(() => {});
-  }, []);
+    // Optional analytics must never run without the visitor's current consent.
+    if (!hasConsent("analytics")) return;
+    void logFunnelEvent({
+      event_type: "cta_click",
+      current_path: pathname,
+      step: "entrepreneur_landing_cta",
+      metadata: { cta_key: ctaKey, page_section: section },
+    });
+  }, [pathname]);
 
   return (
     <>
@@ -55,7 +56,7 @@ const PageEntrepreneursLanding = () => {
           <p className="mt-3 text-base text-muted-foreground">{fr ? "Vous voulez des rendez-vous? Ils s’ajoutent selon un devis distinct, avec prix et volume affichés avant le paiement." : "Want appointments? They are added through a separate quote, with price and volume shown before payment."}</p>
           <p className="mt-3 text-base text-muted-foreground">{fr ? "Professions réglementées : inscription et demande d’information sous examen. Aucune recommandation rémunérée avant autorisation et vérification appropriées." : "Regulated professions: registration and information requests subject to review. No paid recommendation before appropriate authorization and verification."}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild className="h-auto min-h-12 whitespace-normal"><Link to={contractorProfileEntryPath(search, lang)}>{fr ? "Préparer mon profil UNPRO" : "Prepare my UNPRO profile"}</Link></Button>
+            <Button asChild className="h-auto min-h-12 whitespace-normal"><Link to={contractorProfileEntryPath(search, lang)} onClick={() => trackCta("prepare_profile", "registration")}>{fr ? "Préparer mon profil UNPRO" : "Prepare my UNPRO profile"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={FREE_PORTFOLIO_PATH} onClick={() => trackCta("free_portfolio", "registration")}>{fr ? "Publiez vos réalisations gratuitement" : "Publish your projects for free"}</Link></Button>
 
           </div>
