@@ -33,14 +33,14 @@ const STEPS = [
     n: 2,
     icon: PhoneCall,
     title: "Contactez",
-    body: "Un appel court, un texto ou un courriel. Votre objectif n'est pas de vendre : c'est d'ouvrir la porte.",
+    body: "Privilégiez les recommandations volontaires. Un texto ou un courriel commercial exige une base légale vérifiée et le respect des refus et désabonnements.",
     script: true,
   },
   {
     n: 3,
     icon: Sparkles,
     title: "Envoyez l'évaluation IA",
-    body: "En un toucher, l'entrepreneur reçoit un lien unique vers son évaluation personnalisée.",
+    body: "Lorsqu'il demande son évaluation, transmettez-lui son lien unique par un canal autorisé.",
     discoveries: true,
   },
   {
@@ -115,12 +115,12 @@ export default function PageAffiliesPublic() {
         <title>Programme affilié UNPRO — Vous ouvrez la porte. UNPRO fait le reste.</title>
         <meta
           name="description"
-          content="Recommandez des entrepreneurs à UNPRO : trouvez, contactez, envoyez l'évaluation IA, suivez. UNPRO prend la relève et vous recevez vos commissions sur chaque inscription."
+          content="Recommandez des entrepreneurs à UNPRO : trouvez, contactez, envoyez l'évaluation IA, suivez. UNPRO prend la relève et les commissions sont attribuées sur les clients payants admissibles, selon les conditions de votre compte."
         />
         <meta property="og:title" content="Programme affilié UNPRO" />
         <meta
           property="og:description"
-          content="Trouvez un entrepreneur, envoyez son évaluation IA, UNPRO prend la relève. Vous recevez vos commissions sur chaque inscription."
+          content="Trouvez un entrepreneur, envoyez son évaluation IA, UNPRO prend la relève. Les commissions sont attribuées sur les clients payants admissibles, selon les conditions de votre compte."
         />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
@@ -152,7 +152,7 @@ export default function PageAffiliesPublic() {
           </h1>
           <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
             Recommandez des entrepreneurs du Québec. UNPRO les évalue, les accompagne et les inscrit.
-            Vous recevez vos commissions sur chaque inscription.
+            Les commissions sont attribuées sur les clients payants admissibles, selon les conditions de votre compte.
           </p>
           <Link
             ref={heroCtaRef}
@@ -188,7 +188,7 @@ export default function PageAffiliesPublic() {
                     Ce que vous dites, en gros
                   </p>
                   <p className="mt-2 text-sm italic leading-relaxed">
-                    « Allô, c'est [votre prénom]. Je travaille avec UNPRO — on a préparé une évaluation
+                    « Allô, c'est [votre prénom]. Je travaille avec UNPRO — nous proposons une évaluation
                     gratuite de votre visibilité en ligne. Ça prend 3 minutes. Je vous envoie le lien ? »
                   </p>
                 </div>
