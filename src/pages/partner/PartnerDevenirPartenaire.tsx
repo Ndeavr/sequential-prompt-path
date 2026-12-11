@@ -56,7 +56,8 @@ export default function PartnerDevenirPartenaire() {
   const nav = useNavigate();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [role, setRole] = useState<PartnerRole | null>(null);
-  const [accepted, setAccepted] = useState(false);
+  const [acceptedRole, setAcceptedRole] = useState<PartnerRole | null>(null);
+  const accepted = role !== null && acceptedRole === role;
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     first_name: "", last_name: "", email: user?.email ?? "", phone: "", city: "",
@@ -113,7 +114,10 @@ export default function PartnerDevenirPartenaire() {
             <div className="grid sm:grid-cols-3 gap-4">
               {ROLES.map(({ key, tagline, perks, icon: Icon }) => (
                 <button key={key}
-                  onClick={() => setRole(key)}
+                  onClick={() => {
+                    if (role !== key) setAcceptedRole(null);
+                    setRole(key);
+                  }}
                   className={`text-left rounded-2xl border p-5 transition ${role === key ? "border-amber-400 bg-amber-400/5" : "border-white/10 bg-white/[0.03] hover:bg-white/5"}`}>
                   <Icon className="h-6 w-6 text-amber-400" />
                   <div className="mt-3 font-semibold">{PARTNER_ROLE_LABEL[key]}</div>
@@ -169,7 +173,7 @@ export default function PartnerDevenirPartenaire() {
             </div>
 
             <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-white/5 p-4 cursor-pointer">
-              <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(!!v)} className="mt-0.5" />
+              <Checkbox checked={accepted} onCheckedChange={(v) => setAcceptedRole(v === true ? role : null)} className="mt-0.5" />
               <span className="text-sm">J'accepte les termes et conditions du programme partenaire UNPRO ({PARTNER_ROLE_LABEL[role]}).</span>
             </label>
 
