@@ -177,6 +177,7 @@ const megaMenus: Record<string, MegaMenuConfig> = {
       {
         title: "Ressources", titleEn: "Resources",
         items: [
+          { to: "/previsions", label: "Prévisions · Climat et températures", labelEn: "Climate and historical temperatures (FR)", icon: Thermometer, description: "Une date, une ville et les tendances vers 2050", descriptionEn: "Explore a date, a city and climate scenarios toward 2050" },
           { to: "/guides", label: "Guides", icon: BookOpen },
           { to: "/blog", label: "Blog", icon: FileText },
           { to: "/conseils-renovation", label: "Conseils rénovation", labelEn: "Renovation Tips", icon: Wrench },

@@ -21,6 +21,7 @@ import { existsSync, readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { EDITORIAL_REVISIONS, editorialModifiedDate } from "../src/seo/editorialDates";
 import { ATTIC_ROUTES } from "../src/data/atticGuides";
+import { CLIMATE_CITIES } from "../src/features/previsions/data/cities";
 import {
   type FetchResult,
   type SeoArticleRow,
@@ -49,6 +50,7 @@ const SUPABASE_KEY =
 // dynamic sitemap below.
 // --------------------------------------------------------------------------
 const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] = [
+  ...["/previsions", ...CLIMATE_CITIES.map(city => `/previsions/${city.id}`)].map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   ...Object.values(ATTIC_ROUTES).flatMap(paths => Object.values(paths)).filter(path => path !== "/subventions/renoclimat").map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   ...["/vision", "/en/vision", "/articles/economiser-ensemble", "/en/articles/saving-together", "/communique", "/en/press-release"].map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   { path: "/c/isolation-solution-royal/subventions-renoclimat-logisvert", changefreq: "monthly", priority: "0.8" },

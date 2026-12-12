@@ -190,6 +190,7 @@ const LeadPipePageAdminEmpire = lazyWithRetry(() => import("@/pages/admin/PageLe
 const PageGoogleProjectUsageAudit = lazyWithRetry(() => import("@/pages/admin/PageGoogleProjectUsageAudit"));
 
 // Calculators
+const PagePrevisions = lazyWithRetry(() => import("@/pages/previsions/PagePrevisions"));
 const PageCalculateurTaxesQuebec = lazyWithRetry(() => import("@/pages/calculators/PageCalculateurTaxesQuebec"));
 const PageIsRoyalCalculateurTaxes = lazyWithRetry(() => import("@/pages/calculators/PageIsRoyalCalculateurTaxes"));
 const InteriorPaintingPage = lazyWithRetry(() => import("@/pages/painting/InteriorPaintingPage"));
@@ -1062,6 +1063,8 @@ export const AppRouter = () => (
         <Route path="/le-booker-intelligent" element={<Navigate to="/intelligent-booker" replace />} />
         <Route path="/cest-quoi-unpro" element={<Suspense fallback={<LazyFallback />}><PageUnproFAQ25 /></Suspense>} />
         <Route path="/calculateur-taxes-quebec" element={<Suspense fallback={<LazyFallback />}><PageCalculateurTaxesQuebec /></Suspense>} />
+        <Route path="/previsions" element={<Suspense fallback={<LazyFallback />}><PagePrevisions /></Suspense>} />
+        <Route path="/previsions/:citySlug" element={<Suspense fallback={<LazyFallback />}><PagePrevisions /></Suspense>} />
         <Route path="/isroyal/calculateur-taxes" element={<Suspense fallback={<LazyFallback />}><PageIsRoyalCalculateurTaxes /></Suspense>} />
         <Route path="/services/peinture-interieure" element={<Suspense fallback={<LazyFallback />}><InteriorPaintingPage /></Suspense>} />
         <Route path="/peinture/calculateur" element={<Suspense fallback={<LazyFallback />}><PaintingCalculatorPage /></Suspense>} />

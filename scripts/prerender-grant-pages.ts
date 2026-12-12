@@ -11,9 +11,20 @@ import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCal
 import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
 import { renderAtticSnapshot } from "../src/lib/atticSeo";
 import { GROWTH_SEO, growthSeoSnapshot } from "../src/data/growthSeo";
+import { PREVISIONS_PATHS, renderPrevisionsSnapshot } from "../src/features/previsions/lib/seo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
+for (const path of PREVISIONS_PATHS) {
+  const citySlug = path.split('/')[2];
+  const html = renderPrevisionsSnapshot(index, citySlug);
+  if (!html.includes('FAQPage') || !html.includes(`rel="canonical" href="https://unpro.ca${path}"`)) {
+    throw new Error(`Invalid climate snapshot: ${path}`);
+  }
+  const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html, 'utf8');
+  process.stdout.write(`[previsions-seo] ${path} generated\n`);
+}
 for (const lang of ['fr', 'en'] as const) {
   const dir = join(root, GROWTH_SEO[lang].path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), growthSeoSnapshot(index, lang), 'utf8');
@@ -56,7 +67,7 @@ for (const { path, key } of routes) {
     <footer><h2>Sources officielles</h2><ul>${sourceLinks}</ul></footer>
   </main>`;
 
-  let html = index
+  const html = index
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace(/<meta data-static-head name="description"[^>]*>/, `<meta data-static-head name="description" content="${description}" />`)
     .replace(/<link data-static-head rel="canonical"[^>]*>/, `<link data-static-head rel="canonical" href="${url}" />`)
