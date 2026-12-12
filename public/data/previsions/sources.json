@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-12-12T21:17:51.963695+00:00",
+  "source": "ECCC MSC GeoMet climate-daily",
+  "unit": "degC",
+  "period": {
+    "month": 12,
+    "fromYear": 1961,
+    "toYear": 2025
+  },
+  "definitions": {
+    "mean": "Mean of available daily mean temperatures",
+    "low": "Mean of available daily minima",
+    "high": "Mean of available daily maxima",
+    "absoluteLow": "Lowest observed daily minimum",
+    "absoluteHigh": "Highest observed daily maximum",
+    "status": "complete=31 valid observations per temperature series; partial=some missing; unavailable=no values"
+  },
+  "coverage": {
+    "montreal": {
+      "complete": 61,
+      "partial": 4
+    },
+    "quebec": {
+      "complete": 65
+    },
+    "sherbrooke": {
+      "unavailable": 1,
+      "complete": 50,
+      "partial": 14
+    },
+    "saguenay": {
+      "complete": 63,
+      "partial": 2
+    },
+    "sept-iles": {
+      "complete": 60,
+      "partial": 5
+    },
+    "val-d-or": {
+      "complete": 56,
+      "partial": 6,
+      "unavailable": 3
+    },
+    "kuujjuaq": {
+      "complete": 58,
+      "partial": 7
+    }
+  },
+  "downloads": {
+    "7016294": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7016294&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7016294&LOCAL_MONTH=12&limit=10000"
+    },
+    "701S001": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=701S001&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=701S001&LOCAL_MONTH=12&limit=10000"
+    },
+    "7025250": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7025250&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7025250&LOCAL_MONTH=12&limit=10000"
+    },
+    "7025251": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7025251&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7025251&LOCAL_MONTH=12&limit=10000"
+    },
+    "7028123": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7028123&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7028123&LOCAL_MONTH=12&limit=10000"
+    },
+    "7028124": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7028124&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7028124&LOCAL_MONTH=12&limit=10000"
+    },
+    "7028126": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7028126&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7028126&LOCAL_MONTH=12&limit=10000"
+    },
+    "7047910": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7047910&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7047910&LOCAL_MONTH=12&limit=10000"
+    },
+    "7047912": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7047912&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7047912&LOCAL_MONTH=12&limit=10000"
+    },
+    "7047914": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7047914&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7047914&LOCAL_MONTH=12&limit=10000"
+    },
+    "7060400": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7060400&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7060400&LOCAL_MONTH=12&limit=10000"
+    },
+    "7098600": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7098600&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7098600&LOCAL_MONTH=12&limit=10000"
+    },
+    "7098603": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7098603&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7098603&LOCAL_MONTH=12&limit=10000"
+    },
+    "7113534": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7113534&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7113534&LOCAL_MONTH=12&limit=10000"
+    },
+    "7113535": {
+      "metadataUrl": "https://api.weather.gc.ca/collections/climate-stations/items?f=json&CLIMATE_IDENTIFIER=7113535&limit=10",
+      "dailyUrl": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7113535&LOCAL_MONTH=12&limit=10000"
+    }
+  },
+  "stationThreadSources": {
+    "montreal": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7025250",
+    "quebec": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7016294",
+    "sherbrooke": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7028123",
+    "saguenay": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7060400",
+    "sept-iles": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7047910",
+    "val-d-or": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7098600",
+    "kuujjuaq": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=7113534"
+  },
+  "stationSelection": "ECCC 1991–2020 composite temperature threads. Earlier observations use the first station within its actual coverage; later observations continue the same station. Montréal McGill before 1941 is explicitly separate and used only for dated lookups.",
+  "historicalExampleSource": "https://api.weather.gc.ca/collections/climate-daily/items?f=json&CLIMATE_IDENTIFIER=7025280&LOCAL_YEAR=1914&LOCAL_MONTH=7&LOCAL_DAY=14&limit=10",
+  "derivation": "For each station, query LOCAL_MONTH=12; route individual dates by the curated station intervals; group by local year; arithmetic mean of each available daily temperature series; min/max for absolute extremes; preserve valid-day counts and flags; no interpolation; means rounded to6 decimal places."
+}
