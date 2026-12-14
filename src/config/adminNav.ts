@@ -110,10 +110,12 @@ export const adminSections: AdminSection[] = [
       "/admin/verified-contractors", "/admin/validation", "/admin/activation",
       "/admin/aipp-profiles", "/admin/contacted-contractors", "/admin/contractors-contacted",
       "/admin/contractor", "/admin/onboarding-orchestrator", "/admin/compliance",
+      "/admin/brokers",
     ],
     tabs: [
       { to: "/admin/contractors", label: "Tous", icon: Briefcase },
       { to: "/admin/verified-contractors", label: "Membres actifs", icon: Shield },
+      { to: "/admin/brokers", label: "Courtiers OACIQ", icon: ShieldCheck },
       { to: "/admin/compliance", label: "Conformité", icon: ShieldCheck },
       { to: "/admin/validation", label: "Activation", icon: ShieldCheck },
       { to: "/admin/recruitment/onboarding", label: "Onboarding", icon: UserCheck },

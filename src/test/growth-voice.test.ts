@@ -60,4 +60,47 @@ describe('growth voice lifecycle', () => {
     await act(async () => { result.current.activate(); await result.current.speak(ticket, 'Question'); });
     unmount(); expect(Recognition.instances[0].abort).toHaveBeenCalled(); expect(TestAudio.instances[0].pause).toHaveBeenCalled();
   });
+  it('ignores a late duplicate final from an aborted recognizer', async () => {
+    const answer = vi.fn(); const { result } = renderHook(() => useGrowthVoice('fr', answer));
+    act(() => result.current.activate());
+    const first = Recognition.instances[0];
+    const event = { resultIndex: 0, results: [{ isFinal: true, 0: { transcript: '20' } }] };
+    act(() => first.onresult?.(event));
+    await act(async () => result.current.speak(ticket, 'Question suivante'));
+    act(() => first.onresult?.(event));
+    expect(answer).toHaveBeenCalledTimes(1);
+    act(() => result.current.clearTranscript());
+    expect(result.current.transcript).toBe('');
+  });
+  it('discards a late fallback transcription after a typed answer changes the question', async () => {
+    let release: ((r: Response) => void) | undefined;
+    const stopped = vi.fn();
+    class Recorder {
+      static current: Recorder; static isTypeSupported = () => true;
+      state = 'inactive'; mimeType = 'audio/webm';
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => Promise<void>) | null = null;
+      constructor() { Recorder.current = this; }
+      start() { this.state = 'recording'; }
+      stop() { this.state = 'inactive'; void this.onstop?.(); }
+    }
+    vi.stubGlobal('SpeechRecognition', undefined); vi.stubGlobal('webkitSpeechRecognition', undefined);
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopped }] }) } });
+    vi.stubGlobal('MediaRecorder', Recorder);
+    vi.stubGlobal('AudioContext', class {
+      resume = async () => {}; close = async () => {};
+      createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+      createAnalyser = () => ({ fftSize: 512, getByteTimeDomainData: (bytes: Uint8Array) => bytes.fill(128) });
+    });
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { release = resolve; })));
+    const answer = vi.fn(); const { result } = renderHook(() => useGrowthVoice('fr', answer));
+    await act(async () => result.current.activate());
+    act(() => Recorder.current.stop());
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    act(() => result.current.preparing());
+    await act(async () => { release?.(new Response(JSON.stringify({ text: 'ancienne réponse' }))); });
+    expect(answer).not.toHaveBeenCalled();
+    expect(result.current.state).toBe('thinking');
+    expect(stopped).toHaveBeenCalled();
+  });
 });
