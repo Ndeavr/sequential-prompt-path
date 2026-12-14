@@ -17,20 +17,25 @@ export default function GoogleSignInButton({ disabled, className }: GoogleSignIn
   const handleGoogle = async () => {
     setLoading(true);
     const watchdog = window.setTimeout(() => setLoading(false), 8000);
+    let redirectStarted = false;
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
-      if (result?.redirected) return; // browser navigating — keep loader
+      if (result?.redirected) {
+        redirectStarted = true;
+        return; // keep the watchdog if this WebView cannot navigate
+      }
       if (result?.error) {
         toast.error(result.error.message || "Erreur de connexion");
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Erreur de connexion");
+    } finally {
+      if (!redirectStarted) {
+        window.clearTimeout(watchdog);
         setLoading(false);
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Erreur de connexion");
-      setLoading(false);
-    } finally {
-      window.clearTimeout(watchdog);
     }
   };
 

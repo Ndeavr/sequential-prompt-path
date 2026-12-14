@@ -129,7 +129,9 @@ export default function AuthReturnRouter() {
 
       console.log("[AuthReturnRouter] SIGNED_IN", { user: session.user.id, path: startPath });
 
-      setTimeout(async () => {
+      setTimeout(() => {
+      const completeSignIn = async () => {
+      if (!stillValid()) return;
       closeAuthOverlay();
 
       // Profile upsert (fire-and-forget)
@@ -218,6 +220,15 @@ export default function AuthReturnRouter() {
       const target = postLoginPathForRole(primaryRole, intentReturnPath);
       console.log("[AuthReturnRouter] -> role redirect", { primaryRole, target });
       if (go(target)) clearAuthIntent();
+      };
+      void completeSignIn().catch((error: unknown) => {
+        authDebug.error(error, "callback_processing");
+        if (!stillValid()) return;
+        // Keep the intent intact. The existing callback page can retry the
+        // continuation and show a recoverable error instead of leaking a
+        // rejected promise from this deferred auth listener.
+        go("/auth/callback");
+      });
       }, 0);
     });
 
