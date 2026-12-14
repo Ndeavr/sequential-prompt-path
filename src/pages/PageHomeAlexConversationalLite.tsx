@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -418,6 +418,15 @@ export default function PageHomeAlexConversationalLite() {
         isSpeaking={voiceActive && voice.isSpeaking}
         isThinking={isThinking}
       />
+
+      {/* Preserve the conversation while opening the local toolbox. */}
+      {!modeLoading && !isContractorMode && (
+        <div className="px-4 pt-1 text-center">
+          <Link to="/outils-ia" target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-blue-400/30 px-3 py-1.5 text-xs text-blue-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">
+            Outils pour ma propriété ↗
+          </Link>
+        </div>
+      )}
 
       {/* Intent Detection Banner */}
       {detectedContext && (
