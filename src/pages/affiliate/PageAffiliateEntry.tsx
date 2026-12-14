@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight, Users, Send, Wallet } from "lucide-react";
 import { trackReferralEvent } from "@/hooks/useReferralAttribution";
 import FallbackRoutePage from "@/pages/FallbackRoutePage";
+import LiveCompanyPreview from "@/pages/pro-landing/LiveCompanyPreview";
 import PublicRecoveryConversion from "@/components/fallback-pages/PublicRecoveryConversion";
 import { isPublicRecoveryError } from "@/components/errors/AppErrorBoundary";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
@@ -93,6 +94,7 @@ export default function PageAffiliateEntry() {
     };
   }, [affiliateSlug]);
 
+  const previewToken = new URLSearchParams(location.search).get("t");
   const firstName = affiliate?.first_name?.trim() || null;
 
   const cta = useMemo(() => {
@@ -157,6 +159,9 @@ export default function PageAffiliateEntry() {
     // affiche « introuvable » plutôt que le repli générique du site.
     if (cameFromAffiliateAlias) {
       return <PublicRecoveryConversion kind="not-found" />;
+    }
+    if (previewToken && affiliateSlug && /^[a-z0-9][a-z0-9-]{1,99}$/i.test(affiliateSlug)) {
+      return <LiveCompanyPreview slug={affiliateSlug} />;
     }
     return <FallbackRoutePage />;
   }
