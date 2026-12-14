@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
@@ -31,6 +31,11 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
 }
 export function SendDocuments() {
   const { user } = useAuth();
+  return user ? <SendDocumentsForUser key={user.id} userId={user.id} /> : null;
+}
+function SendDocumentsForUser({ userId }: { userId: string }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
   const [recipient, setRecipient] = useState("");
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("invoice");
@@ -38,30 +43,31 @@ export function SendDocuments() {
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<{ id: string; uploaded: boolean } | null>(null);
-  const sent = useQuery({ queryKey: ["document-delivery-sent", user?.id], queryFn: () => rpc<Sent[]>("list_sent_documents"), enabled: !!user?.id, retry: false });
+  const sent = useQuery({ queryKey: ["document-delivery-sent", userId], queryFn: () => rpc<Sent[]>("list_sent_documents"), enabled: !!userId, retry: false });
   const locked = busy || !!pending;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !file || !confirmed || busy) return;
+    if (!file || !confirmed || submitting.current) return;
+    submitting.current = true;
     if (file.size < 5 || file.size > 20 * 1024 * 1024 || await file.slice(0,5).text() !== "%PDF-") {
-      toast.error("Sélectionnez un PDF original valide (20 Mo maximum)."); return;
+      toast.error("Sélectionnez un PDF original valide (20 Mo maximum)."); submitting.current = false; return;
     }
     setBusy(true);
     const attempt = pending ?? { id: crypto.randomUUID(), uploaded: false };
     setPending(attempt);
     try {
       if (!attempt.uploaded) {
-        const { error } = await supabase.storage.from(bucket).upload(user.id + "/document-deliveries/" + attempt.id + ".pdf", file, { contentType: "application/pdf", upsert: false });
+        const { error } = await supabase.storage.from(bucket).upload(userId + "/document-deliveries/" + attempt.id + ".pdf", file, { contentType: "application/pdf", upsert: false });
         if (error) throw error;
         attempt.uploaded = true; setPending({ ...attempt });
       }
       await rpc<string>("create_document_delivery", { p_id: attempt.id, p_recipient_email: recipient.trim(), p_title: title.trim(), p_document_type: kind });
-      setPending(null); setRecipient(""); setTitle(""); setFile(null); setConfirmed(false);
+      setPending(null); setRecipient(""); setTitle(""); setFile(null); setConfirmed(false); if (fileInput.current) fileInput.current.value = "";
       await sent.refetch();
       toast.success("Lien créé. Copiez-le dans votre message au client.");
     } catch {
       toast.error("Le lien n'est pas confirmé. Réessayez avec les mêmes informations ou contactez le support.");
-    } finally { setBusy(false); }
+    } finally { submitting.current = false; setBusy(false); }
   }
   return <Frame title="Transmettre un document">
     <p>Déposez le PDF original. Seul le destinataire qui confirme son adresse courriel pourra le consulter. Aucun courriel n'est envoyé automatiquement.</p>
@@ -70,7 +76,7 @@ export function SendDocuments() {
         <Label htmlFor="delivery-email">Courriel du destinataire</Label><Input id="delivery-email" type="email" required maxLength={254} value={recipient} disabled={locked} onChange={e => {setRecipient(e.target.value);setConfirmed(false);}} />
         <Label htmlFor="delivery-title">Titre ou numéro de facture</Label><Input id="delivery-title" required maxLength={150} value={title} disabled={locked} onChange={e => {setTitle(e.target.value);setConfirmed(false);}} />
         <Label htmlFor="delivery-type">Type de document</Label><select id="delivery-type" className="w-full rounded border bg-background p-2" value={kind} disabled={locked} onChange={e => {setKind(e.target.value);setConfirmed(false);}}>{kinds.map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <Label htmlFor="delivery-pdf">PDF original</Label><Input id="delivery-pdf" type="file" accept="application/pdf,.pdf" required disabled={locked} key={file === null ? "empty" : "selected"} onChange={e => {setFile(e.target.files?.[0] ?? null);setConfirmed(false);}} />
+        <Label htmlFor="delivery-pdf">PDF original</Label><Input ref={fileInput} id="delivery-pdf" type="file" accept="application/pdf,.pdf" required disabled={locked} onChange={e => {setFile(e.target.files?.[0] ?? null);setConfirmed(false);}} />
         {file && <p className="text-sm">{file.name}</p>}
         <label className="flex gap-2"><input type="checkbox" checked={confirmed} disabled={locked} onChange={e => setConfirmed(e.target.checked)} /> Je confirme le document et l'adresse du client.</label>
         <Button type="submit" disabled={busy || !confirmed || !file || sent.isLoading}>{busy ? "Préparation…" : pending ? "Réessayer" : "Créer le lien sécurisé"}</Button>
