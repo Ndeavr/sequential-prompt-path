@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
+import type { AuthIntentOutcome } from "@/services/auth/authIntentOrchestrator";
+
+type TestSession = { user: typeof user } | null;
+type TestSessionResult = { data: { session: TestSession } };
 
 const navigate = vi.fn();
 let currentPath = "/";
-let authCb: ((e: string, s: any) => void) | null = null;
-let resolveGetSession: (v: any) => void = () => {};
-let intentOutcome: any = { role: null, applied: false, failed: false, returnPath: null, source: "none" };
+let authCb: ((e: string, s: TestSession) => void) | null = null;
+let resolveGetSession: (v: TestSessionResult) => void = () => {};
+let intentOutcome: AuthIntentOutcome = { role: null, applied: false, failed: false, returnPath: null, source: "none" };
 let gateOutcome: Promise<void> | null = null;
+let intentError: Error | null = null;
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => navigate,
@@ -14,11 +19,11 @@ vi.mock("react-router-dom", () => ({
 }));
 
 const chain = () => {
-  const c: any = {
+  const c = {
     select: () => c, eq: () => c,
     maybeSingle: async () => ({ data: null }),
     upsert: async () => ({}),
-    then: (r: any) => r({ data: [{ role: "contractor" }], error: null }),
+    then: (resolve: (result: { data: { role: string }[]; error: null }) => unknown) => resolve({ data: [{ role: "contractor" }], error: null }),
   };
   return c;
 };
@@ -26,8 +31,8 @@ const chain = () => {
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {
-      onAuthStateChange: (cb: any) => { authCb = cb; return { data: { subscription: { unsubscribe: vi.fn() } } }; },
-      getSession: () => new Promise((r) => { resolveGetSession = r; }),
+      onAuthStateChange: (cb: NonNullable<typeof authCb>) => { authCb = cb; return { data: { subscription: { unsubscribe: vi.fn() } } }; },
+      getSession: () => new Promise<TestSessionResult>((resolve) => { resolveGetSession = resolve; }),
     },
     from: () => chain(),
   },
@@ -41,16 +46,22 @@ vi.mock("@/hooks/useAuthOverlay", () => ({ closeAuthOverlay: vi.fn() }));
 vi.mock("@/services/auth/trackAuthEvent", () => ({ trackAuthEvent: vi.fn() }));
 vi.mock("@/services/auth/authDebugBus", () => ({ authDebug: { error: vi.fn() } }));
 vi.mock("@/services/auth/authIntentOrchestrator", () => ({
-  resolveAuthIntentOnce: async () => { if (gateOutcome) await gateOutcome; return intentOutcome; },
+  resolveAuthIntentOnce: async () => {
+    if (gateOutcome) await gateOutcome;
+    if (intentError) throw intentError;
+    return intentOutcome;
+  },
 }));
 
 import AuthReturnRouter from "../AuthReturnRouter";
+import { clearAuthIntent } from "@/services/auth/authIntentService";
+import { authDebug } from "@/services/auth/authDebugBus";
 
 const user = { id: "u1", email: "a@b.c", user_metadata: {}, app_metadata: {} };
 const flush = async () => { await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); };
 
 beforeEach(() => {
-  navigate.mockReset(); authCb = null; gateOutcome = null;
+  vi.clearAllMocks(); authCb = null; gateOutcome = null; intentError = null;
   intentOutcome = { role: null, applied: false, failed: false, returnPath: null, source: "none" };
 });
 
@@ -134,5 +145,34 @@ describe("AuthReturnRouter", () => {
     act(() => authCb!("SIGNED_IN", { user }));
     await flush();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("contains a rejected login continuation and preserves the pending intent for recovery", async () => {
+    currentPath = "/entrepreneurs/profil";
+    intentError = new Error("Network unavailable during contractor continuation");
+    render(<AuthReturnRouter />);
+    act(() => authCb!("INITIAL_SESSION", null));
+    act(() => authCb!("SIGNED_IN", { user }));
+    await flush();
+    expect(authDebug.error).toHaveBeenCalledWith(intentError, "callback_processing");
+    expect(navigate).toHaveBeenCalledWith("/auth/callback", { replace: true });
+    expect(clearAuthIntent).not.toHaveBeenCalled();
+  });
+
+  it("does not redirect to recovery after navigation during a rejected continuation", async () => {
+    currentPath = "/login";
+    intentError = new Error("Network unavailable during contractor continuation");
+    let release!: () => void;
+    gateOutcome = new Promise((resolve) => { release = resolve; });
+    const { rerender } = render(<AuthReturnRouter />);
+    act(() => authCb!("INITIAL_SESSION", null));
+    act(() => authCb!("SIGNED_IN", { user }));
+    await flush();
+    currentPath = "/condos/diagnostic";
+    rerender(<AuthReturnRouter />);
+    release();
+    await flush();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(clearAuthIntent).not.toHaveBeenCalled();
   });
 });
