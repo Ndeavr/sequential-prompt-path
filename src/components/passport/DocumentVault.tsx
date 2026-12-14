@@ -3,6 +3,7 @@
  * Stores and displays property documents (quotes, invoices, warranties, manuals, insurance).
  */
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,9 +60,9 @@ export default function DocumentVault({ propertyId }: Props) {
         <h3 className="font-display text-base font-semibold text-foreground">
           Coffre-fort de documents
         </h3>
-        <Button size="sm" variant="outline" onClick={() => setShowAdd(true)} className="gap-1 text-xs">
+        <div className="flex flex-wrap justify-end gap-2"><Link to="/documents-recus" className="text-xs text-primary underline self-center">Documents reçus</Link><Button size="sm" variant="outline" onClick={() => setShowAdd(true)} className="gap-1 text-xs">
           <Upload className="w-3 h-3" /> Ajouter
-        </Button>
+        </Button></div>
       </div>
 
       {isLoading && (
@@ -104,6 +105,7 @@ export default function DocumentVault({ propertyId }: Props) {
                     )}
                   </div>
                 </div>
+                {doc.file_url && /^\/documents-recus\/[0-9a-f-]{36}$/i.test(doc.file_url) && <Link className="text-xs text-primary underline" to={doc.file_url}>Ouvrir</Link>}
                 {doc.notes && (
                   <Badge variant="outline" className="text-[10px] shrink-0">
                     {doc.notes.slice(0, 20)}
