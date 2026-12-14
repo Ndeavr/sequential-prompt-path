@@ -37,3 +37,20 @@ export function buildActivation350Links(sp: URLSearchParams) {
     audit: `/entrepreneurs/audit-ia${audit.toString() ? `?${audit}` : ""}`,
   };
 }
+
+/**
+ * A company preview is not an invitation or proof of ownership. Its `t`
+ * belongs to the public prospect resolver, not to verified_prospect_tokens.
+ * Start the existing organic checkout with only non-authorizing attribution;
+ * the authenticated account and the server still establish identity/rights.
+ */
+export function buildPreviewActivation350Url(sp: URLSearchParams): string {
+  const attribution = new URLSearchParams();
+  const ref = normalizeRef(sp.get("ref"));
+  if (ref) attribution.set("ref", ref);
+  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const) {
+    const value = sp.get(key);
+    if (value) attribution.set(key, value);
+  }
+  return buildActivation350Links(attribution).activate;
+}
