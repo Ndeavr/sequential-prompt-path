@@ -541,6 +541,7 @@ const PageAdminContractorConversionFunnel = lazyWithRetry(() => import("@/pages/
 
 // Stripe Live Verification
 const PageAdminStripeVerificationCenter = lazyWithRetry(() => import("@/pages/admin/PageAdminStripeVerificationCenter"));
+const PageAdminBrokers = lazyWithRetry(() => import("@/pages/admin/PageAdminBrokers"));
 
 // Autonomous Acquisition Engine
 const PageAgentAcquisitionMonitoring = lazyWithRetry(() => import("@/pages/admin/PageAgentAcquisitionMonitoring"));
@@ -1631,6 +1632,7 @@ export const AppRouter = () => (
         <Route path="/admin/autonomous-engine" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAutonomousEngine /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/users" element={<AdminProtectedRoute><AdminUsers /></AdminProtectedRoute>} />
         <Route path="/admin/contractors" element={<AdminProtectedRoute><AdminContractors /></AdminProtectedRoute>} />
+        <Route path="/admin/brokers" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminBrokers /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/ai-trust" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminAiTrustDashboard /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/ai-trust/territory" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminAiTrustTerritory /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/acquisition" element={<AdminProtectedRoute><PageAdminAcquisition /></AdminProtectedRoute>} />
@@ -1952,11 +1954,11 @@ export const AppRouter = () => (
 
         {/* Broker / Courtier */}
         <Route path="/courtiers" element={<CourtiersLandingPage />} />
-        <Route path="/courtiers/onboarding" element={<ProtectedRoute requiredRole="homeowner"><BrokerOnboardingPage /></ProtectedRoute>} />
-        <Route path="/broker" element={<ProtectedRoute requiredRole="homeowner"><BrokerDashboardPage /></ProtectedRoute>} />
-        <Route path="/broker/leads" element={<ProtectedRoute requiredRole="homeowner"><BrokerLeadsPage /></ProtectedRoute>} />
-        <Route path="/broker/profile" element={<ProtectedRoute requiredRole="homeowner"><BrokerProfilePage /></ProtectedRoute>} />
-        <Route path="/broker/appointments" element={<ProtectedRoute requiredRole="homeowner"><BrokerAppointmentsPage /></ProtectedRoute>} />
+        <Route path="/courtiers/onboarding" element={<BrokerOnboardingPage />} />
+        <Route path="/broker" element={<ProtectedRoute><BrokerDashboardPage /></ProtectedRoute>} />
+        <Route path="/broker/leads" element={<ProtectedRoute><BrokerLeadsPage /></ProtectedRoute>} />
+        <Route path="/broker/profile" element={<ProtectedRoute><BrokerProfilePage /></ProtectedRoute>} />
+        <Route path="/broker/appointments" element={<ProtectedRoute><BrokerAppointmentsPage /></ProtectedRoute>} />
 
         {/* Refusal SEO public pages */}
         <Route path="/refusal/:slug" element={<RefusalSeoPage />} />

@@ -172,9 +172,12 @@ export async function matchLead(leadId: string): Promise<ScoredMatch[]> {
     }
   } else {
     // 2b. Fetch broker candidates
-    const { data: brokers } = await supabase
-      .from("broker_profiles")
-      .select("id, agency_name, city, service_areas, specialties, languages, avg_price_min, avg_price_max, years_experience");
+    // Private broker intake answers stay behind owner RLS. This bounded RPC
+    // exposes only the legacy candidate fields for verified OACIQ profiles.
+    const { data: brokers, error: brokerError } = await supabase.rpc(
+      "list_verified_broker_candidates" as never,
+    );
+    if (brokerError) throw new Error("Impossible de vérifier les courtiers admissibles.");
 
     if (brokers) {
       scored = (brokers as unknown as BrokerCandidate[])

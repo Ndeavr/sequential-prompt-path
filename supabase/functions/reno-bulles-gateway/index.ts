@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { handleRenoBullesTurn } from "../_shared/renoBullesTurn.ts";
 import { handleGrowthTurn } from "../_shared/growthTurn.ts";
+import { brokerPrompt } from "../_shared/brokerIntake.ts";
 // Narrow transport adapter: canonical alex-chat owns conversation; no business writes.
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const MAUDE_VOICE_ID='2CjvGoUw3yLswYUbWLpH';
@@ -147,6 +148,18 @@ async function dynamicSpeech(request,env){
  }catch{return json({error:'voice_unavailable'},502);}
 }
 
+// The existing Maude transport speaks only the fixed broker questions here.
+// Personal answers never leave the intake through this route.
+async function brokerIntakePrompt(request,env){
+ if(request.method!=='POST')return json({},405);
+ const raw=await request.text();if(raw.length>512)return json({},413);
+ let body;try{body=JSON.parse(raw);}catch{return json({},400);}
+ if(!body||!['fr','en'].includes(body.lang))return json({},400);
+ const reply=brokerPrompt(body.field,body.lang,body.intro===true);
+ if(!reply)return json({},400);
+ return json({reply,audioTicket:env.ELEVENLABS_API_KEY?await issueSpeechTicket(reply,env.ELEVENLABS_API_KEY):null});
+}
+
 async function transcribeClara(request,env,language='fra') {
  if(request.method!=='POST')return json({},405);
  if(request.headers.get('origin')!==new URL(request.url).origin)return json({},403);
@@ -187,6 +200,7 @@ Deno.serve(async(req)=>{
  if(route==='clara-turn')response=await claraTurn(forwarded,env);
  else if(route==='clara-match')response=await claraMatch(forwarded,env);
  else if(route==='clara-preview')response=await claraPreview(forwarded,env);
+ else if(route==='broker-intake-prompt')response=await brokerIntakePrompt(forwarded,env);
  else if(route==='growth-turn'){
   if(req.method!=='POST')response=json({},405);
   else {response=await handleGrowthTurn(await forwarded.text());if(response.ok){const result=await response.json();response=json({...result,audioTicket:env.ELEVENLABS_API_KEY?await issueSpeechTicket(result.reply,env.ELEVENLABS_API_KEY):null});}}

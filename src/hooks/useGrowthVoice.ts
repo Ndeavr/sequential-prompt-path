@@ -43,6 +43,7 @@ export function useGrowthVoice(lang: 'fr' | 'en', onAnswer: (text: string) => vo
     if (ctor) {
       const rec = new ctor(); r.recognition = rec; rec.lang = language.current === 'fr' ? 'fr-CA' : 'en-CA'; rec.continuous = false; rec.interimResults = true;
       rec.onresult = event => {
+        if (r.recognition !== rec || !r.enabled || r.busy) return;
         const result = event.results[event.resultIndex]; if (!result) return;
         const text = result[0].transcript.trim();
         // Ignore a verbatim echo of the current Maude question, not a different answer.
@@ -79,9 +80,9 @@ export function useGrowthVoice(lang: 'fr' | 'en', onAnswer: (text: string) => vo
         try {
           const response = await fetch(growthGatewayUrl('growth-transcribe') + `&lang=${language.current}`, { method: 'POST', headers: { 'Content-Type': recorder.mimeType, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` }, body: new Blob(chunks, { type: recorder.mimeType }) });
           if (!response.ok) throw new Error('transcription');
-          const data = await response.json(); if (!r.alive) return;
+          const data = await response.json(); if (!r.alive || !r.enabled || generation !== r.generation) return;
           if (typeof data.text === 'string' && data.text.trim()) consume(data.text); else { r.busy = false; setState('idle'); listen(); }
-        } catch { r.busy = false; setState('idle'); setNotice(readableFallback()); }
+        } catch { if (!r.alive || generation !== r.generation) return; r.busy = false; setState('idle'); setNotice(readableFallback()); }
       };
       r.context ??= new AudioContext(); await r.context.resume();
       source = r.context.createMediaStreamSource(stream); const analyser = r.context.createAnalyser(); analyser.fftSize = 512; source.connect(analyser);
@@ -141,5 +142,5 @@ export function useGrowthVoice(lang: 'fr' | 'en', onAnswer: (text: string) => vo
     document.addEventListener('visibilitychange', hide);
     return () => { r.alive = false; r.enabled = false; stopCapture(); stopPlayback(); void r.context?.close(); r.context = null; document.removeEventListener('visibilitychange', hide); };
   }, []);
-  return { state, enabled, blocked, transcript, notice, activate, speak, preparing, fail };
+  return { state, enabled, blocked, transcript, notice, activate, speak, preparing, fail, clearTranscript: () => setTranscript('') };
 }

@@ -52,6 +52,7 @@ Current instructions and verified live state override these documents. Sensitive
 - Storage buckets are private by default; use short-lived signed access when required.
 - Matching and eligibility truth lives in the backend. UI scores must not invent or override backend eligibility.
 - Database migrations are the canonical schema source. Do not hand-edit generated Supabase types as a schema change.
+- Broker intake reuses `broker_profiles` and the existing Maude gateway. AGENT01 is a verified-licence-only, once-per-user-and-licence 12-month free entitlement with a permanent redemption receipt; it never creates paid activation or Stripe records. Reference-broker selection is an explicit, revocable private account preference and never grants property access.
 - Do not create a parallel implementation when a canonical flow, table, edge function, or component already exists.
 - Website-first contractor entry reuses the matching-profile wizard and canonical activation/resume gates; saved/account identity takes precedence over incoming declarations until explicit review. Why: preserve ownership, promotions and payment truth without a parallel onboarding service.
 
