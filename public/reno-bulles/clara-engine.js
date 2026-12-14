@@ -41,15 +41,19 @@ function paintDialogue(){
  for(const [key,value] of Object.entries(dialogue.facts)){if(!['service','city','timing','budget'].includes(key))continue;if(value===null||value===false||value===true||!String(value).trim())continue;const b=document.createElement('button');b.type='button';b.textContent=String(value);b.onclick=()=>{get('writeAnswer').open=true;get('answer').value='Je veux corriger : '+value+'. ';get('answer').focus();};get('answerTrail').append(b);}
  get('popularQueries').hidden=true;get('projectProgress').hidden=true;get('previousQuestion').hidden=false;get('previousQuestion').disabled=!dialogueUndo.length;
 }
-function stopVoiceCapture(){if(recording){recording.discard=true;recording.stop();}if(currentRecognition){const rec=currentRecognition;currentRecognition=null;try{rec.abort();}catch{}}stopClaraSpeech();}
+function stopVoiceCapture(){get('claraAutoplay')?.remove();if(recording){recording.discard=true;recording.stop();}if(currentRecognition){const rec=currentRecognition;currentRecognition=null;try{rec.abort();}catch{}}stopClaraSpeech();}
 async function playReply(ticket){
- if(!spoken||window.claraVoicePaused)return;if(!ticket){window.resumeClaraListening?.();return;}stopClaraSpeech();const controller=new AbortController();maudeRequest=controller;const token={};currentLine=token;
+ if(!spoken||window.claraVoicePaused)return;get('claraAutoplay')?.remove();if(!ticket){window.resumeClaraListening?.();return;}stopClaraSpeech();const controller=new AbortController();maudeRequest=controller;const token={};currentLine=token;
  get('voiceLabel').textContent='Clara prépare sa réponse…';
  try{const r=await fetch('/api/reno-bulles/clara-reply-audio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket}),signal:controller.signal});if(!r.ok)throw Error('audio');const blob=await r.blob();if(currentLine!==token)return;
  const url=URL.createObjectURL(blob);const audio=new Audio(url);maudeAudio=audio;
  try{await new Promise((resolve,reject)=>{controller.signal.addEventListener('abort',()=>{audio.pause();reject(new DOMException('Aborted','AbortError'));},{once:true});audio.onplaying=()=>{introduced=true;crystalState('speaking');};audio.onended=resolve;audio.onerror=reject;audio.play().catch(reject);});}finally{URL.revokeObjectURL(url);}
  if(currentLine===token){currentLine=null;maudeAudio=null;crystalState('idle');if((dialogue.choices.length||dialogue.reply.includes('?'))&&!document.hidden)listen();}
- }catch(e){if(currentLine!==token)return;currentLine=null;crystalState('idle');if(e.name==='NotAllowedError'){get('feedback').textContent='Touchez le micro pour activer la conversation.';}else if(e.name!=='AbortError'){get('feedback').textContent='La réponse est affichée. Je vous écoute.';window.resumeClaraListening?.();}}
+ }catch(e){if(currentLine!==token)return;currentLine=null;maudeAudio=null;crystalState('idle');if(e.name==='NotAllowedError'){
+  get('feedback').textContent='Touchez Écouter Clara pour entendre cette question.';
+  const retry=document.createElement('button');retry.id='claraAutoplay';retry.type='button';retry.className='answer-orb';retry.textContent='Écouter Clara';
+  const version=turnVersion;retry.onclick=()=>{retry.remove();if(version===turnVersion){window.setClaraVoicePaused?.(false);spoken=true;playReply(ticket);}};get('feedback').before(retry);
+ }else if(e.name!=='AbortError'){get('feedback').textContent='La réponse est affichée. Je vous écoute.';window.resumeClaraListening?.();}}
 }
 async function runClaraTurn(message){
  if(turnController||!message?.trim())return;spoken=!window.claraVoicePaused;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
@@ -112,7 +116,7 @@ function dispatchClaraAnswer(text){
 submitClaraAnswer=function(){const text=get('answer').value.trim();if(text)dispatchClaraAnswer(text);};
 ask=function(){if(!get('publicProfile').hidden){showProfileGuide(false);return;}syncDialogueFilters();paintDialogue();};
 claraHandoffUrl=function(){return 'https://unpro.ca/conversation';};
-get('voice').onclick=()=>{window.setClaraVoicePaused?.(false);if(currentRecognition){currentRecognition.stop();return;}if(recording){recording.stop();return;}if(turnController||transcribing||openingMicrophone)return;if(currentLine){stopClaraSpeech();introduced=true;listen();return;}setBubbleView('search');spoken=true;if(!introduced){introduce(true);return;}listen();};
+get('voice').onclick=()=>{window.setClaraVoicePaused?.(false);if(currentRecognition){currentRecognition.stop();return;}if(recording){recording.stop();return;}if(turnController||transcribing||openingMicrophone)return;if(currentLine){if(!maudeAudio)return;stopClaraSpeech();introduced=true;listen();return;}setBubbleView('search');spoken=true;if(!introduced){if(lastAudioTicket)playReply(lastAudioTicket);else introduce(true);return;}listen();};
 get('voiceLabel').textContent='Parler à Clara';
 filters.addEventListener('reset',()=>{window.setClaraVoicePaused?.(false);window.cancelClaraIntro?.();window.renoRecommendation=null;lastAudioTicket=null;recentWorkVersion++;dialogueUndo=[];window.bubbleView='search';dockCurrent('search');turnVersion++;turnController?.abort();turnController=null;stopVoiceCapture();dialogue={history:[],facts:{},reply:'Quels travaux avez-vous en tête?',choices:[{label:'Isoler',value:'Isoler'},{label:'Inspection de toiture',value:'Inspection de toiture'},{label:'Faire peindre',value:'Faire peindre'}],ready:false};saveDialogue();requestAnimationFrame(()=>{syncDialogueFilters();paintDialogue();loadRecentWork();get('voice').disabled=false;dialogue.reply=MAUDE_LINES.intro;saveDialogue();paintDialogue();introduce(true);});});
 syncDialogueFilters();if(city.value==='' && home?.city)city.value=String(cities.indexOf(home.city));window.bubbleView='home';syncDialogueFilters();paintDialogue();map.before(get('mapOptions'));
