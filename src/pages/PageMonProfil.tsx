@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, User, Home, Briefcase, MapPin, Settings, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import MainLayout from "@/layouts/MainLayout";
+import ReferenceBrokerCard from "@/components/account/ReferenceBrokerCard";
 
 export default function PageMonProfil() {
   const { user, role, isLoading: authLoading } = useAuth();
@@ -138,6 +139,8 @@ export default function PageMonProfil() {
             </CardContent>
           </Card>
         )}
+
+        {role === "homeowner" && <ReferenceBrokerCard key={user.id} />}
 
         {!isContractor && (
           <Card>
