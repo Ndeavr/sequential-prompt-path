@@ -62,9 +62,41 @@ export function servesCityGate(
   const target = normCity(leadCity);
   if (!target) return false;
   for (const c of areaCities) {
-    if (normCity(c) === target) return true;
+    const area = normCity(c);
+    if (area === target) return true;
+    // Zone régionale déclarée : « Rive-Sud » couvre ses villes explicites.
+    if (area.replace(/[\s-]+/g, "-") === "rive-sud" && RIVE_SUD_CITIES.has(target.replace(/[\s-]+/g, "-"))) return true;
   }
   return false;
+}
+
+/** Villes de la Rive-Sud de Montréal couvertes par une zone « Rive-Sud ». */
+export const RIVE_SUD_CITIES = new Set([
+  "rive-sud", "longueuil", "brossard", "saint-lambert", "boucherville", "saint-hubert",
+  "greenfield-park", "le-vieux-longueuil", "vieux-longueuil", "saint-bruno-de-montarville",
+  "saint-bruno", "la-prairie", "candiac", "delson", "sainte-catherine", "saint-constant",
+  "chateauguay", "chambly", "carignan", "varennes", "sainte-julie", "saint-basile-le-grand",
+  "mercier", "lery",
+]);
+
+/**
+ * Catégorie demandée ↔ catégories assignées. « peinture »/« peintre » générique
+ * accepte une spécialité intérieure seulement si l'intérieur n'est pas exclu.
+ */
+export function categoryMatches(
+  assigned: Set<string>,
+  wanted: string | null | undefined,
+  paintingLocation?: unknown,
+): boolean {
+  if (!wanted) return false;
+  if (assigned.has(wanted)) return true;
+  const w = normCity(wanted);
+  if (!/^(peinture|peintres?|painting|painters?)$/.test(w)) return false;
+  if (assigned.has("peinture")) return true;
+  const loc = normCity(typeof paintingLocation === "string" ? paintingLocation : "");
+  if (/exter|exterieur/.test(loc) && !/les deux|both|inter/.test(loc)) return assigned.has("peinture-exterieure");
+  if (/les deux|both/.test(loc)) return assigned.has("peinture-interieure") && assigned.has("peinture-exterieure");
+  return assigned.has("peinture-interieure");
 }
 
 export function rbqGatePasses(c: {

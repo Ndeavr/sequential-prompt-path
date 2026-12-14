@@ -50,6 +50,7 @@ export {
   BAD_LICENCE_STATES,
   REFUSED_RESPONSE_STATES,
   assertQueryOk,
+  categoryMatches,
 } from "./gates.ts";
 import {
   canonicalCategorySlug,
@@ -59,6 +60,7 @@ import {
   BAD_LICENCE_STATES,
   REFUSED_RESPONSE_STATES,
   assertQueryOk,
+  categoryMatches,
 } from "./gates.ts";
 
 
@@ -562,7 +564,7 @@ Deno.serve(async (req) => {
         // Zone exclue non vérifiable (adresse imprécise) : jamais desservi.
         const servesCity = !territory.exclusionUncertain && (servesCityGate(areaSet, typedLead.city) || territory.verdict === "covered");
         const catSet = catsByContractor.get(c.id) ?? new Set<string>();
-        const matchesCategory = !!wantedCat && catSet.has(wantedCat);
+        const matchesCategory = categoryMatches(catSet, wantedCat, renoPreview?.project.paintingLocation ?? (typedLead.payload?.project_context as any)?.paintingLocation);
         // Admissibilité dure : catégorie canonique assignée ET territoire desservi.
         if (!matchesCategory || !servesCity) {
           return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: [] };

@@ -30,17 +30,28 @@ serve(async (req) => {
     // silencieux hors métier ou hors territoire.
     let query = sb
       .from("contractors")
-      .select("id, business_name, city, specialty, aipp_score, rating, review_count, logo_url, verification_status, is_published, is_discoverable, public_status")
+      .select("id, business_name, city, specialty, aipp_score, rating, review_count, logo_url, verification_status, is_published, is_discoverable, public_status, service_areas")
       .eq("is_published", true)
       .eq("is_discoverable", true)
       // Profils publiés en attente de vérification RBQ/assurance : visibles
       // publiquement, mais jamais recommandés officiellement par Clara.
       .eq("public_status", "verified_active");
 
-    if (city) query = query.ilike("city", `%${city}%`);
-    if (recommended_trade) query = query.ilike("specialty", `%${recommended_trade}%`);
+    // Synonymes métier : « peintre » / « peinture intérieure » → racine « peint ».
+    const trade = String(recommended_trade ?? "").trim();
+    const tradeNeedle = /^(peintre|peintres|peinture|peinture[- ]int[ée]rieure|painter|painting)$/i.test(trade) ? "peint" : trade;
+    if (tradeNeedle) query = query.ilike("specialty", `%${tradeNeedle}%`);
 
-    const { data: found } = await query.limit(10);
+    const { data: raw } = await query.limit(50);
+    // Territoire : ville du profil OU zone déclarée (service_areas, « Rive-Sud » incluse).
+    const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim().replace(/[\s-]+/g, "-");
+    const RIVE_SUD = new Set(["rive-sud","longueuil","brossard","saint-lambert","boucherville","saint-hubert","greenfield-park","saint-bruno-de-montarville","la-prairie","candiac","delson","sainte-catherine","saint-constant","chateauguay","chambly","carignan","varennes","sainte-julie","saint-basile-le-grand"]);
+    const wantedCity = norm(city);
+    const found = (raw || []).filter((c: any) => {
+      if (!wantedCity) return true;
+      const zones = [c.city, ...((c.service_areas as string[] | null) ?? [])].map(norm);
+      return zones.some((z) => z && (z === wantedCity || z.includes(wantedCity) || (z === "rive-sud" && RIVE_SUD.has(wantedCity))));
+    }).slice(0, 10);
 
     // Exclusion ferme : statut de vérification non admissible.
     const INELIGIBLE = new Set(["rejected", "suspended", "expired", "revoked"]);
