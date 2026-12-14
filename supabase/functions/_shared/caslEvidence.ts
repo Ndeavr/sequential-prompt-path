@@ -110,6 +110,7 @@ export async function captureCaslEvidence(
       .select("id")
       .eq("destination_type", input.destination_type)
       .eq("destination_normalized", normalized)
+      .eq("lawful_basis", input.lawful_basis)
       .eq("is_valid", true);
     for (const [k, v] of Object.entries(anchorFilter)) q = q.eq(k, v);
     if (input.source_url) q = q.eq("source_url", input.source_url);
@@ -149,6 +150,86 @@ export async function captureCaslEvidence(
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   return { ok: true, evidence_id: data?.id, destination_normalized: normalized };
+}
+
+/**
+ * Persist a selected checkbox from an authenticated Meta response in the
+ * existing evidence table. The caller must verify the provider response,
+ * approved form version, canonical anchor and matching contact destination.
+ * This records a pending observation, not permission to send.
+ * Primary-key identity is stable per provider lead and channel so concurrent
+ * delivery cannot create two observations. Conflicting replays fail closed.
+ */
+export interface MetaEvidenceInput {
+  observation: import("./metaLeadConsent.ts").MetaConsentObservation;
+  channel: CaslDestinationType;
+  destination: string;
+  contractor_lead_id?: string | null;
+  contractor_prospect_id?: string | null;
+}
+
+export async function captureMetaConsentEvidence(
+  sb: any,
+  input: MetaEvidenceInput,
+): Promise<CaslCaptureResult> {
+  const { observation: event, channel } = input;
+  if (event.provider !== "meta" || !["email", "phone_sms"].includes(channel)) return { ok: false, error: "invalid_meta_event" };
+  const choice = channel === "email" ? event.email : event.sms;
+  if (choice.decision !== "selected") return { ok: false, error: "meta_checkbox_not_selected" };
+  if (!input.contractor_lead_id && !input.contractor_prospect_id) return { ok: false, error: "missing_anchor" };
+  const normalized = normalizeCaslDestination(channel, input.destination);
+  if (!normalized || (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) ||
+      (channel === "phone_sms" && !/^(?:1)?[2-9]\d{2}[2-9]\d{6}$/.test(input.destination.replace(/\D/g, "")))) {
+    return { ok: false, error: "unnormalizable_destination" };
+  }
+  if (![event.leadId,event.formId,event.version,choice.key,choice.text].every(v => typeof v === "string" && v.trim()) ||
+      !Number.isFinite(Date.parse(event.submittedAt))) return { ok: false, error: "invalid_meta_event" };
+  const fingerprint = await sha256Hex(JSON.stringify(["meta-consent-event-v1", event.leadId, channel]));
+  const id = `${fingerprint.slice(0,8)}-${fingerprint.slice(8,12)}-8${fingerprint.slice(13,16)}-8${fingerprint.slice(17,20)}-${fingerprint.slice(20,32)}`;
+  const proof = JSON.stringify({
+    provider: "meta", lead_id: event.leadId, form_id: event.formId, form_version: event.version,
+    checkbox_key: choice.key, checkbox_text: choice.text, selected: true,
+    submitted_at: event.submittedAt, channel, destination_normalized: normalized,
+  });
+  const row = {
+    id,
+    contractor_lead_id: input.contractor_lead_id ?? null,
+    contractor_prospect_id: input.contractor_prospect_id ?? null,
+    outbound_company_id: null,
+    destination_type: channel,
+    destination_normalized: normalized,
+    lawful_basis: "express_written",
+    source_type: "meta_lead_form",
+    source_publisher: "Meta",
+    retrieved_at: new Date().toISOString(),
+    page_sha256: await sha256Hex(proof),
+    business_relevance_explanation: proof,
+    verification_method: "authenticated_meta_form_pending_review",
+    refusal_statement_found: false,
+    is_valid: false,
+    auto_captured: true,
+    capture_agent: "meta-lead-consent",
+  };
+  const read = async (): Promise<CaslCaptureResult | null> => {
+    const { data, error } = await sb.from("casl_consent_evidence")
+      .select("id,contractor_lead_id,contractor_prospect_id,destination_type,destination_normalized,lawful_basis,source_type,page_sha256,invalidated_at,refusal_statement_found")
+      .eq("id", id).maybeSingle();
+    if (error) return { ok: false, error: "meta_evidence_read_failed" };
+    if (!data) return null;
+    if (data.invalidated_at || data.refusal_statement_found ||
+        data.contractor_lead_id !== row.contractor_lead_id ||
+        data.contractor_prospect_id !== row.contractor_prospect_id ||
+        data.destination_type !== channel || data.destination_normalized !== normalized ||
+        data.lawful_basis !== row.lawful_basis || data.source_type !== row.source_type ||
+        data.page_sha256 !== row.page_sha256) return { ok: false, error: "meta_evidence_conflict" };
+    return { ok: true, evidence_id: id, destination_normalized: normalized };
+  };
+  const prior = await read();
+  if (prior) return prior;
+  const { data, error } = await sb.from("casl_consent_evidence").insert(row).select("id").maybeSingle();
+  if (error?.code === "23505") return (await read()) ?? { ok: false, error: "meta_evidence_conflict" };
+  if (error || data?.id !== id) return { ok: false, error: "meta_evidence_insert_failed" };
+  return { ok: true, evidence_id: id, destination_normalized: normalized };
 }
 
 /**
