@@ -116,7 +116,7 @@ async function scenario(width, name, options, verify) {
   let failedResponses = options.failAudioResponses || 0;
   const cors = {
     'access-control-allow-origin': origin,
-    'access-control-allow-headers': '*',
+    'access-control-allow-headers': 'authorization, apikey, content-type',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
   };
   await context.route('**/*', async route => {
