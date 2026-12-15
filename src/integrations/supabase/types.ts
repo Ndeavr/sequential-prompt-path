@@ -55892,7 +55892,7 @@ export type Database = {
         Row: {
           attribution: NonNullable<Json>
           business_name: string
-          category_slug: string
+          category_slug: string | null
           city: string
           contact_name: string | null
           contractor_id: string | null
@@ -55916,7 +55916,7 @@ export type Database = {
         Insert: {
           attribution?: NonNullable<Json>
           business_name: string
-          category_slug: string
+          category_slug?: string | null
           city: string
           contact_name?: string | null
           contractor_id?: string | null
@@ -55939,7 +55939,7 @@ export type Database = {
         Update: {
           attribution?: NonNullable<Json>
           business_name?: string
-          category_slug?: string
+          category_slug?: string | null
           city?: string
           contact_name?: string | null
           contractor_id?: string | null
