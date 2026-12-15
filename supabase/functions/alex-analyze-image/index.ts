@@ -3,6 +3,7 @@
  * Renvoie un diagnostic concierge en 5 lignes max + classification d'intent.
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { handleEnergyBillRequest } from "./energyBill.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,16 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
 
-    const { image_base64, mime_type = "image/jpeg", user_message = "" } = await req.json();
+    const body = await req.json();
+    if (body?.mode === "energy_bill") {
+      return await handleEnergyBillRequest(req, body, {
+        gatewayKey: LOVABLE_API_KEY,
+        supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
+        supabaseAnonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        corsHeaders,
+      });
+    }
+    const { image_base64, mime_type = "image/jpeg", user_message = "" } = body;
     if (!image_base64) {
       return new Response(JSON.stringify({ error: "image_base64 required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -160,3 +170,4 @@ INTERDIT:
     });
   }
 });
+
