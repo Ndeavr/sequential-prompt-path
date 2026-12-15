@@ -39,6 +39,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify mobile Clara startup without external services
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+          PLAYWRIGHT_MODULE: '@playwright/test'
+        # The runner's preinstalled Chrome renders the real static entry point.
+        # Network isolation and mocked media prevent paid audio or customer writes.
+        run: |
+          sudo --preserve-env=PATH,CHROMIUM_PATH,PLAYWRIGHT_MODULE unshare --net bash -e -c '
+            ip link set lo up
+            node checks/reno-voice-runtime.mjs
+            node checks/clara-intro-reset.mjs
+            node checks/clara-glass-lifecycle.mjs
+            node scripts/audit/reno_voice_session_test.cjs
+            node scripts/audit/reno_startup_smoke.mjs
+            node scripts/audit/reno_text_layout_smoke.mjs
+          '
+
       - name: Test, typecheck, lint critical path, and build
         env:
           NODE_OPTIONS: --max-old-space-size=6144

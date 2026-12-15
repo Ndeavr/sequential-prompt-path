@@ -127,7 +127,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
           <div className="min-w-0">
             <p className="mb-5 text-sm font-semibold text-primary">{contractor.specialty || t("Votre projet, votre professionnel", "Your project, your professional")}</p>
             <ProfileSummary name={contractor.business_name ?? ""} logoUrl={logoBroken ? null : logoUrl} onLogoError={() => setLogoBroken(true)} publicStatus={contractor.public_status} area={areaLabel(areas.find(a => a.is_primary)?.city_name ?? areas[0]?.city_name ?? contractor.city, areas.length, lang)} lang={lang} />
-            {contractor.description && <p className="mt-5 line-clamp-3 text-base leading-relaxed text-text-body">{contractor.description}</p>}
+            {contractor.description && <p className="mt-5 whitespace-pre-line break-words text-base leading-relaxed text-text-body">{contractor.description}</p>}
             <div className={`mt-6 space-y-3 ${compact ? "" : "lg:max-w-sm"}`}>{actions}</div>
           </div>
           {cover && <figure className="min-w-0 overflow-hidden rounded-lg"><img src={cover} alt={media.find(m => resolvePublicAsset(m.public_url) === cover)?.alt_text || t(`Réalisation de ${contractor.business_name}`, `Project by ${contractor.business_name}`)} onError={() => imageFailed(cover)} className="aspect-[4/3] w-full object-cover" loading="eager" decoding="async" /></figure>}
