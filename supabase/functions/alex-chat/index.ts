@@ -1,3 +1,4 @@
+import { readClaraRequest, assertClaraPromptBounded, ClaraRequestBoundsError, CLARA_MAX_OUTPUT_TOKENS } from "../_shared/claraRequestBounds.ts";
 import { summarizeContractorAnswer } from "../_shared/claraQualificationSummary.ts";
 import { buildClaraHistory } from "../_shared/claraConversationHistory.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -614,10 +615,11 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const bodyText = await req.text();
-    const body = JSON.parse(bodyText);
+    const parsed = await readClaraRequest(req);
+    const body = parsed.body as any;
+    const textLength = parsed.textLength;
     if (body.action === "reno_bulles_turn") {
-      return await handleRenoBullesTurn(req, body, LOVABLE_API_KEY, corsHeaders, bodyText.length);
+      return await handleRenoBullesTurn(req, body, LOVABLE_API_KEY, corsHeaders, textLength);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -848,6 +850,7 @@ serve(async (req) => {
     }
 
     // ===== CALL LLM =====
+    assertClaraPromptBounded(contextMessages);
     const response = await fetch(
       "https://ai.gateway.lovable.dev/v1/chat/completions",
       {
@@ -858,6 +861,7 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: "google/gemini-3-flash-preview",
+          max_tokens: CLARA_MAX_OUTPUT_TOKENS,
           messages: contextMessages,
           stream: true,
         }),
@@ -889,6 +893,12 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
+    if (e instanceof ClaraRequestBoundsError) {
+      return new Response(JSON.stringify({ error: e.message, code: e.code }), {
+        status: e.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     console.error("Clara error:", e);
     const msg = e instanceof Error ? e.message : "Unknown error";
     return new Response(JSON.stringify({ error: msg }), {
