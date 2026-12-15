@@ -15,7 +15,8 @@ window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
  if(window.claraVoicePaused||intro.started||intro.cancelled||currentLine||introduced||currentRecognition||recording)return;
  intro.started=true;
- if(dialogue.history.length){spoken=true;introduced=true;listen();return;}
+ if(window.bubbleView!=='search')setBubbleView('search');
+ if(dialogue.history.length){await resumeClaraQuestion();return;}
  dialogue.reply=MAUDE_LINES.intro;paintDialogue();
  await introduce(true);
 }

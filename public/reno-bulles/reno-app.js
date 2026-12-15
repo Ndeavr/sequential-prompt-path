@@ -709,6 +709,25 @@ function retryClaraSpeech() {
  pendingClaraPlayback.retry();
  return true;
 }
+function fixedClaraSpeechKey(text) {
+ return Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text===MAUDE_LINES[k]) || Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text.endsWith(MAUDE_LINES[k]));
+}
+// Bound the download as well as the request. A stalled transport must return a
+// usable start control; it must never leave Clara looking active indefinitely.
+async function requestClaraAudio(path,body,controller) {
+ let timedOut=false;
+ const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+ try{
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+  if(!response.ok)throw new Error(response.status===503?'not_configured':'unavailable');
+  const voice=response.headers.get('X-Clara-Voice');
+  if(voice&&voice!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
+  if(!response.headers.get('Content-Type')?.startsWith('audio/'))throw new Error('invalid_audio');
+  const blob=await response.blob();if(!blob.size)throw new Error('empty_audio');
+  return blob;
+ }catch(error){if(timedOut)throw new Error('audio_timeout');throw error;}
+ finally{clearTimeout(timeout);}
+}
 // Keep a blocked response in memory until a gesture retries the same audio.
 // A new turn, pause or hidden page cancels it through the existing speech owner.
 function playClaraAudio(blob,controller,token,onPlaying=()=>{}) {
@@ -754,20 +773,14 @@ function playClaraAudio(blob,controller,token,onPlaying=()=>{}) {
 async function speakClara(text, callback = () => {}, isIntro = false) {
  stopClaraSpeech();
  const token={};currentLine=token;
- const key=Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text===MAUDE_LINES[k]) || Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text.endsWith(MAUDE_LINES[k]));
+ const key=fixedClaraSpeechKey(text);
  if(!key&&!isIntro){currentLine=null;crystalState('idle');return;}
  const controller=new AbortController();maudeRequest=controller;
  get('feedback').textContent='';get('voiceLabel').textContent='Clara prépare sa réponse…';
  try {
   for(const id of (isIntro ? ['intro',...(key?[key]:[])] : [key])) {
-   const response=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:id}),signal:controller.signal});
-   if(!response.ok) throw new Error(response.status===503 ? 'not_configured' : 'unavailable');
-   // Older gateway revisions do not expose this header to cross-origin JS.
-   // The existing server selects Maude; an explicit conflicting identity fails.
-   const voice=response.headers.get('X-Clara-Voice');
-   if(voice&&voice!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
-   const blob=await response.blob();if(currentLine!==token)return;
-   await playClaraAudio(blob,controller,token);
+   const blob=await requestClaraAudio('/api/reno-bulles/clara-speech',{key:id},controller);if(currentLine!==token)return;
+   await playClaraAudio(blob,controller,token,()=>{introduced=true;});
   }
   if(currentLine===token){currentLine=null;maudeAudio=null;maudeRequest=null;if(isIntro)introduced=true;crystalState('idle');callback();}
  } catch(error) {
@@ -830,10 +843,14 @@ let recording = null;
 let transcribing = false;
 let openingMicrophone=false;
 async function listen(useRecorder=false) {
- if(currentLine||window.claraVoicePaused||document.hidden)return;
+ if(currentLine||pendingClaraPlayback||currentRecognition||recording||transcribing||openingMicrophone||window.claraVoicePaused||document.hidden)return;
  const listenVersion=typeof turnVersion==='number'?turnVersion:0;const voiceEpoch=window.claraVoiceEpoch;
- if(window.ensureMicrophoneAccess && !await window.ensureMicrophoneAccess())return;
- if(currentLine||window.claraVoicePaused||document.hidden||voiceEpoch!==window.claraVoiceEpoch||listenVersion!==(typeof turnVersion==='number'?turnVersion:0))return;
+ openingMicrophone=true;crystalState('starting');
+ let permitted=false;
+ try{permitted=!window.ensureMicrophoneAccess||await window.ensureMicrophoneAccess();}
+ catch{voiceFallback('Le micro est indisponible. Réessayez ou écrivez votre réponse.');}
+ finally{openingMicrophone=false;}
+ if(!permitted||currentLine||pendingClaraPlayback||window.claraVoicePaused||document.hidden||voiceEpoch!==window.claraVoiceEpoch||listenVersion!==(typeof turnVersion==='number'?turnVersion:0)){crystalState('idle');return;}
  if(!useRecorder && (window.SpeechRecognition||window.webkitSpeechRecognition)){browserListen();return;}
  if(recording || transcribing || openingMicrophone)return;
  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){browserListen();return;}

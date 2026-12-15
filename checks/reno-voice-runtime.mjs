@@ -24,7 +24,7 @@ function harness({voice=null,blocked=false}={}){
   dialogue:{reply:'Quelle pièce voulez-vous peindre?',choices:[{label:'Salon'}]},
   URL:{createObjectURL:()=>`blob:synthetic-${audio.length}`,revokeObjectURL:url=>revoked.push(url)},
   crystalState(value){state=value;},
-  fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok:true,headers:{get:()=>voice},blob:async()=>({})};},
+  fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok:true,headers:{get:name=>name==='Content-Type'?'audio/mpeg':voice},blob:async()=>({size:32})};},
   Audio:class{
    constructor(src){this.src=src;this.plays=0;this.pauses=0;this.paused=true;audio.push(this);}
    play(){this.plays++;if(blocked&&this.plays===1)return Promise.reject(new DOMException('User gesture required','NotAllowedError'));this.paused=false;this.onplaying?.();return Promise.resolve();}
