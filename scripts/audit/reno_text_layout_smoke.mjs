@@ -52,6 +52,8 @@ try {
       ['Quel type de bâtiment souhaitez-vous faire peindre?', ['Maison', 'Condo', 'Appartement']],
       ['Quelle superficie souhaitez-vous faire peindre?', ['Moins de 500 pi²', 'Entre 500 et 1000 pi²', 'Plus de 1000 pi²']],
       ['Quel type d’intervention vous faut-il?', ['Inspection', 'Réparation', 'Remplacement', 'Je ne sais pas']],
+      // Restored/open questions have no choice bubbles, but need the same reading area.
+      ['Quel type de bâtiment souhaitez-vous faire peindre?', []],
     ];
     for (const [question, choices] of cases) {
       await page.evaluate(({ question, choices }) => {
@@ -64,6 +66,8 @@ try {
         }));
       }, { question, choices });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      // Wait for the real question-arrival animation before measuring its steady reading position.
+      await page.locator('#question').evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
       const geometry = await page.evaluate(() => {
         const stage = document.querySelector('.crystal-stage');
         const box = document.querySelector('.crystal-transcript');
@@ -78,11 +82,15 @@ try {
           micExposed: voice.contains(document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2)),
           overflow: document.documentElement.scrollWidth > innerWidth,
           textTop: q.top,
+          viewport: { width: innerWidth, height: innerHeight },
+          stage: { width: stage.getBoundingClientRect().width, height: stage.getBoundingClientRect().height },
+          readingArea: { top: b.top, bottom: b.bottom, height: b.height, scrollHeight: box.scrollHeight, scrollTop: box.scrollTop },
+          question: { text: question.textContent, top: q.top, bottom: q.bottom, height: q.height, width: q.width, transform: getComputedStyle(question).transform },
         };
       });
       assert.equal(geometry.decorationAbsolute, true, `${width}: decorative layers must stay out of flex flow`);
       assert.ok(geometry.boxHeight >= geometry.lineHeight * 2, `${width}: reading area must not collapse`);
-      assert.equal(geometry.questionVisible, true, `${width}: the complete current question is visible`);
+      assert.equal(geometry.questionVisible, true, `${width}: the complete current question is visible; ${JSON.stringify(geometry)}`);
       assert.equal(geometry.micExposed, true, `${width}: choice bubbles must not cover the microphone`);
       assert.equal(geometry.overflow, false, `${width}: no horizontal page overflow`);
       await page.evaluate(() => {

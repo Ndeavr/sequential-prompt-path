@@ -39,13 +39,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test, typecheck, lint critical path, and build
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        # Dependencies are installed above. Tests/build must never contact production.
-        # Preserve Node's setup-node PATH inside the isolated network namespace.
-        run: sudo --preserve-env=PATH,NODE_OPTIONS unshare --net bash -c 'ip link set lo up; npm run ci:critical'
-
       - name: Verify mobile Clara startup without external services
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
@@ -62,6 +55,13 @@ jobs:
             node scripts/audit/reno_startup_smoke.mjs
             node scripts/audit/reno_text_layout_smoke.mjs
           '
+
+      - name: Test, typecheck, lint critical path, and build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        # Dependencies are installed above. Tests/build must never contact production.
+        # Preserve Node's setup-node PATH inside the isolated network namespace.
+        run: sudo --preserve-env=PATH,NODE_OPTIONS unshare --net bash -c 'ip link set lo up; npm run ci:critical'
 
   mirror-main:
     name: Keep main aligned with the active source
