@@ -81,7 +81,7 @@ export function parseHydroBillResult(value: unknown): HydroBillResult {
     observations: stringList(a.observations),
   };
   const calculation: HydroBillCalculation = {
-    eligible: c.eligible,
+    eligible: c.eligible === true,
     reason: nullableText(c.reason),
     first_tier_limit_kwh: nullableNumber(c.first_tier_limit_kwh),
     first_tier_kwh: nullableNumber(c.first_tier_kwh),
