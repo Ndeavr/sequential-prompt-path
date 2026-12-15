@@ -695,14 +695,63 @@ function crystalState(state) {
 const MAUDE_LINES = {"0": "Dans quelle ville se trouve votre projet?", "1": "Qu’est-ce que vous aimeriez faire chez vous?", "2": "Vous avez une idée du budget pour ces travaux?", "3": "Et idéalement, vous aimeriez commencer quand?", "4": "Petite question avant de choisir : est-ce qu’il y aura un chat à la maison pendant les travaux?", "5": "Voici les pros qui cadrent le mieux avec ce que vous m’avez dit. Touchez une bulle pour voir sa fiche.", "6": "Quelle partie voulez-vous isoler?", "7": "Quel problème rencontrez-vous surtout?", "8": "Avez-vous une préférence de matériau?", "9": "Où ressentez-vous surtout le froid?", "10": "L’isolation de votre entretoit a-t-elle déjà été vérifiée?", "11": "Qu’aimeriez-vous faire en premier?", "12": "Qu’aimeriez-vous améliorer dans votre entretoit?", "13": "Que se passe-t-il avec votre toiture?", "14": "Quel est votre besoin en plomberie?", "15": "Où voulez-vous faire peindre?", "16": "Quel est votre besoin pour la thermopompe?", "17": "Quel projet de clôture avez-vous en tête?", "18": "Quel type d’abri faut-il installer?", "19": "Qu’est-ce qu’on règle chez vous?", "20": "Ce pro ressort avec vos critères. Touchez sa bulle pour découvrir sa fiche.", "21": "On peut élargir un peu la recherche. Vous pouvez revenir à la question précédente pour changer un critère.", "22": "C’est pour votre résidence à Laval, c’est ça?", "23": "C’est pour votre résidence à Montréal, c’est ça?", "24": "C’est pour votre résidence à Terrebonne, c’est ça?", "25": "C’est pour votre résidence à Longueuil, c’est ça?", "intro": "Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.", "profile": "Je reste avec vous. Souhaitez-vous prendre rendez-vous, demander une soumission ou appeler ce professionnel?", "followup": "Je suis toujours là. Quel professionnel souhaitez-vous regarder ensemble? Vous pouvez toucher sa bulle ou dire son nom.", "demoProfile": "Cette fiche est une démonstration. Que souhaitez-vous faire? Je vous aiderai à poursuivre avec un professionnel réel.", "demoNext": "Vous souhaitez poursuivre avec un professionnel. Cette fiche de démonstration ne permet pas de réserver. Touchez Trouver un professionnel avec Clara pour continuer avec votre projet.", "bookingNext": "Vous souhaitez prendre rendez-vous. Touchez Ouvrir la prise de rendez-vous pour choisir votre disponibilité sur le site du professionnel.", "quoteNext": "Vous souhaitez une soumission. Touchez Ouvrir la demande de soumission pour poursuivre avec ce professionnel.", "callNext": "Vous souhaitez appeler ce professionnel. Touchez Appeler maintenant pour lancer l’appel.", "clarify": "J’ai bien reçu votre réponse. J’ai besoin de préciser le point suivant.", "explainBudget": "Le budget aide à orienter la recherche. Une estimation suffit, et vous pouvez choisir de le préciser plus tard.", "explainLocation": "La ville sert à trouver les professionnels qui desservent votre secteur. Vous pouvez confirmer la résidence mémorisée ou choisir une autre adresse.", "explainPet": "Cette information sert à préparer une visite adaptée à votre maison. Vous pouvez passer cette question.", "explainLimits": "Je peux vous guider dans les choix de ce parcours. Pour une question technique détaillée, le bouton Expliquer à Clara permet de poursuivre avec le contexte de votre projet.", "otherAddress": "D’accord, je sélectionne Autre adresse. Dans quelle ville se trouve votre projet?"};
 let maudeRequest = null;
 let maudeAudio = null;
+let pendingClaraPlayback = null;
 function stopClaraSpeech() {
  currentLine = null;
+ pendingClaraPlayback?.cancel();pendingClaraPlayback=null;
+ get('claraAutoplay')?.remove();
  maudeRequest?.abort();maudeRequest=null;
  if(maudeAudio){maudeAudio.pause();maudeAudio=null;}
  if('speechSynthesis' in window) speechSynthesis.cancel();
 }
+function retryClaraSpeech() {
+ if(!pendingClaraPlayback||window.claraVoicePaused||document.hidden)return false;
+ pendingClaraPlayback.retry();
+ return true;
+}
+// Keep a blocked response in memory until a gesture retries the same audio.
+// A new turn, pause or hidden page cancels it through the existing speech owner.
+function playClaraAudio(blob,controller,token,onPlaying=()=>{}) {
+ const url=URL.createObjectURL(blob),audio=new Audio(url);maudeAudio=audio;
+ return new Promise((resolve,reject)=>{
+  let finished=false;
+  function finish(error){
+   if(finished)return;finished=true;
+   controller.signal.removeEventListener('abort',cancel);
+   if(pendingClaraPlayback?.token===token){pendingClaraPlayback=null;get('claraAutoplay')?.remove();}
+   audio.onended=null;audio.onerror=null;audio.onplaying=null;
+   if(error)audio.pause();
+   URL.revokeObjectURL(url);
+   if(error)reject(error);else resolve();
+  }
+  function cancel(){finish(new DOMException('Aborted','AbortError'));}
+  function blocked(error){
+   if(finished||controller.signal.aborted)return;
+   if(error.name!=='NotAllowedError'){finish(error);return;}
+   if(currentLine!==token){cancel();return;}
+   currentLine=null;maudeRequest=null;crystalState('idle');
+   get('feedback').textContent='Touchez Écouter Clara pour entendre sa réponse.';
+   get('voiceLabel').textContent='Écouter Clara';
+   pendingClaraPlayback={token,retry:play,cancel:()=>controller.abort()};
+   let retry=get('claraAutoplay');
+   if(!retry){retry=document.createElement('button');retry.id='claraAutoplay';retry.type='button';retry.className='voice-session-control';get('feedback').before(retry);}
+   retry.textContent='Écouter Clara';
+   retry.onclick=()=>{window.setClaraVoicePaused?.(false);spoken=true;retryClaraSpeech();};
+  }
+  function play(){
+   if(finished||controller.signal.aborted)return;
+   if(pendingClaraPlayback?.token===token){pendingClaraPlayback=null;get('claraAutoplay')?.remove();}
+   currentLine=token;maudeRequest=controller;maudeAudio=audio;
+   get('feedback').textContent='';get('voiceLabel').textContent='Clara prépare sa réponse…';
+   try{Promise.resolve(audio.play()).catch(blocked);}catch(error){blocked(error);}
+  }
+  audio.onplaying=()=>{if(!finished&&currentLine===token){crystalState('speaking');onPlaying();}};
+  audio.onended=()=>finish();audio.onerror=()=>finish(new Error('audio'));
+  controller.signal.addEventListener('abort',cancel,{once:true});
+  if(controller.signal.aborted)cancel();else play();
+ });
+}
 async function speakClara(text, callback = () => {}, isIntro = false) {
- get('claraAutoplay')?.remove();
  stopClaraSpeech();
  const token={};currentLine=token;
  const key=Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text===MAUDE_LINES[k]) || Object.keys(MAUDE_LINES).find(k=>k!=='intro' && text.endsWith(MAUDE_LINES[k]));
@@ -713,32 +762,20 @@ async function speakClara(text, callback = () => {}, isIntro = false) {
   for(const id of (isIntro ? ['intro',...(key?[key]:[])] : [key])) {
    const response=await fetch('/api/reno-bulles/clara-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:id}),signal:controller.signal});
    if(!response.ok) throw new Error(response.status===503 ? 'not_configured' : 'unavailable');
-   if(response.headers.get('X-Clara-Voice')!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
+   // Older gateway revisions do not expose this header to cross-origin JS.
+   // The existing server selects Maude; an explicit conflicting identity fails.
+   const voice=response.headers.get('X-Clara-Voice');
+   if(voice&&voice!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
    const blob=await response.blob();if(currentLine!==token)return;
-   const url=URL.createObjectURL(blob),audio=new Audio(url);maudeAudio=audio;
-   try {
-    await new Promise((resolve,reject)=>{
-     const cancel=()=>{audio.pause();reject(new DOMException('Aborted','AbortError'));};
-     controller.signal.addEventListener('abort',cancel,{once:true});
-     audio.onended=()=>{controller.signal.removeEventListener('abort',cancel);resolve();};
-     audio.onerror=()=>{controller.signal.removeEventListener('abort',cancel);reject(new Error('audio'));};
-     audio.onplaying=()=>{if(currentLine===token){crystalState('speaking');}};
-     audio.play().catch(reject);
-    });
-   } finally {URL.revokeObjectURL(url);audio.onended=null;audio.onerror=null;audio.onplaying=null;}
+   await playClaraAudio(blob,controller,token);
   }
-  if(currentLine===token){currentLine=null;maudeAudio=null;if(isIntro)introduced=true;crystalState('idle');callback();}
+  if(currentLine===token){currentLine=null;maudeAudio=null;maudeRequest=null;if(isIntro)introduced=true;crystalState('idle');callback();}
  } catch(error) {
   if(currentLine!==token)return;
-  currentLine=null;maudeAudio=null;crystalState('idle');
-  if(error.name==='NotAllowedError'){
-   get('feedback').textContent='Touchez Écouter Clara pour activer le son.';
-   let retry=get('claraAutoplay');if(!retry){retry=document.createElement('button');retry.id='claraAutoplay';retry.type='button';retry.className='answer-orb';get('feedback').before(retry);}
-   retry.textContent='Écouter Clara';retry.onclick=()=>{retry.remove();speakClara(text,callback,isIntro);};return;
-  }
+  currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');
   if(error.name!=='AbortError')get('feedback').textContent=error.message==='not_configured'
    ? 'La voix de Clara est en cours d’activation. Les réponses écrites restent disponibles.'
-   : 'La voix est momentanément indisponible. Touchez Écouter Clara pour réessayer ou continuez par écrit.';
+   : 'La voix est momentanément indisponible. Vous pouvez répondre par écrit ou toucher le micro pour réessayer.';
  }
 }
 function introduce(listenAfter) {
@@ -852,7 +889,9 @@ function browserListen() {
  if (currentRecognition) return;
  const voice = get('voice');
  const recognition = new Recognition();
+ const captureVersion=turnVersion,voiceEpoch=window.claraVoiceEpoch;
  currentRecognition = recognition;
+ const ownsCapture=()=>currentRecognition===recognition&&captureVersion===turnVersion&&voiceEpoch===window.claraVoiceEpoch&&!window.claraVoicePaused&&!document.hidden;
  recognition.lang = 'fr-CA';
  recognition.interimResults = true;
  const fullProject = true;
@@ -866,7 +905,7 @@ function browserListen() {
   if (finished) return;
   finished = true;
   clearTimeout(timer);clearTimeout(pauseTimer);
-  if (currentRecognition !== recognition) return;
+  if (!ownsCapture()) return;
   currentRecognition = null;
   voice.disabled = false;
   crystalState('idle');
@@ -882,11 +921,11 @@ function browserListen() {
   spoken = true;
   submitClaraAnswer();
  }
- recognition.onaudiostart = () => { if (!finished) { audioStarted = true; crystalState('listening'); } };
- recognition.onsoundstart = () => { if (!finished) { soundDetected = true; get('crystal').style.setProperty('--level',.6); } };
- recognition.onsoundend = () => get('crystal').style.setProperty('--level',0);
+ recognition.onaudiostart = () => { if (!finished&&ownsCapture()) { audioStarted = true; crystalState('listening'); } };
+ recognition.onsoundstart = () => { if (!finished&&ownsCapture()) { soundDetected = true; get('crystal').style.setProperty('--level',.6); } };
+ recognition.onsoundend = () => {if(ownsCapture())get('crystal').style.setProperty('--level',0);};
  recognition.onresult = event => {
-  if (finished) return;
+  if (finished||!ownsCapture()) return;
   const result = event.results[event.resultIndex];
   heard = fullProject
    ? Array.from(event.results,item => item[0].transcript.trim()).filter(Boolean).join(' ')
@@ -903,6 +942,7 @@ function browserListen() {
   }
  };
  recognition.onerror = event => {
+  if(finished||!ownsCapture())return;
   if(event.error==='not-allowed')window.showMicrophoneHelp?.('Le micro n’est pas autorisé dans cette fenêtre. Suivez les étapes ci-dessous, puis réessayez.');
   if(!heard && ['network','service-not-allowed'].includes(event.error)){finished=true;clearTimeout(timer);clearTimeout(pauseTimer);currentRecognition=null;try{recognition.abort();}catch{}listen(true);return;}
   const messages = {

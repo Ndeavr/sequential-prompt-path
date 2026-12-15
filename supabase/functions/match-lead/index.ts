@@ -39,7 +39,8 @@ interface ContractorRow {
   review_count: number | null;
   years_experience: number | null;
   verification_status: string | null;
-  languages_spoken: string[] | null;
+  // Derived from the canonical matching profile; not a contractors column.
+  languages_spoken?: string[] | null;
 }
 
 export {
@@ -318,7 +319,7 @@ Deno.serve(async (req) => {
     const poolRes = await supabase
       .from("contractors")
       .select(
-        "id, slug, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, languages_spoken, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
+        "id, slug, business_name, city, aipp_score, rating, review_count, years_experience, verification_status, rbq_number, rbq_compliance_status, rbq_verified_at, rbq_expiry_date",
       )
       .eq("account_status", "active")
       .eq("booking_enabled", true)
@@ -422,6 +423,15 @@ Deno.serve(async (req) => {
     ]);
     const profiles = assertQueryOk<any[]>("contractor_matching_profiles_read", profilesRes);
     const sizeQuotes = assertQueryOk<any[]>("contractor_size_quotes_read", quotesRes);
+    const languagesByContractor = new Map<string, string[]>();
+    for (const p of profiles ?? []) {
+      const id = String(p.contractor_id);
+      if (languagesByContractor.has(id)) continue; // most recent profile wins
+      const languages = p.answers?.languages;
+      languagesByContractor.set(id, Array.isArray(languages)
+        ? languages.filter((value: unknown): value is string => typeof value === "string")
+        : []);
+    }
     const territoryByContractor = new Map<string, StoredTerritoryRule[]>();
     for (const p of profiles ?? []) {
       const id = String(p.contractor_id);
@@ -569,7 +579,7 @@ Deno.serve(async (req) => {
         if (!matchesCategory || !servesCity) {
           return { id: c.id, business_name: c.business_name, plan: null, score: 0, reasons: [] };
         }
-        const base = scoreContractor(c as ContractorRow, servesCity, matchesCategory, typedLead);
+        const base = scoreContractor({ ...c, languages_spoken: languagesByContractor.get(String(c.id)) ?? [] }, servesCity, matchesCategory, typedLead);
         if (territory.verdict === "covered" && !servesCityGate(areaSet, typedLead.city)) base.reasons.push(territory.reason);
         const size = projectSizeFit(sizesByContractor.get(String(c.id)) ?? [], { min: typedLead.budget_min, max: typedLead.budget_max });
         if (size.fit === "refused") return { ...base, score: 0, reasons: [...base.reasons, size.reason as string] };

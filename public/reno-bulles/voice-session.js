@@ -22,7 +22,7 @@
  };
  pause.onclick=()=>{
   const resume=window.claraVoicePaused;window.setClaraVoicePaused(!resume);
-  if(resume){spoken=true;if(!introduced)introduce(true);else listen();}
+  if(resume)get('voice').click();
  };
  get('useTextInstead').addEventListener('click',()=>window.setClaraVoicePaused(true));
  get('writeAnswer').querySelector('summary').addEventListener('click',()=>{if(!get('writeAnswer').open)window.setClaraVoicePaused(true);});

@@ -182,7 +182,7 @@ const buckets=new Map();
 Deno.serve(async(req)=>{
  const origin=req.headers.get('origin');
  if(!origins.has(origin))return json({error:'origin_not_allowed'},403);
- const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+ const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Expose-Headers':'X-Clara-Voice'};
  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
  let response;
  try{
