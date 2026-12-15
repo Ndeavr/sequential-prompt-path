@@ -484,6 +484,13 @@
       "when": 1796738925051,
       "tag": "0068_bound_owner_access_and_published_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797353428469,
+      "tag": "0069_repair_complimentary_activation_registry_host_and_ledger",
+      "breakpoints": true
     }
   ]
 }
