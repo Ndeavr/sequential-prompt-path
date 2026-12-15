@@ -162,6 +162,8 @@ export async function captureCaslEvidence(
  */
 export interface MetaEvidenceInput {
   observation: import("./metaLeadConsent.ts").MetaConsentObservation;
+  /** Exact credential-free Graph form endpoint from the authenticated form retrieval. */
+  formSourceUrl: string;
   channel: CaslDestinationType;
   destination: string;
   contractor_lead_id?: string | null;
@@ -184,11 +186,20 @@ export async function captureMetaConsentEvidence(
   }
   if (![event.leadId,event.formId,event.version,choice.key,choice.text].every(v => typeof v === "string" && v.trim()) ||
       !Number.isFinite(Date.parse(event.submittedAt))) return { ok: false, error: "invalid_meta_event" };
+  // The authenticated caller supplies the observed form endpoint, not a generic Meta URL.
+  // Reject query strings, fragments, credentials, foreign hosts and different form IDs.
+  const sourceUrl = input.formSourceUrl;
+  if (typeof sourceUrl !== "string" || !/^https:\/\/graph\.facebook\.com\/v[0-9]+\.[0-9]+\/[0-9]+$/.test(sourceUrl) ||
+      sourceUrl.slice(sourceUrl.lastIndexOf("/") + 1) !== event.formId) {
+    return { ok: false, error: "invalid_meta_form_source" };
+  }
   const fingerprint = await sha256Hex(JSON.stringify(["meta-consent-event-v1", event.leadId, channel]));
   const id = `${fingerprint.slice(0,8)}-${fingerprint.slice(8,12)}-8${fingerprint.slice(13,16)}-8${fingerprint.slice(17,20)}-${fingerprint.slice(20,32)}`;
   const proof = JSON.stringify({
     provider: "meta", lead_id: event.leadId, form_id: event.formId, form_version: event.version,
+    form_source_url: sourceUrl,
     checkbox_key: choice.key, checkbox_text: choice.text, selected: true,
+    channel_decisions: { email: event.email, phone_sms: event.sms },
     submitted_at: event.submittedAt, channel, destination_normalized: normalized,
   });
   const row = {
@@ -199,6 +210,7 @@ export async function captureMetaConsentEvidence(
     destination_type: channel,
     destination_normalized: normalized,
     lawful_basis: "express_written",
+    source_url: sourceUrl,
     source_type: "meta_lead_form",
     source_publisher: "Meta",
     retrieved_at: new Date().toISOString(),
@@ -212,7 +224,7 @@ export async function captureMetaConsentEvidence(
   };
   const read = async (): Promise<CaslCaptureResult | null> => {
     const { data, error } = await sb.from("casl_consent_evidence")
-      .select("id,contractor_lead_id,contractor_prospect_id,destination_type,destination_normalized,lawful_basis,source_type,page_sha256,invalidated_at,refusal_statement_found")
+      .select("id,contractor_lead_id,contractor_prospect_id,destination_type,destination_normalized,lawful_basis,source_type,source_url,page_sha256,invalidated_at,refusal_statement_found")
       .eq("id", id).maybeSingle();
     if (error) return { ok: false, error: "meta_evidence_read_failed" };
     if (!data) return null;
@@ -221,7 +233,7 @@ export async function captureMetaConsentEvidence(
         data.contractor_prospect_id !== row.contractor_prospect_id ||
         data.destination_type !== channel || data.destination_normalized !== normalized ||
         data.lawful_basis !== row.lawful_basis || data.source_type !== row.source_type ||
-        data.page_sha256 !== row.page_sha256) return { ok: false, error: "meta_evidence_conflict" };
+        data.source_url !== row.source_url || data.page_sha256 !== row.page_sha256) return { ok: false, error: "meta_evidence_conflict" };
     return { ok: true, evidence_id: id, destination_normalized: normalized };
   };
   const prior = await read();
