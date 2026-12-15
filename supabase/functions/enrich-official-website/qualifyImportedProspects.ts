@@ -3,6 +3,28 @@ import { POLICY_COLS, prospectTradeSlug, selectEmailCampaign } from "../_shared/
 
 const host = (u: string) => { try { return new URL(/^https?:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
 
+/** Use recorded first-party contact provenance without changing the official website.
+ * The observer still enforces pinned fetch, robots, limits, identity and refusal checks. */
+export function importedEmailSource(v: {
+  website_url?: string | null;
+  email_source_url?: string | null;
+  source_urls?: { public_source_url?: unknown } | null;
+}): string {
+  const fallback = String(v.website_url ?? "");
+  let official: URL;
+  try { official = new URL(/^https?:\/\//i.test(fallback) ? fallback : `https://${fallback}`); }
+  catch { return fallback; }
+  for (const raw of [v.email_source_url, v.source_urls?.public_source_url]) {
+    if (typeof raw !== "string") continue;
+    try {
+      const source = new URL(raw);
+      if (source.protocol === "https:" && source.origin === official.origin &&
+          !source.username && !source.password && !source.port) return raw;
+    } catch { /* Invalid provenance is never fetched; retain the official-site fallback. */ }
+  }
+  return fallback;
+}
+
 export async function fillImportedAnchorTrade(sb: any, anchor: any, imported: any, slug: string | null) {
   if (anchor.source_record_id !== imported.id) return;
   // Each field is filled independently with a conditional write. A populated
@@ -29,7 +51,7 @@ export async function qualifyImportedProspects(sb: any, ids: string[], io: any, 
     results.push(r);
     try {
       const { data: v, error } = await sb.from("verified_contractor_prospects")
-        .select("id,business_name,email,website_url,category,service_category_slug,city,outreach_status,verification_status").eq("id", id).maybeSingle();
+        .select("id,business_name,email,website_url,email_source_url,source_urls,category,service_category_slug,city,outreach_status,verification_status").eq("id", id).maybeSingle();
       if (error || !v) { r.decision = "blocked"; r.reason = "prospect_not_found"; continue; }
       r.previous_outreach_status = v.outreach_status ?? null;
       const slug = prospectTradeSlug([v.service_category_slug, v.category]);
@@ -83,7 +105,7 @@ export async function qualifyImportedProspects(sb: any, ids: string[], io: any, 
       if (sel.ok === false) { r.decision = "blocked"; r.reason = sel.reason; r.applicable_campaigns = sel.applicable; r.next_action = "no_approved_campaign_for_trade"; continue; }
       const cap = await captureProspectEmail(sb, {
         id: null, destination_type: "email", destination_normalized: email, outbound_company_id: null,
-        source_url: v.website_url, business_relevance_explanation: `Prospect vérifié importé (${v.category ?? v.service_category_slug ?? "service résidentiel"}); site officiel ${v.website_url}.`,
+        source_url: importedEmailSource(v), business_relevance_explanation: `Prospect vérifié importé (${v.category ?? v.service_category_slug ?? "service résidentiel"}); site officiel ${v.website_url}.`,
       }, anchor.id, sel.campaign_key, io, false);
       r.decision = cap.decision; r.reason = (cap as any).reason ?? null; r.evidence_id = cap.evidence_id ?? null;
       if (!cap.evidence_id) { r.next_action = "human_review_at_/admin/commercial-eligibility"; continue; }
