@@ -3,12 +3,12 @@ import { describe, it, expect } from "vitest";
 import { captureMetaConsentEvidence } from "../../supabase/functions/_shared/caslEvidence";
 import { observeMetaConsent } from "../../supabase/functions/_shared/metaLeadConsent";
 
-const form = { formId: "form-test", version: "v1", email: { key: "email", text: "Email fixture" }, sms: { key: "sms", text: "SMS fixture" } };
+const form = { formId: "100000000000001", version: "v1", email: { key: "email", text: "Email fixture" }, sms: { key: "sms", text: "SMS fixture" } };
 const event = observeMetaConsent({
   id: "lead-test", form_id: form.formId, created_time: "2026-01-01T12:00:00Z",
   custom_disclaimer_responses: [{ checkbox_key: "email", is_checked: "1" }, { checkbox_key: "sms", is_checked: "1" }],
 }, "lead-test", form)!;
-const input = { observation: event, channel: "email" as const, destination: "fixture@example.invalid", contractor_lead_id: "11111111-1111-4111-8111-111111111111" };
+const input = { observation: event, formSourceUrl: "https://graph.facebook.com/v25.0/100000000000001", channel: "email" as const, destination: "fixture@example.invalid", contractor_lead_id: "11111111-1111-4111-8111-111111111111" };
 
 function database() {
   const rows = new Map<string, any>();
@@ -34,7 +34,7 @@ describe("Meta evidence replay", () => {
     const r = await captureMetaConsentEvidence(h.db, input);
     expect(r.ok).toBe(true);
     expect(r.evidence_id).not.toBe("old");
-    expect(h.rows.get(r.evidence_id!)).toMatchObject({ lawful_basis: "express_written", is_valid: false, source_type: "meta_lead_form" });
+    expect(h.rows.get(r.evidence_id!)).toMatchObject({ lawful_basis: "express_written", is_valid: false, source_type: "meta_lead_form", source_url: input.formSourceUrl });
     expect(h.rows.get(r.evidence_id!)).not.toHaveProperty("reviewer_id");
   });
   it("deduplicates simultaneous replays with the same event identity", async () => {
@@ -60,6 +60,27 @@ describe("Meta evidence replay", () => {
     expect((await captureMetaConsentEvidence(h.db, { ...input, contractor_lead_id: "22222222-2222-4222-8222-222222222222" })).ok).toBe(false);
     h.rows.get(r.evidence_id!).invalidated_at = "2026-01-02T00:00:00Z";
     expect((await captureMetaConsentEvidence(h.db, input)).ok).toBe(false);
+    expect(h.count()).toBe(1);
+  });
+  it("requires exact credential-free provenance matching the authenticated form", async () => {
+    const h = database();
+    for (const formSourceUrl of ["", "https://facebook.com", "https://graph.facebook.com/v25.0/100000000000002", input.formSourceUrl + "?access_token=synthetic", input.formSourceUrl + "#fragment", input.formSourceUrl.replace("https:", "http:"), "https://graph.facebook.com.example.invalid/v25.0/100000000000001"]) {
+      expect((await captureMetaConsentEvidence(h.db, { ...input, formSourceUrl })).error).toBe("invalid_meta_form_source");
+    }
+    expect(h.count()).toBe(0);
+    expect((await captureMetaConsentEvidence(h.db, input)).ok).toBe(true);
+    expect((await captureMetaConsentEvidence(h.db, { ...input, formSourceUrl: input.formSourceUrl.replace("v25.0", "v26.0") })).error).toBe("meta_evidence_conflict");
+    expect(h.count()).toBe(1);
+  });
+  it("preserves both checkbox decisions in the pending selected-channel evidence", async () => {
+    const h = database();
+    const observation = { ...event, sms: { ...event.sms, decision: "not_selected" as const } };
+    const r = await captureMetaConsentEvidence(h.db, { ...input, observation });
+    expect(r.ok).toBe(true);
+    const proof = JSON.parse(h.rows.get(r.evidence_id!).business_relevance_explanation);
+    expect(proof.channel_decisions.email.decision).toBe("selected");
+    expect(proof.channel_decisions.phone_sms.decision).toBe("not_selected");
+    expect((await captureMetaConsentEvidence(h.db, { ...input, observation, channel: "phone_sms", destination: "+15145550123" })).ok).toBe(false);
     expect(h.count()).toBe(1);
   });
   it("fails closed when the canonical evidence table cannot be read", async () => {
