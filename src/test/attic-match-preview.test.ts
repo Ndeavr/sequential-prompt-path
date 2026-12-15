@@ -9,18 +9,18 @@ import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } f
 import { buildAtticContext, DEFAULT_ATTIC_DRAFT } from "@/lib/atticIntelligence";
 import { validateRenoPreview, resolveRenoCandidates } from "../../supabase/functions/_shared/renoMatchPreview";
 
-function harness({ empty = false, noCity = false, material = false, attic = true, licenceBlocked = false, authenticated = true, errorTable = "", propertyMissing = false } = {}) {
+function harness({ empty = false, noCity = false, material = false, attic = true, licenceBlocked = false, authenticated = true, errorTable = "", propertyMissing = false, matchingProfiles = [] as { answers: unknown }[] } = {}) {
   const writes = vi.fn(() => { throw new Error("production_mutation_forbidden"); });
   const reads: string[] = [];
   const contractor = { id: "synthetic-pro", slug: "synthetic-pro", business_name: "Synthetic Insulation", city: "Testville", aipp_score: 80,
-    rating: null, review_count: null, years_experience: 4, verification_status: "verified", languages_spoken: ["fr"],
+    rating: null, review_count: null, years_experience: 4, verification_status: "verified",
     rbq_number: "synthetic-licence", rbq_compliance_status: "verified", rbq_verified_at: "2026-01-01", rbq_expiry_date: null };
   const tables: Record<string, unknown> = {
     contractors: empty ? [] : [contractor], contractor_licenses: licenceBlocked ? [{ contractor_id: contractor.id, status: "suspended" }] : [],
     contractor_service_areas: noCity ? [] : [{ contractor_id: contractor.id, city_name: "Testville" }],
     contractor_category_assignments: [{ contractor_id: contractor.id, service_categories: { slug: "isolation" } }], service_categories: { id: "synthetic-category", slug: "isolation" },
     contractor_matching_rules: attic ? [{ contractor_id: contractor.id, rule_type: "priority", source: "declared", confirmed_by_contractor: true, payload: { insulation_zone: "attic", ...(material ? { material_id: "cellulose" } : {}) } }] : [],
-    contractor_matching_profiles: [], contractor_pricing_quotes: [],
+    contractor_matching_profiles: matchingProfiles.map(profile => ({ contractor_id: contractor.id, ...profile })), contractor_pricing_quotes: [],
     properties: propertyMissing ? null : { id: "00000000-0000-4000-8000-000000000001", city: "Testville", address: "100 Synthetic Street" },
   };
   const from = (table: string) => {
@@ -28,7 +28,17 @@ function harness({ empty = false, noCity = false, material = false, attic = true
     if (!(table in tables)) throw new Error(`unexpected_read:${table}`);
     const result = { data: tables[table], error: table === errorTable ? { message: "synthetic_read_failure" } : null };
     const q: Record<string, unknown> = { then: (resolve: (v: unknown) => void) => Promise.resolve(result).then(resolve), insert: writes, update: writes, delete: writes };
-    for (const method of ["select", "eq", "not", "in", "order", "limit", "neq"]) q[method] = () => q;
+    for (const method of ["eq", "not", "in", "order", "limit", "neq"]) q[method] = () => q;
+    q.select = (columns: string) => {
+      // This table shape mirrors the verified production columns. A mock that
+      // ignores SELECT previously hid an entire-pool failure on languages_spoken.
+      if (table === "contractors") {
+        const available = new Set([...Object.keys(contractor), "account_status", "booking_enabled", "is_accepting_appointments", "public_status"]);
+        const unknown = columns.split(",").map(column => column.trim()).find(column => !available.has(column));
+        if (unknown) result.error = { message: `column contractors.${unknown} does not exist` };
+      }
+      return q;
+    };
     q.single = q.maybeSingle = async () => result;
     return q;
   };
@@ -73,6 +83,23 @@ describe("canonical matcher contact-free preview", () => {
   it("propagates a failed capability query instead of treating it as empty", async () => { const h = harness({ errorTable: "contractor_matching_rules" }); expect((await h.call()).status).toBe(500); expect(h.writes).not.toHaveBeenCalled(); });
   it("rate limits the bounded preview without creating usage rows", async () => { const h = harness(); for (let n = 0; n < 30; n++) expect((await h.call()).status).toBe(200); expect((await h.call()).status).toBe(429); expect(h.writes).not.toHaveBeenCalled(); });
   const reno = { action: "reno_preview", propertyId: "00000000-0000-4000-8000-000000000001", category: "isolation", project_context: { service: "isolation", surface: "Murs", timing: "Cet été", language: "fr" } };
+  it("reads the real contractor schema and awards language fit only from declared profile answers", async () => {
+    const unknown = harness({ attic: false });
+    const declared = harness({ attic: false, matchingProfiles: [{ answers: { languages: ["fr", "en"] } }] });
+    const withoutLanguage = await (await unknown.call(reno)).json();
+    const withLanguage = await (await declared.call(reno)).json();
+    expect(withoutLanguage).toMatchObject({ ok: true, matches_count: 1 });
+    expect(withLanguage.match.score).toBe(withoutLanguage.match.score + 5);
+    expect(unknown.writes).not.toHaveBeenCalled(); expect(declared.writes).not.toHaveBeenCalled();
+  });
+  it("does not revive an old language declaration or interpret malformed values as a match", async () => {
+    const baseline = await (await harness({ attic: false }).call(reno)).json();
+    for (const languages of [undefined, null, "fr", [null, 42], []]) {
+      const h = harness({ attic: false, matchingProfiles: [{ answers: { languages } }, { answers: { languages: ["fr"] } }] });
+      const result = await (await h.call(reno)).json();
+      expect(result.match.score).toBe(baseline.match.score); expect(h.writes).not.toHaveBeenCalled();
+    }
+  });
   it("native preview uses canonical gates and returns only one winner with no lead", async () => {
     const h = harness({ attic: false }); const result = await (await h.call(reno)).json();
     expect(result).toMatchObject({ preview: true, matches_count: 1, question: null, match: { id: "synthetic-pro" } });

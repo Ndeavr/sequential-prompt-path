@@ -1,4 +1,4 @@
-/* The visual layer reuses Clara's conversation; demo candidates never enter booking. */
+/* Real public profiles during qualification; only the server can recommend a match. */
 (() => {
  const panel=get('claraPanel'),stage=panel.querySelector('.crystal-stage');
  document.body.classList.add('orbit-experience');
@@ -25,7 +25,7 @@
  });
  stage.addEventListener('keydown',e=>{if(e.target!==stage||!['Enter',' '].includes(e.key))return;e.preventDefault();window.cancelClaraIntro?.();get('voice').click();});
  const sky=document.createElement('div');sky.id='orbitCandidates';universe.append(sky);
- const caption=document.createElement('p');caption.className='orbit-caption';caption.textContent='Démo = entreprise fictive';universe.after(caption);
+ const caption=document.createElement('p');caption.className='orbit-caption';caption.setAttribute('role','status');universe.after(caption);
  const intro=document.createElement('div');intro.className='orbit-heading';intro.innerHTML='<p>Votre projet prend forme.</p><a href="/reno-bulles/ajouter-mon-entreprise.html">Je suis un pro</a>';options.prepend(intro);
  const actions=document.createElement('div');actions.className='orbit-actions';actions.innerHTML='<button type="button" id="tryOrbitDemo">Essayer le parcours démo</button><button type="button" id="reviewOrbit" hidden>Revoir les alternatives</button>';
  options.append(actions);caption.after(options);
@@ -36,6 +36,29 @@
  let demoStep=-1,selected=null,previousVisible=new Set(),showAll=false,version=0;
  const demoQuestions=['Quels travaux avez-vous en tête?','Dans quelle ville?','Quel type de toiture avez-vous?','Voici votre résultat de démonstration.'];
  const originalPaint=paintDialogue;
+ let publicProfiles=[],profileState='idle',profileKey=null,profileController=null;
+ const placeName=value=>normalize(value||'').replace(/[^a-z0-9]+/g,' ').trim();
+ // Descriptive discovery mirrors the declared region in match-lead/gates.ts.
+ // The regression check compares this set with the canonical exported set;
+ // final recommendation eligibility and scores still come only from the server.
+ const RIVE_SUD_CITIES=new Set([
+  "rive-sud", "longueuil", "brossard", "saint-lambert", "boucherville", "saint-hubert",
+  "greenfield-park", "le-vieux-longueuil", "vieux-longueuil", "saint-bruno-de-montarville",
+  "saint-bruno", "la-prairie", "candiac", "delson", "sainte-catherine", "saint-constant",
+  "chateauguay", "chambly", "carignan", "varennes", "sainte-julie", "saint-basile-le-grand",
+  "mercier", "lery",
+ ]);
+ function refreshPublicProfiles(){
+  const trade=service.value===''?'':trades[Number(service.value)]?.[0]||'';
+  if(profileKey===trade)return;
+  profileKey=trade;publicProfiles=[];profileState='loading';profileController?.abort();
+  const controller=new AbortController();profileController=controller;
+  const deadline=setTimeout(()=>{if(profileController!==controller)return;controller.abort();profileState='error';paintOrbit();},20000);
+  Promise.resolve().then(()=>window.loadRenoPublicProfiles(trade,controller.signal)).then(profiles=>{
+   if(profileController!==controller||controller.signal.aborted)return;
+   publicProfiles=profiles;profileState='ready';paintOrbit();
+  }).catch(()=>{if(profileController!==controller)return;profileState='error';paintOrbit();}).finally(()=>clearTimeout(deadline));
+ }
  function currentCandidates(){
   if(demoStep>=0)return [
    {id:'nord',name:'Toiture Nord',trade:'Toiture',detail:'Laval · Toit plat',demo:true,eligible:demoStep<3||selected==='Toit plat'},
@@ -43,18 +66,19 @@
    {id:'boreal',name:'Toits Boréal',trade:'Toiture',detail:'Laval · Je ne sais pas',demo:true,eligible:demoStep<3||selected==='Je ne sais pas'},
    ...examples.slice(3).map(([name,trade],i)=>({id:'other'+i,name,trade,demo:true,eligible:demoStep===0}))
   ];
-  if(dialogue.ready){const m=window.renoRecommendation?.match;return m?[{...m,demo:false,realMatch:true,eligible:true}]:[];}
-  const trade=trades[Number(service.value)]?.[0];
-  const hasService=service.value!=='';
-  const items=examples.map(([name,t],i)=>({id:'example'+i,name,trade:t,demo:true,eligible:!hasService||t===trade}));
-  if(hasService&&!items.some(x=>x.eligible)){
-   items.splice(0,3,...['Nord','Atlas','Boréal'].map((name,i)=>({id:'trade'+i,name:trade+' '+name,trade,demo:true,eligible:true})));
-  }
-  if(!hasService||trade==='Isolation')items.push({id:'isr',name:'Isolation Solution Royal',trade:'Isolation',demo:false,eligible:buttons[0]&&!buttons[0].hidden&&!buttons[0].inert});
-  return items;
+  if(dialogue.ready&&window.renoRecommendation?.status!=='address'){const m=window.renoRecommendation?.match;return m?[{...m,demo:false,realMatch:true,eligible:true}]:[];}
+  refreshPublicProfiles();
+  const location=placeName(dialogue.facts.city||home?.city||'');
+  const painting=normalize([dialogue.facts.paintingLocation,dialogue.facts.surface].filter(Boolean).join(' '));
+  return publicProfiles.filter(profile=>{
+   if(location&&!profile.areas.some(area=>placeName(area)===location||placeName(area)==='rive sud'&&RIVE_SUD_CITIES.has(location.replace(/\s+/g,'-'))))return false;
+   const services=normalize([profile.trade,...profile.services].join(' '));
+   if(/exterieur|exterior/.test(painting)&&/interieur|interior/.test(services)&&!/exterieur|exterior/.test(services))return false;
+   return true;
+  }).slice(0,service.value===''?6:3).map(profile=>({...profile,demo:false,publicProfile:true,eligible:true}));
  }
  function openCandidate(c){
-  if(c.realMatch){if(c.slug)location.assign('/entrepreneur/'+encodeURIComponent(c.slug));return;}
+  if(c.realMatch||c.publicProfile){if(c.slug)location.assign('/entrepreneur/'+encodeURIComponent(c.slug));return;}
   if(!c.demo){chooseBubble(0);return;}
   dialog.querySelector('h2').textContent=c.name;
   dialog.querySelector('.demo-description').textContent=(c.detail?c.detail+' — ':'')+'Exemple fictif pour découvrir le jumelage. Aucun rendez-vous ni contact n’est disponible pour cette entreprise.';
@@ -62,7 +86,7 @@
  }
  function paintOrbit(){
   if(!get('publicProfile').hidden)return;
-  const candidates=currentCandidates(),isFinal=demoStep<0?dialogue.ready:demoStep===3&&!showAll;
+  const candidates=currentCandidates(),isFinal=demoStep<0?dialogue.ready&&window.renoRecommendation?.status!=='address':demoStep===3&&!showAll;
   const active=candidates.filter(c=>c.eligible||showAll),n=active.length;
   const visible=new Set(active.map(c=>c.id));
   universe.dataset.final=String(isFinal);
@@ -85,8 +109,8 @@
    else{const j=candidates.filter(a=>!a.eligible).indexOf(c);x=17+j*33;y=87;b.classList.add('distant');}
    b.style.left=x+'%';b.style.top=y+'%';
    const name=document.createElement('strong');name.textContent=c.name;
-   const badge=document.createElement('span');badge.textContent=c.realMatch?String(c.score)+' / 100':c.demo?'Démo':'Pilote ISR';badge.className='satellite-badge';b.append(name,badge);
-   b.setAttribute('aria-label',c.name+' — '+(c.realMatch?'compatibilité '+c.score+' sur 100':c.demo?'entreprise fictive':'pilote')+(c.eligible?'':' — autre service'));
+   const badge=document.createElement('span');badge.textContent=c.realMatch?String(c.score)+' / 100':c.demo?'Démo':c.publicStatus==='verified_active'?'Fiche UNPRO':'Vérification en cours';badge.className='satellite-badge';b.append(name,badge);
+   b.setAttribute('aria-label',c.name+' — '+(c.realMatch?'compatibilité '+c.score+' sur 100':c.demo?'entreprise fictive':badge.textContent)+(c.eligible?'':' — autre service'));
    b.onclick=()=>openCandidate(c);sky.append(b);
    if(!reduced.matches&&previousVisible.size&&!previousVisible.has(c.id)&&c.eligible)b.animate([{opacity:.3,scale:.7},{opacity:1,scale:1}],{duration:650});
   });
@@ -101,8 +125,14 @@
     if(winner.slug){const b=document.createElement('button');b.type='button';b.textContent='Voir la fiche';b.onclick=()=>openCandidate(winner);const book=document.createElement('button');book.type='button';book.textContent='Prendre rendez-vous';book.onclick=()=>location.assign('/entrepreneurs/'+encodeURIComponent(winner.slug));result.append(b,book);}
    }
   }
-  caption.hidden=demoStep<0&&dialogue.ready;
-  caption.textContent=demoStep>=0?'Simulation · Entreprises fictives.':'Démo = entreprise fictive';
+  caption.hidden=demoStep<0&&isFinal;
+  caption.replaceChildren();
+  if(demoStep>=0)caption.textContent='Simulation · Entreprises fictives.';
+  else if(profileState==='loading')caption.textContent='Chargement des fiches UNPRO…';
+  else if(profileState==='error'){
+   caption.append(document.createTextNode('Les fiches sont momentanément indisponibles. '));
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Réessayer';retry.onclick=()=>{profileKey=null;paintOrbit();};caption.append(retry);
+  }else caption.textContent=candidates.length?'Clara précise votre projet pour trouver le bon pro.':'La recherche se précise avec vos réponses.';
  }
  function paintDemo(){
   get('bubblePage').classList.remove('is-home');

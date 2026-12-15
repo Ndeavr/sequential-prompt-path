@@ -1,7 +1,7 @@
 // Deterministic address gate + Maude autoplay. Same-origin UNPRO session, canonical `properties` via RLS.
 (()=>{
 const SB='https://clmaqdnphbndvmmqvpff.supabase.co',KEY='sb-clmaqdnphbndvmmqvpff-auth-token';
-const ANON=document.querySelector('script[src$="unpro-api.js"]')&&"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsbWFxZG5waGJuZHZtbXF2cGZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTk1NTUsImV4cCI6MjA4ODczNTU1NX0.uqNcgZ8JDldQJ8uDEimstyES8RO8O2ybRJYTcI_KBOk";
+const ANON=document.querySelector('script[src^="/reno-bulles/unpro-api.js"]')&&"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsbWFxZG5waGJuZHZtbXF2cGZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTk1NTUsImV4cCI6MjA4ODczNTU1NX0.uqNcgZ8JDldQJ8uDEimstyES8RO8O2ybRJYTcI_KBOk";
 // 1) One shared element, gesture-unlocked, reused for async Maude replies. Ownership token guards every src/pause.
 const NativeAudio=window.Audio,shared=new NativeAudio();shared.preload='auto';let unlocked=false,owner=null;
 window.Audio=function(src){if(typeof src==='string'&&src.startsWith('blob:')){const t={};owner=t;shared.pause();shared.onended=shared.onerror=shared.onplaying=null;shared.src=src;return shared;}return src===undefined?new NativeAudio():new NativeAudio(src);};
