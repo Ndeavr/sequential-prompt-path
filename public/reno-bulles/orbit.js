@@ -38,6 +38,16 @@
  const originalPaint=paintDialogue;
  let publicProfiles=[],profileState='idle',profileKey=null,profileController=null;
  const placeName=value=>normalize(value||'').replace(/[^a-z0-9]+/g,' ').trim();
+ // Descriptive discovery mirrors the declared region in match-lead/gates.ts.
+ // The regression check compares this set with the canonical exported set;
+ // final recommendation eligibility and scores still come only from the server.
+ const RIVE_SUD_CITIES=new Set([
+  "rive-sud", "longueuil", "brossard", "saint-lambert", "boucherville", "saint-hubert",
+  "greenfield-park", "le-vieux-longueuil", "vieux-longueuil", "saint-bruno-de-montarville",
+  "saint-bruno", "la-prairie", "candiac", "delson", "sainte-catherine", "saint-constant",
+  "chateauguay", "chambly", "carignan", "varennes", "sainte-julie", "saint-basile-le-grand",
+  "mercier", "lery",
+ ]);
  function refreshPublicProfiles(){
   const trade=service.value===''?'':trades[Number(service.value)]?.[0]||'';
   if(profileKey===trade)return;
@@ -61,7 +71,7 @@
   const location=placeName(dialogue.facts.city||home?.city||'');
   const painting=normalize([dialogue.facts.paintingLocation,dialogue.facts.surface].filter(Boolean).join(' '));
   return publicProfiles.filter(profile=>{
-   if(location&&!profile.areas.some(area=>placeName(area)===location))return false;
+   if(location&&!profile.areas.some(area=>placeName(area)===location||placeName(area)==='rive sud'&&RIVE_SUD_CITIES.has(location.replace(/\s+/g,'-'))))return false;
    const services=normalize([profile.trade,...profile.services].join(' '));
    if(/exterieur|exterior/.test(painting)&&/interieur|interior/.test(services)&&!/exterieur|exterior/.test(services))return false;
    return true;

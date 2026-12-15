@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {JSDOM} from 'jsdom';
+import ts from 'typescript';
 
 const html=fs.readFileSync('public/reno-bulles/index.html','utf8');
 const api=fs.readFileSync('public/reno-bulles/unpro-api.js','utf8');
 const orbit=fs.readFileSync('public/reno-bulles/orbit.js','utf8');
+const canonicalGates={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('supabase/functions/match-lead/gates.ts','utf8'),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,canonicalGates);
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const flush=async()=>{for(let i=0;i<5;i++)await tick();};
 
@@ -129,6 +134,28 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
  }finally{h.close();}
 }
 
+// Declared regional coverage must stay identical to the existing server allowlist.
+{
+ const declaration=orbit.match(/const RIVE_SUD_CITIES\s*=\s*new Set\((\[[\s\S]*?\])\)/);
+ assert.ok(declaration,'The static regional declaration must remain parity-tested');
+ const publicRegion=vm.runInNewContext(declaration[1]);
+ assert.deepEqual(Array.from(publicRegion).sort(),Array.from(canonicalGates.exports.RIVE_SUD_CITIES).sort());
+ const regional=projection('50000000-0000-4000-8000-000000000001','synthetic-south-shore',{name:'Entreprise régionale test',areas:['Rive-Sud']});
+ const h=harness({profiles:[regional]});try{
+  h.start();await flush();
+  const targets=[...canonicalGates.exports.RIVE_SUD_CITIES,'Longueuil','Brossard','Saint Lambert','Châteauguay','Léry','Laval','Lavaltrie','Montréal','Drummondville'];
+  for(const city of targets){
+   h.w.dialogue.facts.city=city;h.paint();
+   const covered=canonicalGates.exports.servesCityGate(['Rive-Sud'],city);
+   assert.deepEqual(h.names(),covered?['Entreprise régionale test']:[],`Public regional discovery must agree with the server for ${city}`);
+  }
+  h.w.dialogue.facts.city='Brossard';h.paint();
+  assert.equal(h.get('orbitCandidates').querySelector('.satellite-badge').textContent,'Vérification en cours');
+  assert.equal(h.get('orbitResult').hidden,true);assert.doesNotMatch(h.get('orbitCandidates').textContent,/\/ 100/);
+  h.w.dialogue.facts.paintingLocation='Extérieur';h.paint();assert.deepEqual(h.names(),[],'Regional discovery must not broaden the declared painting service');
+ }finally{h.close();}
+}
+
 // A specialty-only interior profile still cannot satisfy an exterior request.
 {
  const p=projection('30000000-0000-4000-8000-000000000001','synthetic-specialty-only',{services:[]});
@@ -196,4 +223,4 @@ for(const completion of ['before-retry','after-retry']){
  }finally{h.close();}
 }
 
-console.log('PASS public-only profile hydration, publication/discovery gates, actual orbit DOM, exact territories, interior-only exclusion, stale-response cancellation, bounded feed timeout, server-owned final match and retry.');
+console.log('PASS public-only profile hydration, publication/discovery gates, actual orbit DOM, exact and canonical regional territories, interior-only exclusion, stale-response cancellation, bounded feed timeout, server-owned final match and retry.');
