@@ -15,19 +15,19 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('supabase/functions/match-
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const flush=async()=>{for(let i=0;i<5;i++)await tick();};
 
-function projection(id,slug,{name='Entreprise synthétique',status='published_pending_verification',areas=['Laval'],services=['Peinture intérieure'],...overrides}={}){
+function projection(id,slug,{name='Entreprise synthétique',status='published_pending_verification',areas=['Laval'],services=['Peinture intérieure'],serviceCategory='peinture',...overrides}={}){
  return {
   contractor:{id,slug,business_name:name,specialty:'Peinture intérieure',is_published:true,is_discoverable:true,public_status:status,...overrides},
   public_page:{is_published:true,slug},
   service_areas:areas.map(city_name=>({city_name})),
   // The canonical RPC already filters active services; is_active is not projected.
-  services:services.map(service_name_fr=>({category:'peinture',service_name_fr})),
+  services:services.map(service_name_fr=>({category:serviceCategory,service_name_fr})),
  };
 }
 const interior=projection('10000000-0000-4000-8000-000000000001','synthetic-interior',{name:'Entreprise intérieure test'});
 const both=projection('10000000-0000-4000-8000-000000000002','synthetic-both',{name:'Entreprise polyvalente test',status:'verified_active',services:['Peinture intérieure','Peinture extérieure']});
 const distant=projection('10000000-0000-4000-8000-000000000003','synthetic-distant',{name:'Entreprise éloignée test',areas:['Lavaltrie']});
-const row=data=>({id:data.contractor.id,slug:data.contractor.slug,business_name:data.contractor.business_name,specialty:data.contractor.specialty,is_published:true});
+const row=data=>({id:data.contractor.id,slug:data.contractor.slug,is_published:true});
 
 function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchOverride,fakeTimers=false}={}){
  const dom=new JSDOM(html,{url:'https://unpro.test/reno-bulles',runScripts:'outside-only'});
@@ -42,7 +42,7 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
  trades.forEach(([name],i)=>get('service').add(new w.Option(name,String(i))));get('service').value='3';
  const reply=value=>({ok:true,json:async()=>value});
  const normal=async(url,options)=>{
-  if(url.pathname.endsWith('/v_contractor_full_public'))return reply(rows);
+  if(url.pathname.endsWith('/contractor_public_pages'))return reply(rows);
   if(url.pathname.endsWith('/rpc/get_contractor_public_profile'))return reply(profiles.find(p=>p.contractor.slug===JSON.parse(options.body)._slug)||null);
   throw Error('Unexpected endpoint: '+url.pathname);
  };
@@ -69,19 +69,61 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
  return {w,get,requests,navigation,timers,runTimer(id){const timer=timers.get(id);assert.ok(timer,'Expected a pending timer');timers.delete(id);timer.callback(...timer.args);},close:()=>w.close(),start:()=>run(orbit),names:()=>[...w.document.querySelectorAll('#orbitCandidates .satellite:not(.orbit-pop) strong')].map(n=>n.textContent),paint:()=>w.paintDialogue()};
 }
 
-// The anonymous reader uses only the public view and published RPC, including its real schema.
+// Regression for live SQLSTATE 42501: the security-invoker view rejects anon
+// because private contractors SELECT is intentionally forbidden. The existing
+// RLS-protected published-page index succeeds without changing those grants.
 {
- const h=harness();try{
+ const h=harness({fetchOverride:async(url,options,normal)=>{
+  if(url.pathname.endsWith('/v_contractor_full_public'))return {ok:false,status:401,json:async()=>({code:'42501',message:'permission denied for table contractors'})};
+  return normal(url,options);
+ }});try{
   h.w.localStorage.setItem('sb-synthetic-auth-token',JSON.stringify({access_token:'private-synthetic-user'}));
   const profiles=await h.w.loadRenoPublicProfiles('Peinture',new AbortController().signal);
   assert.equal(profiles.length,3);assert.deepEqual(Array.from(profiles[0].services),['peinture Peinture intérieure']);
   assert.equal(profiles[0].publicStatus,'published_pending_verification');assert.equal(profiles[0].score,undefined);
-  assert.equal(h.requests[0].url.searchParams.get('specialty'),'ilike.*peint*');
+  assert.equal(h.requests[0].url.pathname,'/rest/v1/contractor_public_pages');
+  assert.equal(h.requests[0].url.searchParams.get('select'),'id:contractor_id,slug,is_published');
+  assert.equal(h.requests[0].url.searchParams.get('is_published'),'eq.true');
+  assert.equal(h.requests[0].url.searchParams.get('limit'),'100');
+  assert.equal(h.requests[0].url.searchParams.get('specialty'),null,'The safe index has no specialty column');
   for(const {url,options} of h.requests){
-   assert.ok(['/rest/v1/v_contractor_full_public','/rest/v1/rpc/get_contractor_public_profile'].includes(url.pathname));
+   assert.ok(['/rest/v1/contractor_public_pages','/rest/v1/rpc/get_contractor_public_profile'].includes(url.pathname));
    assert.equal(options.cache,'no-store');assert.equal(options.headers.get('Authorization'),'Bearer '+options.headers.get('apikey'));
    assert.notEqual(options.headers.get('Authorization'),'Bearer private-synthetic-user');
   }
+ }finally{h.close();}
+}
+
+// With an unfiltered public index, earlier unrelated profiles must not displace a
+// requested trade after row 24. Match both specialty and declared service fields.
+{
+ const roofs=Array.from({length:25},(_,i)=>projection('60000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),'synthetic-roof-'+(i+1),{
+  name:'Entreprise toiture synthétique '+(i+1),specialty:'Toiture',serviceCategory:'toiture',services:['Roof repair'],
+ }));
+ const serviceOnly=projection('60000000-0000-4000-8000-000000000026','synthetic-service-only',{
+  name:'Entreprise multiservice synthétique',specialty:'Entretien résidentiel',services:['Interior painting'],
+ });
+ const h=harness({profiles:[...roofs,interior,serviceOnly]});try{
+  const painters=await h.w.loadRenoPublicProfiles('Peinture',new AbortController().signal);
+  assert.deepEqual(Array.from(painters,p=>p.slug),['synthetic-interior','synthetic-service-only']);
+  const roofers=await h.w.loadRenoPublicProfiles('Toiture',new AbortController().signal);
+  assert.equal(roofers.length,25);assert.ok(Array.from(roofers).every(p=>p.trade==='Toiture'));
+  const all=await h.w.loadRenoPublicProfiles('',new AbortController().signal);assert.equal(all.length,27);
+ }finally{h.close();}
+}
+
+// The index and hydration remain bounded even if a transport ignores its limit.
+{
+ const profiles=Array.from({length:101},(_,i)=>projection('70000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),'synthetic-bounded-'+(i+1)));
+ let inFlight=0,peak=0;
+ const h=harness({profiles,fetchOverride:async(url,options,normal)=>{
+  if(!url.pathname.endsWith('/rpc/get_contractor_public_profile'))return normal(url,options);
+  peak=Math.max(peak,++inFlight);
+  try{await tick();return await normal(url,options);}finally{inFlight--;}
+ }});try{
+  const visible=await h.w.loadRenoPublicProfiles('Peinture',new AbortController().signal);
+  assert.equal(visible.length,100);assert.equal(peak,4);assert.equal(inFlight,0);
+  assert.equal(h.requests.filter(r=>r.url.pathname.endsWith('/rpc/get_contractor_public_profile')).length,100);
  }finally{h.close();}
 }
 
@@ -102,12 +144,12 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
 
 // Changing the trade aborts the old load; even a late completed response cannot replace it.
 {
- let resolveOld;
- const roof=projection('40000000-0000-4000-8000-000000000001','synthetic-roof',{name:'Entreprise toiture test',specialty:'Toiture',services:['Réfection de toiture']});
+ let resolveOld,indexReads=0;
+ const roof=projection('40000000-0000-4000-8000-000000000001','synthetic-roof',{name:'Entreprise toiture test',specialty:'Toiture',serviceCategory:'toiture',services:['Réfection de toiture']});
  const h=harness({profiles:[interior,roof],fetchOverride:async(url,options,normal)=>{
-  if(url.pathname.endsWith('/v_contractor_full_public')){
-   if(url.searchParams.get('specialty')==='ilike.*peint*')return new Promise(resolve=>{resolveOld=()=>resolve({ok:true,json:async()=>[row(interior)]});});
-   return {ok:true,json:async()=>[row(roof)]};
+  if(url.pathname.endsWith('/contractor_public_pages')){
+   if(++indexReads===1)return new Promise(resolve=>{resolveOld=()=>resolve({ok:true,json:async()=>[row(interior)]});});
+   return {ok:true,json:async()=>[row(interior),row(roof)]};
   }
   return normal(url,options);
  }});try{
@@ -182,7 +224,7 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
 // A failed public read is visible and retryable without falling back to fake companies.
 {
  let fail=true;const h=harness({fakeTimers:true,fetchOverride:async(url,options,normal)=>{
-  if(fail&&url.pathname.endsWith('/v_contractor_full_public'))return {ok:false,status:503};return normal(url,options);
+  if(fail&&url.pathname.endsWith('/contractor_public_pages'))return {ok:false,status:503};return normal(url,options);
  }});try{
   h.start();await flush();assert.deepEqual(h.names(),[]);
   assert.equal(h.timers.size,0,'A failed response clears its loading deadline');
@@ -190,16 +232,16 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
   const retry=caption.querySelector('button');assert.equal(retry.textContent,'Réessayer');
   fail=false;retry.click();await flush();assert.deepEqual(h.names(),['Entreprise intérieure test','Entreprise polyvalente test']);
   assert.equal(h.timers.size,0,'A successful response clears its loading deadline');
-  assert.equal(h.requests.filter(r=>r.url.pathname.endsWith('/v_contractor_full_public')).length,2);
+  assert.equal(h.requests.filter(r=>r.url.pathname.endsWith('/contractor_public_pages')).length,2);
  }finally{h.close();}
 }
 
 // Fire the real deadline callback deterministically: no 20-second sleep or network.
 // A transport that finishes despite cancellation must not refill either timed-out or retried state.
 for(const completion of ['before-retry','after-retry']){
- let resolveStalled,viewReads=0;
+ let resolveStalled,indexReads=0;
  const h=harness({fakeTimers:true,fetchOverride:async(url,options,normal)=>{
-  if(url.pathname.endsWith('/v_contractor_full_public')&&++viewReads===1){
+  if(url.pathname.endsWith('/contractor_public_pages')&&++indexReads===1){
    return new Promise(resolve=>{resolveStalled=()=>resolve({ok:true,json:async()=>[row(interior)]});});
   }
   return normal(url,options);
@@ -219,8 +261,8 @@ for(const completion of ['before-retry','after-retry']){
    resolveStalled();await flush();assert.deepEqual(h.names(),['Entreprise intérieure test','Entreprise polyvalente test']);
   }
   assert.equal(h.timers.size,0,'Settled success and stale responses leave no deadline timer');
-  assert.equal(h.requests.filter(r=>r.url.pathname.endsWith('/v_contractor_full_public')).length,2);
+  assert.equal(h.requests.filter(r=>r.url.pathname.endsWith('/contractor_public_pages')).length,2);
  }finally{h.close();}
 }
 
-console.log('PASS public-only profile hydration, publication/discovery gates, actual orbit DOM, exact and canonical regional territories, interior-only exclusion, stale-response cancellation, bounded feed timeout, server-owned final match and retry.');
+console.log('PASS safe public index despite private-table 42501, bounded profile hydration, trade filtering beyond row 24, publication/discovery gates, actual orbit DOM, exact and canonical regional territories, interior-only exclusion, stale-response cancellation, bounded feed timeout, server-owned final match and retry.');
