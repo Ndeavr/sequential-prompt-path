@@ -2,69 +2,30 @@
 # Plateforme de Passeport Maison québécoise
 
 # ---------------------------------------------------------------------------
-# LLM crawlers — explicitement autorisés à indexer le corpus UNPRO
+# Contenu public accessible aux moteurs et aux agents IA.
+# Un groupe commun applique aussi les exclusions aux agents nommés :
+# les règles du groupe * ne sont pas héritées par un groupe spécifique.
 # Voir aussi: /llms.txt et /llms-full.txt
 # ---------------------------------------------------------------------------
 User-agent: GPTBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Claude-Web
-Allow: /
-
 User-agent: anthropic-ai
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Perplexity-User
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: CCBot
-Allow: /
-
 User-agent: Applebot-Extended
-Allow: /
-
 User-agent: Bytespider
-Allow: /
-
 User-agent: meta-externalagent
-Allow: /
-
 User-agent: Amazonbot
-Allow: /
-
 User-agent: cohere-ai
-Allow: /
-
 User-agent: DuckAssistBot
-Allow: /
-
 User-agent: YouBot
-Allow: /
-
 User-agent: MistralAI-User
-Allow: /
-
-# ---------------------------------------------------------------------------
-# Tous les autres robots
-# ---------------------------------------------------------------------------
 User-agent: *
-Allow: /
-
 Disallow: /dashboard
 Disallow: /dashboard/
 Disallow: /admin/
@@ -78,6 +39,7 @@ Disallow: /checkout/
 Disallow: /auth/
 Disallow: /notifications
 Disallow: /elements/
+Allow: /
 
 # ---------------------------------------------------------------------------
 # Sitemaps

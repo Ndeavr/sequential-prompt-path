@@ -23,6 +23,7 @@ import BlogImage, { blogImageAlt, absoluteImageUrl } from "@/components/blog/Blo
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import HydroBillAnalysisPanel from "@/components/blog/HydroBillAnalysisPanel";
 import { HYDRO_BILL_ARTICLE_SLUG } from "@/services/clara/hydroBillAnalysisClient";
+import { BRAND } from "@/config/branding";
 
 export default function BlogArticlePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -81,7 +82,7 @@ export default function BlogArticlePage() {
     wordCount: article.word_count,
     url: `https://unpro.ca/blog/${article.slug}`,
     author: { "@type": "Organization", name: "UNPRO" },
-    publisher: { "@type": "Organization", name: "UNPRO", logo: { "@type": "ImageObject", url: "https://unpro.ca/logo.png" } },
+    publisher: { "@type": "Organization", name: "UNPRO", logo: { "@type": "ImageObject", url: BRAND.logoAbsolute } },
     mainEntityOfPage: { "@type": "WebPage", "@id": `https://unpro.ca/blog/${article.slug}` },
     ...(Array.isArray(article.schema_json?.citation) ? { citation: article.schema_json.citation } : {}),
   } : null;

@@ -79,6 +79,13 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/services", changefreq: "weekly", priority: "0.8" },
   { path: "/insonorisation", changefreq: "monthly", priority: "0.7" },
   { path: "/en/soundproofing", changefreq: "monthly", priority: "0.6" },
+  // Public contractor acquisition pages. Account, checkout and activation routes stay excluded.
+  { path: "/entrepreneurs", changefreq: "monthly", priority: "0.9" },
+  { path: "/entrepreneurs/comment-ca-marche", changefreq: "monthly", priority: "0.8" },
+  { path: "/entrepreneurs/audit-ia", changefreq: "monthly", priority: "0.8" },
+  { path: "/entrepreneurs/realisations", changefreq: "monthly", priority: "0.8" },
+  { path: "/entrepreneurs/rendez-vous-intelligents", changefreq: "monthly", priority: "0.8" },
+  { path: "/calendrier-intelligent", changefreq: "monthly", priority: "0.8" },
   { path: "/plus-de-contrats", changefreq: "monthly", priority: "0.7" },
   { path: "/carrieres/representants-construction", changefreq: "monthly", priority: "0.6" },
   { path: "/en/careers/construction-sales-representatives", changefreq: "monthly", priority: "0.5" },

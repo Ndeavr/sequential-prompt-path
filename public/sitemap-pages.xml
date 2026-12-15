@@ -227,6 +227,36 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/entrepreneurs</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs/comment-ca-marche</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs/audit-ia</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs/realisations</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs/rendez-vous-intelligents</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/calendrier-intelligent</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/plus-de-contrats</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

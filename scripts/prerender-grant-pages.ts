@@ -70,12 +70,12 @@ for (const { path, key } of routes) {
   const html = index
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace(/<meta data-static-head name="description"[^>]*>/, `<meta data-static-head name="description" content="${description}" />`)
-    .replace(/<link data-static-head rel="canonical"[^>]*>/, `<link data-static-head rel="canonical" href="${url}" />`)
+    .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "")
     .replace(/<meta data-static-head property="og:title"[^>]*>/, `<meta data-static-head property="og:title" content="${title}" />`)
     .replace(/<meta data-static-head property="og:description"[^>]*>/, `<meta data-static-head property="og:description" content="${description}" />`)
     .replace(/<meta data-static-head property="og:url"[^>]*>/, `<meta data-static-head property="og:url" content="${url}" />`)
     .replace('<div id="root"></div>', `<div id="root">${staticBody}</div>`)
-    .replace('</head>', `  <script type="application/ld+json">${jsonLd}</script>\n  </head>`);
+    .replace('</head>', `  <link data-static-head rel="canonical" href="${url}" />\n  <script type="application/ld+json">${jsonLd}</script>\n  </head>`);
   if (!html.includes('<main aria-label="Calculateur') || !html.includes(`rel="canonical" href="${url}"`)) {
     throw new Error(`Invalid SEO snapshot for ${path}`);
   }
