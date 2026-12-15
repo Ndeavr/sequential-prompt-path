@@ -21,6 +21,8 @@ import { useLoadingTimeout } from "@/hooks/useLoadingTimeout";
 import { RefreshCw } from "lucide-react";
 import BlogImage, { blogImageAlt, absoluteImageUrl } from "@/components/blog/BlogImage";
 import { useLanguage } from "@/components/ui/LanguageToggle";
+import HydroBillAnalysisPanel from "@/components/blog/HydroBillAnalysisPanel";
+import { HYDRO_BILL_ARTICLE_SLUG } from "@/services/clara/hydroBillAnalysisClient";
 
 export default function BlogArticlePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -197,6 +199,7 @@ export default function BlogArticlePage() {
 
         {/* Featured Image */}
         <BlogImage src={article.featured_image_url} alt={blogImageAlt(article, lang)} priority className="rounded-xl" />
+        {article.slug === HYDRO_BILL_ARTICLE_SLUG && <HydroBillAnalysisPanel />}
         {article.translation_slug && (
           <Link to={`/blog/${article.translation_slug}`} hrefLang={lang === "en" ? "fr-CA" : "en-CA"} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">
             {lang === "en" ? "Lire en français" : "Read in English"}
