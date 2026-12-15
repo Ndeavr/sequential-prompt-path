@@ -127,6 +127,25 @@ describe("generated artifacts", () => {
     expect(read("robots.txt")).toMatch(/^Sitemap: https:\/\/unpro\.ca\/sitemap\.xml$/m);
   });
 
+  it("includes public contractor acquisition pages without promoting private or transactional routes", () => {
+    const paths = extractLocs(read("sitemap-pages.xml")).map(({ loc }) => new URL(loc).pathname);
+    for (const path of [
+      "/entrepreneurs",
+      "/entrepreneurs/comment-ca-marche",
+      "/entrepreneurs/audit-ia",
+      "/entrepreneurs/realisations",
+      "/entrepreneurs/rendez-vous-intelligents",
+      "/calendrier-intelligent",
+    ]) expect(paths).toContain(path);
+    for (const path of [
+      "/entrepreneurs/activation-350",
+      "/entrepreneurs/profil",
+      "/entrepreneurs/matching",
+      "/entrepreneur/devis-personnalise",
+      "/entrepreneur/calculateur-forfait",
+    ]) expect(paths).not.toContain(path);
+  });
+
   it("AI-facing description files name Clara, not Alex", () => {
     for (const f of ["llms.txt", "knowledge-graph.json"]) {
       const text = read(f).replace(/"@id": "https:\/\/unpro\.ca\/#alex"/g, "");
