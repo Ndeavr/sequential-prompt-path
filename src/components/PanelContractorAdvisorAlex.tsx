@@ -8,7 +8,7 @@
  *
  * Rules (NEVER violate):
  *   - Never restart onboarding if a contractor profile exists → recall memory
- *   - Never expose legacy plans (Essentiel etc.) — only Recrue/Pro/Premium/Élite/Signature
+ *   - Never display retired or unconfigured paid plans; prices come from live catalog
  *   - One input only: site / RBQ / NEQ / phone / business name → instant AIPP scan
  *   - No long questionnaire: chips for objectives, instant plan recommendation
  *
@@ -29,26 +29,15 @@ import ScoreRing from "@/components/ui/score-ring";
 import { useContractorProfile } from "@/hooks/useContractor";
 import { useContractorAIPPComputed } from "@/hooks/useAIPPScore";
 import { supabase } from "@/integrations/supabase/client";
-import { CONTRACTOR_PLANS, getContractorPlan, type ContractorPlanSlug } from "@/config/contractorPlans";
+import { getContractorPlan, type ContractorPlanSlug } from "@/config/contractorPlans";
+import { CONTRACTOR_OBJECTIVES } from "@/config/contractorOnboarding";
+import { usePlanCatalog, formatPlanPrice } from "@/hooks/usePlanCatalog";
+import { availableMonthlyContractorPlans } from "@/lib/billing/availableMonthlyContractorPlans";
 import { runContractorEnrichment, getContractorCheckoutUrl } from "@/services/alexContractorOnboardingService";
 import { toast } from "sonner";
 import { contractorPlanLink } from "@/lib/routing/contractorPlanRoute";
 
-type Objective = "more_calls" | "more_quotes" | "fill_schedule" | "dominate_city" | "premium_jobs";
-
-interface ObjectiveChip {
-  key: Objective;
-  label: string;
-  recommendedPlan: ContractorPlanSlug;
-}
-
-const OBJECTIVES: ObjectiveChip[] = [
-  { key: "more_calls",     label: "Plus d'appels",          recommendedPlan: "pro" },
-  { key: "more_quotes",    label: "Plus de soumissions",    recommendedPlan: "premium" },
-  { key: "fill_schedule",  label: "Remplir mon agenda",     recommendedPlan: "premium" },
-  { key: "premium_jobs",   label: "Jobs rentables",         recommendedPlan: "elite" },
-  { key: "dominate_city",  label: "Dominer ma ville",       recommendedPlan: "signature" },
-];
+type Objective = (typeof CONTRACTOR_OBJECTIVES)[number]["key"];
 
 interface QuickWin { label: string; impact: string; }
 
@@ -67,11 +56,11 @@ function buildQuickWins(score: number): QuickWin[] {
 }
 
 function recommendPlan(score: number, objective: Objective | null): ContractorPlanSlug {
-  if (objective) return OBJECTIVES.find((o) => o.key === objective)!.recommendedPlan;
-  if (score < 50) return "pro";
-  if (score < 70) return "premium";
-  if (score < 85) return "elite";
-  return "signature";
+  if (objective) return CONTRACTOR_OBJECTIVES.find((o) => o.key === objective)!.recommendedPlan;
+  if (score < 50) return "depart";
+  if (score < 70) return "croissance_v2";
+  if (score < 85) return "pro_v2";
+  return "elite_v2";
 }
 
 export interface PanelContractorAdvisorAlexProps {
@@ -91,6 +80,7 @@ export default function PanelContractorAdvisorAlex({
   const navigate = useNavigate();
   const { data: profile, isLoading: profileLoading } = useContractorProfile();
   const { data: liveAipp } = useContractorAIPPComputed();
+  const { data: catalog, isLoading: catalogLoading } = usePlanCatalog();
 
   const [query, setQuery] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -119,7 +109,9 @@ export default function PanelContractorAdvisorAlex({
     return recommendPlan(displayedScore ?? 50, objective);
   }, [displayedScore, objective]);
 
-  const recommendedPlan = getContractorPlan(recommended)!;
+  const availablePlans = useMemo(() => availableMonthlyContractorPlans(catalog), [catalog]);
+  const recommendedPlan = availablePlans.find((plan) => plan.code === recommended) ?? null;
+  const recommendedCopy = recommendedPlan ? getContractorPlan(recommendedPlan.code) : null;
   const quickWins = useMemo(() => buildQuickWins(displayedScore ?? 50), [displayedScore]);
 
   // ---- Actions ----------------------------------------------------------
@@ -165,12 +157,12 @@ export default function PanelContractorAdvisorAlex({
   }
 
   async function handleActivatePlan() {
+    if (!recommendedPlan) return;
     setCheckingOut(true);
     try {
-      const result = await getContractorCheckoutUrl(recommended);
+      const result = await getContractorCheckoutUrl(recommendedPlan.code as ContractorPlanSlug, recommendedPlan.monthlyPrice);
       if (result.requiresAuth) {
-        const { buildCheckoutUrl } = await import("@/lib/checkoutUrl");
-        const next = buildCheckoutUrl({ plan: recommended });
+        const next = contractorPlanLink({ objective: "upgrade", from: "clara_advisor" });
         navigate(`/auth?next=${encodeURIComponent(next)}`);
         return;
       }
@@ -327,7 +319,7 @@ export default function PanelContractorAdvisorAlex({
             Quel est votre objectif principal ?
           </h3>
           <div className="flex flex-wrap gap-2">
-            {OBJECTIVES.map((o) => (
+            {CONTRACTOR_OBJECTIVES.map((o) => (
               <button
                 key={o.key}
                 onClick={() => setObjective(o.key)}
@@ -344,59 +336,75 @@ export default function PanelContractorAdvisorAlex({
         </motion.div>
       )}
 
-      {/* Recommended plan — uses CONTRACTOR_PLANS only (no legacy) */}
+      {/* Only actively sellable catalog plans may appear on this surface. */}
       {!scanning && displayedScore != null && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="rounded-2xl p-5 shadow-lg border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card"
         >
-          <div className="flex items-start justify-between gap-4 mb-3">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-primary mb-1 flex items-center gap-1">
-                <Award className="w-3 h-3" /> Plan recommandé
+          {catalogLoading ? (
+            <p className="text-sm text-muted-foreground">Vérification des forfaits disponibles…</p>
+          ) : recommendedPlan ? (
+            <>
+              <div className="flex items-start justify-between gap-4 mb-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-primary mb-1 flex items-center gap-1">
+                    <Award className="w-3 h-3" /> Plan recommandé
+                  </p>
+                  <h3 className="text-xl font-bold text-foreground">
+                    {recommendedPlan.name}{" "}
+                    <span className="text-base font-medium text-muted-foreground">
+                      · {formatPlanPrice(recommendedPlan.monthlyPrice)}/mois
+                    </span>
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {recommendedPlan.tagline || recommendedCopy?.subtitle}
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-1.5 mb-4">
+                {(recommendedCopy?.features ?? recommendedPlan.features).slice(0, 4).map((feature) => (
+                  <li key={feature} className="flex items-center gap-2 text-sm text-foreground">
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  onClick={handleActivatePlan}
+                  disabled={checkingOut}
+                  className="flex-1 gap-2"
+                  size="lg"
+                >
+                  {checkingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                  Activer {recommendedPlan.name}
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => navigate(contractorPlanLink({ objective: "upgrade", from: "clara_advisor" }))}
+                >
+                  Voir comparaison
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-3">
+                {formatPlanPrice(recommendedPlan.monthlyPrice)}/mois avant taxes. Le paiement vérifie ce montant avant de créer votre abonnement.
               </p>
-              <h3 className="text-xl font-bold text-foreground">
-                {recommendedPlan.name}{" "}
-                <span className="text-base font-medium text-muted-foreground">
-                  · {recommendedPlan.monthlyPrice} $/mois
-                </span>
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                {recommendedPlan.subtitle}
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-foreground mb-2">Aucun forfait achetable pour cet objectif actuellement.</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Aucun tarif retiré ou non configuré ne sera proposé au paiement.
               </p>
-            </div>
-          </div>
-          <ul className="space-y-1.5 mb-4">
-            {recommendedPlan.features.slice(0, 4).map((f, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                {f}
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button
-              onClick={handleActivatePlan}
-              disabled={checkingOut}
-              className="flex-1 gap-2"
-              size="lg"
-            >
-              {checkingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-              Activer {recommendedPlan.name}
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => navigate(contractorPlanLink({ objective: "upgrade", from: "clara_advisor" }))}
-            >
-              Voir comparaison
-            </Button>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-3">
-            Plans actuels : Recrue 149 $ · Pro 349 $ · Premium 599 $ · Élite 999 $ · Signature 1799 $
-          </p>
+              <Button onClick={() => navigate(contractorPlanLink({ objective: "upgrade", from: "clara_advisor" }))}>
+                Obtenir un plan personnalisé <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </>
+          )}
         </motion.div>
       )}
 
