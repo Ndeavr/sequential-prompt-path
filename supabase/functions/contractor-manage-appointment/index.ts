@@ -31,11 +31,13 @@ serve(async (req) => {
     )
 
     const token = authHeader.replace('Bearer ', '')
-    const { data: claimsData, error: claimsError } = await (supabase.auth as any).getClaims(token)
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), { status: 401, headers: corsHeaders })
+    // This function pins supabase-js@2.49.1 (auth-js@2.68.0), which does not
+    // implement getClaims(). getUser(jwt) verifies the session with Auth.
+    const { data: authData, error: authError } = await supabase.auth.getUser(token)
+    if (authError || !authData?.user?.id) {
+      return new Response(JSON.stringify({ ok: false, error: 'Session expirée. Reconnectez-vous.' }), { status: 401, headers: corsHeaders })
     }
-    const userId = claimsData.claims.sub
+    const userId = authData.user.id
 
     const body = await req.json()
     const appointmentId = body?.appointmentId as string | undefined

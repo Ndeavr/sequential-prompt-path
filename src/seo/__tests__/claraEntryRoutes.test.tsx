@@ -22,11 +22,21 @@ describe("Clara public entry", () => {
     expect(document.title).not.toMatch(/Alex/);
   });
 
-  it("router keeps /alex aliases and /conversation on the same page with Clara metadata", () => {
+  it("router uses canonical Clara pages and redirects /alex aliases without dropping attribution", () => {
     const router = readFileSync(resolve(__dirname, "../../app/router.tsx"), "utf8");
-    for (const p of ["/alex", "/alex/voice", "/alex/analysis", "/conversation"]) {
+    for (const p of ["/conversation", "/conversation/voice", "/conversation/analysis"]) {
       expect(router).toContain(`<Route path="${p}" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite />`);
     }
+    for (const [legacy, canonical] of [
+      ["/alex", "/conversation"],
+      ["/alex/voice", "/conversation/voice"],
+      ["/alex/analysis", "/conversation/analysis"],
+      ["/alex/demo", "/conversation/demo"],
+    ]) {
+      expect(router).toContain(`<Route path="${legacy}" element={<LegacyRedirect to="${canonical}" />} />`);
+    }
+    expect(router).toContain("const { search, hash } = useLocation();");
+    expect(router).toContain("to={`\${to}\${search}\${hash}`}");
   });
 
   it("/s/:city/:service resolves to the stored city/service slug", () => {
