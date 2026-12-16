@@ -21,8 +21,8 @@ const ProAppointments = () => {
       {isLoading ? <LoadingState /> : !appointments?.length ? (
         <EmptyState message="Aucune demande de rendez-vous." />
       ) : (
-        <div className="rounded-md border">
-          <Table>
+        <div className="overflow-x-auto rounded-md border">
+          <Table className="min-w-[850px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Propriété</TableHead>
@@ -57,6 +57,7 @@ const ProAppointments = () => {
                         appointmentId={a.id}
                         status={a.status}
                         role="contractor"
+                        contractorConfirmed={a.contractor_confirmed}
                         onDone={() => refetch()}
                       />
                       {["confirmed", "scheduled"].includes(a.status) && (
