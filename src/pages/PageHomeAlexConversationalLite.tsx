@@ -281,7 +281,7 @@ export default function PageHomeAlexConversationalLite() {
   // Auto-start voice on /alex/voice
   const autoStartedRef = useRef(false);
   useEffect(() => {
-    if (location.pathname === "/alex/voice" && !autoStartedRef.current && !voiceActive) {
+    if (location.pathname === "/conversation/voice" && !autoStartedRef.current && !voiceActive) {
       autoStartedRef.current = true;
       setTimeout(() => {
         setVoiceConnecting(true);
@@ -402,7 +402,11 @@ export default function PageHomeAlexConversationalLite() {
   if (!modeLoading && isContractorMode) {
     return (
       <LayoutAlexCinematicShell>
-        <div className="px-4 pt-6 pb-12">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]"
+          style={{ WebkitOverflowScrolling: "touch" }}
+          aria-label="Conseils Clara pour entrepreneurs"
+        >
           <PanelContractorAdvisorAlex surface="chat" hideOpenChatCta />
         </div>
       </LayoutAlexCinematicShell>
