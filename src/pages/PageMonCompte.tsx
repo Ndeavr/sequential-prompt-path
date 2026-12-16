@@ -3,7 +3,7 @@
  * Sécurité, notifications, confidentialité. Accessible aux deux rôles.
  */
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,6 +76,7 @@ export default function PageMonCompte() {
       <Helmet><title>Mon compte | UNPRO</title></Helmet>
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
         <h1 className="text-xl font-bold text-foreground">Mon compte</h1>
+        <Card><CardHeader><CardTitle className="text-base">Documents reçus</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-sm text-muted-foreground">Retrouvez les documents transmis à votre compte.</p><Link className="text-primary underline" to="/documents-recus">Ouvrir mes documents</Link></CardContent></Card>
 
         <Card>
           <CardHeader><CardTitle className="text-base flex items-center gap-2"><Shield className="w-4 h-4" /> Sécurité</CardTitle></CardHeader>
