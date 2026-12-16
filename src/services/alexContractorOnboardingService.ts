@@ -101,6 +101,7 @@ export async function runContractorEnrichment(identity: ContractorIdentity): Pro
  */
 export async function getContractorCheckoutUrl(
   planCode: ContractorPlanSlug,
+  displayedPriceCents?: number,
 ): Promise<{ url?: string; requiresAuth?: boolean; error?: string }> {
   try {
     const { data: userData } = await supabase.auth.getUser();
@@ -110,10 +111,17 @@ export async function getContractorCheckoutUrl(
     }
 
     const { data, error } = await supabase.functions.invoke("create-contractor-checkout", {
-      body: { plan_code: planCode },
+      body: { plan_code: planCode, ...(displayedPriceCents !== undefined && { expected_amount_cents: displayedPriceCents }) },
     });
 
     if (error) return { error: error.message };
+    // Never navigate to a checkout whose server-confirmed amount differs from
+    // the catalog amount shown to the contractor (or is not confirmed).
+    if (data?.url && displayedPriceCents !== undefined) {
+      if (data.plan_amount_cents !== displayedPriceCents) {
+        return { error: "Prix non confirmé : le paiement a été bloqué. Veuillez actualiser la page." };
+      }
+    }
     if (data?.url) return { url: data.url };
     return { error: "Aucune URL de paiement reçue." };
   } catch (e: any) {
