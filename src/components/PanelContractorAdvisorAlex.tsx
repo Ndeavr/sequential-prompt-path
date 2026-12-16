@@ -198,7 +198,7 @@ export default function PanelContractorAdvisorAlex({
         </div>
         <div className="flex-1">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Clara — Conseiller IA
+            Clara — Conseillère IA
           </p>
           <h2 className="text-lg font-semibold text-foreground leading-tight">
             {isReturning
@@ -403,7 +403,7 @@ export default function PanelContractorAdvisorAlex({
       {/* Open chat CTA */}
       {!hideOpenChatCta && surface !== "chat" && (
         <button
-          onClick={() => navigate("/alex-conversation")}
+          onClick={() => navigate("/conversation/conseiller")}
           className="w-full flex items-center justify-center gap-2 py-3 text-sm text-muted-foreground hover:text-foreground transition"
         >
           <MessageCircle className="w-4 h-4" />
