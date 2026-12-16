@@ -4,11 +4,10 @@ import { PageHeader, LoadingState, EmptyState } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAppointments, useUpdateAppointmentStatus } from "@/hooks/useAppointments";
+import { useAppointments } from "@/hooks/useAppointments";
 import AppointmentActions from "@/components/appointments/AppointmentActions";
 import AppointmentFeedbackForm from "@/components/appointments/AppointmentFeedbackForm";
 import { Search } from "lucide-react";
-import { toast } from "sonner";
 import { useState } from "react";
 
 import {
@@ -28,19 +27,65 @@ const HomeownerAppointments = () => {
         description="Vos demandes de rendez-vous"
         action={
           <Button asChild variant="outline">
-            <Link to="/alex"><Search className="h-4 w-4 mr-1" /> Trouver un entrepreneur</Link>
+            <Link to="/reno-bulles"><Search className="h-4 w-4 mr-1" /> Trouver un entrepreneur</Link>
           </Button>
         }
       />
       {isLoading ? <LoadingState /> : !appointments?.length ? (
         <EmptyState
           message="Aucun rendez-vous."
-          action={<Button asChild><Link to="/alex">Trouver un entrepreneur</Link></Button>}
+          action={<Button asChild><Link to="/reno-bulles">Trouver un entrepreneur</Link></Button>}
         />
       ) : (
         <div className="space-y-4">
-          <div className="rounded-md border">
-            <Table>
+
+          <div className="space-y-3 md:hidden" data-testid="homeowner-appointment-cards">
+            {appointments.map((a: any) => (
+              <article key={a.id} className="min-w-0 space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Entrepreneur</p>
+                    <Link to={\`/contractors/\${a.contractor_id}\`} className="block break-words font-semibold text-primary hover:underline">
+                      {a.contractors?.business_name || "—"}
+                    </Link>
+                  </div>
+                  <Badge className="shrink-0" variant={statusVariants[a.status] ?? "secondary"}>
+                    {statusLabels[a.status] ?? a.status}
+                  </Badge>
+                </div>
+                <div className="grid min-w-0 grid-cols-2 gap-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Propriété</p>
+                    <p className="break-words">{a.properties?.address || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Date souhaitée</p>
+                    <p>{a.preferred_date ? new Date(a.preferred_date).toLocaleDateString("fr-CA") : "À convenir"}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Demandé le {new Date(a.created_at).toLocaleDateString("fr-CA")}
+                </p>
+                <div className="border-t pt-3">
+                  <AppointmentActions
+                    appointmentId={a.id}
+                    status={a.status}
+                    role="homeowner"
+                    homeownerConfirmed={a.homeowner_confirmed}
+                    contractorConfirmed={a.contractor_confirmed}
+                    onDone={() => refetch()}
+                  />
+                  {a.status === "completed" && (
+                    <Button className="mt-3" size="sm" variant="outline" onClick={() => setFeedbackFor(a.id)}>
+                      Laisser un avis
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-md border md:block">
+            <Table className="min-w-[850px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Entrepreneur</TableHead>
@@ -77,6 +122,8 @@ const HomeownerAppointments = () => {
                           appointmentId={a.id}
                           status={a.status}
                           role="homeowner"
+                          homeownerConfirmed={a.homeowner_confirmed}
+                          contractorConfirmed={a.contractor_confirmed}
                           onDone={() => refetch()}
                         />
                         {a.status === "completed" && (
