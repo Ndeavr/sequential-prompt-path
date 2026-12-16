@@ -45,7 +45,7 @@ const HomeownerAppointments = () => {
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Entrepreneur</p>
-                    <Link to={\`/contractors/\${a.contractor_id}\`} className="block break-words font-semibold text-primary hover:underline">
+                    <Link to={`/contractors/${a.contractor_id}`} className="block break-words font-semibold text-primary hover:underline">
                       {a.contractors?.business_name || "—"}
                     </Link>
                   </div>
