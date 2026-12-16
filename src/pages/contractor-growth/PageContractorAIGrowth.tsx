@@ -17,7 +17,11 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, TrendingDown, Calendar, Phone, Loader2, CheckCircle2 } from "lucide-react";
 import CardAIPPScoreHeroReveal from "@/components/score-reveal/CardAIPPScoreHeroReveal";
 import CardScoreRevealSuspense from "@/components/score-reveal/CardScoreRevealSuspense";
-import { CONTRACTOR_PLANS, type ContractorPlanSlug, formatPrice } from "@/config/contractorPlans";
+import { getContractorPlan, type ContractorPlanSlug } from "@/config/contractorPlans";
+import { usePlanCatalog, formatPlanPrice } from "@/hooks/usePlanCatalog";
+import { availableMonthlyContractorPlans } from "@/lib/billing/availableMonthlyContractorPlans";
+import { contractorPlanLink } from "@/lib/routing/contractorPlanRoute";
+import { toast } from "sonner";
 import { getContractorCheckoutUrl } from "@/services/alexContractorOnboardingService";
 
 type Step = "pain" | "analysis" | "plan";
@@ -31,6 +35,7 @@ const PAINS = [
 
 export default function PageContractorAIGrowth() {
   const { openAlex } = useAlexVoice();
+  const { data: catalog, isLoading: catalogLoading } = usePlanCatalog();
   const autoStartedRef = useRef(false);
   const [step, setStep] = useState<Step>("pain");
   const [pain, setPain] = useState<typeof PAINS[number] | null>(null);
@@ -69,11 +74,17 @@ export default function PageContractorAIGrowth() {
     }, 4200);
   }, []);
 
-  const recommendedPlan = CONTRACTOR_PLANS.find((p) => p.slug === "premium")!;
+  const availablePlans = availableMonthlyContractorPlans(catalog);
+  const recommendedPlan = availablePlans.find((p) => p.code === "pro_v2") ?? availablePlans[0] ?? null;
+  const recommendedCopy = recommendedPlan ? getContractorPlan(recommendedPlan.code) : null;
 
-  const handleCheckout = async (slug: ContractorPlanSlug) => {
+  const handleCheckout = async (slug: ContractorPlanSlug, expectedAmountCents: number) => {
+    if (!availablePlans.some((p) => p.code === slug && p.monthlyPrice === expectedAmountCents)) {
+      toast.error("Ce forfait n'est plus disponible.");
+      return;
+    }
     setCheckoutLoading(slug);
-    const result = await getContractorCheckoutUrl(slug);
+    const result = await getContractorCheckoutUrl(slug, expectedAmountCents);
     if (result.url) {
       window.location.href = result.url;
       return;
@@ -82,6 +93,7 @@ export default function PageContractorAIGrowth() {
       window.location.href = `/auth?return=${encodeURIComponent(`/contractor-ai-growth?plan=${slug}&checkout=1`)}`;
       return;
     }
+    toast.error(result.error || "Le paiement n'a pas pu démarrer.");
     setCheckoutLoading(null);
   };
 
@@ -181,7 +193,7 @@ export default function PageContractorAIGrowth() {
               </motion.div>
             )}
 
-            {step === "plan" && (
+            {step === "plan" && recommendedPlan && (
               <motion.div
                 key="plan"
                 initial={{ opacity: 0, y: 16 }}
@@ -194,17 +206,17 @@ export default function PageContractorAIGrowth() {
                     <Sparkles className="w-3 h-3" /> Plan recommandé pour vous
                   </div>
                   <h2 className="text-2xl font-bold">{recommendedPlan.name}</h2>
-                  <p className="text-sm text-muted-foreground">{recommendedPlan.subtitle}</p>
+                  <p className="text-sm text-muted-foreground">{recommendedPlan.tagline || recommendedCopy?.subtitle}</p>
                 </div>
 
                 <div className="rounded-3xl border-2 border-primary bg-gradient-to-br from-primary/10 via-card to-card p-6 space-y-5 shadow-xl">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-bold">{formatPrice(recommendedPlan.monthlyPrice)}</span>
+                    <span className="text-5xl font-bold">{formatPlanPrice(recommendedPlan.monthlyPrice)}</span>
                     <span className="text-muted-foreground text-sm">/mois</span>
                   </div>
-                  <p className="text-sm text-foreground/80">{recommendedPlan.description}</p>
+                  <p className="text-sm text-foreground/80">{recommendedCopy?.description || recommendedPlan.shortPitch}</p>
                   <ul className="space-y-2">
-                    {recommendedPlan.features.map((f) => (
+                    {(recommendedCopy?.features ?? recommendedPlan.features).map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                         <span>{f}</span>
@@ -215,9 +227,9 @@ export default function PageContractorAIGrowth() {
                     size="lg"
                     className="w-full text-base font-semibold"
                     disabled={checkoutLoading !== null}
-                    onClick={() => handleCheckout(recommendedPlan.slug)}
+                    onClick={() => handleCheckout(recommendedPlan.code as ContractorPlanSlug, recommendedPlan.monthlyPrice)}
                   >
-                    {checkoutLoading === recommendedPlan.slug ? (
+                    {checkoutLoading === recommendedPlan.code ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                         Préparation du paiement...
@@ -230,7 +242,7 @@ export default function PageContractorAIGrowth() {
                     )}
                   </Button>
                   <p className="text-xs text-center text-muted-foreground">
-                    Paiement sécurisé · Annulation en tout temps
+                    Montant mensuel avant taxes, vérifié avant le paiement
                   </p>
                 </div>
 
@@ -239,22 +251,22 @@ export default function PageContractorAIGrowth() {
                     Voir les autres plans
                   </summary>
                   <div className="mt-4 space-y-2">
-                    {CONTRACTOR_PLANS.filter((p) => p.slug !== recommendedPlan.slug).map((p) => (
+                    {availablePlans.filter((p) => p.code !== recommendedPlan.code).map((p) => (
                       <button
-                        key={p.slug}
+                        key={p.code}
                         disabled={checkoutLoading !== null}
-                        onClick={() => handleCheckout(p.slug)}
+                        onClick={() => handleCheckout(p.code as ContractorPlanSlug, p.monthlyPrice)}
                         className="w-full flex items-center justify-between p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 transition text-left disabled:opacity-50"
                       >
                         <div>
                           <p className="font-semibold text-sm">{p.name}</p>
-                          <p className="text-xs text-muted-foreground">{p.subtitle}</p>
+                          <p className="text-xs text-muted-foreground">{p.tagline}</p>
                         </div>
                         <span className="text-sm font-bold text-primary">
-                          {checkoutLoading === p.slug ? (
+                          {checkoutLoading === p.code ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            `${formatPrice(p.monthlyPrice)}/mois`
+                            `${formatPlanPrice(p.monthlyPrice)}/mois`
                           )}
                         </span>
                       </button>
@@ -262,6 +274,18 @@ export default function PageContractorAIGrowth() {
                   </div>
                 </details>
               </motion.div>
+            )}
+            {step === "plan" && !recommendedPlan && (
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+                <p className="font-semibold">
+                  {catalogLoading ? "Vérification des forfaits disponibles…" : "Aucun forfait mensuel disponible actuellement."}
+                </p>
+                {!catalogLoading && (
+                  <Button onClick={() => window.location.assign(contractorPlanLink({ objective: "upgrade", from: "ai_growth" }))}>
+                    Obtenir mon plan personnalisé <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                )}
+              </div>
             )}
           </AnimatePresence>
         </div>
