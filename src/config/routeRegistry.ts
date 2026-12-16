@@ -15,7 +15,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/demo": "/",
   "/v2": "/",
   "/v3": "/",
-  "/conversation": "/alex",
+  "/alex": "/conversation",
   "/homeowner": "/",
   "/contractor": "/entrepreneurs",
   "/professional": "/entrepreneurs",
@@ -36,7 +36,7 @@ export const PLACEHOLDER_PATH_RE =
 export const SHIPPED_NAV_ROUTES: ReadonlySet<string> = new Set([
   "/",
   "/index",
-  "/alex",
+  "/conversation",
   "/contractors",
   "/project/new",
   "/onboarding",
