@@ -30,7 +30,7 @@ const FEATURE_ROUTES: Record<string, (sub?: string | null, ctx?: Record<string, 
   booking: (_sub, ctx) => ctx?.contractorId ? `/dashboard/appointments?contractor=${ctx.contractorId}` : "/dashboard/appointments",
   passport: (_sub, ctx) => ctx?.propertyId ? `/dashboard/properties/${ctx.propertyId}/passport` : "/dashboard",
   energy: () => "/energy",
-  alex: (sub) => sub ? `/alex?topic=${sub}` : "/alex",
+  alex: (sub) => sub ? `/conversation?topic=${sub}` : "/conversation",
   compare: () => "/compare-quotes",
   verify: (_sub, ctx) => ctx?.contractorSlug ? `/verify?q=${ctx.contractorSlug}` : "/verifier-entrepreneur",
 };

@@ -41,7 +41,7 @@ const MainLayout = ({ children, hideMemorySection, hideFooter }: MainLayoutProps
   const { pathname } = useLocation();
   const { lang } = useLanguage();
 
-  const showAlex = !["/alex", "/", "/index"].includes(pathname);
+  const showAlex = !["/alex", "/", "/index"].includes(pathname) && !pathname.startsWith("/conversation");
   const showSEOGrid = ["/problemes", "/services", "/villes", "/professionnels"].some(
     (prefix) => pathname.startsWith(prefix)
   );

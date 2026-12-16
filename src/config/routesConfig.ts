@@ -10,7 +10,8 @@ export const ROUTES = {
   PROPRIETAIRES: "/proprietaires",
   ENTREPRENEURS: "/entrepreneurs",
   CONDO: "/condo",
-  ALEX: "/alex",
+  ALEX: "/conversation",
+  CLARA: "/conversation",
 
   // Public — tools
   COMPARE_QUOTES: "/compare-quotes",

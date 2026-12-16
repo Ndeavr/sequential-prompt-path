@@ -1010,11 +1010,16 @@ export const AppRouter = () => (
 
         {/* Public */}
         <Route path="/home-intent" element={<Suspense fallback={<LazyFallback />}><PageHomeIntentUNPRO /></Suspense>} />
-        <Route path="/alex" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
-        <Route path="/alex/voice" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
-        <Route path="/alex/demo" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationAnimated /></Suspense>} />
-        <Route path="/alex/analysis" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        {/* Clara's canonical public experience: preserve attribution on all legacy aliases. */}
         <Route path="/conversation" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/conversation/voice" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/conversation/analysis" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
+        <Route path="/conversation/demo" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationAnimated /></Suspense>} />
+        <Route path="/clara" element={<LegacyRedirect to="/conversation" />} />
+        <Route path="/alex" element={<LegacyRedirect to="/conversation" />} />
+        <Route path="/alex/voice" element={<LegacyRedirect to="/conversation/voice" />} />
+        <Route path="/alex/analysis" element={<LegacyRedirect to="/conversation/analysis" />} />
+        <Route path="/alex/demo" element={<LegacyRedirect to="/conversation/demo" />} />
         {/* `/` = « La fin des 3 soumissions » (PageHomeSimple). Legacy A/B variants stay on /v2 and /v3. */}
         <Route path="/" element={<HomeWithFeatureFlag />} />
         <Route path="/v2" element={<Suspense fallback={<LazyFallback />}><PageHomeVariantB /></Suspense>} />
@@ -1281,12 +1286,15 @@ export const AppRouter = () => (
 
         {/* Property Graph */}
         <Route path="/property-graph" element={<PropertyGraphPage />} />
-        {/* /alex already defined above — this was a duplicate */}
-        <Route path="/alex/voice" element={<AlexVoicePage />} />
-        <Route path="/alex/voice/realtime" element={<AlexVoiceRealtimePage />} />
-        <Route path="/alex/command" element={<AlexCommandCenterPage />} />
-        <Route path="/alex/no-match" element={<PageNoMatchFallback />} />
-        <Route path="/alex/renovation" element={<RenovationVisualizerPage />} />
+        {/* Legacy voice, commands and matching pages retain their functionality under Clara URLs. */}
+        <Route path="/conversation/voice/realtime" element={<AlexVoiceRealtimePage />} />
+        <Route path="/conversation/command" element={<AlexCommandCenterPage />} />
+        <Route path="/conversation/no-match" element={<PageNoMatchFallback />} />
+        <Route path="/conversation/renovation" element={<RenovationVisualizerPage />} />
+        <Route path="/alex/voice/realtime" element={<LegacyRedirect to="/conversation/voice/realtime" />} />
+        <Route path="/alex/command" element={<LegacyRedirect to="/conversation/command" />} />
+        <Route path="/alex/no-match" element={<LegacyRedirect to="/conversation/no-match" />} />
+        <Route path="/alex/renovation" element={<LegacyRedirect to="/conversation/renovation" />} />
         <Route path="/design" element={<DesignPage />} />
         <Route path="/design/share/:token" element={<DesignSharePage />} />
         <Route path="/inspirations" element={<DiscoveryFeedPage />} />
@@ -2058,7 +2066,8 @@ export const AppRouter = () => (
          <Route path="/intent-funnel" element={<Suspense fallback={<LazyFallback />}><PageEntryUnifiedIntent /></Suspense>} />
          <Route path="/match/:sessionId" element={<Suspense fallback={<LazyFallback />}><PageMatchResultsDynamic /></Suspense>} />
          <Route path="/book/:contractorId" element={<Suspense fallback={<LazyFallback />}><PageBookingInstant /></Suspense>} />
-        <Route path="/alex-conversation" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationIntent /></Suspense>} />
+        <Route path="/conversation/conseiller" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationIntent /></Suspense>} />
+        <Route path="/alex-conversation" element={<LegacyRedirect to="/conversation/conseiller" />} />
 
         {/* Calendar Connection Module */}
         <Route path="/calendar/connect" element={<Suspense fallback={<LazyFallback />}><PageCalendarConnectionHub /></Suspense>} />
