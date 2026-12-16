@@ -3,15 +3,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { canConfirmAppointment } from "./appointmentActionPolicy";
 
 interface AppointmentActionsProps {
   appointmentId: string;
   status: string;
   role: "homeowner" | "contractor";
+  homeownerConfirmed?: boolean;
+  contractorConfirmed?: boolean;
   onDone?: () => void;
 }
 
-const AppointmentActions = ({ appointmentId, status, role, onDone }: AppointmentActionsProps) => {
+const AppointmentActions = ({ appointmentId, status, role, homeownerConfirmed, contractorConfirmed, onDone }: AppointmentActionsProps) => {
   const [loading, setLoading] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [showReason, setShowReason] = useState(false);
@@ -22,23 +25,43 @@ const AppointmentActions = ({ appointmentId, status, role, onDone }: Appointment
   const functionName = role === "homeowner" ? "homeowner-manage-appointment" : "contractor-manage-appointment";
 
   const act = async (action: string, extra?: Record<string, unknown>) => {
+    if (loading) return;
     setLoading(action);
-    const { data, error } = await supabase.functions.invoke(functionName, {
-      body: { appointmentId, action, ...extra },
-    });
-    if (error || !data?.ok) {
-      toast.error(error?.message || data?.error || "Erreur");
-    } else {
+    try {
+      const { data, error } = await supabase.functions.invoke(functionName, {
+        body: { appointmentId, action, ...extra },
+      });
+      if (error || !data?.ok) {
+        // Supabase otherwise displays only "Edge Function returned a non-2xx
+        // status code". Read the safe HTTP error payload for an actionable message.
+        const response = (error as { context?: Response } | null)?.context;
+        let serverMessage: string | undefined;
+        if (response) {
+          try {
+            const body = await response.clone().json();
+            if (typeof body?.error === "string") serverMessage = body.error;
+          } catch { /* not a JSON response */ }
+        }
+        if (response?.status === 401) toast.error("Votre session a expiré. Reconnectez-vous, puis réessayez.");
+        else if (response?.status === 403) toast.error("Vous n'avez pas accès à cette demande.");
+        else if (response?.status === 409) toast.error(serverMessage || "Cette demande a changé. Actualisez la page.");
+        else if (response && response.status >= 500) toast.error("Impossible de traiter la demande. Réessayez plus tard.");
+        else toast.error(serverMessage || data?.error || "Action impossible. Réessayez.");
+        return;
+      }
       toast.success("Action effectuée.");
       onDone?.();
+      setShowReason(false);
+      setShowReschedule(false);
+    } catch {
+      toast.error("Connexion interrompue. Vérifiez votre réseau et réessayez.");
+    } finally {
+      setLoading(null);
     }
-    setLoading(null);
-    setShowReason(false);
-    setShowReschedule(false);
   };
 
-  const canConfirm = ["requested", "scheduled", "reschedule_requested"].includes(status);
-  const canCancel = !["cancelled", "completed"].includes(status);
+  const canConfirm = canConfirmAppointment(role, status, homeownerConfirmed, contractorConfirmed);
+  const canCancel = !["cancelled", "completed", "archived_test"].includes(status);
   const canReschedule = role === "contractor" && ["confirmed", "scheduled", "reschedule_requested"].includes(status);
   const canComplete = role === "contractor" && ["confirmed", "scheduled"].includes(status);
   const canRequestReschedule = role === "homeowner" && ["confirmed", "scheduled"].includes(status);
@@ -72,6 +95,10 @@ const AppointmentActions = ({ appointmentId, status, role, onDone }: Appointment
           </Button>
         )}
       </div>
+
+      {role === "homeowner" && status === "requested" && !contractorConfirmed && (
+        <p className="text-sm text-muted-foreground">Demande envoyée — en attente de la réponse de l’entrepreneur.</p>
+      )}
 
       {showReason && (
         <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
