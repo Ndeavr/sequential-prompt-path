@@ -247,8 +247,8 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
   assert.equal(prominent.querySelector('.recommendation-next').textContent,'→');
   assert.doesNotMatch(prominent.textContent,/Fiche UNPRO/);
   assert.match(h.get('orbitResult').textContent,/91 \/ 100/);
-  h.get('orbitResult').querySelector('.result-profile').click();prominent.click();h.get('orbitResult').querySelector('.result-call').click();
-  assert.deepEqual(h.navigation,['/entrepreneur/synthetic-winner','booking-gate:synthetic-winner','call-gate:synthetic-winner']);
+  h.get('orbitResult').querySelector('.result-profile').click();prominent.click();assert.equal(h.get('orbitResult').querySelector('.result-call'),null);
+  assert.deepEqual(h.navigation,['/entrepreneur/synthetic-winner','booking-gate:synthetic-winner']);
   assert.equal(await h.w.loadRenoMatchLogo({id:'wrong-synthetic-id',slug:'synthetic-winner'},new AbortController().signal),null);
   h.w.renoRecommendation={status:'empty',match:null};h.paint();assert.deepEqual(h.names(),[]);assert.equal(h.get('orbitResult').hidden,true);
   assert.equal(h.get('claraUniverse').dataset.matched,'false');

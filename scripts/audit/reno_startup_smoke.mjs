@@ -29,7 +29,7 @@ const savedDialogue = {
     { role: 'user', content: 'Je souhaite repeindre une pièce.' },
     { role: 'assistant', content: 'Quelle pièce souhaitez-vous peindre?' },
   ],
-  facts: { service: 'Peinture' },
+  facts: { service: 'Peinture',city:'Laval',confirmedLocation:true },
   reply: 'Quelle pièce souhaitez-vous peindre?',
   choices: ['Salon', 'Cuisine', 'Chambre'].map(label => ({ label, value: label })),
   ready: false,
@@ -42,8 +42,9 @@ silence.writeUInt32LE(8000, 24); silence.writeUInt32LE(16000, 28);
 silence.writeUInt16LE(2, 32); silence.writeUInt16LE(16, 34);
 silence.write('data', 36); silence.writeUInt32LE(2, 40);
 
-function installSyntheticDevices({ saved, ticket, blockFirst, decodeErrorFirst }) {
+function installSyntheticDevices({ saved, ticket, blockFirst, decodeErrorFirst, anonymous }) {
   localStorage.clear(); sessionStorage.clear();
+  if(!anonymous)localStorage.setItem('sb-clmaqdnphbndvmmqvpff-auth-token',JSON.stringify({access_token:'synthetic-offline-session',user:{id:'00000000-0000-4000-8000-000000000002'},expires_at:Math.floor(Date.now()/1000)+3600}));
   localStorage.setItem('unpro-choice-sound', 'off');
   if (saved) sessionStorage.setItem('clara-dialogue-v1', JSON.stringify(saved));
   if (saved && ticket) sessionStorage.setItem('clara-reply-audio-v1', JSON.stringify({
@@ -116,7 +117,7 @@ async function scenario(width, name, options, verify) {
   let failedResponses = options.failAudioResponses || 0;
   const cors = {
     'access-control-allow-origin': origin,
-    'access-control-allow-headers': 'authorization, apikey, content-type',
+    'access-control-allow-headers': 'authorization, apikey, content-type, prefer',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
   };
   await context.route('**/*', async route => {
@@ -132,6 +133,10 @@ async function scenario(width, name, options, verify) {
     }
     if (apiRoute === 'popular-work') return route.fulfill({ headers: cors, json: [] });
     if (apiRoute === 'bubble-popularity') return route.fulfill({ headers: cors, json: {} });
+    if(url.pathname==='/rest/v1/profiles'||url.pathname==='/rest/v1/properties'){
+      assert.equal(request.method(),'GET');assert.equal(request.headers()['authorization'],'Bearer synthetic-offline-session');
+      return route.fulfill({headers:cors,json:url.pathname.endsWith('/profiles')?[{full_name:'Synthetic homeowner'}]:[{id:'00000000-0000-4000-8000-000000000001',address:'12 Test',city:'Laval'}]});
+    }
     if (url.pathname === '/rest/v1/contractor_public_pages' && request.method() === 'GET') return route.fulfill({ headers: cors, json: [] });
     unexpected.push({ method: request.method(), path: url.pathname, route: apiRoute });
     return route.abort();
@@ -140,7 +145,7 @@ async function scenario(width, name, options, verify) {
     saved: options.saved ? savedDialogue : null,
     ticket: options.ticket || null,
     blockFirst: !!options.blockFirst,
-    decodeErrorFirst: !!options.decodeErrorFirst,
+    decodeErrorFirst: !!options.decodeErrorFirst,anonymous:!!options.anonymous,
   });
   const page = await context.newPage();
   page.on('pageerror', error => runtimeErrors.push(error.message));
@@ -152,7 +157,7 @@ async function scenario(width, name, options, verify) {
     await page.clock.pauseAt(now + 100);
     await page.goto(origin + '/reno-bulles/');
     await page.clock.runFor(32);
-    await expect(page.locator('#claraVoicePause')).toBeVisible();
+    if(!options.anonymous)await expect(page.locator('#claraVoicePause')).toBeVisible();
     await verify({ page, audioRequests });
     assert.deepEqual(unexpected, [], `${name}: no unmocked API, LLM, lead, booking or remote request`);
     assert.deepEqual(runtimeErrors, [], `${name}: no browser runtime error`);
@@ -228,17 +233,21 @@ try {
         await finishIntoSyntheticListening(page);
       });
     }
-    await scenario(width, 'initial start control begins speech', {}, async ({ page, audioRequests }) => {
-      const control = page.locator('#claraVoicePause');
-      await expect(control).toHaveText('Démarrer Clara');
-      assert.equal(audioRequests.length, 0, 'No automatic attempt before the scheduled startup');
-      await control.click();
+    await scenario(width, 'anonymous arrival has exactly one sign-in action and no speech', {anonymous:true}, async ({page,audioRequests})=>{
+      await expect(page.locator('#renoEntryGate')).toBeVisible();
+      await expect(page.locator('#renoEntryActions button')).toHaveText('Se connecter');
+      await expect(page.locator('#renoEntryActions button')).toHaveCount(1);
+      await expect(page.locator('#claraPanel')).toBeHidden();
+      await page.clock.runFor(1500);assert.equal(audioRequests.length,0);
+      await page.locator('#renoEntryActions button').click();
+      await expect(page).toHaveURL(/\/login\?returnTo=%2Freno-bulles/);
+    });
+    await scenario(width, 'authenticated arrival starts Clara automatically once', {}, async ({ page, audioRequests }) => {
+      await page.clock.runFor(1200);
       await waitForSpeech(page);
-      assert.equal(audioRequests.length, 1);
-      assert.equal(audioRequests[0].body.key, 'intro');
-      assert.ok(await page.locator('#answers button').count() > 0, 'Choices survive manual startup');
-      await page.clock.runFor(1500);
-      assert.equal(audioRequests.length, 1, 'Scheduled startup cannot duplicate a manual start');
+      assert.equal(audioRequests.length, 1);assert.equal(audioRequests[0].body.key, 'intro');
+      assert.ok(await page.locator('#answers button').count() > 0, 'Choices survive automatic startup');
+      await page.clock.runFor(1500);assert.equal(audioRequests.length,1);
       await finishIntoSyntheticListening(page);
     });
     await scenario(width, 'autoplay retry reuses one downloaded reply', { saved: true, ticket: 'valid', blockFirst: true }, async ({ page, audioRequests }) => {

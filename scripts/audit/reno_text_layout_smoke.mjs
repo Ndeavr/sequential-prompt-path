@@ -30,6 +30,7 @@ try {
   for (const [width, height] of [[320, 568], [360, 640], [390, 844], [480, 800], [753, 900]]) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true,
       isMobile: width < 600, serviceWorkers: 'block' });
+    await context.addInitScript(()=>localStorage.setItem('sb-clmaqdnphbndvmmqvpff-auth-token',JSON.stringify({access_token:'synthetic-offline-session',user:{id:'00000000-0000-4000-8000-000000000002'},expires_at:Math.floor(Date.now()/1000)+3600})));
     let releaseOrbit;const bootGate=new Promise(resolve=>{releaseOrbit=resolve;});
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
@@ -37,7 +38,13 @@ try {
         if(url.pathname.endsWith('/orbit.js'))await bootGate;
         return route.continue();
       }
-      // No credentials, microphone, real profiles, writes, or paid audio services.
+      // Synthetic account reads only; no real credentials, writes, or paid services.
+      const cors={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization, apikey, content-type, prefer','access-control-allow-methods':'GET, OPTIONS'};
+      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+      if(url.pathname==='/rest/v1/profiles'||url.pathname==='/rest/v1/properties'){
+        assert.equal(route.request().method(),'GET');assert.equal(route.request().headers()['authorization'],'Bearer synthetic-offline-session');
+        return route.fulfill({headers:cors,json:url.pathname.endsWith('/profiles')?[{full_name:'Synthetic homeowner'}]:[{id:'00000000-0000-4000-8000-000000000001',address:'12 Test',city:'Laval'}]});
+      }
       if (url.searchParams.get('route') === 'clara-turn') return route.fulfill({ json: {
         reply: 'Quel type de bâtiment souhaitez-vous faire peindre?', choices: [], ready: false, facts: {},
       } });
@@ -48,10 +55,10 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/reno-bulles/', { waitUntil:'commit' });
     try {
-      await page.locator('#orbitBoot').waitFor({state:'visible'});
+      await page.locator('#renoEntryGate').waitFor({state:'visible'});
       assert.equal(await page.locator('#claraPanel').isVisible(),false, 'Legacy panel is never painted before orbit initializes');
     } finally {releaseOrbit();}
-    await page.waitForFunction(() => Boolean(document.querySelector('.glass-ribbons')));
+    await page.waitForFunction(() => Boolean(document.querySelector('.glass-ribbons'))&&document.getElementById('renoEntryGate').hidden);
     await page.evaluate(() => {
       window.cancelClaraIntro?.(); window.stopClaraSpeech?.(); window.claraGlass?.stop(); spoken = false;
       get('bubblePage').classList.remove('is-home'); get('orbitCandidates').replaceChildren();

@@ -13,16 +13,16 @@ describe('shared profile',()=>{
  it('reuses UNPRO login and preserves the return path',()=>{mocks.session=null;render(<RenoBullesProfile/>);expect(mocks.saveReturnPath).toHaveBeenCalled();expect(mocks.navigate).toHaveBeenCalledWith(expect.stringContaining('/login?returnTo='),{replace:true});expect(mocks.from).not.toHaveBeenCalled();});
  it('sends only explicit user-scoped display fields to the fixed origin',async()=>{
   const postMessage=vi.fn();Object.defineProperty(window,'opener',{value:{postMessage},configurable:true});
-  const eq=vi.fn(()=>({maybeSingle:async()=>({data:{full_name:'Synthetic'},error:null}),order:async()=>({data:[{id:'p1',address:'Test',city:'Laval',property_type:'house'}],error:null})}));
+  const eq=vi.fn(()=>({maybeSingle:async()=>({data:{full_name:'Synthetic'},error:null}),order:async()=>({data:[{id:'p1',address:'Test',city:'Laval',property_type:'house',is_active:true}],error:null})}));
   mocks.from.mockImplementation(()=>({select:()=>({eq})}));render(<RenoBullesProfile/>);
-  expect(mocks.from).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Afficher mon profil dans Réno-Bulles'}));
+  expect(mocks.from).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Se connecter'}));
   await waitFor(()=>expect(postMessage).toHaveBeenCalled());expect(eq).toHaveBeenCalledWith('user_id','synthetic-user');
   const [payload,origin]=postMessage.mock.calls[0];expect(origin).toBe('https://unpro-bubbles-lancement.roundlark4.chatgpt.site');expect(payload.profile.name).toBe('Synthetic');expect(JSON.stringify(payload)).not.toMatch(/token|session|email/);
  });
  it('does not send data on a failed property read',async()=>{
   const postMessage=vi.fn();Object.defineProperty(window,'opener',{value:{postMessage},configurable:true});
   mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({maybeSingle:async()=>({error:new Error('unavailable')}),order:async()=>({error:new Error('unavailable')})})})}));
-  render(<RenoBullesProfile/>);fireEvent.click(screen.getByRole('button',{name:'Afficher mon profil dans Réno-Bulles'}));
+  render(<RenoBullesProfile/>);fireEvent.click(screen.getByRole('button',{name:'Se connecter'}));
   await screen.findByText('Votre profil est momentanément indisponible. Réessayez.');expect(postMessage).not.toHaveBeenCalled();
  });
 });
@@ -31,11 +31,11 @@ it('saves through the canonical writer and returns the selected property after s
  mocks.search+='&mode=add';
  const postMessage=vi.fn();Object.defineProperty(window,'opener',{value:{postMessage},configurable:true});
  mocks.mutateAsync.mockResolvedValue({id:'new-property'});
- mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{full_name:'Synthetic'},error:null}),order:async()=>({data:[{id:'new-property',address:'12 Test',city:'Laval'}],error:null})})})}));
+ mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{full_name:'Synthetic'},error:null}),order:async()=>({data:[{id:'new-property',address:'12 Test',city:'Laval',is_active:true}],error:null})})})}));
  render(<RenoBullesProfile/>);
  fireEvent.change(screen.getByLabelText('Adresse'),{target:{value:'12 Test'}});
  fireEvent.change(screen.getByLabelText('Ville'),{target:{value:'Laval'}});
- fireEvent.click(screen.getByRole('button',{name:'Enregistrer et revenir aux bulles'}));
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));
  await waitFor(()=>expect(postMessage).toHaveBeenCalled());
  expect(mocks.mutateAsync).toHaveBeenCalledWith({address:'12 Test',city:'Laval',province:'QC'});
  expect(postMessage.mock.calls[0][0].selectedPropertyId).toBe('new-property');
@@ -46,28 +46,27 @@ it('keeps the address form open when saving fails',async()=>{
  render(<RenoBullesProfile/>);
  fireEvent.change(screen.getByLabelText('Adresse'),{target:{value:'12 Test'}});
  fireEvent.change(screen.getByLabelText('Ville'),{target:{value:'Laval'}});
- fireEvent.click(screen.getByRole('button',{name:'Enregistrer et revenir aux bulles'}));
+ fireEvent.click(screen.getByRole('button',{name:'Enregistrer'}));
  await screen.findByText('L’adresse n’a pas été enregistrée. Réessayez.');expect(postMessage).not.toHaveBeenCalled();
  expect(screen.getByLabelText('Adresse')).toHaveValue('12 Test');
 });
 
 
-const callQuery='&mode=call&contractor=95751919-a337-4581-b361-cf01fc07e0af&property=643c8929-539f-46c4-a8d2-ea737c0ef797';
-it('requires login for call mode and retains contact request',()=>{
- mocks.session=null;mocks.search+=callQuery;render(<RenoBullesProfile/>);
+
+it('connects automatically after the explicitly requested entry login; no second action',async()=>{
+ mocks.search+='&mode=entry';
+ const postMessage=vi.fn();Object.defineProperty(window,'opener',{value:{postMessage},configurable:true});
+ mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{full_name:'Synthetic'},error:null}),order:async()=>({data:[{id:'p1',address:'Test',city:'Laval',is_active:true}],error:null})})})}));
+ render(<RenoBullesProfile/>);
+ await waitFor(()=>expect(postMessage).toHaveBeenCalledTimes(1));
+ expect(screen.queryByRole('button',{name:'Se connecter'})).toBeNull();
+ expect(postMessage.mock.calls[0][1]).toBe('https://unpro-bubbles-lancement.roundlark4.chatgpt.site');
+ expect(mocks.invoke).not.toHaveBeenCalled();
+});
+it('entry without a session preserves the canonical login return path and shares nothing',()=>{
+ mocks.search+='&mode=entry';mocks.session=null;
+ const postMessage=vi.fn();Object.defineProperty(window,'opener',{value:{postMessage},configurable:true});
+ render(<RenoBullesProfile/>);
  expect(mocks.navigate).toHaveBeenCalledWith(expect.stringContaining('/login?returnTo='),{replace:true});
- expect(mocks.invoke).not.toHaveBeenCalled();expect(screen.queryByRole('link',{name:'Appeler l’entrepreneur'})).toBeNull();
-});
-it('only reveals dial link after durable authenticated tracking',async()=>{
- mocks.search+=callQuery;mocks.invoke.mockResolvedValue({data:{recorded:true,phone:'+15145550100'},error:null});
- render(<RenoBullesProfile/>);expect(screen.queryByRole('link',{name:'Appeler l’entrepreneur'})).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'Enregistrer le suivi et continuer'}));
- const link=await screen.findByRole('link',{name:'Appeler l’entrepreneur'});
- expect(link).toHaveAttribute('href','tel:+15145550100');
- expect(mocks.invoke).toHaveBeenCalledWith('entrepreneur-contact',{body:{action:'reno_call_prepare',contractor_id:'95751919-a337-4581-b361-cf01fc07e0af',property_id:'643c8929-539f-46c4-a8d2-ea737c0ef797',intent_id:'12345678-1234-4234-8234-123456789012'}});
-});
-it('does not dial if the CRM write fails',async()=>{
- mocks.search+=callQuery;mocks.invoke.mockResolvedValue({data:{recorded:false},error:null});
- render(<RenoBullesProfile/>);fireEvent.click(screen.getByRole('button',{name:'Enregistrer le suivi et continuer'}));
- await screen.findByText(/Impossible de confirmer le suivi/);expect(screen.queryByRole('link',{name:'Appeler l’entrepreneur'})).toBeNull();
+ expect(postMessage).not.toHaveBeenCalled();expect(mocks.from).not.toHaveBeenCalled();
 });

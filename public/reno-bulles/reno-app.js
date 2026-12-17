@@ -692,7 +692,7 @@ function crystalState(state) {
  get('voiceLabel').textContent = state === 'starting' ? 'Ouverture du micro…' : state === 'listening' ? 'Je vous écoute · terminer' : state === 'speaking' ? 'Clara vous répond…' : 'Parler à Clara';
 }
 // Maude — one fixed ElevenLabs voice, never substituted by browser TTS.
-const MAUDE_LINES = {"0": "Dans quelle ville se trouve votre projet?", "1": "Qu’est-ce que vous aimeriez faire chez vous?", "2": "Vous avez une idée du budget pour ces travaux?", "3": "Et idéalement, vous aimeriez commencer quand?", "4": "Petite question avant de choisir : est-ce qu’il y aura un chat à la maison pendant les travaux?", "5": "Voici les pros qui cadrent le mieux avec ce que vous m’avez dit. Touchez une bulle pour voir sa fiche.", "6": "Quelle partie voulez-vous isoler?", "7": "Quel problème rencontrez-vous surtout?", "8": "Avez-vous une préférence de matériau?", "9": "Où ressentez-vous surtout le froid?", "10": "L’isolation de votre entretoit a-t-elle déjà été vérifiée?", "11": "Qu’aimeriez-vous faire en premier?", "12": "Qu’aimeriez-vous améliorer dans votre entretoit?", "13": "Que se passe-t-il avec votre toiture?", "14": "Quel est votre besoin en plomberie?", "15": "Où voulez-vous faire peindre?", "16": "Quel est votre besoin pour la thermopompe?", "17": "Quel projet de clôture avez-vous en tête?", "18": "Quel type d’abri faut-il installer?", "19": "Qu’est-ce qu’on règle chez vous?", "20": "Ce pro ressort avec vos critères. Touchez sa bulle pour découvrir sa fiche.", "21": "On peut élargir un peu la recherche. Vous pouvez revenir à la question précédente pour changer un critère.", "22": "C’est pour votre résidence à Laval, c’est ça?", "23": "C’est pour votre résidence à Montréal, c’est ça?", "24": "C’est pour votre résidence à Terrebonne, c’est ça?", "25": "C’est pour votre résidence à Longueuil, c’est ça?", "intro": "Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.", "profile": "Je reste avec vous. Souhaitez-vous prendre rendez-vous, demander une soumission ou appeler ce professionnel?", "followup": "Je suis toujours là. Quel professionnel souhaitez-vous regarder ensemble? Vous pouvez toucher sa bulle ou dire son nom.", "demoProfile": "Cette fiche est une démonstration. Que souhaitez-vous faire? Je vous aiderai à poursuivre avec un professionnel réel.", "demoNext": "Vous souhaitez poursuivre avec un professionnel. Cette fiche de démonstration ne permet pas de réserver. Touchez Trouver un professionnel avec Clara pour continuer avec votre projet.", "bookingNext": "Vous souhaitez prendre rendez-vous. Touchez Ouvrir la prise de rendez-vous pour choisir votre disponibilité sur le site du professionnel.", "quoteNext": "Vous souhaitez une soumission. Touchez Ouvrir la demande de soumission pour poursuivre avec ce professionnel.", "callNext": "Vous souhaitez appeler ce professionnel. Touchez Appeler maintenant pour lancer l’appel.", "clarify": "J’ai bien reçu votre réponse. J’ai besoin de préciser le point suivant.", "explainBudget": "Le budget aide à orienter la recherche. Une estimation suffit, et vous pouvez choisir de le préciser plus tard.", "explainLocation": "La ville sert à trouver les professionnels qui desservent votre secteur. Vous pouvez confirmer la résidence mémorisée ou choisir une autre adresse.", "explainPet": "Cette information sert à préparer une visite adaptée à votre maison. Vous pouvez passer cette question.", "explainLimits": "Je peux vous guider dans les choix de ce parcours. Pour une question technique détaillée, le bouton Expliquer à Clara permet de poursuivre avec le contexte de votre projet.", "otherAddress": "D’accord, je sélectionne Autre adresse. Dans quelle ville se trouve votre projet?"};
+const MAUDE_LINES = {"0": "Dans quelle ville se trouve votre projet?", "1": "Qu’est-ce que vous aimeriez faire chez vous?", "2": "Vous avez une idée du budget pour ces travaux?", "3": "Et idéalement, vous aimeriez commencer quand?", "4": "Petite question avant de choisir : est-ce qu’il y aura un chat à la maison pendant les travaux?", "5": "Voici les pros qui cadrent le mieux avec ce que vous m’avez dit. Touchez une bulle pour voir sa fiche.", "6": "Quelle partie voulez-vous isoler?", "7": "Quel problème rencontrez-vous surtout?", "8": "Avez-vous une préférence de matériau?", "9": "Où ressentez-vous surtout le froid?", "10": "L’isolation de votre entretoit a-t-elle déjà été vérifiée?", "11": "Qu’aimeriez-vous faire en premier?", "12": "Qu’aimeriez-vous améliorer dans votre entretoit?", "13": "Que se passe-t-il avec votre toiture?", "14": "Quel est votre besoin en plomberie?", "15": "Où voulez-vous faire peindre?", "16": "Quel est votre besoin pour la thermopompe?", "17": "Quel projet de clôture avez-vous en tête?", "18": "Quel type d’abri faut-il installer?", "19": "Qu’est-ce qu’on règle chez vous?", "20": "Ce pro ressort avec vos critères. Touchez sa bulle pour découvrir sa fiche.", "21": "On peut élargir un peu la recherche. Vous pouvez revenir à la question précédente pour changer un critère.", "22": "C’est pour votre résidence à Laval, c’est ça?", "23": "C’est pour votre résidence à Montréal, c’est ça?", "24": "C’est pour votre résidence à Terrebonne, c’est ça?", "25": "C’est pour votre résidence à Longueuil, c’est ça?", "intro": "Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.", "profile": "Souhaitez-vous prendre rendez-vous?", "followup": "Je suis toujours là. Quel professionnel souhaitez-vous regarder ensemble? Vous pouvez toucher sa bulle ou dire son nom.", "demoProfile": "Cette fiche est une démonstration. Que souhaitez-vous faire? Je vous aiderai à poursuivre avec un professionnel réel.", "demoNext": "Vous souhaitez poursuivre avec un professionnel. Cette fiche de démonstration ne permet pas de réserver. Touchez Trouver un professionnel avec Clara pour continuer avec votre projet.", "bookingNext": "Prenons rendez-vous.", "quoteNext": "Vous souhaitez une soumission. Touchez Ouvrir la demande de soumission pour poursuivre avec ce professionnel.", "callNext": "Consultez la fiche de l’entreprise.", "clarify": "J’ai bien reçu votre réponse. J’ai besoin de préciser le point suivant.", "explainBudget": "Le budget aide à orienter la recherche. Une estimation suffit, et vous pouvez choisir de le préciser plus tard.", "explainLocation": "La ville sert à trouver les professionnels qui desservent votre secteur. Vous pouvez confirmer la résidence mémorisée ou choisir une autre adresse.", "explainPet": "Cette information sert à préparer une visite adaptée à votre maison. Vous pouvez passer cette question.", "explainLimits": "Je peux vous guider dans les choix de ce parcours. Pour une question technique détaillée, le bouton Expliquer à Clara permet de poursuivre avec le contexte de votre projet.", "otherAddress": "D’accord, je sélectionne Autre adresse. Dans quelle ville se trouve votre projet?"};
 let maudeRequest = null;
 let maudeAudio = null;
 let pendingClaraPlayback = null;
@@ -1130,7 +1130,7 @@ const servicePlans = {
 };
 const serviceBuffer = 30;
 const actionsByProfile = {
- 'isolation-solution-royal':{bookPro:'/book/isolation-solution-royal',quotePro:'https://isroyal.ca/about/isolation-solution-royal',callPro:'#address'}
+ 'isolation-solution-royal':{bookPro:'/book/isolation-solution-royal',quotePro:'/entrepreneur/isolation-solution-royal'}
 };
 function scheduleLabel(minutes) {
  return Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + String(minutes % 60).padStart(2,'0') : '');
@@ -1238,30 +1238,19 @@ function profileChoice(label,action) {
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;get('answers').append(b);
 }
 function profileRequest(id) {
- if(!get(id).hidden&&get(id).hasAttribute('href')){get(id).click();return;}
- if(recording){recording.discard=true;recording.stop();}
- stopClaraSpeech();
- const available=!get(id).hidden && get(id).hasAttribute('href');
- const key=available ? ({bookPro:'bookingNext',quotePro:'quoteNext',callPro:'callNext'}[id]) : 'demoNext';
- get('question').textContent=MAUDE_LINES[key];get('answers').replaceChildren();
- get('feedback').textContent='';get('answerTrail').hidden=true;
- if(available)profileChoice({bookPro:'Ouvrir la prise de rendez-vous',quotePro:'Ouvrir la demande de soumission',callPro:'Appeler maintenant'}[id],()=>get(id).click());
- else profileChoice('Trouver un professionnel avec Clara',()=>{
- const url=new URL(claraHandoffUrl());url.searchParams.set('q',url.searchParams.get('q')+' Je souhaite '+({bookPro:'prendre rendez-vous',quotePro:'demander une soumission',callPro:'appeler un professionnel'}[id])+'. La fiche consultée est une démonstration : cherche une entreprise réelle adaptée à mon projet.');window.location.assign(url.href);
- });
- profileChoice('Revenir aux choix',()=>showProfileGuide(false));
- if(spoken&&introduced)speakClara(MAUDE_LINES[key]);
- get('answers').scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(id==='callPro'||id==='quotePro')id='quotePro';
+ if((id==='bookPro'||id==='quotePro')&&!get(id).hidden&&get(id).hasAttribute('href')){get(id).click();return;}
+ location.hash='bubbles';
 }
 function showProfileGuide(readAloud=true) {
- const available=['bookPro','quotePro','callPro'].some(id=>!get(id).hidden);
- const question=MAUDE_LINES[available?'profile':'demoProfile'];
+ const available=!get('bookPro').hidden&&get('bookPro').hasAttribute('href');
+ const question=available?'Souhaitez-vous prendre rendez-vous?':'Retour aux bulles';
  get('question').textContent=question;get('answers').replaceChildren();get('answerTrail').hidden=true;
- for(const [id,label] of [['bookPro','Prendre rendez-vous'],['quotePro','Consulter la fiche'],['callPro','Appeler']]){
- profileChoice(label,()=>profileRequest(id));
- }
+ if(available)profileChoice('Prendre rendez-vous',()=>profileRequest('bookPro'));
+ if(!get('quotePro').hidden&&get('quotePro').hasAttribute('href'))profileChoice('Consulter la fiche',()=>profileRequest('quotePro'));
+ if(!available)profileChoice('Retour aux bulles',()=>{location.hash='bubbles';});
  get('feedback').textContent='';
- if(readAloud&&spoken&&introduced)speakClara(question,listen);
+ if(readAloud&&spoken&&introduced&&available)speakClara(MAUDE_LINES.profile,listen);
 }
 function guideFollowup(text) {
  const v=normalize(text);

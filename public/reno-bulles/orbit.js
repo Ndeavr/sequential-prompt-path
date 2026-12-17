@@ -165,7 +165,7 @@
    const winner=active[0];result.hidden=!winner;
    if(winner){const p=document.createElement('p');p.className='recommendation-copy';p.setAttribute('role','status');p.textContent=dialogue.reply;result.append(p);
     if(Number.isFinite(winner.score)){const score=document.createElement('p');score.className='recommendation-score';score.textContent='Compatibilité · '+winner.score+' / 100';result.append(score);}
-    if(winner.slug){const profile=document.createElement('button');profile.type='button';profile.className='result-profile';profile.textContent='Consulter la fiche';profile.onclick=()=>openCandidate(winner);result.append(profile);const phone=document.createElement('button');phone.type='button';phone.className='result-call';phone.textContent='Appeler';phone.onclick=()=>window.beginRenoCall?.(winner.slug);result.append(phone);}
+    if(winner.slug){const profile=document.createElement('button');profile.type='button';profile.className='result-profile';profile.textContent='Consulter la fiche';profile.onclick=()=>openCandidate(winner);result.append(profile);}
    }
   }
   caption.hidden=demoStep<0&&(isFinal||['empty','error','address'].includes(window.renoRecommendation?.status));

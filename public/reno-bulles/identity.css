@@ -282,3 +282,14 @@ body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-cand
 body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-candidate-count="1"]:not(.has-choice-bubbles) .crystal-stage{top:66%}
 
 body #claraSound{flex:none;margin:0;min-height:44px;padding:6px 10px;border-radius:999px;white-space:nowrap}body #bubblePage .page-title h1{min-width:0;flex:1}
+
+body.reno-locked :is(#bubblePage,#publicProfile,.forge-dock){visibility:hidden!important;pointer-events:none!important}
+body.reno-locked{overflow:hidden}
+#renoEntryGate:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;padding:24px;color:#f5f8ff;background:radial-gradient(ellipse at 50% 35%,#152b4f 0%,#081525 50%,#060d1b 85%)}
+#renoEntryGate[hidden]{display:none!important}
+.reno-entry-card{width:min(100%,390px);display:grid;gap:20px;text-align:center;justify-items:center}
+.reno-entry-card>img{width:min(85%,300px);height:auto}
+#renoEntryTitle{font-size:1.35rem;margin:0}
+#renoEntryTitle:empty{display:none}
+#renoEntryActions{width:100%;display:grid;gap:12px}
+#renoEntryActions .action{display:block;width:100%;padding:14px 20px;min-height:48px;border-radius:999px;font-weight:750;background:linear-gradient(110deg,#009bb4,#1574e9 51%,#913df1);color:white;text-align:center}
