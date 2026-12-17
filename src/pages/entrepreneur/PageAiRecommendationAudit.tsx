@@ -513,7 +513,7 @@ export default function PageAiRecommendationAudit() {
         onScopeChange={setScope}
         busy={auditing}
         error={error}
-        result={result ? { name: result.business_name, matched: Boolean(result.baseline.matched?.contractor_id || result.baseline.matched?.prospect_id), trade: result.trade, city: result.city } : null}
+        result={result ? { name: result.business_name, matched: Boolean(result.baseline.matched?.contractor_id || result.baseline.matched?.prospect_id), trade: result.trade, city: result.city, facts: result.baseline.facts } : null}
         onSubmit={() => {
           void logFunnelEvent({ event_type: "cta_click", step: "profile_reveal_submit", current_path: PROFILE_REVEAL_PATH, metadata: { utm_content: utm.utm_content } });
           void runAudit(null);
