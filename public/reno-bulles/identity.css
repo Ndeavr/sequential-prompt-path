@@ -53,7 +53,7 @@ body.orbit-experience #claraUniverse .crystal-stage[data-visual-state="searching
 /* Reserve the lower arc for answer bubbles, away from Clara's microphone. */
 body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles{height:clamp(440px,134vw,560px)}
 /* Short phone viewports still need room for the question above the 44px microphone. */
-body.orbit-experience #bubblePage #claraUniverse .crystal-stage{width:clamp(220px,56vw,285px);height:clamp(220px,56vw,285px)}
+body.orbit-experience #bubblePage #claraUniverse .crystal-stage{width:clamp(242px,66vw,285px);height:clamp(242px,66vw,285px)}
 body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles .crystal-stage{top:49%;gap:6px!important;padding:18px 16px!important}
 body.orbit-experience #bubblePage #claraUniverse .crystal-transcript{flex:1 1 0!important;max-height:none!important;min-height:0;width:100%;padding:4px 3px!important;overflow-y:auto;scrollbar-width:none!important;overscroll-behavior:contain;overflow-anchor:none;text-align:center;display:flex!important;flex-direction:column}
 body.orbit-experience #claraUniverse .crystal-transcript::-webkit-scrollbar{display:none}

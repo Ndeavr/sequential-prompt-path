@@ -64,6 +64,7 @@ try {
       get('bubblePage').classList.remove('is-home'); get('orbitCandidates').replaceChildren();
     });
     const cases = [
+      ['Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.', ['Isoler', 'Inspection de toiture', 'Faire peindre']],
       ['Quel type de bâtiment souhaitez-vous faire peindre?', ['Maison', 'Condo', 'Appartement']],
       ['Quelle superficie souhaitez-vous faire peindre?', ['Moins de 500 pi²', 'Entre 500 et 1000 pi²', 'Plus de 1000 pi²']],
       ['Quel type d’intervention vous faut-il?', ['Inspection', 'Réparation', 'Remplacement', 'Je ne sais pas']],
@@ -72,13 +73,11 @@ try {
     ];
     for (const [question, choices] of cases) {
       await page.evaluate(({ question, choices }) => {
-        get('question').textContent = question;
+        // Exercise the real dialogue renderer; asynchronous feed refreshes must
+        // not replace a DOM-only test question with the startup greeting.
+        dialogue = { ...dialogue, reply: question, choices: choices.map(label => ({ label, value: label })), ready: false };
         get('transcript').hidden = true;
-        get('answers').replaceChildren(...choices.map(text => {
-          const button = document.createElement('button');
-          button.type = 'button'; button.className = 'answer-orb'; button.textContent = text;
-          return button;
-        }));
+        paintDialogue();
       }, { question, choices });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       // Wait for the real question-arrival animation before measuring its steady reading position.
@@ -108,6 +107,7 @@ try {
           question: { text: question.textContent, top: q.top, bottom: q.bottom, height: q.height, width: q.width, transform: getComputedStyle(question).transform },
         };
       });
+      assert.equal(geometry.question.text, question, `${width}: fixture question remains active`);
       assert.equal(geometry.decorationAbsolute, true, `${width}: decorative layers must stay out of flex flow`);
       assert.ok(geometry.boxHeight >= geometry.lineHeight * 2, `${width}: reading area must not collapse`);
       assert.equal(geometry.questionVisible, true, `${width}: the complete current question is visible; ${JSON.stringify(geometry)}`);
