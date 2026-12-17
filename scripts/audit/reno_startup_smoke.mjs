@@ -9,6 +9,13 @@ const publicRoot = path.resolve('public');
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, 'http://local').pathname;
+    // The real app serves /login via its SPA. This static-only fixture must serve
+    // an offline navigation target so we can verify the actual login URL.
+    if (pathname === '/login') {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      response.end('<!doctype html><html lang="fr"><title>UNPRO login fixture</title><main id="login-fixture">Connexion UNPRO</main></html>');
+      return;
+    }
     const file = path.resolve(publicRoot, '.' + pathname, pathname.endsWith('/') ? 'index.html' : '');
     if (!file.startsWith(publicRoot + path.sep)) throw new Error('Invalid local path');
     const content = await readFile(file);
@@ -241,6 +248,7 @@ try {
       await page.clock.runFor(1500);assert.equal(audioRequests.length,0);
       await page.locator('#renoEntryActions button').click();
       await expect(page).toHaveURL(/\/login\?returnTo=%2Freno-bulles/);
+      await expect(page.locator('#login-fixture')).toHaveText('Connexion UNPRO');
     });
     await scenario(width, 'authenticated arrival starts Clara automatically once', {}, async ({ page, audioRequests }) => {
       await page.clock.runFor(1200);
