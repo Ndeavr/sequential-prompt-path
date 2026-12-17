@@ -168,6 +168,10 @@ Deno.serve(async (req) => {
   for (const r of eligible) {
     const { data: existing } = await svc.from("appointment_contractor_notifications")
       .select("id, status").eq("appointment_id", r.appointment_id).eq("contractor_id", r.contractor_id).eq("channel", r.channel).maybeSingle();
+    // A claimed SMS (including pending/unknown outcomes) must not be repeated by the legacy batch sender.
+    if (existing && r.channel === "sms") {
+      results.push({ contractor_id: r.contractor_id, skipped: "sms_already_claimed_use_admin_appointments" }); continue;
+    }
     if (existing && existing.status !== "pending" && existing.status !== "failed") {
       results.push({ contractor_id: r.contractor_id, skipped: "already_sent" }); continue;
     }
