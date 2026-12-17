@@ -95,9 +95,12 @@ export const useCreateAppointment = () => {
       void (async () => {
       // 3. Fire notifications (non-blocking).
       try {
-        await supabase.functions.invoke("notify-appointment-created", {
+        const { data: notice, error: noticeError } = await supabase.functions.invoke("notify-appointment-created", {
           body: { appointmentId: appt.id },
         });
+        if (noticeError || notice?.ok === false || notice?.sms_status === "failed") {
+          console.warn("Appointment notice requires follow-up", appt.id, notice?.sms_status ?? "unavailable");
+        }
       } catch (e) {
         console.warn("notify-appointment-created failed (non-blocking):", e);
       }
@@ -231,4 +234,5 @@ export const useAdminAppointments = (includeArchivedTest = false) =>
       return data;
     },
   });
+
 
