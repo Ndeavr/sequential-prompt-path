@@ -4,6 +4,7 @@
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.23.8";
+import { prepareRenoCall } from "./reno-call.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +21,8 @@ const Body = z.object({
   preferred_date: z.string().max(50).optional().or(z.literal("")),
 });
 
+const CallBody=z.object({action:z.literal("reno_call_prepare"),contractor_id:z.string().uuid(),property_id:z.string().uuid(),intent_id:z.string().uuid()}).strict();
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
@@ -29,6 +32,16 @@ Deno.serve(async (req) => {
   let body: unknown;
   try { body = await req.json(); } catch {
     return new Response(JSON.stringify({ error: "invalid_json" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
+  if(body && typeof body === "object" && "action" in body && body.action === "reno_call_prepare"){
+    const parsedCall=CallBody.safeParse(body);
+    const respond=(payload:Record<string,unknown>,status:number)=>new Response(JSON.stringify(payload),{status,headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
+    if(!parsedCall.success)return respond({error:"invalid_input"},400);
+    const token=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1]??"";
+    if(!token)return respond({error:"authentication_required"},401);
+    const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+    try{const result=await prepareRenoCall(admin,token,parsedCall.data);return respond(result.body,result.status);}
+    catch{return respond({error:"tracking_unavailable"},503);}
   }
   const parsed = Body.safeParse(body);
   if (!parsed.success) {
@@ -65,3 +78,4 @@ Deno.serve(async (req) => {
 
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
+
