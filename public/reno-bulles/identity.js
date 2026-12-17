@@ -24,10 +24,12 @@
   const inProfile=!profile.hidden;const buttons=[...answers.children].filter(e=>e.tagName==='BUTTON');
   universe.classList.toggle('has-choice-bubbles',!inProfile&&buttons.length>0);
   if(inProfile){const stage=document.querySelector('.crystal-stage');if(stage&&answers.previousElementSibling!==stage)stage.after(answers);answers.classList.remove('choice-bubbles');return;}
-  if(answers.parentElement!==universe)universe.append(answers);answers.classList.add('choice-bubbles');
-  const n=buttons.length;answers.dataset.count=String(n);
-  const places=n===1?[[50,82]]:n===2?[[23,17],[77,17]]:n===3?[[23,17],[77,17],[50,85]]:n===4?[[23,16],[77,16],[23,84],[77,84]]:[[50,10],[17,29],[83,29],[23,84],[77,84]];
-  buttons.forEach((b,i)=>{const [x,y]=places[i]||[50,94];b.style.setProperty('--choice-x',x+'%');b.style.setProperty('--choice-y',y+'%');});
+  // The choice bubbles occupy their own row(s), never Clara's reading circle.
+  if(answers.previousElementSibling!==universe)universe.after(answers);
+  answers.classList.add('choice-bubbles');
+  answers.dataset.count=String(buttons.length);
+
  }
  new MutationObserver(arrange).observe(answers,{childList:true});addEventListener('hashchange',()=>requestAnimationFrame(arrange));arrange();
 })();
+

@@ -5,7 +5,8 @@ const unproOrigin='https://unpro.ca';
 function profileLink(body,label,path){const a=document.createElement('a');a.className='action';a.textContent=label;a.href=unproOrigin+path;a.target='_blank';a.rel='noopener';body.append(a);}
 function profileButton(body,label,action){const b=document.createElement('button');b.type='button';b.className='action';b.textContent=label;b.onclick=action;body.append(b);return b;}
 function openUnproProfile(){
- const body=dockPanel('Mon profil UNPRO',unproProfile?.name ? 'Bonjour '+unproProfile.name : 'Votre compte UNPRO, aussi dans Réno-Bulles.');
+ if(window.renoEntryReady===true){location.assign('/account');return;}
+ const body=dockPanel('Mon profil UNPRO',unproProfile?.name || '');
  body.classList.add('shared-profile');
  if(unproProfile){
   const heading=document.createElement('h3');heading.textContent='Pour quelle propriété?';body.append(heading);
@@ -20,10 +21,7 @@ function openUnproProfile(){
   }
   profileButton(body,'Actualiser mon profil',connectUnproProfile);
   profileButton(body,'Masquer mon profil sur cet appareil',()=>{unproProfile=null;profileConnection=null;home=null;openUnproProfile();});
- }else profileButton(body,'Connecter mon compte UNPRO',connectUnproProfile);
- profileLink(body,'Gérer mes propriétés dans UNPRO','/dashboard/properties');
- profileLink(body,'Modifier mon profil UNPRO','/account');
- const note=document.createElement('p');note.className='profile-purpose';note.textContent='Réno-Bulles pour trouver rapidement un entrepreneur. UNPRO pour gérer vos propriétés.';body.append(note);
+ }else profileButton(body,'Se connecter',()=>{location.assign('/login?returnTo='+encodeURIComponent('/reno-bulles'));});
 }
 function connectUnproProfile(){
  const request=crypto.randomUUID();
@@ -31,7 +29,7 @@ function connectUnproProfile(){
  profileConnection=popup?{popup,request,expires:Date.now()+10*60*1000}:null;
  let status=get('profileConnectionStatus');
  if(!status){status=document.createElement('p');status.id='profileConnectionStatus';status.setAttribute('role','status');get('dockBody').append(status);}
- status.textContent=popup?'Connectez-vous dans la fenêtre UNPRO, puis choisissez « Afficher mon profil dans Réno-Bulles ».':'Autorisez l’ouverture de la fenêtre UNPRO dans votre navigateur, puis réessayez.';
+ status.textContent=popup?'Connexion…':'Réessayez.';
 }
 window.addEventListener('message',event=>{
  const pending=profileConnection;
@@ -45,3 +43,4 @@ window.addEventListener('message',event=>{
  if(dockDialog.open)dockDialog.close();
  openUnproProfile();
 });
+

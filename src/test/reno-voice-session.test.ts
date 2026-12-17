@@ -5,15 +5,16 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
 const source = readFileSync("public/reno-bulles/voice-session.js", "utf8");
+const markup = readFileSync("public/reno-bulles/index.html", "utf8");
 const engine = readFileSync("public/reno-bulles/clara-engine.js", "utf8");
 const replyPlayback = engine.slice(engine.indexOf("async function playReply("), engine.indexOf("function resumeClaraQuestion("));
 const documents: JSDOM[] = [];
 
-function harness() {
-  const dom = new JSDOM(`<div id="crystal" data-state="idle"></div>
-    <button id="voice"><span id="voiceLabel">Parler à Clara</span></button>
-    <details id="writeAnswer"><summary>Écrire</summary></details>
-    <button id="useTextInstead">Continuer par écrit</button>`, { pretendToBeVisual: true });
+function harness(savedMuted = false) {
+  // Use the actual page markup so new controls and required mount points cannot
+  // drift out of the test harness. Scripts and remote resources stay disabled.
+  const dom = new JSDOM(markup, { pretendToBeVisual: true, url: "https://example.test/reno-bulles/" });
+  if (savedMuted) dom.window.localStorage.setItem("reno-clara-muted", "true");
   documents.push(dom);
   const get = (id: string) => dom.window.document.getElementById(id)!;
   const timers = new Map<number, () => void>();
@@ -30,6 +31,7 @@ function harness() {
   });
   const context = vm.createContext({
     window: dom.window, document: dom.window.document, MutationObserver: dom.window.MutationObserver,
+    localStorage: dom.window.localStorage,
     get, spoken: false, introduced: false, turnVersion: 1, turnController: null,
     currentLine: null, currentRecognition: null, recording: null,
     transcribing: false, openingMicrophone: false, pendingClaraPlayback: null,
@@ -57,6 +59,26 @@ async function mutations() { await Promise.resolve(); await Promise.resolve(); }
 afterEach(() => { for (const document of documents.splice(0)) document.window.close(); });
 
 describe("Réno-Bulles foreground voice session", () => {
+  it("restores the muted preference and lets the header control resume the current session", () => {
+    const h = harness(true);
+    const mute = h.get("claraSound") as HTMLButtonElement;
+    expect(mute.nextElementSibling).toBe(h.get("fullscreenToggle"));
+    expect(mute.textContent).toBe("Muet");
+    expect(mute.getAttribute("aria-pressed")).toBe("false");
+    expect(h.control.textContent).toBe("Reprendre la conversation");
+    expect((h.get("writeAnswer") as HTMLDetailsElement).open).toBe(true);
+    expect(h.context.window.resumeClaraListening()).toBe(false);
+    mute.click();
+    expect(h.dom.window.localStorage.getItem("reno-clara-muted")).toBe("false");
+    expect(mute.textContent).toBe("Son");
+    expect(mute.getAttribute("aria-pressed")).toBe("true");
+    expect(h.voiceClick).toHaveBeenCalledTimes(1);
+    mute.click();
+    expect(h.dom.window.localStorage.getItem("reno-clara-muted")).toBe("true");
+    expect(mute.textContent).toBe("Muet");
+    expect(h.stopped).toHaveBeenCalledTimes(1);
+  });
+
   it("starts on the first control click, including restored history that never played audio", () => {
     const h = harness();
     h.context.spoken = true;

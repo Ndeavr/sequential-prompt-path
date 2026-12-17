@@ -13,7 +13,7 @@ const intro={started:false,cancelled:false,controller:null,button:null,timer:nul
 function cancelIntro(){if(intro.cancelled)return;intro.cancelled=true;clearTimeout(intro.timer);intro.controller?.abort();intro.button?.remove();intro.button=null;}
 window.cancelClaraIntro=cancelIntro;window.__claraSharedAudio=shared;
 async function autoIntro(){
- if(window.claraVoicePaused||intro.started||intro.cancelled||currentLine||introduced||currentRecognition||recording)return;
+ if(window.renoEntryReady===false||window.claraVoicePaused||intro.started||intro.cancelled||currentLine||introduced||currentRecognition||recording)return;
  intro.started=true;
  if(window.bubbleView!=='search')setBubbleView('search');
  if(dialogue.history.length){await resumeClaraQuestion();return;}
@@ -28,25 +28,38 @@ const turn=runClaraTurn;
 runClaraTurn=function(m){cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
 async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...init,headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(init.headers||{})}});if(r.status===401)throw Error('auth');if(!r.ok)throw Error('db');return r.json();}
-function goLogin(){const back='/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
+function goLogin(){const back=window.renoEntryReady===false?'/reno-bulles':'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
  home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
+ const entering=window.renoEntryReady===false;
+ if(entering)unlockNativeEntry();
  const pending=sessionStorage.getItem('reno-booking-slug');
- if(pending&&Object.hasOwn(actionsByProfile,pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
+ if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
+ if(entering){scheduleClara();return;}
  turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }
 async function openAddressGate(){
- const body=dockPanel('Adresse du projet','Vérification de votre compte UNPRO…');body.classList.add('shared-profile');
+ const entering=window.renoEntryReady===false;
+ const body=entering?get('renoEntryActions'):dockPanel('Adresse du projet','');body.classList.add('shared-profile');
+ if(entering){get('renoEntryTitle').textContent='Votre propriété';body.replaceChildren();}
  const status=el('p',{role:'status'});body.append(status);
  const s=session();
- if(!s){body.replaceChildren(el('p',{textContent:'Connectez-vous ou créez votre compte UNPRO gratuit. Votre conversation est conservée et vous reviendrez ici pour créer votre fiche propriété.'}),el('button',{type:'button',className:'action',textContent:'Me connecter ou créer mon compte',onclick:goLogin}));return;}
+ if(!s){if(entering)get('renoEntryTitle').textContent='';body.replaceChildren(el('button',{type:'button',className:'action',textContent:'Se connecter',onclick:goLogin}));return;}
  let props;
- try{props=await rest('properties?select=id,address,city,postal_code&user_id=eq.'+s.user.id+'&is_active=eq.true&order=created_at.desc&limit=5',s);}
- catch(e){if(e.message==='auth')return goLogin();body.replaceChildren(el('p',{role:'alert',textContent:'Impossible de lire vos propriétés pour le moment.'}),el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:openAddressGate}));return;}
+ try{
+  const profiles=await rest('profiles?select=full_name&user_id=eq.'+encodeURIComponent(s.user.id),s);
+  if(!profiles[0]?.full_name?.trim()){
+   body.replaceChildren(el('a',{className:'action',href:'/account',target:'_blank',rel:'noopener',textContent:'Compléter mon nom'}),el('button',{type:'button',className:'action',textContent:'Continuer',onclick:openAddressGate}));return;
+  }
+  props=await rest('properties?select=id,address,city,postal_code&user_id=eq.'+s.user.id+'&is_active=eq.true&order=created_at.desc&limit=5',s);}
+ catch(e){if(e.message==='auth')return goLogin();body.replaceChildren(el('p',{role:'alert',textContent:'Réessayez.'}),el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:openAddressGate}));return;}
  const exact=props.filter(p=>/\d/.test(p.address||'')&&(p.address||'').trim().length>4);
  if(exact.length){
+  const remembered=exact.find(p=>p.id===home?.propertyId);
+  if(entering&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
+  if(!entering&&remembered&&sessionStorage.getItem('reno-booking-slug')){resume(remembered);return;}
   body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
   for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
   body.append(el('button',{type:'button',className:'action',textContent:'Changer d’adresse',onclick:()=>form(body,s)}));
@@ -75,6 +88,8 @@ try{const saved=JSON.parse(sessionStorage.getItem('reno-property')||'null');if(s
 window.requestRenoMatch=async function(facts){
  const s=session();
  if(!s||!home?.propertyId||home.confirmedLocation!==true)return {status:'address',reply:'Choisissez la propriété pour laquelle vous cherchez un entrepreneur.'};
+ const profiles=await rest('profiles?select=full_name&user_id=eq.'+encodeURIComponent(s.user.id),s);
+ if(!profiles[0]?.full_name?.trim())return {status:'address',reply:'Complétez votre nom dans votre compte UNPRO pour poursuivre.'};
  const props=await rest('properties?select=id,city,address&id=eq.'+encodeURIComponent(home.propertyId)+'&user_id=eq.'+s.user.id+'&is_active=eq.true',s);
  const property=props[0];
  if(!property||! /\d/.test(property.address||'')||normalize(property.city)!==normalize(facts.city))return {status:'address',reply:'Choisissez la propriété pour ce projet.'};
@@ -127,40 +142,40 @@ window.requestRenoMatch=async function(facts){
  return {...data,status:data.match?'matched':'empty',leadId};
 };
 window.openAddressGate=openAddressGate;
+function validSlug(slug){return typeof slug==='string'&&/^[a-z0-9][a-z0-9-]{0,119}$/i.test(slug);}
 window.beginRenoBooking=async slug=>{
- if(!Object.hasOwn(actionsByProfile,slug))return;
+ if(!validSlug(slug))return;
  cancelIntro();stopVoiceCapture();sessionStorage.setItem('reno-booking-slug',slug);
  await openAddressGate();
 };
-async function wireProfileActions(){
+function wireProfileActions(){
  if(get('publicProfile').hidden)return;
  const slug=lastProfile;if(!Object.hasOwn(actionsByProfile,slug))return;
  get('bookPro').onclick=e=>{e.preventDefault();window.beginRenoBooking(slug);};
  get('quotePro').textContent='Consulter la fiche';
- const call=get('callPro');call.onclick=null;
- // ISR public booking phone verified at https://isroyal.ca/info (2026-11-29).
- const official=actionsByProfile[slug].callPro;
- if(/^tel:\+?\d{10,15}$/.test(official||'')){call.href=official;call.removeAttribute('aria-disabled');return;}
- call.removeAttribute('href');call.setAttribute('aria-disabled','true');
- try{
-  const rows=await rest('contractors?select=phone&slug=eq.'+encodeURIComponent(slug)+'&public_status=in.(verified_active,published_pending_verification)',{access_token:ANON});
-  if(lastProfile!==slug)return;
-  const phone=String(rows[0]?.phone||'').replace(/[\s().-]/g,'');
-  if(!/^\+?\d{10,15}$/.test(phone))throw Error('phone');
-  call.href='tel:'+phone;call.removeAttribute('aria-disabled');
- }catch{call.onclick=e=>{e.preventDefault();get('feedback').textContent='Le numéro est indisponible. Consultez la fiche de l’entreprise.';};}
+ const call=get('callPro');call.hidden=true;call.removeAttribute('href');call.onclick=null;
 }
 function scheduleClara(){
  clearTimeout(intro.timer);
  requestAnimationFrame(()=>{intro.timer=setTimeout(()=>{
-  if(document.hidden||currentLine||currentRecognition||recording)return;
+  if(window.renoEntryReady===false||window.claraVoicePaused||document.hidden||currentLine||currentRecognition||recording)return;
   if(!get('publicProfile').hidden){spoken=true;speakClara(MAUDE_LINES.profile,listen,!introduced);}
   else autoIntro();
- },1000);});
+ },0);});
 }
 const originalShowPage=showPage;window.removeEventListener('hashchange',originalShowPage);
 showPage=function(){originalShowPage();wireProfileActions();scheduleClara();};
 window.addEventListener('hashchange',showPage);
-const start=()=>{wireProfileActions();if(location.hash==='#address')openAddressGate();else scheduleClara();};
-document.readyState==='complete'?start():addEventListener('load',start,{once:true});
+function unlockNativeEntry(){
+ window.renoEntryReady=true;get('renoEntryGate').hidden=true;document.body.classList.remove('reno-locked');
+ for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=false;
+}
+window.renoEntryReady=false;
+const start=()=>{
+ wireProfileActions();
+ for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=true;
+ void openAddressGate();
+};
+document.readyState==='complete'?start():addEventListener('DOMContentLoaded',start,{once:true});
 })();
+

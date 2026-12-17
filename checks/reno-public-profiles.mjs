@@ -8,6 +8,7 @@ import ts from 'typescript';
 const html=fs.readFileSync('public/reno-bulles/index.html','utf8');
 const api=fs.readFileSync('public/reno-bulles/unpro-api.js','utf8');
 const orbit=fs.readFileSync('public/reno-bulles/orbit.js','utf8');
+const engine=fs.readFileSync('public/reno-bulles/clara-engine.js','utf8');
 const canonicalGates={exports:{}};
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('supabase/functions/match-lead/gates.ts','utf8'),{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
@@ -57,7 +58,7 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
   normalize:value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),
   dialogue:{history:[],facts:{service:'peinture',city:'Laval',paintingLocation:'Intérieur'},reply:'Quel est votre projet?',choices:[],ready:false},
   paintDialogue(){},dispatchClaraAnswer(){},stopVoiceCapture(){},dockCurrent(){},chooseBubble(){throw Error('Legacy prototype must not be selected');},
-  turnVersion:0,turnController:null,
+  turnVersion:0,turnController:null,beginRenoBooking:slug=>navigation.push('booking-gate:'+slug),beginRenoCall:slug=>navigation.push('call-gate:'+slug),
   __location:{href:'https://unpro.test/reno-bulles',origin:'https://unpro.test',assign:value=>navigation.push(value)},
  });
  w.HTMLElement.prototype.scrollIntoView=function(){};
@@ -67,6 +68,22 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
  const run=source=>vm.runInContext(`(function(location){\n${source}\n})(window.__location);`,ctx);
  run(api);
  return {w,get,requests,navigation,timers,runTimer(id){const timer=timers.get(id);assert.ok(timer,'Expected a pending timer');timers.delete(id);timer.callback(...timer.args);},close:()=>w.close(),start:()=>run(orbit),names:()=>[...w.document.querySelectorAll('#orbitCandidates .satellite:not(.orbit-pop) strong')].map(n=>n.textContent),paint:()=>w.paintDialogue()};
+}
+
+// An actual answer click stays in its slot and submits exactly once.
+{
+ const h=harness();try{
+  const calls=[];h.w.dialogue.reply='Dans quel état sont les surfaces?';
+  h.w.dialogue.choices=[{label:'Surfaces en bon état',value:'Surfaces en bon état'}];
+  h.w.dialogueUndo=[];h.w.bubbleView='search';h.w.selectionTone=()=>{};h.w.runClaraTurn=value=>calls.push(value);
+  h.w.eval(engine.slice(engine.indexOf('function paintDialogue()'),engine.indexOf('function stopVoiceCapture()')));
+  h.w.paintDialogue();
+  const button=h.get('answers').querySelector('button');
+  button.click();
+  assert.deepEqual(calls,['Surfaces en bon état']);
+  assert.equal(h.get('answers').classList.contains('is-selecting'),true);
+  assert.equal(button.style.getPropertyValue('--gather-x'),'');
+ }finally{h.close();}
 }
 
 // Regression for live SQLSTATE 42501: the security-invoker view rejects anon
@@ -207,16 +224,34 @@ function harness({profiles=[interior,both,distant],rows=profiles.map(row),fetchO
  }finally{h.close();}
 }
 
-// Published discovery never manufactures the final recommendation or booking path.
+// Only a confirmed match expands, uses the exact public logo, and links the owned
+// property to the existing booking route. No candidate may acquire these actions.
 {
- const h=harness();try{
+ const matchProfile=projection('10000000-0000-4000-8000-000000000009','synthetic-winner',{
+  name:'Entreprise retenue test',status:'verified_active',logo_url:'https://assets.example/logo.svg',
+ });
+ const h=harness({profiles:[interior,both,matchProfile]});try{
+  assert.equal(h.w.document.body.classList.contains('orbit-boot'),true);
   h.start();await flush();
-  h.w.dialogue.ready=true;h.w.renoRecommendation={status:'matched',match:{id:'synthetic-server-match',name:'Entreprise retenue test',slug:'synthetic-winner',score:91}};h.paint();
-  assert.deepEqual(h.names(),['Entreprise retenue test']);assert.match(h.get('orbitCandidates').textContent,/91 \/ 100/);
-  const actions=[...h.get('orbitResult').querySelectorAll('button')];
-  actions.find(b=>b.textContent==='Voir la fiche').click();actions.find(b=>b.textContent==='Prendre rendez-vous').click();
-  assert.deepEqual(h.navigation,['/entrepreneur/synthetic-winner','/entrepreneurs/synthetic-winner']);
+  assert.equal(h.w.document.body.classList.contains('orbit-boot'),false);
+  assert.equal(h.get('claraUniverse').dataset.matched,'false');
+  assert.equal(h.get('orbitCandidates').querySelector('.recommended-pro'),null);
+  h.w.dialogue.ready=true;
+  h.w.dialogue.reply='Je vous recommande Entreprise retenue test.';
+  h.w.home={confirmedLocation:true,propertyId:'00000000-0000-4000-8000-000000000001'};
+  h.w.renoRecommendation={status:'matched',match:{id:matchProfile.contractor.id,name:matchProfile.contractor.business_name,slug:matchProfile.contractor.slug,score:91}};h.paint();await flush();
+  assert.deepEqual(h.names(),['Entreprise retenue test']);
+  assert.equal(h.get('claraUniverse').dataset.matched,'true');
+  const prominent=h.get('orbitCandidates').querySelector('.recommended-pro');
+  assert.equal(prominent.querySelector('.satellite-logo').src,'https://assets.example/logo.svg');
+  assert.equal(prominent.querySelector('.recommendation-next').textContent,'→');
+  assert.doesNotMatch(prominent.textContent,/Fiche UNPRO/);
+  assert.match(h.get('orbitResult').textContent,/91 \/ 100/);
+  h.get('orbitResult').querySelector('.result-profile').click();prominent.click();assert.equal(h.get('orbitResult').querySelector('.result-call'),null);
+  assert.deepEqual(h.navigation,['/entrepreneur/synthetic-winner','booking-gate:synthetic-winner']);
+  assert.equal(await h.w.loadRenoMatchLogo({id:'wrong-synthetic-id',slug:'synthetic-winner'},new AbortController().signal),null);
   h.w.renoRecommendation={status:'empty',match:null};h.paint();assert.deepEqual(h.names(),[]);assert.equal(h.get('orbitResult').hidden,true);
+  assert.equal(h.get('claraUniverse').dataset.matched,'false');
   h.w.renoRecommendation={status:'address'};h.paint();assert.equal(h.get('orbitResult').hidden,true);assert.equal(h.get('orbitResult').querySelectorAll('button').length,0);assert.doesNotMatch(h.get('orbitCandidates').textContent,/\/ 100/);
  }finally{h.close();}
 }
@@ -266,3 +301,4 @@ for(const completion of ['before-retry','after-retry']){
 }
 
 console.log('PASS safe public index despite private-table 42501, bounded profile hydration, trade filtering beyond row 24, publication/discovery gates, actual orbit DOM, exact and canonical regional territories, interior-only exclusion, stale-response cancellation, bounded feed timeout, server-owned final match and retry.');
+
