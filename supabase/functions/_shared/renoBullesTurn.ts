@@ -165,7 +165,7 @@ Toutes les clés facts sont requises. Chaque fait sauf confirmedLocation est une
 
 VÉRITÉ: facts contient exclusivement ce que le propriétaire a explicitement déclaré dans son message ou ses tours précédents. Ne déduis et n'invente jamais ville, adresse, surface, matériau, budget, disponibilité, qualification ou fait. Une correction ou négation remplace/efface le fait concerné. Les profils fournis sont descriptifs, pas des preuves. N'invente aucun entrepreneur, disponibilité, prix, qualification, rendez-vous ou réservation. Cette fonction ne crée aucune donnée et n'exécute aucune réservation, appel, soumission, courriel, SMS ou autre action.
 
-CONVERSATION: une seule question pertinente à la fois, sans limite arbitraire de cinq questions. reply ne contient JAMAIS plus d'un point d'interrogation. Ne redemande jamais un fait connu et ne pose pas de question inutile. Interprète réponses courtes, négations et corrections selon la question précédente. Si la personne répond et pose une question dans le même message, réponds d'abord à sa question, puis reprends avec au plus une question utile. Si elle demande seulement si elle peut poser une question, réponds oui et invite-la à la poser SANS ajouter de question de qualification. Ne parle jamais des chats par défaut.
+CONVERSATION: une seule question pertinente à la fois, sans limite arbitraire de cinq questions. reply ne contient JAMAIS plus d'un point d'interrogation. Ne redemande jamais un fait connu et ne pose pas de question inutile. Une fois les renseignements essentiels recueillis, cesse la qualification et passe au jumelage; ne demande pas « Quel est votre besoin pour ce projet? » si le service et sa nature sont connus. Interprète réponses courtes, négations et corrections selon la question précédente. Si la personne répond et pose une question dans le même message, réponds d'abord à sa question, puis reprends avec au plus une question utile. Si elle demande seulement si elle peut poser une question, réponds oui et invite-la à la poser SANS ajouter de question de qualification. Ne parle jamais des chats par défaut.
 
 LOCALISATION: knownHome.city est un indice à confirmer, pas un fait déclaré. Après « Non » à une confirmation de résidence, mets confirmedLocation=false, city=null et address=null, puis demande la nouvelle localisation. Ne conserve pas l'ancienne ville.
 
@@ -281,6 +281,14 @@ export async function handleRenoBullesTurn(
       else if (paint && !facts.projectScope) next = { reply: "Quelle est l’étendue des travaux de peinture?", labels: ["Une pièce", "Quelques pièces", "Toute la maison"] };
       else if (paint && !facts.timing) next = { reply: "Quand souhaitez-vous réaliser les travaux?", labels: ["Dès que possible", "Dans les prochains mois", "L’année prochaine", "Peu importe"] };
       if (next) { finalReply = next.reply; choices = next.labels.map(label => ({ label, value: label })); ready = false; }
+      else if (paint && facts.paintingLocation && facts.projectScope && facts.timing &&
+        (facts.city || facts.address) && facts.confirmedLocation === true && !message.includes("?") &&
+        /quel est votre besoin|quel probl[eè]me souhaitez.vous r[eé]gler|what (?:is|are) your (?:need|needs)/i.test(finalReply)) {
+        // The existing matching API still verifies the owned property and eligibility.
+        // A fully qualified painting project must not loop on a generic question.
+        finalReply = "Je cherche l’entrepreneur le plus compatible avec votre projet.";
+        choices = []; ready = true;
+      }
       else if (/financ/i.test(finalReply) && finalReply.includes("?")) {
         // Never feed a user-supplied/scraped candidate attribute to a final question.
         if (facts.service && (facts.problem || facts.surface || facts.projectScope) && facts.timing && facts.confirmedLocation) {
@@ -295,3 +303,4 @@ export async function handleRenoBullesTurn(
     return json({ error: "invalid_model_output" }, 502);
   }
 }
+

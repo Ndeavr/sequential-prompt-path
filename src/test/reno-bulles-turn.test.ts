@@ -114,4 +114,25 @@ describe("Réno-Bulles — contrat backend isolé", () => {
     const data = await (await handleRenoBullesTurn(request(turn("Continue", state)), turn("Continue", state), "test-only", {}, 100)).json();
     expect(data.reply).not.toContain("financement"); expect(data.ready).toBe(true); expect(data.facts.financingPreference).toBeNull();
   });
+  it("passe au jumelage après une réponse de peinture complète, malgré une question générique du modèle", async () => {
+    const facts = { service: "peinture", paintingLocation: "Intérieur", projectScope: "Toute la maison", timing: "Dès que possible", city: "Laval", confirmedLocation: true };
+    const state = { facts, currentQuestion: "Dans quel état sont les surfaces?" };
+    const message = "Surfaces en bon état";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply("Quel est votre besoin pour ce projet?", { ...facts, surfaceCondition: message }, false)));
+    const data = await (await handleRenoBullesTurn(request(turn(message, state)), turn(message, state), "test-only", {}, 100)).json();
+    expect(data.ready).toBe(true);
+    expect(data.choices).toEqual([]);
+    expect(data.reply).toContain("Je cherche l’entrepreneur");
+    expect(data.facts.surfaceCondition).toBe(message);
+  });
+  it("ne force pas le jumelage lorsque le propriétaire pose une question", async () => {
+    const facts = { service: "peinture", paintingLocation: "Intérieur", projectScope: "Toute la maison", timing: "Dès que possible", city: "Laval", confirmedLocation: true };
+    const message = "Quel type de peinture conseillez-vous?";
+    const state = { facts };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(modelReply("Quel est votre besoin pour ce projet?", facts, false)));
+    const data = await (await handleRenoBullesTurn(request(turn(message, state)), turn(message, state), "test-only", {}, 100)).json();
+    expect(data.ready).toBe(false);
+  });
+
 });
+

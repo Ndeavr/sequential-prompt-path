@@ -30,9 +30,13 @@ try {
   for (const [width, height] of [[320, 568], [360, 640], [390, 844], [480, 800], [753, 900]]) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true,
       isMobile: width < 600, serviceWorkers: 'block' });
-    await context.route('**/*', route => {
+    let releaseOrbit;const bootGate=new Promise(resolve=>{releaseOrbit=resolve;});
+    await context.route('**/*', async route => {
       const url = new URL(route.request().url());
-      if (url.origin === origin && !url.pathname.startsWith('/api/')) return route.continue();
+      if (url.origin === origin && !url.pathname.startsWith('/api/')) {
+        if(url.pathname.endsWith('/orbit.js'))await bootGate;
+        return route.continue();
+      }
       // No credentials, microphone, real profiles, writes, or paid audio services.
       if (url.searchParams.get('route') === 'clara-turn') return route.fulfill({ json: {
         reply: 'Quel type de bâtiment souhaitez-vous faire peindre?', choices: [], ready: false, facts: {},
@@ -42,7 +46,11 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(origin + '/reno-bulles/');
+    await page.goto(origin + '/reno-bulles/', { waitUntil:'commit' });
+    try {
+      await page.locator('#orbitBoot').waitFor({state:'visible'});
+      assert.equal(await page.locator('#claraPanel').isVisible(),false, 'Legacy panel is never painted before orbit initializes');
+    } finally {releaseOrbit();}
     await page.waitForFunction(() => Boolean(document.querySelector('.glass-ribbons')));
     await page.evaluate(() => {
       window.cancelClaraIntro?.(); window.stopClaraSpeech?.(); window.claraGlass?.stop(); spoken = false;
@@ -80,6 +88,11 @@ try {
           decorationAbsolute: [...stage.querySelectorAll('.glass-ribbons,.glass-shine')]
             .every(node => getComputedStyle(node).position === 'absolute'),
           micExposed: voice.contains(document.elementFromPoint(v.x + v.width / 2, v.y + v.height / 2)),
+          choicesSeparate: [...document.querySelectorAll('#answers button')].every(node => {
+            const choice = node.getBoundingClientRect();
+            const orb = stage.getBoundingClientRect();
+            return choice.top >= orb.bottom - 2;
+          }),
           overflow: document.documentElement.scrollWidth > innerWidth,
           textTop: q.top,
           viewport: { width: innerWidth, height: innerHeight },
@@ -92,6 +105,7 @@ try {
       assert.ok(geometry.boxHeight >= geometry.lineHeight * 2, `${width}: reading area must not collapse`);
       assert.equal(geometry.questionVisible, true, `${width}: the complete current question is visible; ${JSON.stringify(geometry)}`);
       assert.equal(geometry.micExposed, true, `${width}: choice bubbles must not cover the microphone`);
+      assert.equal(geometry.choicesSeparate, true, `${width}: choices never enter Clara's reading circle`);
       assert.equal(geometry.overflow, false, `${width}: no horizontal page overflow`);
       await page.evaluate(() => {
         const stage = document.querySelector('.crystal-stage');
@@ -115,6 +129,30 @@ try {
     });
     assert.ok(transcript.height > transcript.lineHeight * 1.5, `${width}: live transcription wraps instead of one-line clipping`);
     assert.equal(transcript.lastLineReachable, true, `${width}: full live answer remains reachable`);
+    // The rendered, server-confirmed result is dominant; a synthetic public
+    // image avoids any outbound request. The real booking route is intercepted.
+    const bookingPath = '/book/synthetic-winner?source=reno-bulles&property=00000000-0000-4000-8000-000000000001';
+    await page.route('**/book/synthetic-winner?*', route => route.fulfill({ contentType: 'text/html', body: '<p>Booking handoff test</p>' }));
+    await page.evaluate(() => {
+      window.bubbleView = 'search';
+      window.loadRenoMatchLogo = async () => '/reno-bulles/reno-icon.svg';
+      home = { propertyId: '00000000-0000-4000-8000-000000000001', city: 'Laval', confirmedLocation: true };
+      dialogue = { ...dialogue, ready: true, choices: [], reply: 'Je vous recommande Entreprise synthétique.' };
+      window.renoRecommendation = { status: 'matched', match: { id: 'synthetic-winner-id', name: 'Entreprise synthétique', slug: 'synthetic-winner', score: 91 } };
+      paintDialogue();
+    });
+    const winner = page.locator('.recommended-pro');
+    await winner.locator('img.satellite-logo').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => {
+      const winner = document.querySelector('.recommended-pro')?.getBoundingClientRect();
+      const clara = document.querySelector('.crystal-stage')?.getBoundingClientRect();
+      return winner && clara && winner.width > clara.width * 1.8 && winner.bottom <= clara.top + 2;
+    });
+    assert.equal(await winner.locator('.recommendation-next').textContent(), '→');
+    assert.match(await page.locator('#orbitResult').innerText(), /Je vous recommande/);
+    assert.doesNotMatch(await winner.innerText(), /Fiche UNPRO/);
+    await winner.click();
+    await page.waitForURL(origin + bookingPath);
     assert.deepEqual(errors, [], `${width}: no runtime errors`);
     await context.close();
     console.log(`PASS ${width}×${height}: question, transcript, microphone hit area, anchored text, no overflow.`);
@@ -123,3 +161,4 @@ try {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
 }
+

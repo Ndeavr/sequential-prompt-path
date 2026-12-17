@@ -9,6 +9,22 @@
 // canonical profile projection. The security-invoker contractor view requires
 // private base-table privileges and must not be queried by anonymous visitors.
 // These are descriptive profiles, never a substitute for the authenticated matcher.
+// Retrieve only the canonical public projection, never a private contractor column.
+function publicLogo(value){
+ if(typeof value!=='string'||!value.trim())return null;
+ try{const parsed=new URL(value,location.origin);return (parsed.protocol==='https:'||parsed.origin===location.origin)&&!parsed.username&&!parsed.password?parsed.href:null;}catch{return null;}
+}
+window.loadRenoMatchLogo=async function(match,signal){
+ if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(match?.slug||''))return null;
+ const response=await original('https://clmaqdnphbndvmmqvpff.supabase.co/rest/v1/rpc/get_contractor_public_profile',{
+  method:'POST',headers:{apikey:publicKey,Authorization:'Bearer '+publicKey,'Content-Type':'application/json'},
+  body:JSON.stringify({_slug:match.slug}),signal,cache:'no-store',
+ });
+ if(!response.ok)return null;
+ const data=await response.json(),c=data?.contractor;
+ if(c?.id!==match.id||c.is_published!==true||c.is_discoverable!==true||c.public_status!=='verified_active'||data.public_page?.is_published!==true)return null;
+ return publicLogo(c.logo_url);
+};
 window.loadRenoPublicProfiles=async function(serviceName,signal){
  const normalizeService=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const servicePattern=[/isol|insulat/,/toit|roof/,/plomb|plumb/,/peint|paint/,/thermopompe|heat|climat/,/cloture|fenc/,/abri|shelter/].find(rx=>rx.test(normalizeService(serviceName)));
@@ -32,7 +48,7 @@ window.loadRenoPublicProfiles=async function(serviceName,signal){
   for(let i=0;i<details.length;i++){
    const data=details[i],c=data?.contractor,row=unique[offset+i];
    if(!c||c.id!==row.id||c.is_published!==true||c.is_discoverable!==true||data.public_page?.is_published!==true||!['verified_active','published_pending_verification'].includes(c.public_status)||typeof c.business_name!=='string')continue;
-   const profile={id:c.id,slug:row.slug,name:c.business_name,trade:c.specialty||'',publicStatus:c.public_status,
+   const profile={id:c.id,slug:row.slug,name:c.business_name,trade:c.specialty||'',publicStatus:c.public_status,logoUrl:publicLogo(c.logo_url),
     areas:Array.isArray(data.service_areas)?data.service_areas.map(a=>a.city_name).filter(a=>typeof a==='string'):[],
     services:Array.isArray(data.services)?data.services.filter(s=>s&&typeof s==='object'&&s.is_active!==false).map(s=>[s.category,s.service_name_fr,s.service_name_en].filter(Boolean).join(' ')):[]};
    // The public page index has no specialty column. Classify only after the
@@ -43,3 +59,4 @@ window.loadRenoPublicProfiles=async function(serviceName,signal){
  }
  return results;
 };})();
+

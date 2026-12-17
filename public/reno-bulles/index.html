@@ -2,7 +2,7 @@
 <html lang="fr-CA">
 <head>
 <base target="_top">
-<script src="/reno-bulles/unpro-api.js?v=20261215-public-index"></script>
+<script src="/reno-bulles/unpro-api.js?v=20261217-recommendation"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/reno-bulles/manifest.webmanifest"><meta name="theme-color" content="#060D1B"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/reno-bulles/reno-icon-192.png"><script defer src="/reno-bulles/pwa.js"></script>
@@ -198,11 +198,11 @@ body{background:#171718}
 </style>
 <link rel="stylesheet" href="/reno-bulles/conversation.css"><link rel="stylesheet" href="/reno-bulles/orbit.css"><link rel="stylesheet" href="/reno-bulles/clara-glass.css">
 <script defer src="/reno-bulles/reno-app.js?v=20261215-clara-startup"></script>
-<script defer src="/reno-bulles/clara-engine.js?v=20261215-clara-startup"></script>
+<script defer src="/reno-bulles/clara-engine.js?v=20261217-recommendation"></script>
 <script defer src="/reno-bulles/address-gate.js?v=20261215-clara-startup"></script>
 <script defer src="/reno-bulles/microphone-access.js"></script>
 <script defer src="/reno-bulles/bubble-popularity.js"></script>
-<script defer src="/reno-bulles/unpro-profile.js"></script><script defer src="/reno-bulles/orbit.js?v=20261215-profile-text-voice"></script><script defer src="/reno-bulles/clara-scroll.js"></script><script defer src="/reno-bulles/clara-glass.js"></script>
+<script defer src="/reno-bulles/unpro-profile.js"></script><script defer src="/reno-bulles/orbit.js?v=20261217-recommendation"></script><script defer src="/reno-bulles/clara-scroll.js"></script><script defer src="/reno-bulles/clara-glass.js"></script>
 <style>
 #bubblePage .page-title #fullscreenToggle{width:44px;height:44px;border-radius:50%;overflow:hidden}
 #fullscreenToggle[aria-pressed="true"]{background:#F5F8FF20}
@@ -212,15 +212,22 @@ body{background:#171718}
 #fullscreenMessage[hidden]{display:none}#fullscreenMessage button{min-height:44px;margin-top:8px}
 html:fullscreen,html:-webkit-full-screen{background:#0b1220;overflow:auto}
 </style>
+<style>
+#orbitBoot{display:none}
+body.orbit-boot #orbitBoot{display:grid;place-items:center;min-height:clamp(280px,57svh,480px);gap:8px}
+body.orbit-boot #bubblePage :is(#claraPanel,#map,#legend,#mapOptions,.catalog-notice,.bottom-share,nav[aria-label="Aide Réno-Bulles"]){display:none!important}
+#orbitBoot .boot-orb{width:clamp(200px,57vw,280px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:50%;border:1px solid #bbe7ff;box-shadow:inset 2px 4px 18px #eefaff80,inset -5px -8px 25px #03d8f966,0 12px 50px #09132f88;background:radial-gradient(ellipse at 24% 12%,#e8efff99,transparent 34%),radial-gradient(ellipse at 73% 90%,#00d9f56b,transparent 45%),radial-gradient(ellipse at 80% 25%,#6b36bf99,transparent 55%),#101d38;color:#f5f8ff;font-size:1rem}
+#orbitBoot strong{font-size:1.2rem}
+</style><script>setTimeout(()=>{const retry=document.getElementById('orbitBootRetry');if(retry)retry.hidden=false;},6000);</script>
 <script defer src="/reno-bulles/fullscreen.js"></script>
-<link rel="icon" type="image/svg+xml" href="/reno-bulles/reno-icon.svg"><link rel="stylesheet" href="/reno-bulles/identity.css?v=20261216-premium-motion"><meta property="og:image" content="https://unpro.ca/reno-bulles/reno-social.png"><script defer src="/reno-bulles/identity.js?v=20261130"></script><script defer src="/reno-bulles/voice-session.js?v=20261215-clara-startup"></script><meta name="reno-bulles-revision" content="20261216-premium-motion"></head>
-<body>
+<link rel="icon" type="image/svg+xml" href="/reno-bulles/reno-icon.svg"><link rel="stylesheet" href="/reno-bulles/identity.css?v=20261217-recommendation"><meta property="og:image" content="https://unpro.ca/reno-bulles/reno-social.png"><script defer src="/reno-bulles/identity.js?v=20261217-recommendation"></script><script defer src="/reno-bulles/voice-session.js?v=20261215-clara-startup"></script><meta name="reno-bulles-revision" content="20261217-recommendation"></head>
+<body class="orbit-boot">
 <aside id="fullscreenMessage" role="status" hidden><span></span><br><button type="button">Fermer</button></aside>
 
 <main id="bubblePage">
 <div class="page-title"><h1 class="forge-title unpro-lockup"><span class="unpro-house" aria-hidden="true"></span><img src="/reno-bulles/reno-logo-master.svg" alt="Réno-Bulles par UNPRO"></h1><button id="fullscreenToggle" class="share-button" type="button" aria-label="Agrandir l’écran" title="Agrandir l’écran" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
 
-<div id="claraHome"></div><section id="claraPanel" class="clara" aria-label="Clara">
+<div id="orbitBoot" role="status"><div class="boot-orb"><strong>Clara</strong><span>Un instant…</span></div><a href="/reno-bulles/" id="orbitBootRetry" hidden>Réessayer</a></div><div id="claraHome"></div><section id="claraPanel" class="clara" aria-label="Clara">
 
 <div class="crystal-stage">
 <button type="button" id="voice" class="crystal-button"><span class="crystal" id="crystal" data-state="idle" aria-hidden="true"><span></span></span><span id="voiceLabel">Écouter Clara</span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
@@ -298,3 +305,4 @@ html:fullscreen,html:-webkit-full-screen{background:#0b1220;overflow:auto}
 
 </body>
 </html>
+

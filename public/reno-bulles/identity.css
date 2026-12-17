@@ -200,3 +200,83 @@ body.orbit-experience #map .bubble.bubble-leader {
 body.orbit-experience #bubblePage #answers.choice-bubbles:not(.is-selecting) button {
   animation-delay:var(--orb-phase),clamp(0ms,calc(var(--i,0) * 45ms),180ms) !important;
 }
+
+
+/* A choice owns its own touch/reading zone. No selection may travel across Clara's text. */
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles {
+  height:clamp(265px,77vw,335px);
+  margin-bottom:0;
+}
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles .crystal-stage {
+  top:50%;
+}
+body.orbit-experience #bubblePage #answers.choice-bubbles {
+  position:static;inset:auto;display:flex!important;flex-wrap:wrap;justify-content:center;
+  gap:10px;max-width:440px;margin:4px auto 10px!important;padding:4px;
+  pointer-events:auto;z-index:auto;
+}
+body.orbit-experience #bubblePage #answers.choice-bubbles:empty {display:none!important}
+body.orbit-experience #bubblePage #answers.choice-bubbles button {
+  position:relative;inset:auto!important;transform:none!important;
+  flex:0 0 auto;width:clamp(87px,25vw,116px)!important;
+  min-height:0;height:auto;aspect-ratio:1!important;max-width:none;
+  font-size:clamp(.875rem,3.7vw,1rem);padding:10px 7px;
+}
+body.orbit-experience #bubblePage #answers.choice-bubbles.is-selecting button.is-chosen {
+  transform:none!important;scale:1.05;filter:brightness(1.22);z-index:auto;
+}
+body.orbit-experience #bubblePage #answers.choice-bubbles.is-selecting button:not(.is-chosen) {
+  transform:none!important;opacity:.35;
+}
+body.orbit-experience #bubblePage.is-home #answers.choice-bubbles {display:none!important}
+#orbitCandidates .satellite-logo {
+  display:block;object-fit:contain;width:50%;height:34%;max-height:44px;
+  border-radius:6px;flex:none;
+}
+
+/* The real, server-confirmed match becomes the focus, never a discovery profile. */
+body.orbit-experience #bubblePage #claraUniverse[data-matched="true"] {
+  height:clamp(340px,100vw,440px);margin:2px auto;
+}
+body.orbit-experience #bubblePage #claraUniverse[data-matched="true"] .crystal-stage {
+  top:86%!important;width:100px!important;height:100px!important;padding:8px!important;
+  gap:2px!important;transition:top 650ms cubic-bezier(.2,.8,.2,1),width 650ms cubic-bezier(.2,.8,.2,1),height 650ms cubic-bezier(.2,.8,.2,1)!important;
+}
+body.orbit-experience #bubblePage #claraUniverse[data-matched="true"] .clara-name {font-size:.92rem;padding:0;border:0}
+body.orbit-experience #bubblePage #claraUniverse[data-matched="true"] .crystal-transcript {
+  display:none!important;
+}
+body.orbit-experience #orbitCandidates .satellite.recommended-pro {
+  width:clamp(214px,64vw,280px);height:auto;aspect-ratio:1;z-index:4;
+  padding:20px 22px;gap:7px;animation:none;
+  transition:left 650ms cubic-bezier(.2,.8,.2,1),top 650ms cubic-bezier(.2,.8,.2,1),width 650ms cubic-bezier(.2,.8,.2,1),filter 200ms ease,scale 300ms ease;
+  box-shadow:inset 2px 5px 16px #e4f8ff99,inset -7px -9px 22px #05c9ef60,0 0 30px #77e5ff40,0 14px 42px #0006!important;
+}
+body.orbit-experience #orbitCandidates .satellite.recommended-pro strong {
+  font-size:clamp(1.08rem,4.7vw,1.55rem);line-height:1.12;text-wrap:balance;
+}
+#orbitCandidates .recommended-pro .satellite-logo {width:60%;height:30%;max-height:85px;object-fit:contain}
+#orbitCandidates .recommendation-label {font-size:.78rem;color:#dbf7ff;line-height:1.15}
+#orbitCandidates .recommendation-next {
+  display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;
+  color:#072138;background:linear-gradient(150deg,#f6fcff,#91def0);
+  font-size:1.65rem;line-height:1;box-shadow:0 2px 12px #80e9ff50;
+}
+body.orbit-experience #bubblePage #orbitResult:has(.recommendation-copy) {
+  background:none;border:none;box-shadow:none;text-align:center;margin:0 auto 8px;padding:0 12px;
+}
+#orbitResult .recommendation-copy {font-size:1rem;line-height:1.4;margin:0 0 8px;color:#f0f6ff}
+#orbitResult button.result-profile {
+  width:auto;background:transparent;color:#d8f4ff;border:1px solid #8ecdea70;border-radius:999px;
+  font-size:.85rem;font-weight:500;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.orbit-experience #bubblePage #claraUniverse[data-matched="true"] .crystal-stage,
+  body.orbit-experience #orbitCandidates .satellite.recommended-pro {transition:none!important}
+}
+@media(prefers-reduced-motion:no-preference){
+  body.orbit-experience #orbitCandidates .satellite.recommended-pro:not(.orbit-pop) {animation:recommendation-rise 650ms cubic-bezier(.2,.8,.2,1) both}
+  @keyframes recommendation-rise {from{scale:.62;opacity:.55}to{scale:1;opacity:1}}
+}
+body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-candidate-count="1"]:not(.has-choice-bubbles) {height:clamp(365px,106vw,440px)}
+body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-candidate-count="1"]:not(.has-choice-bubbles) .crystal-stage{top:66%}
