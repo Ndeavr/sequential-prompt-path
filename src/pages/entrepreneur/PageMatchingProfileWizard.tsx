@@ -147,6 +147,7 @@ export default function PageMatchingProfileWizard() {
         utm_source: sp.get("utm_source"),
         utm_medium: sp.get("utm_medium"),
         utm_campaign: sp.get("utm_campaign"),
+        utm_content: sp.get("utm_content"),
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -248,7 +249,7 @@ export default function PageMatchingProfileWizard() {
       event_source: "app",
       current_path: "/entrepreneurs/profil",
       step: "matching_profile",
-      metadata: { audit_id: auditId, outreach_token: activationToken, ref: affiliateRef },
+      metadata: { audit_id: auditId, outreach_token: activationToken, ref: affiliateRef, utm_content: sp.get("utm_content") },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -1182,7 +1182,8 @@ export const AppRouter = () => (
         <Route path="/entrepreneur/garantie" element={<PageGuaranteeCalculator />} />
         <Route path="/entrepreneur/calculateur-forfait" element={<Navigate to="/entrepreneur/devis-personnalise" replace />} />
 
-        <Route path="/entrepreneurs/audit-ia" element={<PageAiRecommendationAudit />} />
+        <Route path="/entrepreneurs/audit-ia" element={<PageAiRecommendationAudit key="audit" />} />
+        <Route path="/entrepreneurs/decouvrir-mon-profil" element={<PageAiRecommendationAudit key="profile-reveal" />} />
         <Route path="/entrepreneurs/thermopompes" element={<Suspense fallback={<LazyFallback />}><PageThermopompes /></Suspense>} />
         <Route path="/calendrier-intelligent" element={<Suspense fallback={<LazyFallback />}><PageCalendrierIntelligent /></Suspense>} />
         <Route path="/entrepreneurs/activation-350" element={<Suspense fallback={<LazyFallback />}><PageActivation350 /></Suspense>} />
