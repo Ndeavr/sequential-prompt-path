@@ -66,6 +66,7 @@ export default function CompatibilityAdminPanel({ contractorId }: { contractorId
           <CompatibilityAdminEditor
             contractorId={contractorId}
             answers={(profile?.answers as any) ?? null}
+            tradePack={data?.tradePack} specialty={data?.specialty} serviceNames={data?.serviceNames} domainReviewRequired={data?.domainReviewRequired}
           />
           <Button asChild variant="outline" size="sm">
             <Link to={`/admin/contractors/${contractorId}/compatibilite`}>
@@ -77,7 +78,7 @@ export default function CompatibilityAdminPanel({ contractorId }: { contractorId
 
       <CardContent className="space-y-5">
         <ProfileInviteLinkControl contractorId={contractorId} />
-        {!profile ? (
+        {data?.domainReviewRequired ? <p className="text-sm text-muted-foreground">Les anciennes préférences ne correspondent pas au métier. Révision des réponses et des règles requise avant réutilisation.</p> : !profile ? (
           <p className="text-sm text-muted-foreground">
             Aucune donnée. Ouvrez « Modifier » pour remplir le profil avec l'entrepreneur.
           </p>

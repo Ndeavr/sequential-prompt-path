@@ -20,6 +20,12 @@ import {
   ISOLATION_TRADE_PACK,
 } from "./compatibilityIsolation";
 
+import { DOMAIN_OPTIONS } from "../../supabase/functions/_shared/compatibilityDomainOptions";
+import { normalizeCompatibilityTerm } from "../../supabase/functions/_shared/compatibilityPackPolicy";
+
+const commonQuestions = COMPAT_PROJECT_QUESTIONS.filter(q => q.dimension === "project_type" || q.key === "winter_work");
+const commonPrequal = COMPAT_PREQUAL.filter(q => ["photos","address","budget_range","owner_decision","timeline"].includes(q.criterion));
+
 export interface CompatPack {
   id: string;
   label: string;
@@ -45,10 +51,28 @@ export const COMPAT_PACKS: Record<string, CompatPack> = {
   },
 };
 
-export const DEFAULT_TRADE_PACK = TRADE_PACK;
+for (const [id, def] of Object.entries(DOMAIN_OPTIONS)) {
+  COMPAT_PACKS[id] = {
+    id, label: def.label,
+    services: def.services.map(([slug,label]) => ({ slug,label })),
+    projectQuestions: [...commonQuestions, ...def.projects.map(([dimension,key,label]) => ({ dimension,key,label }))],
+    prequal: [...commonPrequal, ...def.prequal.map(([criterion,label]) => ({ criterion,label }))],
+  };
+}
 
-export function getCompatPack(id?: string | null): CompatPack {
-  return (id && COMPAT_PACKS[id]) || COMPAT_PACKS[DEFAULT_TRADE_PACK];
+export const DEFAULT_TRADE_PACK = "metier_specifique";
+
+export function getCompatPack(id?: string | null, specialty?: string | null, services: string[] = []): CompatPack {
+  if (id && COMPAT_PACKS[id]) return COMPAT_PACKS[id];
+  const labels = [specialty, ...services].filter((x): x is string => typeof x === "string" && !!x.trim());
+  const unique = new Map(labels.map(label => [normalizeCompatibilityTerm(label).replace(/ /g, "_"), label]));
+  return {
+    id: DEFAULT_TRADE_PACK,
+    label: specialty?.trim() || "Services à confirmer",
+    services: [...unique].filter(([slug]) => Boolean(slug)).map(([slug,label]) => ({slug,label})),
+    projectQuestions: commonQuestions,
+    prequal: commonPrequal,
+  };
 }
 
 /** Dimensions débloquées par les services retenus (priority ou accepted). */

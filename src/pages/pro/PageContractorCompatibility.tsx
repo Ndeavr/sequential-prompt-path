@@ -31,13 +31,10 @@ import {
   type TerritoryTier,
   type TriAnswer,
 } from "@/config/compatibilityExcavation";
-import { COMPAT_PACKS, getCompatPack, packVisibleProjectQuestions } from "@/config/compatibilityPacks";
+import { getCompatPack, packVisibleProjectQuestions } from "@/config/compatibilityPacks";
 import { useContractorCompatibility } from "@/hooks/useContractorCompatibility";
-import { serviceSlug, useDetectedContractorServices } from "@/hooks/useDetectedContractorServices";
+import { useDetectedContractorServices } from "@/hooks/useDetectedContractorServices";
 import {
-  detectTrade,
-  servicesForTrade,
-  useTradeTaxonomy,
   normalizeTerm,
 } from "@/hooks/useTradeTaxonomy";
 import ServiceTriageBoard, { type ServiceEntries } from "@/components/contractor-compatibility/ServiceTriageBoard";
@@ -86,8 +83,8 @@ export default function PageContractorCompatibility() {
   const navigate = useNavigate();
   const {
     contractorId,
-    profile,
     tradePack,
+    specialty, serviceNames, domainReviewRequired,
     loadError,
     answers,
     update,
@@ -103,9 +100,8 @@ export default function PageContractorCompatibility() {
   const [done, setDone] = useState(false);
   const [newCity, setNewCity] = useState("");
 
-  const pack = useMemo(() => getCompatPack(tradePack), [tradePack]);
+  const pack = useMemo(() => getCompatPack(tradePack, specialty, serviceNames), [tradePack, specialty, serviceNames]);
   const { data: detected, isLoading: detecting } = useDetectedContractorServices(contractorId);
-  const { taxonomy } = useTradeTaxonomy();
   const prefilled = useRef(false);
 
   /**
@@ -114,7 +110,7 @@ export default function PageContractorCompatibility() {
    * Tout le reste part « À classer ». Rien n'est inventé si la détection est vide.
    */
   useEffect(() => {
-    if (prefilled.current || isLoading || detecting) return;
+    if (domainReviewRequired || prefilled.current || isLoading || detecting) return;
     if (!detected || detected.length === 0) return;
     if (Object.keys(answers.services).length > 0) {
       prefilled.current = true;
@@ -122,8 +118,10 @@ export default function PageContractorCompatibility() {
     }
     prefilled.current = true;
     const next: ServiceEntries = {};
-    const proven = detected.filter((d) => d.is_primary && (d.source === "verified" || d.source === "google"));
-    const rest = detected.filter((d) => !proven.includes(d));
+    const allowed = new Set(pack.services.flatMap(s => [normalizeTerm(s.slug), normalizeTerm(s.label)]));
+    const relevant = detected.filter(s => allowed.has(normalizeTerm(s.slug)) || allowed.has(normalizeTerm(s.label)));
+    const proven = relevant.filter((d) => d.is_primary && (d.source === "verified" || d.source === "google"));
+    const rest = relevant.filter((d) => !proven.includes(d));
     proven.forEach((d, i) => {
       next[d.slug] = { stance: "priority", label: d.label, source: d.source, order: i };
     });
@@ -131,7 +129,7 @@ export default function PageContractorCompatibility() {
       next[d.slug] = { stance: "unsorted", label: d.label, source: d.source, order: i };
     });
     update((a) => ({ ...a, services: next as typeof a.services }));
-  }, [detected, detecting, isLoading, answers.services, update]);
+  }, [detected, detecting, isLoading, answers.services, update, domainReviewRequired, pack, serviceNames, specialty]);
 
   /**
    * Sous-services connexes, toujours reliés au métier réel.
@@ -139,51 +137,17 @@ export default function PageContractorCompatibility() {
    * 2. À défaut, pack métier existant.
    * Jamais une liste générique d'autres métiers.
    */
-  const suggestRelated = useCallback(
-    (slug: string, label: string) => {
-      const typed = label || slug;
-      const trade = detectTrade(taxonomy, typed);
-      if (trade) {
-        const kids = servicesForTrade(taxonomy, trade.slug);
-        const typedNorm = normalizeTerm(typed);
-        const out = kids
-          .filter((c) => c.slug !== slug && normalizeTerm(c.label) !== typedNorm)
-          .map((c) => ({ slug: c.slug, label: c.label }));
-        if (out.length > 0) return out;
-      }
-      const norm = (v: string) => serviceSlug(v);
-      const target = norm(typed);
-      const match = Object.values(COMPAT_PACKS).find((p) =>
-        p.services.some((s) => s.slug === slug || norm(s.label) === target),
-      );
-      if (!match) return [];
-      return match.services
-        .filter((s) => s.slug !== slug && norm(s.label) !== target)
-        .map((s) => ({ slug: s.slug, label: s.label }));
-    },
-    [taxonomy],
-  );
+  const suggestRelated = useCallback((slug: string, label: string) => {
+    const normalized = normalizeTerm(label || slug);
+    return pack.services.filter(s => normalizeTerm(s.slug) !== normalized && normalizeTerm(s.label) !== normalized)
+      .map(s => ({ slug: s.slug, label: s.label }));
+  }, [pack]);
 
   /**
    * Catalogue de l'étape 1 : sous-services du métier réellement détecté,
    * complétés par le pack métier. Aucun métier étranger n'est proposé.
    */
-  const serviceCatalog = useMemo(() => {
-    const primaryLabel =
-      detected?.find((d) => d.is_primary)?.label ??
-      detected?.[0]?.label ??
-      (profile as { trade_pack?: string | null } | null)?.trade_pack ??
-      null;
-    const trade = detectTrade(taxonomy, primaryLabel);
-    const fromTaxonomy = trade
-      ? servicesForTrade(taxonomy, trade.slug).map((c) => ({ slug: c.slug, label: c.label }))
-      : [];
-    const merged = new Map<string, { slug: string; label: string }>();
-    for (const entry of [...fromTaxonomy, ...pack.services.map((s) => ({ slug: s.slug, label: s.label }))]) {
-      if (!merged.has(entry.slug)) merged.set(entry.slug, entry);
-    }
-    return Array.from(merged.values());
-  }, [taxonomy, detected, profile, pack]);
+  const serviceCatalog = useMemo(() => pack.services.map(s => ({ slug: s.slug, label: s.label })), [pack]);
 
 
   const classifiedServices = useMemo(
@@ -217,6 +181,7 @@ export default function PageContractorCompatibility() {
 
   const dimensionTitles: Record<string, string> = {
     project_type: "Types de projets",
+    peinture: "Conditions de peinture", plomberie: "Conditions de plomberie", toiture: "Conditions de toiture", electricite: "Conditions électriques",
     foundation: "Types de fondations",
     crack: "Fissures",
     water: "Eau et intérieur",
@@ -254,6 +219,8 @@ export default function PageContractorCompatibility() {
       </div>
     );
   }
+
+  if (domainReviewRequired) return <div className="mx-auto max-w-lg px-4 py-20 text-center">Des réponses historiques appartiennent à un autre métier. Une correction UNPRO est nécessaire avant de modifier le questionnaire. Les réponses communes sont conservées.</div>;
 
   // ── Écran de résumé ────────────────────────────────────────────────
   if (done) {

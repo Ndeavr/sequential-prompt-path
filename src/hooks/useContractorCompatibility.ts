@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { toast } from "sonner";
+import { scopeCompatibilityAnswers, hasOutOfDomainAnswers } from "../../supabase/functions/_shared/compatibilityAnswerScope";
 import { resolveCompatibilityPack } from "../../supabase/functions/_shared/compatibilityPackPolicy";
 import {
   TOTAL_COMPAT_STEPS,
@@ -117,9 +118,9 @@ export function useContractorCompatibility(options: Options = {}) {
           .maybeSingle();
         cid = c?.id ?? null;
       }
-      if (!cid) return { contractor_id: null, profile: null, areas: [] as any[] };
+      if (!cid) return { contractor_id: null, profile: null, areas: [] as any[], trade_pack: undefined, specialty: null, serviceNames: [] as string[], domainReviewRequired: false };
 
-      const [profileResult, areasResult] = await Promise.all([
+      const [profileResult, areasResult, servicesResult] = await Promise.all([
         supabase
           .from("contractor_compatibility_profiles")
           .select("*")
@@ -129,10 +130,19 @@ export function useContractorCompatibility(options: Options = {}) {
           .from("contractor_service_areas")
           .select("id, city_name")
           .eq("contractor_id", cid),
+        supabase.from("contractor_services").select("service_name_fr").eq("contractor_id", cid).eq("is_active", true),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (areasResult.error) throw areasResult.error;
-      return { contractor_id: cid, profile: profileResult.data, areas: areasResult.data ?? [], trade_pack: resolveCompatibilityPack(profileResult.data?.trade_pack, domain?.specialty) };
+      if (servicesResult.error) throw servicesResult.error;
+      const specialty = domain?.specialty ?? null;
+      const serviceNames = (servicesResult.data ?? []).map(s => s.service_name_fr).filter((s): s is string => !!s);
+      const trade_pack = resolveCompatibilityPack(profileResult.data?.trade_pack, specialty, serviceNames);
+      const raw = mergeAnswers(profileResult.data?.answers);
+      const scoped = scopeCompatibilityAnswers(raw, trade_pack, specialty, serviceNames);
+      const domainReviewRequired = hasOutOfDomainAnswers(raw, scoped);
+      return { contractor_id: cid, profile: profileResult.data, areas: areasResult.data ?? [], trade_pack, specialty, serviceNames, domainReviewRequired };
+
     },
   });
 
@@ -140,8 +150,8 @@ export function useContractorCompatibility(options: Options = {}) {
     if (!data || hydrated.current) return;
     hydrated.current = true;
     if (data.profile) {
-      setAnswers(mergeAnswers(data.profile.answers));
-      setStep(Math.min(Math.max(data.profile.current_step ?? 1, 1), TOTAL_COMPAT_STEPS));
+      setAnswers(scopeCompatibilityAnswers(mergeAnswers(data.profile.answers), data.trade_pack ?? "metier_specifique", data.specialty, data.serviceNames));
+      setStep(data.domainReviewRequired ? 1 : Math.min(Math.max(data.profile.current_step ?? 1, 1), TOTAL_COMPAT_STEPS));
     }
   }, [data]);
 
@@ -203,6 +213,9 @@ export function useContractorCompatibility(options: Options = {}) {
     contractorId: data?.contractor_id ?? null,
     profile: data?.profile ?? null,
     tradePack: data?.trade_pack,
+    specialty: data?.specialty,
+    serviceNames: data?.serviceNames ?? [],
+    domainReviewRequired: data?.domainReviewRequired ?? false,
     loadError,
     existingAreas: (data?.areas ?? []) as { id: string; city_name: string }[],
     answers,
@@ -222,15 +235,24 @@ export function useCompatibilitySnapshot(contractorId?: string | null) {
     queryKey: ["contractor-compatibility-snapshot", contractorId],
     enabled: !!contractorId,
     queryFn: async () => {
-      const [profile, services, projects, territories, prequal, rules] = await Promise.all([
+      const [profile, services, projects, territories, prequal, rules, domain, activeServices] = await Promise.all([
         supabase.from("contractor_compatibility_profiles").select("*").eq("contractor_id", contractorId!).maybeSingle(),
         supabase.from("contractor_service_preferences").select("*").eq("contractor_id", contractorId!),
         supabase.from("contractor_project_preferences").select("*").eq("contractor_id", contractorId!),
         supabase.from("contractor_territory_preferences").select("*").eq("contractor_id", contractorId!),
         supabase.from("contractor_prequalification_requirements").select("*").eq("contractor_id", contractorId!),
         supabase.from("contractor_matching_rules").select("*").eq("contractor_id", contractorId!).eq("is_active", true),
+        supabase.from("contractors").select("specialty").eq("id", contractorId!).single(),
+        supabase.from("contractor_services").select("service_name_fr").eq("contractor_id", contractorId!).eq("is_active", true),
       ]);
+      if (domain.error || activeServices.error || profile.error) throw domain.error ?? activeServices.error ?? profile.error;
+      const specialty = domain.data?.specialty ?? null;
+      const serviceNames = (activeServices.data ?? []).map(s => s.service_name_fr).filter((s): s is string => !!s);
+      const tradePack = resolveCompatibilityPack(profile.data?.trade_pack, specialty, serviceNames);
+      const original = mergeAnswers(profile.data?.answers);
+      const scoped = scopeCompatibilityAnswers(original, tradePack, specialty, serviceNames);
       return {
+        specialty, serviceNames, tradePack, domainReviewRequired: hasOutOfDomainAnswers(original, scoped),
         profile: profile.data,
         services: services.data ?? [],
         projects: projects.data ?? [],

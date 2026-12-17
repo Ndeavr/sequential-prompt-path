@@ -13,17 +13,8 @@ import {
 
 const PROVENANCE = ["public_source", "confirmed_by_company"] as const;
 
-const TRADE_PACKS = ["excavation_fondation", "isolation_entretoit"] as const;
-
-/** Le pack déjà enregistré prime ; sinon il est déduit de la spécialité de la fiche. */
-function resolveTradePack(stored?: string | null, specialty?: string | null): string {
-  if (stored && (TRADE_PACKS as readonly string[]).includes(stored)) return stored;
-  const s = (specialty ?? "").toLowerCase();
-  if (/isolation|entretoit|urethane|ur\u00e9thane|ventilation|vermiculite/.test(s)) {
-    return "isolation_entretoit";
-  }
-  return "excavation_fondation";
-}
+import { resolveCompatibilityPack } from "../_shared/compatibilityPackPolicy.ts";
+import { scopeCompatibilityAnswers, hasOutOfDomainAnswers } from "../_shared/compatibilityAnswerScope.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: inviteCors });
@@ -43,7 +34,7 @@ Deno.serve(async (req) => {
     const contractorId = invite.contractor_id;
 
     const loadContext = async () => {
-      const [{ data: contractor }, { data: facts }, { data: areas }, { data: profile }] =
+      const [{ data: contractor, error: contractorError }, { data: facts }, { data: areas }, { data: profile, error: profileError }, { data: services, error: servicesError }] =
         await Promise.all([
           admin
             .from("contractors")
@@ -64,8 +55,10 @@ Deno.serve(async (req) => {
             .select("answers, status, current_step, completion_pct, completed_at, summary, trade_pack")
             .eq("contractor_id", contractorId)
             .maybeSingle(),
+          admin.from("contractor_services").select("service_name_fr").eq("contractor_id", contractorId).eq("is_active", true),
         ]);
-      return { contractor, facts: facts ?? [], areas: areas ?? [], profile };
+      if (contractorError || profileError || servicesError) throw contractorError || profileError || servicesError;
+      return { contractor, facts: facts ?? [], areas: areas ?? [], profile, services: (services ?? []).map((s: { service_name_fr: string }) => s.service_name_fr) };
     };
 
     if (action === "resolve") {
@@ -79,14 +72,20 @@ Deno.serve(async (req) => {
 
       const ctx = await loadContext();
       if (!ctx.contractor) return jsonResponse({ error: "Fiche introuvable." }, 404);
+      const pack = resolveCompatibilityPack(ctx.profile?.trade_pack, ctx.contractor.specialty, ctx.services);
+      const original = ctx.profile ? mergeAnswers({}, ctx.profile.answers) : null;
+      const scoped = original ? scopeCompatibilityAnswers(original, pack, ctx.contractor.specialty, ctx.services) : null;
+      const needsReview = !!original && !!scoped && hasOutOfDomainAnswers(original, scoped);
       return jsonResponse({
         ok: true,
         already_submitted: !!invite.submitted_at,
-        trade_pack: resolveTradePack(ctx.profile?.trade_pack, ctx.contractor?.specialty),
+        trade_pack: pack,
+        service_names: ctx.services,
+        domain_review_required: needsReview,
         contractor: ctx.contractor,
         facts: ctx.facts,
         service_areas: ctx.areas.map((a: { city_name: string }) => a.city_name),
-        profile: ctx.profile ?? null,
+        profile: ctx.profile ? { ...ctx.profile, answers: scoped, current_step: needsReview ? 1 : ctx.profile.current_step } : null,
       });
     }
 
@@ -140,17 +139,17 @@ Deno.serve(async (req) => {
     }
 
     if (action === "save" || action === "finalize") {
-      const { data: contractorRow } = await admin
-        .from("contractors")
-        .select("specialty")
-        .eq("id", contractorId)
-        .maybeSingle();
-      const { data: existing } = await admin
-        .from("contractor_compatibility_profiles")
-        .select("answers, trade_pack")
-        .eq("contractor_id", contractorId)
-        .maybeSingle();
-      const answers = mergeAnswers(existing?.answers, body?.answers);
+      const ctx = await loadContext();
+      if (!ctx.contractor) return jsonResponse({ error: "Fiche introuvable." }, 404);
+      const existing = ctx.profile;
+      const pack = resolveCompatibilityPack(existing?.trade_pack, ctx.contractor.specialty, ctx.services);
+      const stored = mergeAnswers({}, existing?.answers);
+      const scopedStored = scopeCompatibilityAnswers(stored, pack, ctx.contractor.specialty, ctx.services);
+      // Legacy materialized rows need reviewed repair, not a blind overwrite.
+      if (hasOutOfDomainAnswers(stored, scopedStored)) return jsonResponse({ error: "domain_review_required" }, 409);
+      const merged = mergeAnswers(scopedStored, body?.answers);
+      const answers = scopeCompatibilityAnswers(merged, pack, ctx.contractor.specialty, ctx.services);
+      if (hasOutOfDomainAnswers(merged, answers)) return jsonResponse({ error: "trade_answer_not_authorized" }, 400);
       const completion = computeCompletion(answers);
       const summary = buildSummary(answers);
       const now = new Date().toISOString();
@@ -160,7 +159,7 @@ Deno.serve(async (req) => {
       const { error: upErr } = await admin.from("contractor_compatibility_profiles").upsert(
         {
           contractor_id: contractorId,
-          trade_pack: resolveTradePack(existing?.trade_pack, contractorRow?.specialty),
+          trade_pack: pack,
           status: finalize ? "completed" : "in_progress",
           completion_pct: completion,
           current_step: finalize ? 6 : currentStep,

@@ -12,6 +12,7 @@ import {
 
 
 import { validateCompatibilityPack } from "../_shared/compatibilityPackPolicy.ts";
+import { scopeCompatibilityAnswers, hasOutOfDomainAnswers } from "../_shared/compatibilityAnswerScope.ts";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -77,7 +78,13 @@ Deno.serve(async (req) => {
     let tradePack: string;
     try { tradePack = validateCompatibilityPack(body?.trade_pack, existing?.trade_pack, domain?.specialty, (domainServices ?? []).map((s: { service_name_fr: string }) => s.service_name_fr), actorIsAdmin); }
     catch (e) { return json({ error: e instanceof Error ? e.message : "invalid_trade_pack" }, 400); }
-    const answers = mergeAnswers(existing?.answers, body?.answers);
+    const serviceNames = (domainServices ?? []).map((s: { service_name_fr: string }) => s.service_name_fr);
+    const original = mergeAnswers({}, existing?.answers);
+    const scopedOriginal = scopeCompatibilityAnswers(original, tradePack, domain?.specialty, serviceNames);
+    if (hasOutOfDomainAnswers(original, scopedOriginal)) return json({ error: "domain_review_required" }, 409);
+    const merged = mergeAnswers(scopedOriginal, body?.answers);
+    const answers = scopeCompatibilityAnswers(merged, tradePack, domain?.specialty, serviceNames);
+    if (hasOutOfDomainAnswers(merged, answers)) return json({ error: "trade_answer_not_authorized" }, 400);
     // Mode admin : correction ciblée d'une fiche existante, sans revenir en brouillon.
     const adminPatch = body?.mode === "admin_patch" && actorIsAdmin;
     // REPAIR (2026-08-27): the finalized status written by
