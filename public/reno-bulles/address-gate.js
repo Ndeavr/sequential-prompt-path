@@ -33,8 +33,10 @@ function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),
 function resume(p){
  home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
+ const callSlug=sessionStorage.getItem('reno-call-slug');
+ if(callSlug){sessionStorage.removeItem('reno-call-slug');void openTrackedCall(callSlug,p);return;}
  const pending=sessionStorage.getItem('reno-booking-slug');
- if(pending&&Object.hasOwn(actionsByProfile,pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
+ if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
  turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }
 async function openAddressGate(){
@@ -43,7 +45,12 @@ async function openAddressGate(){
  const s=session();
  if(!s){body.replaceChildren(el('p',{textContent:'Connectez-vous ou créez votre compte UNPRO gratuit. Votre conversation est conservée et vous reviendrez ici pour créer votre fiche propriété.'}),el('button',{type:'button',className:'action',textContent:'Me connecter ou créer mon compte',onclick:goLogin}));return;}
  let props;
- try{props=await rest('properties?select=id,address,city,postal_code&user_id=eq.'+s.user.id+'&is_active=eq.true&order=created_at.desc&limit=5',s);}
+ try{
+  const profiles=await rest('profiles?select=full_name&user_id=eq.'+encodeURIComponent(s.user.id),s);
+  if(!profiles[0]?.full_name?.trim()){
+   body.replaceChildren(el('p',{textContent:'Indiquez votre nom dans votre compte UNPRO avant toute mise en relation.'}),el('a',{className:'action',href:'/account',target:'_blank',rel:'noopener',textContent:'Compléter mon nom'}),el('button',{type:'button',className:'action',textContent:'Mon nom est enregistré',onclick:openAddressGate}));return;
+  }
+  props=await rest('properties?select=id,address,city,postal_code&user_id=eq.'+s.user.id+'&is_active=eq.true&order=created_at.desc&limit=5',s);}
  catch(e){if(e.message==='auth')return goLogin();body.replaceChildren(el('p',{role:'alert',textContent:'Impossible de lire vos propriétés pour le moment.'}),el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:openAddressGate}));return;}
  const exact=props.filter(p=>/\d/.test(p.address||'')&&(p.address||'').trim().length>4);
  if(exact.length){
@@ -75,6 +82,8 @@ try{const saved=JSON.parse(sessionStorage.getItem('reno-property')||'null');if(s
 window.requestRenoMatch=async function(facts){
  const s=session();
  if(!s||!home?.propertyId||home.confirmedLocation!==true)return {status:'address',reply:'Choisissez la propriété pour laquelle vous cherchez un entrepreneur.'};
+ const profiles=await rest('profiles?select=full_name&user_id=eq.'+encodeURIComponent(s.user.id),s);
+ if(!profiles[0]?.full_name?.trim())return {status:'address',reply:'Complétez votre nom dans votre compte UNPRO pour poursuivre.'};
  const props=await rest('properties?select=id,city,address&id=eq.'+encodeURIComponent(home.propertyId)+'&user_id=eq.'+s.user.id+'&is_active=eq.true',s);
  const property=props[0];
  if(!property||! /\d/.test(property.address||'')||normalize(property.city)!==normalize(facts.city))return {status:'address',reply:'Choisissez la propriété pour ce projet.'};
@@ -127,40 +136,50 @@ window.requestRenoMatch=async function(facts){
  return {...data,status:data.match?'matched':'empty',leadId};
 };
 window.openAddressGate=openAddressGate;
+function validSlug(slug){return typeof slug==='string'&&/^[a-z0-9][a-z0-9-]{0,119}$/i.test(slug);}
+async function openTrackedCall(slug,property){
+ const s=session();
+ if(!s||!validSlug(slug)||!property?.id)return openAddressGate();
+ try{
+  const rows=await rest('contractors?select=id&slug=eq.'+encodeURIComponent(slug)+'&public_status=eq.verified_active&is_published=eq.true&is_discoverable=eq.true',s);
+  if(rows.length!==1)throw Error('unavailable');
+  const q=new URLSearchParams({source:'unpro',mode:'call',request:crypto.randomUUID(),contractor:rows[0].id,property:property.id});
+  location.assign('/reno-bulles/profile?'+q.toString());
+ }catch{
+  const body=dockPanel('Appel indisponible','Aucun appel n’a été lancé. Réessayez ou choisissez un rendez-vous.');
+  body.append(el('button',{type:'button',className:'action',textContent:'Réessayer',onclick:()=>window.beginRenoCall(slug)}),el('button',{type:'button',className:'action',textContent:'Prendre rendez-vous',onclick:()=>window.beginRenoBooking(slug)}));
+ }
+}
 window.beginRenoBooking=async slug=>{
- if(!Object.hasOwn(actionsByProfile,slug))return;
- cancelIntro();stopVoiceCapture();sessionStorage.setItem('reno-booking-slug',slug);
+ if(!validSlug(slug))return;
+ cancelIntro();stopVoiceCapture();sessionStorage.removeItem('reno-call-slug');sessionStorage.setItem('reno-booking-slug',slug);
  await openAddressGate();
 };
-async function wireProfileActions(){
+window.beginRenoCall=async slug=>{
+ if(!validSlug(slug))return;
+ cancelIntro();stopVoiceCapture();sessionStorage.removeItem('reno-booking-slug');sessionStorage.setItem('reno-call-slug',slug);
+ await openAddressGate();
+};
+function wireProfileActions(){
  if(get('publicProfile').hidden)return;
  const slug=lastProfile;if(!Object.hasOwn(actionsByProfile,slug))return;
  get('bookPro').onclick=e=>{e.preventDefault();window.beginRenoBooking(slug);};
  get('quotePro').textContent='Consulter la fiche';
- const call=get('callPro');call.onclick=null;
- // ISR public booking phone verified at https://isroyal.ca/info (2026-11-29).
- const official=actionsByProfile[slug].callPro;
- if(/^tel:\+?\d{10,15}$/.test(official||'')){call.href=official;call.removeAttribute('aria-disabled');return;}
- call.removeAttribute('href');call.setAttribute('aria-disabled','true');
- try{
-  const rows=await rest('contractors?select=phone&slug=eq.'+encodeURIComponent(slug)+'&public_status=in.(verified_active,published_pending_verification)',{access_token:ANON});
-  if(lastProfile!==slug)return;
-  const phone=String(rows[0]?.phone||'').replace(/[\s().-]/g,'');
-  if(!/^\+?\d{10,15}$/.test(phone))throw Error('phone');
-  call.href='tel:'+phone;call.removeAttribute('aria-disabled');
- }catch{call.onclick=e=>{e.preventDefault();get('feedback').textContent='Le numéro est indisponible. Consultez la fiche de l’entreprise.';};}
+ const call=get('callPro');call.href='#address';call.removeAttribute('aria-disabled');
+ call.onclick=e=>{e.preventDefault();window.beginRenoCall(slug);};
 }
 function scheduleClara(){
  clearTimeout(intro.timer);
  requestAnimationFrame(()=>{intro.timer=setTimeout(()=>{
-  if(document.hidden||currentLine||currentRecognition||recording)return;
+  if(window.claraVoicePaused||document.hidden||currentLine||currentRecognition||recording)return;
   if(!get('publicProfile').hidden){spoken=true;speakClara(MAUDE_LINES.profile,listen,!introduced);}
   else autoIntro();
- },1000);});
+ },0);});
 }
 const originalShowPage=showPage;window.removeEventListener('hashchange',originalShowPage);
 showPage=function(){originalShowPage();wireProfileActions();scheduleClara();};
 window.addEventListener('hashchange',showPage);
 const start=()=>{wireProfileActions();if(location.hash==='#address')openAddressGate();else scheduleClara();};
-document.readyState==='complete'?start():addEventListener('load',start,{once:true});
+document.readyState==='complete'?start():addEventListener('DOMContentLoaded',start,{once:true});
 })();
+

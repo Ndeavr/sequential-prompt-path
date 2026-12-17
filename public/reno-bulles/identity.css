@@ -280,3 +280,5 @@ body.orbit-experience #bubblePage #orbitResult:has(.recommendation-copy) {
 }
 body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-candidate-count="1"]:not(.has-choice-bubbles) {height:clamp(365px,106vw,440px)}
 body.orbit-experience #bubblePage #claraUniverse[data-matched="false"][data-candidate-count="1"]:not(.has-choice-bubbles) .crystal-stage{top:66%}
+
+body #claraSound{flex:none;margin:0;min-height:44px;padding:6px 10px;border-radius:999px;white-space:nowrap}body #bubblePage .page-title h1{min-width:0;flex:1}

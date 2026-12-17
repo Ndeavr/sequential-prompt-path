@@ -374,7 +374,7 @@ get('choiceSound').onclick = () => {
 updateSoundControl();
 get('explainClara').onclick = () => window.location.assign(claraHandoffUrl());
 function selectionTone() {
- if (!choiceSound) return;
+ if (!choiceSound || window.claraVoicePaused) return;
  try {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
@@ -771,6 +771,7 @@ function playClaraAudio(blob,controller,token,onPlaying=()=>{}) {
  });
 }
 async function speakClara(text, callback = () => {}, isIntro = false) {
+ if(window.claraVoicePaused)return;
  stopClaraSpeech();
  const token={};currentLine=token;
  const key=fixedClaraSpeechKey(text);
@@ -1129,7 +1130,7 @@ const servicePlans = {
 };
 const serviceBuffer = 30;
 const actionsByProfile = {
- 'isolation-solution-royal':{bookPro:'/book/isolation-solution-royal',quotePro:'https://isroyal.ca/about/isolation-solution-royal',callPro:'tel:+15142499522'}
+ 'isolation-solution-royal':{bookPro:'/book/isolation-solution-royal',quotePro:'https://isroyal.ca/about/isolation-solution-royal',callPro:'#address'}
 };
 function scheduleLabel(minutes) {
  return Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + String(minutes % 60).padStart(2,'0') : '');
@@ -1360,3 +1361,4 @@ window.addEventListener('resize',() => {
  const width=map.clientWidth;
  if (!get('bubblePage').hidden && width>0 && width!==lastMapWidth) {lastMapWidth=width;render();}
 });
+

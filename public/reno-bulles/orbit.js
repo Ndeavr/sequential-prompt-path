@@ -26,7 +26,7 @@
  stage.addEventListener('keydown',e=>{if(e.target!==stage||!['Enter',' '].includes(e.key))return;e.preventDefault();window.cancelClaraIntro?.();get('voice').click();});
  const sky=document.createElement('div');sky.id='orbitCandidates';universe.append(sky);
  const caption=document.createElement('p');caption.className='orbit-caption';caption.setAttribute('role','status');universe.after(caption);
- const intro=document.createElement('div');intro.className='orbit-heading';intro.innerHTML='<p>Votre projet prend forme.</p><a href="/reno-bulles/ajouter-mon-entreprise.html">Je suis un pro</a>';options.prepend(intro);
+ const intro=document.createElement('div');intro.className='orbit-heading';intro.innerHTML='<p>Votre projet prend forme.</p><a href="/entrepreneurs">Je suis entrepreneur</a>';options.prepend(intro);
  const actions=document.createElement('div');actions.className='orbit-actions';actions.innerHTML='<button type="button" id="tryOrbitDemo">Essayer le parcours démo</button><button type="button" id="reviewOrbit" hidden>Revoir les alternatives</button>';
  options.append(actions);caption.after(options);
  const result=document.createElement('section');result.id='orbitResult';result.hidden=true;universe.after(result);result.after(get('answers'));get('answers').after(get('writeAnswer'));get('writeAnswer').after(caption);caption.after(controls);controls.after(options);
@@ -105,7 +105,7 @@
  function continueToBooking(winner){
   if(window.renoRecommendation?.status!=='matched'||window.renoRecommendation.match?.id!==winner.id||!dialogue.ready)return;
   if(!winner.slug||!home?.propertyId||home.confirmedLocation!==true){get('feedback').textContent='Votre propriété doit être confirmée pour poursuivre.';window.openAddressGate?.();return;}
-  stopVoiceCapture();location.assign('/book/'+encodeURIComponent(winner.slug)+'?source=reno-bulles&property='+encodeURIComponent(home.propertyId));
+  stopVoiceCapture();window.beginRenoBooking?.(winner.slug);
  }
  function paintOrbit(){
   if(!get('publicProfile').hidden)return;
@@ -165,7 +165,7 @@
    const winner=active[0];result.hidden=!winner;
    if(winner){const p=document.createElement('p');p.className='recommendation-copy';p.setAttribute('role','status');p.textContent=dialogue.reply;result.append(p);
     if(Number.isFinite(winner.score)){const score=document.createElement('p');score.className='recommendation-score';score.textContent='Compatibilité · '+winner.score+' / 100';result.append(score);}
-    if(winner.slug){const profile=document.createElement('button');profile.type='button';profile.className='result-profile';profile.textContent='Consulter la fiche';profile.onclick=()=>openCandidate(winner);result.append(profile);}
+    if(winner.slug){const profile=document.createElement('button');profile.type='button';profile.className='result-profile';profile.textContent='Consulter la fiche';profile.onclick=()=>openCandidate(winner);result.append(profile);const phone=document.createElement('button');phone.type='button';phone.className='result-call';phone.textContent='Appeler';phone.onclick=()=>window.beginRenoCall?.(winner.slug);result.append(phone);}
    }
   }
   caption.hidden=demoStep<0&&(isFinal||['empty','error','address'].includes(window.renoRecommendation?.status));
