@@ -104,14 +104,22 @@ function harness(audits: fts.AuditScoreRow[]) {
 
 describe("staged send-verified-batch dry_run transmits nothing", () => {
   it("previews the exact verified score without sending, writing or precomputing", async () => {
-    const h = harness([row({ completed_at: "2026-11-18T12:00:00Z" })]);
-    const r = await h.run();
-    expect(r.dry_run).toBe(true);
-    expect(r.eligible[0].first_touch_score).toMatchObject({ status: "verified", score: 62 });
-    expect(r.eligible[0].sms_preview).toContain("est de 62/100");
-    expect(h.sends).not.toHaveBeenCalled();
-    expect(h.fetch).not.toHaveBeenCalled();
-    expect(h.writes).toHaveLength(0);
+    // Keep the test clock aligned with the synthetic audit dates. The production
+    // 30-day freshness check remains unchanged. Only Date is faked.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    try {
+      const h = harness([row({ completed_at: "2026-11-18T12:00:00Z" })]);
+      const r = await h.run();
+      expect(r.dry_run).toBe(true);
+      expect(r.eligible[0].first_touch_score).toMatchObject({ status: "verified", score: 62 });
+      expect(r.eligible[0].sms_preview).toContain("est de 62/100");
+      expect(h.sends).not.toHaveBeenCalled();
+      expect(h.fetch).not.toHaveBeenCalled();
+      expect(h.writes).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("stale or foreign score → truthful copy without any score claim", async () => {
     const h = harness([row({ completed_at: "2026-08-25T00:00:00Z" }), row({ prospect_id: B })]);
