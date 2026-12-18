@@ -45,6 +45,13 @@ describe("first-party mechanical observations, never consent", () => {
   it.each(["https://google.com/a", "https://facebook.com", "https://127.0.0.1", "https://user:pass@synthetic-roof.ca", "http://synthetic-roof.ca", "https://synthetic-roof.ca:8443"])("blocks unsafe URL %s", u => expect(() => safeUrl(u)).toThrow());
   it("missing policy stays pending", async () => { const d = io({ fetch: async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : html.replace('<a href="/privacy">Confidentialité</a>', ""), { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } }) }); expect((await observeFirstParty(evidence, company, d)).reason).toBe("contact_or_policy_missing"); });
   it("professional relevance is mandatory", async () => { expect((await observeFirstParty(evidence, { ...company, category_primary: "" }, io())).reason).toBe("professional_relevance_missing"); });
+  it("accepts verified HTML over the former 250 KB limit without treating it as consent", async () => {
+    const d = io({ fetch: async (url: any) => new Response(String(url).endsWith("robots.txt") ? "User-agent: *\nDisallow:" : html + "<!--" + "x".repeat(300_000) + "-->", { headers: { "content-type": String(url).endsWith("robots.txt") ? "text/plain" : "text/html" } }) });
+    const r = await observeFirstParty(evidence, company, d);
+    expect(POLICY.maxBytes).toBe(500_000);
+    expect(r.status).toBe("machine_verified");
+    expect(r.legal_consent_established).toBe(false);
+  });
   it("volume limit stays pending", async () => { expect((await observeFirstParty(evidence, company, io({ fetch: async () => new Response("a".repeat(POLICY.maxBytes + 1), { headers: { "content-type": "text/plain" } }) }))).reason).toBe("volume_limit"); });
   it("refuses an unpinned transport even when DNS looks public (rebinding guard)", async () => {
     const d = io();
