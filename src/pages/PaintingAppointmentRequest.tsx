@@ -76,18 +76,33 @@ export default function PaintingAppointmentRequest() {
       </div> : step < 2 ?
         <form key={step} className="space-y-4" onSubmit={event => {
           event.preventDefault();
-          if ((step === 0 ? city : description).trim()) setStep(step + 1);
+          const field = event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>("input,textarea");
+          if (!(step === 0 ? city : description).trim()) {
+            field?.focus();
+            return;
+          }
+          setCity(city.trim());
+          setStep(step + 1);
         }}>
           {step === 0 ? <>
             <Label htmlFor="paint-city">{t("Bonjour, c’est Clara! Dans quelle ville se trouve votre projet de peinture intérieure?", "Hi, I’m Clara! What city is your interior painting project in?")}</Label>
-            <Input id="paint-city" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
+            <div className="flex flex-wrap gap-2">
+              {["Montréal", "Laval", "Longueuil"].map(place => (
+                <Button key={place} type="button" variant="outline" className="min-h-11 rounded-full px-4"
+                  onClick={() => { setCity(place); setStep(1); }}>{place}</Button>
+              ))}
+            </div>
+            <Input id="paint-city" autoComplete="address-level2" enterKeyHint="next"
+              placeholder={t("Ou écrivez votre ville", "Or type your city")}
+              onInvalid={e => e.currentTarget.setCustomValidity(t("Choisissez ou écrivez une ville.", "Choose or enter a city."))}
+              onInput={e => e.currentTarget.setCustomValidity("")} pattern=".*\S.*" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
           </> : <>
             <p>{city}</p>
             <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
             <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
             <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
           </>}
-          <Button type="submit" className="w-full" disabled={!(step === 0 ? city : description).trim()}>{t("Continuer", "Continue")}</Button>
+          <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
         </form> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
         <><p>{city} · {description}</p><Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier", "Edit")}</Button><Button className="w-full" onClick={() => { try { sessionStorage.setItem(draftKey, JSON.stringify({city, rooms: description, until: Date.now() + 1800000})); } catch { /* editable after login */ } saveAuthIntent({ returnPath: location.pathname + location.search, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(location.pathname + location.search)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button></> :
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
