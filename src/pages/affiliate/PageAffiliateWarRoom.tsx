@@ -151,7 +151,7 @@ export default function PageAffiliateWarRoom() {
                 </Button>
               </>
             )}
-            <AffiliateHeaderMenu affiliateSlug={(affiliate as any)?.slug} />
+            <AffiliateHeaderMenu referralCode={affiliate?.referral_code} />
           </div>
         </header>
         {affiliate && <AffiliateVisitSummary affiliateId={affiliate.id} />}
