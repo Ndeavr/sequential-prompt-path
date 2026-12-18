@@ -1,3 +1,5 @@
+import { classifyMessage } from "../../supabase/functions/_shared/smsMessageClass";
+import { paintingRequestSms } from "../../supabase/functions/_shared/paintingRequest";
 import { describe, expect, it, vi } from "vitest";
 import { confirmedBookingId, isPaintingAdLanding, isPaintingContractor, isPaintingPostalCode, paintingTypeIsEligible } from "@/lib/paintingCampaign";
 const id = "11111111-2222-4333-8444-555555555555";
@@ -55,10 +57,31 @@ describe("manual SMS conversion", () => {
     w.oaiq = q;
     try {
       expect(measurePaintingRequest(success, false)).toBe(false);
+      expect(measurePaintingRequest({ ...success, is_test: true }, true)).toBe(false);
       expect(measurePaintingRequest({ ...success, notification: "not_sent" }, true)).toBe(false);
       expect(measurePaintingRequest(success, true)).toBe(true);
       expect(measurePaintingRequest(success, true)).toBe(false);
       expect(q.mock.calls.filter(call => call[0] === "measure")).toEqual([["measure", "lead_created", { type: "customer_action" }, { event_id: "painting-request:" + id }]]);
     } finally { delete w.oaiq; vi.resetModules(); }
+  });
+});
+
+describe("painting appointment notifications", () => {
+  it("uses the transactional window only for the genuine painting SMS", () => {
+    const template = "painting_appointment_request";
+    expect(classifyMessage("transactional", template)).toBe("transactional");
+    expect(classifyMessage("transactional", "other_template")).toBe("prospection");
+    expect(classifyMessage("outreach", template)).toBe("prospection");
+    expect(classifyMessage("onboarding", template)).toBe("followup");
+  });
+
+  it("labels the QA SMS and omits customer callback details", () => {
+    const phone = "+15145550100";
+    const postal = "H7N1A1";
+    expect(paintingRequestSms(phone, postal, id)).toContain(phone);
+    const testSms = paintingRequestSms(phone, postal, id, true);
+    expect(testSms).toContain("UNPRO TEST");
+    expect(testSms).not.toContain(phone);
+    expect(testSms).not.toContain("H7N");
   });
 });

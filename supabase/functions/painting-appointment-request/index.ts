@@ -23,6 +23,10 @@ Deno.serve(async (req) => {
     const now = Date.now();
     if (body.contact_permission !== true || !name || !phone || !postal || !city || !description ||
       !Number.isFinite(timestamp) || timestamp < now || timestamp > now + 90 * 86400000) return json({ error: "invalid_request" }, 400);
+    const isTest = /^TEST(?:\s|:|$)/i.test(description);
+    // Auth app metadata is server-managed. An ordinary account cannot send QA messages.
+    if (isTest !== (user.app_metadata?.e2e_test === true)) return json({ error: "test_account_mismatch" }, 403);
+    const source = isTest ? "painting_sms_qa" : "chatgpt_ads";
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // Resolve the real recipient company server-side, never accept contractor or recipient from browser.
     const { data: rows, error: profileError } = await admin.from("contractors")
@@ -35,9 +39,9 @@ Deno.serve(async (req) => {
     const { error: insertError } = await admin.from("booking_requests").insert({
       id: requestId, user_id: user.id, contractor_id: contractorId,
       time_slot: new Date(timestamp).toISOString(), status: "pending",
-      notes: JSON.stringify({ source: "chatgpt_ads", service: "peinture_interieure", name, callback_phone: phone, city, postal_code: postal, description, contact_permission: true }),
+      notes: JSON.stringify({ source, is_test: isTest, service: "peinture_interieure", name, callback_phone: phone, city, postal_code: postal, description, contact_permission: true }),
     });
-    if (insertError?.code === "23505") return json({ request_id: requestId, status: "pending", duplicate: true });
+    if (insertError?.code === "23505") return json({ request_id: requestId, status: "pending", duplicate: true, is_test: isTest });
     if (insertError) return json({ error: "request_not_saved" }, 500);
 
     // Only a server-side, privately configured and validated destination. No fallback or admin override.
@@ -48,20 +52,20 @@ Deno.serve(async (req) => {
       const { data: prior, error: priorError } = await admin.from("sms_events_v2").select("id")
         .eq("template_key", "painting_appointment_request").eq("metadata->>painting_request_id", requestId).limit(1);
       if (!priorError && !(prior ?? []).length && /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(to)) {
-        const result = await sendSms({ to, body: paintingRequestSms(phone, postal, requestId),
+        const result = await sendSms({ to, body: paintingRequestSms(phone, postal, requestId, isTest),
           message_type: "transactional", template_key: "painting_appointment_request", contractor_id: contractorId,
-          metadata: { painting_request_id: requestId, source: "chatgpt_ads" } });
+          metadata: { painting_request_id: requestId, source, is_test: isTest } });
         if (result.twilio_sid) notification = "provider_accepted";
       }
     } catch { /* Persisted request remains available; never retry a possibly accepted SMS. */ }
     if (notification !== "provider_accepted") {
       try { await admin.from("admin_notifications").insert({
-        type: "painting_request_sms_pending", title: "Demande peinture — SMS à vérifier",
+        type: "painting_request_sms_pending", title: isTest ? "TEST peinture — SMS à vérifier" : "Demande peinture — SMS à vérifier",
         body: "Une demande valide est enregistrée; le SMS n’est pas confirmé.",
-        severity: "warning", payload_json: { request_id: requestId },
+        severity: "warning", payload_json: { request_id: requestId, is_test: isTest },
       }); } catch { /* the request itself is already persisted */ }
     }
-    return json({ request_id: requestId, status: "pending", notification });
+    return json({ request_id: requestId, status: "pending", notification, is_test: isTest });
   } catch {
     return json({ error: "request_failed" }, 500);
   }

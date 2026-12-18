@@ -80,7 +80,7 @@ export function measurePaintingAppointment(result: unknown, allowed: boolean): b
 export function sentPaintingRequestId(result: unknown): string | null {
   if (!result || typeof result !== "object") return null;
   const v = result as Record<string, unknown>;
-  return v.status === "pending" && v.notification === "provider_accepted" && typeof v.request_id === "string" &&
+  return v.is_test !== true && v.status === "pending" && v.notification === "provider_accepted" && typeof v.request_id === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.request_id) ? v.request_id : null;
 }
 export function measurePaintingRequest(result: unknown, allowed: boolean): boolean {

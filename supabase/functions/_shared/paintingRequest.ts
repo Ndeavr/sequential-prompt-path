@@ -22,6 +22,7 @@ export async function dailyPaintingRequestId(userId: string, contractorId: strin
   const h = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
   return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
 }
-export function paintingRequestSms(phone: string, postal: string, id: string): string {
+export function paintingRequestSms(phone: string, postal: string, id: string, isTest = false): string {
+  if (isTest) return `UNPRO TEST - Demande de peinture. Ref. ${id.slice(0, 8)}. Aucune action requise.`;
   return "UNPRO — Nouvelle demande de RDV peinture intérieure. Secteur : " + postal.slice(0,3) + ". Rappel client : " + phone + ". Réf. " + id.slice(0,8) + ". À confirmer.";
 }
