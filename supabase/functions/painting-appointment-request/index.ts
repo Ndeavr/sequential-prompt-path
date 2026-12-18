@@ -17,8 +17,11 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const name = cleanText(body.name, 120), phone = normalizeCallbackPhone(body.phone);
-    const postal = validPaintingPostal(body.postal_code), description = cleanText(body.description, 1000);
+    const postal = cleanText(body.postal_code, 12).toUpperCase().replace(/\s/g, ""), description = cleanText(body.description, 1000);
     const city = cleanText(body.city, 100), preferred = cleanText(body.preferred_at, 40);
+    const address = cleanText(body.address, 200);
+    const email = cleanText(body.email ?? user.email, 254);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/.test(postal)) return json({ error: "invalid_contact" }, 400);
     const timestamp = Date.parse(preferred);
     const now = Date.now();
     if (body.contact_permission !== true || !name || !phone || !postal || !city || !description ||
@@ -28,11 +31,36 @@ Deno.serve(async (req) => {
     if (isTest !== (user.app_metadata?.e2e_test === true)) return json({ error: "test_account_mismatch" }, 403);
     const source = isTest ? "painting_sms_qa" : "chatgpt_ads";
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    async function ownerFollowup(reason: string) {
+      const id = await dailyPaintingRequestId(user.id, "owner:" + JSON.stringify([postal, address, phone, email, description, preferred]));
+      const title = (isTest ? "TEST — " : "") + "Peinture à rappeler — " + reason;
+      const details = [name, phone, email, address, city, postal, description, new Date(timestamp).toISOString()].filter(Boolean).join("\n");
+      const { error } = await admin.from("admin_notifications").insert({
+        id, type: "painting_owner_followup", severity: "warning", title, body: details,
+        payload_json: { source, is_test: isTest, contact_permission: true, user_id: user.id, reason }
+      });
+      if (error && error.code !== "23505") return json({error:"not_saved"},500);
+      const key = Deno.env.get("RESEND_API_KEY"), to = Deno.env.get("ADMIN_NOTIFY_EMAIL")?.trim();
+      if (!error && !isTest && key && to && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) {
+        try {
+          const response = await fetch("https://api.resend.com/emails", {
+            method:"POST", signal: AbortSignal.timeout(5000),
+            headers:{ Authorization: "Bearer " + key, "Content-Type":"application/json", "Idempotency-Key": id },
+            body:JSON.stringify({ from:"UNPRO <notify@unpro.ca>", to:[to], subject:title,
+              text:"Demande à traiter dans UNPRO. Aucun rendez-vous confirmé. Réf. " + id + "\n" + details })
+          });
+          if (!response.ok) console.warn("painting_admin_email_failed", id);
+        } catch { console.warn("painting_admin_email_unconfirmed", id); }
+      }
+      return json({request_id:id, status:"pending", route:"unpro", is_test:isTest});
+    }
+    if (!validPaintingPostal(postal)) return await ownerFollowup("hors secteur");
+    if (body.other_project === true) return await ownerFollowup("autre projet");
     // Resolve the real recipient company server-side, never accept contractor or recipient from browser.
     const { data: rows, error: profileError } = await admin.from("contractors")
       .select("id,business_name").ilike("business_name", "%bo%te%outil%").eq("public_status", "verified_active").eq("booking_enabled", true).eq("is_accepting_appointments", true);
     const match = (rows ?? []).filter(c => exactPaintingContractor(c.business_name ?? ""));
-    if (profileError || match.length !== 1) return json({ error: "contractor_unavailable" }, 503);
+    if (profileError || match.length !== 1) return await ownerFollowup("entrepreneur indisponible ou à vérifier");
     const contractorId = match[0].id;
     const requestId = await dailyPaintingRequestId(user.id, contractorId);
     // Unique primary key makes concurrent duplicate submissions safe; no conversion for a pending request.
