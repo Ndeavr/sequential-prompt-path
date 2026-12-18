@@ -49,8 +49,24 @@ export default function PaintingAppointmentRequest() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (locked.current || !user) return;
-    if (!/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/i.test(postal.replace(/\s/g, "")) || !permission || !preferred || !Number.isFinite(Date.parse(preferred)) || Date.parse(preferred) <= Date.now()) {
-      setError(t("Vérifiez votre code postal, la date souhaitée et votre autorisation.", "Check your postal code, preferred time and permission."));
+    if (!preferred || !Number.isFinite(Date.parse(preferred))) {
+      setError(t("Choisissez une date et une heure.", "Choose a date and time."));
+      return;
+    }
+    if (Date.parse(preferred) <= Date.now()) {
+      setError(t("Cette heure est déjà passée. Choisissez une date et une heure à venir.", "That time has already passed. Choose a future date and time."));
+      return;
+    }
+    if (Date.parse(preferred) > Date.now() + 90 * 86400000) {
+      setError(t("Choisissez une date dans les 90 prochains jours.", "Choose a date within the next 90 days."));
+      return;
+    }
+    if (!/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/i.test(postal.replace(/\s/g, ""))) {
+      setError(t("Vérifiez le code postal canadien (ex. H2Y 1H1).", "Check the Canadian postal code (e.g. H2Y 1H1)."));
+      return;
+    }
+    if (!permission) {
+      setError(t("Cochez l’autorisation de contact.", "Please allow us to contact you."));
       return;
     }
     locked.current = true; setBusy(true); setError("");
@@ -115,9 +131,9 @@ export default function PaintingAppointmentRequest() {
           <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
           <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
           <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
-          <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>setPostal(e.target.value)} required maxLength={12}/></div>
+          <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>{ setPostal(e.target.value); setError(""); }} required maxLength={12}/></div>
           <div><Label htmlFor="p-project">{t("Pièces à peindre et détails du projet", "Rooms to paint and project details")}</Label><Textarea id="p-project" value={description} onChange={e=>setDescription(e.target.value)} required maxLength={1000}/></div>
-          <div><Label htmlFor="p-time">{t("Date et heure souhaitées (à confirmer)", "Preferred date and time (not confirmed)")}</Label><Input id="p-time" type="datetime-local" value={preferred} onChange={e=>setPreferred(e.target.value)} required/></div>
+          <div><Label htmlFor="p-time">{t("Date et heure souhaitées (à confirmer)", "Preferred date and time (not confirmed)")}</Label><Input id="p-time" type="datetime-local" value={preferred} onChange={e=>{ setPreferred(e.target.value); setError(""); }} required/></div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1"/>{t("J’autorise UNPRO à conserver mes coordonnées et à me contacter pour ce projet. Si ma demande convient à La Boîte à Outils et que je n’ai pas choisi le suivi direct, UNPRO peut lui transmettre ma demande et mon numéro.", "I authorize UNPRO to save my contact details and contact me about this project. If eligible and I have not selected direct follow-up, UNPRO may share my request and phone number with La Boîte à Outils.")}</label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy || !permission} className="w-full">{busy ? t("Transmission…","Sending…") : t("Envoyer ma demande","Send my request")}</Button>
