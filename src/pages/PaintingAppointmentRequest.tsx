@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { isPaintingPostalCode, measurePaintingRequest, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { measurePaintingRequest, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +33,10 @@ export default function PaintingAppointmentRequest() {
   const [name, setName] = useState(""), [phone, setPhone] = useState(""), [city, setCity] = useState<string>(draft?.city ?? "");
   const [postal, setPostal] = useState(""), [description, setDescription] = useState<string>(draft?.rooms ?? ""), [preferred, setPreferred] = useState("");
   const [permission, setPermission] = useState(false), [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<"sent"|"pending"|null>(null), [error, setError] = useState("");
+  const [result, setResult] = useState<"sent"|"pending"|"owner"|null>(null), [error, setError] = useState("");
+  const [address, setAddress] = useState("");
+  const [email, setEmail] = useState<string | null>(null);
+  const [other, setOther] = useState(false);
   const locked = useRef(false);
   useEffect(() => {
     const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* no booking dependency */ } };
@@ -44,16 +47,17 @@ export default function PaintingAppointmentRequest() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (locked.current || !user) return;
-    if (!isPaintingPostalCode(postal) || !permission || !preferred || !Number.isFinite(Date.parse(preferred)) || Date.parse(preferred) <= Date.now()) {
+    if (!/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/i.test(postal.replace(/\s/g, "")) || !permission || !preferred || !Number.isFinite(Date.parse(preferred)) || Date.parse(preferred) <= Date.now()) {
       setError(t("Vérifiez votre code postal, la date souhaitée et votre autorisation.", "Check your postal code, preferred time and permission."));
       return;
     }
     locked.current = true; setBusy(true); setError("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("painting-appointment-request", { body: {
-        name, phone, city, postal_code: postal, description, preferred_at: new Date(preferred).toISOString(), contact_permission: permission,
+        name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: postal, description, preferred_at: new Date(preferred).toISOString(), contact_permission: permission,
       } });
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error("not_saved");
+      if (data.route === "unpro") { setResult("owner"); return; }
       if (data.notification === "provider_accepted") {
         measurePaintingRequest(data, hasConsent("marketing")); setResult("sent");
       } else setResult("pending");
@@ -65,9 +69,9 @@ export default function PaintingAppointmentRequest() {
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
-      {!result && step === 2 && <p>{t("La Boîte à Outils vous rappellera pour confirmer le rendez-vous.", "La Boîte à Outils will call you to confirm your appointment.")}</p>}
+      {!result && step === 2 && <p>{t("Si La Boîte à Outils ne peut pas prendre votre projet, UNPRO fera le suivi.", "If La Boîte à Outils cannot take your project, UNPRO will follow up.")}</p>}
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
-        <h2 className="font-semibold">{result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
+        <h2 className="font-semibold">{result === "owner" ? t("Demande reçue par UNPRO", "UNPRO received your request") : result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
         <p>{t("Le rendez-vous n’est pas encore confirmé. Nous vous contacterons pour la suite.", "The appointment is not yet confirmed. We will contact you with the next steps.")}</p>
       </div> : step < 2 ?
         <form key={step} className="space-y-4" onSubmit={event => {
@@ -89,11 +93,14 @@ export default function PaintingAppointmentRequest() {
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
           <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
           <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
+          <div><Label htmlFor="p-email">{t("Courriel", "Email")}</Label><Input id="p-email" type="email" required maxLength={254} value={email ?? user?.email ?? ""} onChange={e=>setEmail(e.target.value)} /></div>
+          <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
+          <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
           <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
           <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>setPostal(e.target.value)} required maxLength={12}/></div>
           <div><Label htmlFor="p-project">{t("Pièces à peindre et détails du projet", "Rooms to paint and project details")}</Label><Textarea id="p-project" value={description} onChange={e=>setDescription(e.target.value)} required maxLength={1000}/></div>
           <div><Label htmlFor="p-time">{t("Date et heure souhaitées (à confirmer)", "Preferred date and time (not confirmed)")}</Label><Input id="p-time" type="datetime-local" value={preferred} onChange={e=>setPreferred(e.target.value)} required/></div>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1"/>{t("J’autorise UNPRO à transmettre ma demande et mon numéro de rappel à l’équipe chargée du rendez-vous.", "I authorize UNPRO to share my request and callback number with the team arranging the appointment.")}</label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1"/>{t("J’autorise UNPRO à conserver mes coordonnées et à me contacter pour ce projet. Si ma demande convient à La Boîte à Outils et que je n’ai pas choisi le suivi direct, UNPRO peut lui transmettre ma demande et mon numéro.", "I authorize UNPRO to save my contact details and contact me about this project. If eligible and I have not selected direct follow-up, UNPRO may share my request and phone number with La Boîte à Outils.")}</label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy || !permission} className="w-full">{busy ? t("Transmission…","Sending…") : t("Envoyer ma demande","Send my request")}</Button>
         </form>}
