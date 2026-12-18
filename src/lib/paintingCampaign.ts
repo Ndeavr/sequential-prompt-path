@@ -74,3 +74,25 @@ export function measurePaintingAppointment(result: unknown, allowed: boolean): b
     return false;
   }
 }
+
+// Manual requests are a different standard event from a scheduled appointment.
+// A provider acknowledgement proves the SMS was sent to the provider, not delivered.
+export function sentPaintingRequestId(result: unknown): string | null {
+  if (!result || typeof result !== "object") return null;
+  const v = result as Record<string, unknown>;
+  return v.status === "pending" && v.notification === "provider_accepted" && typeof v.request_id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.request_id) ? v.request_id : null;
+}
+export function measurePaintingRequest(result: unknown, allowed: boolean): boolean {
+  const id = sentPaintingRequestId(result);
+  const eventId = id ? "painting-request:" + id : "";
+  if (!allowed || !id || measured.has(eventId) || typeof window === "undefined") return false;
+  try {
+    syncPaintingPixelConsent(true);
+    const q = (window as PixelWindow).oaiq;
+    if (!q) return false;
+    q("measure", "lead_created", { type: "customer_action" }, { event_id: eventId });
+    measured.add(eventId);
+    return true;
+  } catch { return false; }
+}
