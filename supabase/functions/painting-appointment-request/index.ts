@@ -17,15 +17,18 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const name = cleanText(body.name, 120), phone = normalizeCallbackPhone(body.phone);
-    const postal = cleanText(body.postal_code, 12).toUpperCase().replace(/\s/g, ""), description = cleanText(body.description, 1000);
+    const rawPostal = cleanText(body.postal_code, 120);
+    const postal = rawPostal.toUpperCase().replace(/[\s-]+/g, "");
+    const description = cleanText(body.description, 1000);
     const city = cleanText(body.city, 100), preferred = cleanText(body.preferred_at, 40);
     const address = cleanText(body.address, 200);
-    const email = cleanText(body.email ?? user.email, 254);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/.test(postal)) return json({ error: "invalid_contact" }, 400);
+    const email = cleanText(body.email ?? user.email, 320);
+    const needsContactReview = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+      !/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/.test(postal);
     const timestamp = Date.parse(preferred);
     const now = Date.now();
-    if (body.contact_permission !== true || !name || !phone || !postal || !city || !description ||
-      !Number.isFinite(timestamp) || timestamp < now || timestamp > now + 90 * 86400000) return json({ error: "invalid_request" }, 400);
+    if (body.contact_permission !== true || !name || !phone || !city || !description) return json({ error: "invalid_request" }, 400);
+    const needsTimeReview = !Number.isFinite(timestamp) || timestamp <= now || timestamp > now + 90 * 86400000;
     const isTest = /^TEST(?:\s|:|$)/i.test(description);
     // Auth app metadata is server-managed. An ordinary account cannot send QA messages.
     if (isTest !== (user.app_metadata?.e2e_test === true)) return json({ error: "test_account_mismatch" }, 403);
@@ -34,7 +37,7 @@ Deno.serve(async (req) => {
     async function ownerFollowup(reason: string) {
       const id = await dailyPaintingRequestId(user.id, "owner:" + JSON.stringify([postal, address, phone, email, description, preferred]));
       const title = (isTest ? "TEST — " : "") + "Peinture à rappeler — " + reason;
-      const details = [name, phone, email, address, city, postal, description, new Date(timestamp).toISOString()].filter(Boolean).join("\n");
+      const details = [name, phone, email, address, city, rawPostal, description, needsTimeReview ? "Horaire à convenir" : new Date(timestamp).toISOString()].filter(Boolean).join("\n");
       const { error } = await admin.from("admin_notifications").insert({
         id, type: "painting_owner_followup", severity: "warning", title, body: details,
         payload_json: { source, is_test: isTest, contact_permission: true, user_id: user.id, reason }
@@ -54,8 +57,10 @@ Deno.serve(async (req) => {
       }
       return json({request_id:id, status:"pending", route:"unpro", is_test:isTest});
     }
+    if (needsContactReview) return await ownerFollowup("coordonnées à vérifier");
     if (!validPaintingPostal(postal)) return await ownerFollowup("hors secteur");
     if (body.other_project === true) return await ownerFollowup("autre projet");
+    if (needsTimeReview) return await ownerFollowup("horaire à convenir");
     // Resolve the real recipient company server-side, never accept contractor or recipient from browser.
     const { data: rows, error: profileError } = await admin.from("contractors")
       .select("id,business_name").ilike("business_name", "%bo%te%outil%").eq("public_status", "verified_active").eq("booking_enabled", true).eq("is_accepting_appointments", true);
