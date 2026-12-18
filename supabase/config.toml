@@ -273,3 +273,6 @@ verify_jwt = false
 
 [functions.reno-bulles-gateway]
 verify_jwt = true
+
+[functions.painting-appointment-request]
+verify_jwt = true

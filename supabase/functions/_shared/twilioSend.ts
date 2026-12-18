@@ -3,29 +3,13 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateBeforeSend } from "./smsGuard.ts";
-import { assertSendAllowed, isFounderModeActive, type MessageClass } from "./sendWindow.ts";
+import { assertSendAllowed, isFounderModeActive } from "./sendWindow.ts";
+import { classifyMessage } from "./smsMessageClass.ts";
 import { assertCommercialOutreachAllowed, isTransactionalMessageType } from "./outreachGate.ts";
 import { validateSmsBody } from "./smsGreeting.ts";
 import { prepareColdOutreachSms, smsSegmentInfo, toGsm7 } from "./smsEncoding.ts";
 
 // Map sendSms message_type to the central send-window MessageClass.
-function classifyMessage(type: string): MessageClass {
-  switch (type) {
-    case "otp":
-    case "test":
-      return "transactional";
-    case "founder":
-      return "system_alert";
-    case "reengagement":
-    case "onboarding":
-      return "followup";
-    case "outreach":
-    default:
-      return "prospection";
-  }
-}
-
-
 const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID") ?? "";
 const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN") ?? "";
 // Disable MessagingServiceSid path: we must enforce a specific QC sender.
@@ -96,7 +80,7 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   // Send-window gate (skipped for transactional, OTP, founder bypass).
-  const messageClass = classifyMessage(input.message_type);
+  const messageClass = classifyMessage(input.message_type, input.template_key);
 
   // P0 2026-10-12 — final body validation BEFORE any other gate or provider
   // call. Applies to every caller (old templates, LLM output, workers).
