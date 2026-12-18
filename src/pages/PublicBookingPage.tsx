@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
+import { confirmedBookingId, isPaintingContractor, isPaintingPostalCode, measurePaintingAppointment, paintingTypeIsEligible, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowLeft } from "lucide-react";
@@ -70,7 +72,7 @@ const STEP_LABELS: Record<BookingStep, string> = {
 
 const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos", "summary"];
 
-export default function PublicBookingPage() {
+export default function PublicBookingPage({ paintingCampaign = false }: { paintingCampaign?: boolean } = {}) {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
 
@@ -94,18 +96,49 @@ export default function PublicBookingPage() {
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [notes, setNotes] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [campaignUnavailable, setCampaignUnavailable] = useState(false);
+  const confirmingRef = useRef(false);
+
+  useEffect(() => {
+    if (!paintingCampaign) return;
+    const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* never block booking */ } };
+    sync();
+    window.addEventListener(CONSENT_CHANGED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(CONSENT_CHANGED_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, [paintingCampaign]);
 
   // Signature tier — fallback to true for premium experience
   const isSignature = true;
 
   // Load contractor + types
   useEffect(() => {
-    if (!slug) return;
+    if (!slug && !paintingCampaign) return;
+    let cancelled = false;
     (async () => {
+      if (paintingCampaign) {
+        const { data, error } = await supabase.from("contractors")
+          .select("id,business_name,specialty,city,logo_url,rating,review_count,aipp_score,public_status,slug,phone,booking_enabled,is_accepting_appointments")
+          .ilike("business_name", "%bo%te%outil%")
+          .eq("public_status", "verified_active")
+          .eq("booking_enabled", true)
+          .eq("is_accepting_appointments", true);
+        if (cancelled) return;
+        const matches = (data ?? []).filter(c => isPaintingContractor(c.business_name ?? ""));
+        if (error || matches.length !== 1) { setCampaignUnavailable(true); return; }
+        const c = matches[0];
+        const [t, a] = await Promise.all([fetchAppointmentTypes(c.id), fetchAvailability(c.id)]);
+        if (cancelled) return;
+        setContractor(c as unknown as ContractorInfo);
+        setTypes(t.filter(paintingTypeIsEligible));
+        setAvailability(a);
+        return;
+      }
       const { data: c } = await supabase
         .from("contractors")
         .select("id, business_name, specialty, city, logo_url, rating, review_count, aipp_score, public_status, slug, phone")
-        .eq("slug", slug)
+        .eq("slug", slug!)
         .single();
 
       if (!c) {
@@ -127,8 +160,9 @@ export default function PublicBookingPage() {
           setStep("date");
         }
       }
-    })();
-  }, [slug, typeSlug]);
+    })().catch(() => { if (!cancelled && paintingCampaign) setCampaignUnavailable(true); });
+    return () => { cancelled = true; };
+  }, [slug, typeSlug, paintingCampaign]);
 
   // Compute slots when date changes
   useEffect(() => {
@@ -174,6 +208,10 @@ export default function PublicBookingPage() {
       toast.error("Veuillez entrer un téléphone ou courriel");
       return;
     }
+    if (paintingCampaign && (!address.trim() || !city.trim() || !isPaintingPostalCode(postalCode) || !notes.trim())) {
+      toast.error("Veuillez préciser votre adresse dans un secteur desservi par cette campagne et votre projet de peinture intérieure.");
+      return;
+    }
     // Go to photo step if type requires photos or always show for Signature
     if (selectedType?.requires_photos || isSignature) {
       setStep("photos");
@@ -187,10 +225,33 @@ export default function PublicBookingPage() {
   };
 
   const handleConfirm = async () => {
-    if (!contractor || !selectedType || !selectedSlot) return;
+    if (!contractor || !selectedType || !selectedSlot || confirmingRef.current) return;
+    confirmingRef.current = true;
     setIsSubmitting(true);
 
     try {
+      if (paintingCampaign) {
+        if (!isPaintingContractor(contractor.business_name) || !paintingTypeIsEligible(selectedType) ||
+            !clientName.trim() || (!clientPhone.trim() && !clientEmail.trim()) || !address.trim() || !city.trim() ||
+            !isPaintingPostalCode(postalCode) || !notes.trim()) {
+          throw new Error("Incomplete painting appointment");
+        }
+        const { data, error } = await supabase.functions.invoke("booking-confirm-slot", { body: {
+          contractor_id: contractor.id, appointment_type_id: selectedType.id,
+          start: selectedSlot.start.toISOString(), end: selectedSlot.end.toISOString(),
+          client_name: clientName.trim(), client_email: clientEmail.trim() || null,
+          client_phone: clientPhone.trim() || null, address_line1: address.trim(), city: city.trim(),
+          province: "QC", postal_code: postalCode.trim().toUpperCase(),
+          requested_notes: "Peinture intérieure — " + notes.trim(), source: "chatgpt_ads", source_detail: "peinture_interieure",
+        } });
+        const id = confirmedBookingId(data);
+        if (error || !id) throw new Error("Booking not confirmed");
+        measurePaintingAppointment(data, hasConsent("marketing"));
+        setBookingId(id);
+        setStep("confirmed");
+        toast.success("Rendez-vous confirmé!");
+        return;
+      }
       const isPaid = !selectedType.is_free && selectedType.price_amount > 0;
 
       const { data, error } = await supabase
@@ -248,6 +309,7 @@ export default function PublicBookingPage() {
       console.error(err);
       toast.error("Erreur lors de la réservation");
     } finally {
+      confirmingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -276,6 +338,9 @@ export default function PublicBookingPage() {
     info: "Vos informations restent confidentielles et servent uniquement à préparer la visite.",
   };
 
+  if (campaignUnavailable) {
+    return <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-4"><p>Clara — La Boîte à Outils : réservation temporairement indisponible / Booking temporarily unavailable.</p><Button onClick={() => navigate("/")}>UNPRO</Button></div>;
+  }
   if (!contractor) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -349,7 +414,8 @@ export default function PublicBookingPage() {
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
                 isVerified={contractor.public_status === "verified_active"}
               />
-              <TrustStrip />
+              {!paintingCampaign && <TrustStrip />}
+              {paintingCampaign && <p className="text-sm text-muted-foreground mt-3">Clara — Peinture intérieure / Interior painting</p>}
             </motion.div>
           )}
 
@@ -405,7 +471,7 @@ export default function PublicBookingPage() {
                   <DateSelector
                     selectedDate={selectedDate}
                     onSelect={(d) => setSelectedDate(d)}
-                    availableDays={availableDays.length > 0 ? availableDays : [1, 2, 3, 4, 5]}
+                    availableDays={paintingCampaign ? availableDays : availableDays.length > 0 ? availableDays : [1, 2, 3, 4, 5]}
                     horizonDays={30}
                     minNoticeHours={selectedType.min_notice_hours}
                   />
@@ -503,7 +569,7 @@ export default function PublicBookingPage() {
                       />
                     </div>
 
-                    {selectedType?.location_mode === "client_address" && (
+                    {(paintingCampaign || selectedType?.location_mode === "client_address") && (
                       <>
                         <div className="space-y-2">
                           <Label htmlFor="address">Adresse</Label>
@@ -526,13 +592,14 @@ export default function PublicBookingPage() {
                       </>
                     )}
 
+                    {paintingCampaign && <div className="space-y-2"><Label htmlFor="postalCode">Code postal / Postal code *</Label><Input id="postalCode" value={postalCode} onChange={e => setPostalCode(e.target.value)} required /></div>}
                     <div className="space-y-2">
                       <Label htmlFor="notes">Décrivez brièvement votre besoin</Label>
                       <Textarea
                         id="notes"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Décrivez brièvement votre situation..."
+                        placeholder={paintingCampaign ? "Pièces à peindre, état des surfaces, échéancier / Rooms, surface condition, timing" : "Décrivez brièvement votre situation..."}
                         rows={3}
                       />
                     </div>
