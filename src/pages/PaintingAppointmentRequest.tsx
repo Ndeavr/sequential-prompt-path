@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { measurePaintingRequest, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { isPaintingAdLanding, measurePaintingRequest, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,7 @@ export default function PaintingAppointmentRequest() {
   const { user, isLoading } = useAuth();
   const location = useLocation(), navigate = useNavigate();
   const [params] = useSearchParams();
+  const paid = isPaintingAdLanding(params);
   const [en, setEn] = useState(params.get("lang") === "en" || (params.get("lang") !== "fr" && navigator.language.startsWith("en")));
   const draftKey = "unpro:painting:login:v1";
   const [draft] = useState(() => {
@@ -39,10 +40,11 @@ export default function PaintingAppointmentRequest() {
   const [other, setOther] = useState(false);
   const locked = useRef(false);
   useEffect(() => {
+    if (!paid) return;
     const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* no booking dependency */ } };
     sync(); window.addEventListener(CONSENT_CHANGED_EVENT, sync); window.addEventListener("storage", sync);
     return () => { window.removeEventListener(CONSENT_CHANGED_EVENT, sync); window.removeEventListener("storage", sync); };
-  }, []);
+  }, [paid]);
   const t = (fr: string, english: string) => en ? english : fr;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +61,8 @@ export default function PaintingAppointmentRequest() {
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error("not_saved");
       if (data.route === "unpro") { setResult("owner"); return; }
       if (data.notification === "provider_accepted") {
-        measurePaintingRequest(data, hasConsent("marketing")); setResult("sent");
+        if (paid) measurePaintingRequest(data, hasConsent("marketing"));
+        setResult("sent");
       } else setResult("pending");
     } catch {
       setError(t("La demande n’a pas pu être enregistrée. Vérifiez les informations et réessayez.", "The request could not be saved. Please check your details and try again."));
@@ -104,7 +107,7 @@ export default function PaintingAppointmentRequest() {
           </>}
           <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
         </form> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
-        <><p>{city} · {description}</p><Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier", "Edit")}</Button><Button className="w-full" onClick={() => { try { sessionStorage.setItem(draftKey, JSON.stringify({city, rooms: description, until: Date.now() + 1800000})); } catch { /* editable after login */ } saveAuthIntent({ returnPath: location.pathname + location.search, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(location.pathname + location.search)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button></> :
+        <><p>{city} · {description}</p><Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier", "Edit")}</Button><Button className="w-full" onClick={() => { try { sessionStorage.setItem(draftKey, JSON.stringify({city, rooms: description, until: Date.now() + 1800000})); } catch { /* editable after login */ } const query = new URLSearchParams(params); query.set("lang", en ? "en" : "fr"); const returnPath = location.pathname + "?" + query.toString(); saveAuthIntent({ returnPath, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(returnPath)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button></> :
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
           <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
           <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
