@@ -40,3 +40,25 @@ describe("UNPRO painting campaign", () => {
     } finally { delete w.oaiq; vi.resetModules(); }
   });
 });
+
+
+describe("manual SMS conversion", () => {
+  it("measures only a provider-accepted persisted request", async () => {
+    vi.resetModules();
+    const { sentPaintingRequestId, measurePaintingRequest } = await import("@/lib/paintingCampaign");
+    const id = "11111111-2222-4333-8444-555555555555";
+    const success = { request_id: id, status: "pending", notification: "provider_accepted" };
+    expect(sentPaintingRequestId(success)).toBe(id);
+    expect(sentPaintingRequestId({ ...success, notification: "not_sent" })).toBeNull();
+    const q = vi.fn();
+    const w = window as Window & { oaiq?: typeof q };
+    w.oaiq = q;
+    try {
+      expect(measurePaintingRequest(success, false)).toBe(false);
+      expect(measurePaintingRequest({ ...success, notification: "not_sent" }, true)).toBe(false);
+      expect(measurePaintingRequest(success, true)).toBe(true);
+      expect(measurePaintingRequest(success, true)).toBe(false);
+      expect(q.mock.calls.filter(call => call[0] === "measure")).toEqual([["measure", "lead_created", { type: "customer_action" }, { event_id: "painting-request:" + id }]]);
+    } finally { delete w.oaiq; vi.resetModules(); }
+  });
+});
