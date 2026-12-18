@@ -5,6 +5,13 @@ export function isPaintingAdLanding(params: URLSearchParams): boolean {
     params.get("utm_medium") === "paid" &&
     params.get("utm_campaign") === "peinture_interieure";
 }
+// Resolve explicit homeowner intent before mounting Clara's saved contractor session.
+export function isPaintingHomeownerLanding(params: URLSearchParams): boolean {
+  if (isPaintingAdLanding(params)) return true;
+  const query = (params.get("q") ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().trim().replace(/[\s-]+/g, " ");
+  return /^(peinture interieure|peintre interieur|interior painting|interior painter)s?$/.test(query);
+}
 export function isPaintingContractor(name: string): boolean {
   const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
   return /^(la )?boite a outils?$/.test(normalized);
