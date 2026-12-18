@@ -93,7 +93,12 @@ function harness(audits: fts.AuditScoreRow[]) {
     return q;
   } };
   const src = patched("supabase/functions/send-verified-batch/index.ts", readFileSync("supabase/staged/first-touch-score/first-touch-score.patch", "utf8"));
-  const ctx: any = { exports: {}, crypto, Response, Request, URL, Date, setTimeout, clearTimeout, AbortController, AbortSignal, TextDecoder, TextEncoder, console, fetch,
+  // Freeze the VM's clock to the same synthetic date as the score fixtures.
+  class FixtureDate extends Date {
+    constructor(value?: string | number) { super(value ?? NOW.getTime()); }
+    static now() { return NOW.getTime(); }
+  }
+  const ctx: any = { exports: {}, crypto, Response, Request, URL, Date: FixtureDate, setTimeout, clearTimeout, AbortController, AbortSignal, TextDecoder, TextEncoder, console, fetch,
     Deno: { env: { get: (k: string) => (k === "SUPABASE_SERVICE_ROLE_KEY" ? "synthetic-service" : k === "SUPABASE_URL" ? "https://synthetic.test" : undefined) }, serve: (f: any) => { handler = f; } },
     createClient: () => sb, assertCommercialOutreachAllowed, sendSms: sends, logPipelineEvent: vi.fn(() => writes.push("log")), sanitizeEmail: (e: any) => e,
     buildOutreachUrl: (u: string) => u, smsWithLink, firstTouchScoreSms, ...fts };
