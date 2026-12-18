@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, useSearchParams } from "react-router-dom";
+import PublicBookingPage from "@/pages/PublicBookingPage";
+import { isPaintingAdLanding } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -58,6 +60,12 @@ import { useContractorMode } from "@/hooks/useContractorMode";
 import PanelContractorAdvisorAlex from "@/components/PanelContractorAdvisorAlex";
 
 export default function PageHomeAlexConversationalLite() {
+  const [params] = useSearchParams();
+  if (isPaintingAdLanding(params)) return <PublicBookingPage paintingCampaign />;
+  return <ClaraConversation />;
+}
+
+function ClaraConversation() {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
