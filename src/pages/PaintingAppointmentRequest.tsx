@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import PaintingAccountGate from "./PaintingAccountGate";
+import { useProperties, useCreateProperty } from "@/hooks/useProperties";
 import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +20,9 @@ function formatPostal(value: string) {
 
 export default function PaintingAppointmentRequest() {
   const { user, isLoading } = useAuth();
+  const properties = useProperties();
+  const createProperty = useCreateProperty();
+  const verified = !!(user?.email_confirmed_at || user?.phone_confirmed_at);
   const location = useLocation(), navigate = useNavigate();
   const [params] = useSearchParams();
   const paid = isPaintingAdLanding(params);
@@ -31,12 +36,12 @@ export default function PaintingAppointmentRequest() {
     } catch { /* optional storage */ }
     return null;
   });
+  const [step, setStep] = useState(draft ? 2 : 0);
   useEffect(() => {
-    if (user && draft) {
+    if (verified && (draft || step === 2)) {
       try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ }
     }
-  }, [user, draft]);
-  const [step, setStep] = useState(draft ? 2 : 0);
+  }, [verified, draft, step]);
   const [name, setName] = useState(""), [phone, setPhone] = useState(""), [city, setCity] = useState<string>(draft?.city ?? "");
   const [postal, setPostal] = useState(""), [description, setDescription] = useState<string>(draft?.rooms ?? ""), [preferred, setPreferred] = useState("");
   const [permission, setPermission] = useState(false), [busy, setBusy] = useState(false);
@@ -44,7 +49,20 @@ export default function PaintingAppointmentRequest() {
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState<string | null>(null);
   const [other, setOther] = useState(false);
+  const [confirmed, setConfirmed] = useState("");
+  const [propertyNote, setPropertyNote] = useState("");
+  const addressKey = JSON.stringify([user?.id, address, city, postal]);
   const locked = useRef(false);
+  const previousAccount = useRef(user?.id);
+  useEffect(() => {
+    if (previousAccount.current && previousAccount.current !== user?.id) {
+      setName(""); setPhone(""); setEmail(null); setPermission(false);
+      setAddress(""); setPostal(""); setConfirmed(""); setOther(false);
+      setResult(null); setPropertyNote(""); setError(""); setPreferred("");
+      setStep(0); setCity(""); setDescription("");
+    }
+    previousAccount.current = user?.id;
+  }, [user?.id]);
   useEffect(() => {
     if (!paid) return;
     const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* no booking dependency */ } };
@@ -52,9 +70,59 @@ export default function PaintingAppointmentRequest() {
     return () => { window.removeEventListener(CONSENT_CHANGED_EVENT, sync); window.removeEventListener("storage", sync); };
   }, [paid]);
   const t = (fr: string, english: string) => en ? english : fr;
+  useEffect(() => {
+    if (!user || !verified || step !== 2 || result) return;
+    let active = true;
+    const fallback = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "";
+    setName(current => current || fallback);
+    setPhone(current => current || user.phone || "");
+    void supabase.from("profiles").select("full_name,phone").eq("user_id", user.id).maybeSingle()
+      .then(({data}) => {
+        if (!active || !data) return;
+        setName(current => current || data.full_name || "");
+        setPhone(current => current || data.phone || "");
+      });
+    return () => { active = false; };
+  }, [user, verified, step, result]);
+
+  function remember() {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({city, rooms:description, until:Date.now()+1800000}));
+    } catch { /* inline auth keeps the current form */ }
+  }
+
+  function external() {
+    remember();
+    const query = new URLSearchParams(params);
+    query.set("lang", en ? "en" : "fr");
+    const returnPath = location.pathname + "?" + query.toString();
+    saveAuthIntent({returnPath, action:"painting_appointment_request", roleHint:"homeowner"});
+    navigate("/login?returnTo=" + encodeURIComponent(returnPath));
+  }
+
+  async function saveAddress() {
+    if (!address.trim() || confirmed !== addressKey) return;
+    const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[\s.,-]+/g," ").trim();
+    try {
+      const {data, error: readError} = await properties.refetch();
+      if (readError || !data) throw new Error();
+      if (data.some(p => normalize(p.address ?? "") === normalize(address) && normalize(p.city ?? "") === normalize(city))) {
+        setPropertyNote(t("Cette propriété figure déjà dans votre profil.", "This property is already in your profile."));
+        return;
+      }
+      const code = formatPostal(postal);
+      await createProperty.mutateAsync({address:address.trim(), city:city.trim(), province:"QC",
+        ...(/^[A-Z]\d[A-Z] \d[A-Z]\d$/.test(code) ? {postal_code:code} : {})});
+      setPropertyNote(data.length ? t("Propriété ajoutée.", "Property added.") : t("Votre première propriété est enregistrée.", "Your first property has been saved."));
+    } catch {
+      setPropertyNote(t("Votre demande est enregistrée. L’adresse n’a pas pu être ajoutée à votre profil. Ne renvoyez pas la demande.",
+        "Your request was saved. The address could not be added to your profile. Do not resend the request."));
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (locked.current || !user) return;
+    if (locked.current || !user || !verified || (address.trim() && confirmed !== addressKey)) return;
     if (!permission) {
       setError(t("Cochez l’autorisation de contact.", "Please allow us to contact you."));
       return;
@@ -65,6 +133,7 @@ export default function PaintingAppointmentRequest() {
         name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: formatPostal(postal), description, preferred_at: Number.isFinite(Date.parse(preferred)) ? new Date(preferred).toISOString() : null, contact_permission: permission,
       } });
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error("not_saved");
+      if (data.is_test === false && !data.duplicate) await saveAddress();
       if (data.route === "unpro") { setResult("owner"); return; }
       if (data.notification === "provider_accepted") {
         if (paid) measurePaintingRequest(data, hasConsent("marketing"));
@@ -82,6 +151,7 @@ export default function PaintingAppointmentRequest() {
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
         <h2 className="font-semibold">{result === "owner" ? t("Demande reçue par UNPRO", "UNPRO received your request") : result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
         <p>{t("Le rendez-vous n’est pas encore confirmé. Nous vous contacterons pour la suite.", "The appointment is not yet confirmed. We will contact you with the next steps.")}</p>
+        {propertyNote && <p>{propertyNote}</p>}
       </div> : step < 2 ?
         <form key={step} className="space-y-4" onSubmit={event => {
           event.preventDefault();
@@ -113,15 +183,26 @@ export default function PaintingAppointmentRequest() {
           </>}
           <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
         </form> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
-        <><p>{city} · {description}</p><Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier", "Edit")}</Button><Button className="w-full" onClick={() => { try { sessionStorage.setItem(draftKey, JSON.stringify({city, rooms: description, until: Date.now() + 1800000})); } catch { /* editable after login */ } const query = new URLSearchParams(params); query.set("lang", en ? "en" : "fr"); const returnPath = location.pathname + "?" + query.toString(); saveAuthIntent({ returnPath, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(returnPath)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button></> :
+        <><p>{city} · {description}</p>
+          <Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier","Edit")}</Button>
+          <PaintingAccountGate en={en} remember={remember} external={external}/>
+        </> : !verified ? <div role="status">
+          <p>{t("Confirmez votre compte par courriel ou téléphone avant d’envoyer la demande.", "Verify your email or phone before sending your request.")}</p>
+          <Button type="button" onClick={()=>{remember();window.location.reload();}}>{t("Reprendre","Resume")}</Button>
+        </div> :
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
           <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
           <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
           <div><Label htmlFor="p-email">{t("Courriel", "Email")}</Label><Input id="p-email" type="text" inputMode="email" autoComplete="email" onBlur={e=>setEmail(e.target.value.trim())} maxLength={320} value={email ?? user?.email ?? ""} onChange={e=>setEmail(e.target.value)} /></div>
+          {properties.data?.length === 0 && <p>{t("Confirmez l’adresse des travaux pour enregistrer votre première propriété.", "Confirm the project address to save your first property.")}</p>}
           <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
           <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
           <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
           <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>{ setPostal(e.target.value); setError(""); }} onBlur={e=>setPostal(formatPostal(e.target.value))} maxLength={120}/></div>
+          {address.trim() && <label className="flex gap-2"><input type="checkbox" checked={confirmed===addressKey} required
+            onChange={e=>setConfirmed(e.target.checked ? addressKey : "")}/>
+            <span>{t("Je confirme cette adresse au Québec et je souhaite l’enregistrer dans mon profil", "I confirm this Québec address and want to save it to my profile")} — {address}, {city} {formatPostal(postal)}</span>
+          </label>}
           <div><Label htmlFor="p-project">{t("Pièces à peindre et détails du projet", "Rooms to paint and project details")}</Label><Textarea id="p-project" value={description} onChange={e=>setDescription(e.target.value)} required maxLength={1000}/></div>
           <div><Label htmlFor="p-time">{t("Date et heure souhaitées (facultatif)", "Preferred date and time (optional)")}</Label><Input id="p-time" type="datetime-local" value={preferred} onChange={e=>{ setPreferred(e.target.value); setError(""); }} /></div>
           <p className="text-sm">{t("Si les coordonnées ou la date sont à préciser, UNPRO vous rappellera au numéro indiqué.", "If your contact details or date need clarification, UNPRO will call the number provided.")}</p>
