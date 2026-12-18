@@ -15,8 +15,23 @@ export default function PaintingAppointmentRequest() {
   const location = useLocation(), navigate = useNavigate();
   const [params] = useSearchParams();
   const [en, setEn] = useState(params.get("lang") === "en" || (params.get("lang") !== "fr" && navigator.language.startsWith("en")));
-  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [city, setCity] = useState("");
-  const [postal, setPostal] = useState(""), [description, setDescription] = useState(""), [preferred, setPreferred] = useState("");
+  const draftKey = "unpro:painting:login:v1";
+  const [draft] = useState(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(draftKey) || "null");
+      if (d?.until > Date.now() && typeof d.city === "string" && typeof d.rooms === "string"
+        && d.city.trim() && d.rooms.trim() && d.city.length <= 100 && d.rooms.length <= 1000) return d;
+    } catch { /* optional storage */ }
+    return null;
+  });
+  useEffect(() => {
+    if (user && draft) {
+      try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ }
+    }
+  }, [user, draft]);
+  const [step, setStep] = useState(draft ? 2 : 0);
+  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [city, setCity] = useState<string>(draft?.city ?? "");
+  const [postal, setPostal] = useState(""), [description, setDescription] = useState<string>(draft?.rooms ?? ""), [preferred, setPreferred] = useState("");
   const [permission, setPermission] = useState(false), [busy, setBusy] = useState(false);
   const [result, setResult] = useState<"sent"|"pending"|null>(null), [error, setError] = useState("");
   const locked = useRef(false);
@@ -50,12 +65,27 @@ export default function PaintingAppointmentRequest() {
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
-      <p className="text-muted-foreground">{t("Demandez un rendez-vous à La Boîte à Outils. L’équipe vous rappellera pour confirmer la date.", "Request an appointment with La Boîte à Outils. The team will call you to confirm the date.")}</p>
+      {!result && step === 2 && <p>{t("La Boîte à Outils vous rappellera pour confirmer le rendez-vous.", "La Boîte à Outils will call you to confirm your appointment.")}</p>}
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
         <h2 className="font-semibold">{result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
         <p>{t("Le rendez-vous n’est pas encore confirmé. Nous vous contacterons pour la suite.", "The appointment is not yet confirmed. We will contact you with the next steps.")}</p>
-      </div> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
-        <Button className="w-full" onClick={() => { saveAuthIntent({ returnPath: location.pathname + location.search, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(location.pathname + location.search)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button> :
+      </div> : step < 2 ?
+        <form key={step} className="space-y-4" onSubmit={event => {
+          event.preventDefault();
+          if ((step === 0 ? city : description).trim()) setStep(step + 1);
+        }}>
+          {step === 0 ? <>
+            <Label htmlFor="paint-city">{t("Bonjour, c’est Clara! Dans quelle ville se trouve votre projet de peinture intérieure?", "Hi, I’m Clara! What city is your interior painting project in?")}</Label>
+            <Input id="paint-city" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
+          </> : <>
+            <p>{city}</p>
+            <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
+            <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
+            <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
+          </>}
+          <Button type="submit" className="w-full" disabled={!(step === 0 ? city : description).trim()}>{t("Continuer", "Continue")}</Button>
+        </form> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
+        <><p>{city} · {description}</p><Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier", "Edit")}</Button><Button className="w-full" onClick={() => { try { sessionStorage.setItem(draftKey, JSON.stringify({city, rooms: description, until: Date.now() + 1800000})); } catch { /* editable after login */ } saveAuthIntent({ returnPath: location.pathname + location.search, action: "painting_appointment_request", roleHint: "homeowner" }); navigate("/login?returnTo=" + encodeURIComponent(location.pathname + location.search)); }}>{t("Se connecter pour envoyer ma demande", "Sign in to send my request")}</Button></> :
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
           <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
           <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
