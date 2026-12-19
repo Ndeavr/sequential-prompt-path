@@ -223,7 +223,7 @@ async function speakContext(stage,en,city=''){
   await playClaraAudio(blob,controller,token,()=>{introduced=true;});
   if(currentLine!==token)return;
   currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');
-  if(stage!=='property')window.resumeClaraListening?.();
+  if(stage!=='property'&&!window.claraVoicePaused&&!document.hidden)void listen();
  }catch(error){
   if(currentLine!==token)return;
   currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');
