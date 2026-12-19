@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +39,7 @@ type ScanReport = {
 };
 
 const fmtCAD = (n: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  cadFormatter.format(n);
 
 export default function PageScanIAReport() {
   const [sp] = useSearchParams();

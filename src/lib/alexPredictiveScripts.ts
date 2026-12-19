@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Alex Predictive Seller Scripts
  * Contextual speech generation based on lead predictions
@@ -39,7 +40,7 @@ export interface AlexScript {
 }
 
 const fmt = (v: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  cadFormatter.format(v);
 
 export function generateAlexScript(ctx: PredictiveContext): AlexScript {
   const value = ctx.predicted_contract_value || 0;

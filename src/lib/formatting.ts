@@ -2,12 +2,9 @@
  * UNPRO — Formatting Utilities
  */
 
-export const formatCurrency = (amount: number, locale = "en-CA"): string => {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "CAD",
-  }).format(amount).replace(/\s/g, "\u00A0");
-};
+export const formatCurrency = (amount: number, _locale = "fr-CA"): string => formatQuebecNumber(Math.round(amount * 100) / 100, "$");
+
+export const cadFormatter = { format: formatCurrency };
 
 /** Pure dollars/percentage points: no conversion to cents or ratios. */
 export function parseQuebecNumber(raw: string): number | null {

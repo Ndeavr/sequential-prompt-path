@@ -16,7 +16,7 @@ import {
   marginConfigFrom,
   solveBudget,
   solvePack,
-  resolveTierCommitment,
+  goalAgreement, resolveTierCommitment,
   budgetEntryTier,
   sanitizeBudgetFallback,
   PACK_350_TOTAL_CENTS,
@@ -1000,9 +1000,8 @@ Deno.serve(async (req) => {
       status = "offered";
     }
 
-    // ENTRY LADDER (approved 2026-10-07): the first agreement is always one of
-    // 100/200/350/500 $/month. The full computed price is kept internally only
-    // (future upgrade). The tier's included volume is resolved just below.
+    // Explicit budgets and manual choices keep the approved entry ladder.
+    // Larger automatic goals use the server price for the requested volume.
     const internalTargetCents = finalPrice;
     let entryTier: { cents: number; label: string } | null = null;
     if (pricingMode === "budget" && status === "offered") {
@@ -1018,10 +1017,12 @@ Deno.serve(async (req) => {
       }
     } else if (pricingMode !== "pack" && status === "offered") {
       const requested = ENTRY_TIERS.find((t) => t.cents === Number(body.entry_tier_cents));
-      entryTier = requested ?? snapToEntryTier(finalPrice);
+      const starter = snapToEntryTier(finalPrice);
+      const custom = !requested && finalPrice > starter.cents;
+      entryTier = goalAgreement(finalPrice, starter, requested);
       finalPrice = entryTier.cents;
       const eligible = plans.filter((p) => p.monthly_price <= entryTier!.cents);
-      finalPlanCode = (eligible[eligible.length - 1] ?? plans[0]).code;
+      if (!custom) finalPlanCode = (eligible[eligible.length - 1] ?? plans[0]).code;
     }
 
     // P0 2026-11-09 : un forfait mensuel de rendez-vous payant porte toujours
@@ -1044,6 +1045,15 @@ Deno.serve(async (req) => {
           },
         )
       : null;
+
+    // Never bill the full automatic quote for an incomplete volume or unpriced extras.
+    if (pricingMode === "goal" && tierCommitment && !ENTRY_TIERS.some(t => t.cents === Number(body.entry_tier_cents)) &&
+        (tierCommitment.monthly_appointments < effectiveTarget ||
+         (extraAppointments > 0 && chain.appointment_unit_price_cents === null))) {
+      tierCommitment.status = "unresolved";
+      tierCommitment.monthly_appointments = 0;
+      status = "analysis_required";
+    }
 
     const guaranteedAppointments = entryTier ? (tierCommitment?.monthly_appointments ?? 0) :
       status === "waitlisted" ||

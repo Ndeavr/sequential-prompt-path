@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Moteur d'estimation de rénovation (déterministe, testable).
  *
@@ -251,9 +252,5 @@ export function computeRenovationEstimate(
 }
 
 export function formatCad(n: number): string {
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(Number.isFinite(n) ? n : 0);
+  return cadFormatter.format(Number.isFinite(n) ? n : 0);
 }

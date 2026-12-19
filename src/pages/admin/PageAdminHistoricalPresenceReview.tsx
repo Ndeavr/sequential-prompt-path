@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * /admin/presence-historique — revue humaine des droits Présence historiques en attente.
  * Preuves séparées par mode Stripe (LIVE/TEST), sans nom ni contact; aucune décision
@@ -30,7 +31,7 @@ export const EVIDENCE_LABEL: Record<string, string> = {
 
 export const MIN_REASON = 20;
 
-const money = (c: number | null) => (c === null ? "—" : new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(c / 100));
+const money = (c: number | null) => (c === null ? "—" : cadFormatter.format(c / 100));
 const yes = (b: boolean | null) => (b === null ? "inconnu" : b ? "oui" : "non");
 
 function Decision({ row }: { row: Row }) {

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useEffect, useState } from 'react';
 import { buildHandoff, handoffToParams, saveHandoff, parseHandoffParams, SIM_STATE_KEY } from '@/lib/heatPumpSimHandoff';
 import type { HeatPumpPreferences } from '@/lib/heatPumpDemo';
@@ -27,7 +28,7 @@ export default function HeatPumpRevenueSimulator({ lang, planHref, onClaraDraft,
   const reduce = useReducedMotion();
   const [input, setInput] = useState<SimInput>(restoreInput);
   const loc = fr ? 'fr-CA' : 'en-CA';
-  const money = (n: number, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+  const money = (n: number, d = 0) => cadFormatter.format(n);
   const display = (k: NumKey, v: number | null) => v === null ? '' : MONEY_KEYS.has(k) ? money(v, Number.isInteger(v) ? 0 : 2) : new Intl.NumberFormat(loc, { maximumFractionDigits: 2 }).format(v);
   const [raw, setRaw] = useState<Record<NumKey, string>>(() =>
     Object.fromEntries(Object.keys(SIM_BOUNDS).map(k => [k, display(k as NumKey, input[k as NumKey] as number | null)])) as Record<NumKey, string>);

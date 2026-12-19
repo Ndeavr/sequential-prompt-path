@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * /pro/garantie-contrats — solde et échéance de la garantie « 10 contrats »
  * de l'entrepreneur connecté. Lecture par RPC propriétaire; la déclaration
@@ -23,7 +24,7 @@ type Guarantee = {
 };
 type Contract = { id: string; guarantee_id: string; service_label: string; city: string; client_reference: string; status: string; created_at: string; cancellation_review_open: boolean };
 
-const money = (c: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(c / 100);
+const money = (c: number) => cadFormatter.format(c / 100);
 const date = (d: string) => new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" }).format(new Date(d));
 
 export const GUARANTEE_STATUS_LABEL: Record<string, string> = {

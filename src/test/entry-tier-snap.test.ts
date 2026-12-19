@@ -15,3 +15,15 @@ describe("entry ladder", () => {
     expect(ui).toContain("Voir les autres options");
   });
 });
+
+import { goalAgreement } from "../../supabase/functions/_shared/pricingModes";
+import { formatCurrency } from "@/lib/formatting";
+
+it("keeps the server price above the starter ladder unless explicitly selected", () => {
+  const top = { cents: 50000, label: "Croissance" };
+  expect(goalAgreement(265075, top).cents).toBe(265075);
+  expect(goalAgreement(265075, top, top)).toBe(top);
+  expect(goalAgreement(49500, top)).toBe(top);
+  expect(formatCurrency(1234567)).toBe("1\u00a0234\u00a0567\u00a0$");
+  expect(formatCurrency(977.29)).toBe("977,29\u00a0$");
+});

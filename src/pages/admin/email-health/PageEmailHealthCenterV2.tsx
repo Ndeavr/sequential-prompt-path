@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Email Health Center v2 (Truth Layer)
  * PROTECTED FILE — every indicator comes from live verification.
@@ -256,7 +257,7 @@ function RevenueCard({ h }: { h?: HealthV2 }) {
       <div className="mt-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20">
         <div className="text-[10px] uppercase text-destructive font-semibold">Revenu à risque</div>
         <div className="text-xl font-bold text-destructive">
-          {r.estimated_lost_revenue_cad.toLocaleString("fr-CA", { style: "currency", currency: "CAD" })}
+          {cadFormatter.format(r.estimated_lost_revenue_cad)}
         </div>
       </div>
     </div>

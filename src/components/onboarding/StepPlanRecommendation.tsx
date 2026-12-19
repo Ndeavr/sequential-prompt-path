@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 // Canonical plan recommendation step.
 // PRICES AND PLANS ARE NEVER HARDCODED HERE — the catalog comes from
 // public.plans (active, non-legacy) and the recommended code comes from the
@@ -46,7 +47,7 @@ const objectiveLabel: Record<string, string> = {
 };
 
 const fmt = (cents: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })
+  cadFormatter
     .format(cents / 100);
 
 export default function StepPlanRecommendation({

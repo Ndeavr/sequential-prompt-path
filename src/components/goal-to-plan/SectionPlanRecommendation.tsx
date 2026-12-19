@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { Crown, Check, Star, Zap, Shield, Sparkles, CalendarPlus, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -25,7 +26,7 @@ const ADDON_PACKAGES = [
 
 export default function SectionPlanRecommendation({ results, onActivate }: Props) {
   const navigate = useNavigate();
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
   const recommended = results.recommendedPlan;
   const recPlan = PLANS.find(p => p.code === recommended);
 

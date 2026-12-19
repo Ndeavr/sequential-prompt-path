@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { cn } from "@/lib/utils";
 import type { ProjectSizeDefinition } from "@/services/clusterProjectSizeMatrixEngine";
 
@@ -9,7 +10,7 @@ interface Props {
   className?: string;
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => cadFormatter.format(n);
 
 export default function CardProjectSizeSummary({ size, slots, occupied, revenue, className }: Props) {
   const pct = slots > 0 ? Math.round((occupied / slots) * 100) : 0;

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — OperationHealthCard
  * Enforces Rule 8: every health card exposes Generated / Sent / Delivered / Failed / Blocked / Revenue Impact.
@@ -27,7 +28,7 @@ interface Props {
 
 function fmtCents(c?: number) {
   if (c == null) return "—";
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(c / 100);
+  return cadFormatter.format(c / 100);
 }
 
 function status(m: OperationHealthMetrics): { label: string; cls: string } {

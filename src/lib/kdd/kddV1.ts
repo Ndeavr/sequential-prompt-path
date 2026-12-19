@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * KDD v1 — pure, read-only computation for the admin evidence panel.
  * No I/O here: rows come from existing admin-RLS tables (see docs/kdd-v1.md).
@@ -468,7 +469,7 @@ export function computeDemand(rows: DemandRow[]): DemandResult {
 /* ----------------------------- insights ---------------------------- */
 
 const money = (cents: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(cents / 100);
+  cadFormatter.format(cents / 100);
 const num = (n: number, d = 0) => new Intl.NumberFormat("fr-CA", { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
 
 export function buildInsights(input: {

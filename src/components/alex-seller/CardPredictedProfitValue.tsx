@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Predicted Profit Value Card
  */
@@ -12,7 +13,7 @@ interface Props {
 }
 
 const fmt = (v: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  cadFormatter.format(v);
 
 const riskColor: Record<string, string> = {
   low: "text-emerald-400",

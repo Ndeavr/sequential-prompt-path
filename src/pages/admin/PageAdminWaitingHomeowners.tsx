@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Admin cockpit: Waiting Homeowners
  * Shows the gap between demand and supply per (city × category).
@@ -15,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Eye, FileText, Megaphone, Users, RefreshCw } from "lucide-react";
 
 const fmtMoney = (n: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  cadFormatter.format(n);
 
 export default function PageAdminWaitingHomeowners() {
   const { data, isLoading, refetch } = useWaitingHomeowners();

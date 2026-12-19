@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — pages SEO + calculateur de subventions (public, sans compte, FR-QC).
  * Réutilise MainLayout, ClaraFormAssistant et le moteur pur; aucun nouveau backend.
@@ -17,7 +18,7 @@ import {
   type GrantInputs, type BuildingType, type FoundationType, type GrantRegime, type GrantWork, type RoofType,
 } from "@/lib/grantCalculator2026";
 
-const CAD = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+const CAD = cadFormatter;
 const INPUT_CLASS = "w-full min-h-12 rounded-xl border border-border bg-background px-3 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 const FIELD = "space-y-2";
 const SOURCES = [

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — « L'histoire de votre maison »
  * Mobile-first chronological timeline of the Passeport Maison.
@@ -38,7 +39,7 @@ const CATEGORY_LABELS: Record<StoryCategory, string> = {
 };
 
 const money = (v: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  cadFormatter.format(v);
 
 const dateLabel = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }) : null;

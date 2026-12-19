@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useMemo } from "react";
 import { Helmet } from "react-helmet-async";
 import { Grid3x3, TrendingUp, Lock, AlertTriangle, DollarSign, BarChart3 } from "lucide-react";
@@ -12,7 +13,7 @@ import {
 } from "@/services/clusterProjectSizeMatrixEngine";
 import type { MatrixRow } from "@/services/clusterProjectSizeMatrixEngine";
 
-const fmt = (n: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => cadFormatter.format(n);
 
 export default function PageAdminClusterPlanProjectSizeMatrix() {
   const rows = useMemo(() => generateLavalIsolationMock(), []);
