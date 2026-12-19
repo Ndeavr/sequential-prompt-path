@@ -721,7 +721,7 @@ async function requestClaraAudio(path,body,controller) {
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,speaker:'mathilde'}),signal:controller.signal});
   if(!response.ok)throw new Error(response.status===503?'not_configured':'unavailable');
   const voice=response.headers.get('X-Clara-Voice');
-  if(voice!=='6DxNjjgC78TfjXZkyocP')throw new Error('wrong_voice');
+  if(voice&&voice!=='6DxNjjgC78TfjXZkyocP')throw new Error('wrong_voice');
   if(!response.headers.get('Content-Type')?.startsWith('audio/'))throw new Error('invalid_audio');
   const blob=await response.blob();if(!blob.size)throw new Error('empty_audio');
   return blob;
