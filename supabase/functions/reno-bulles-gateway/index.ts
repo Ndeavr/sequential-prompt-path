@@ -5,6 +5,20 @@ import { brokerPrompt } from "../_shared/brokerIntake.ts";
 // Narrow transport adapter: canonical alex-chat owns conversation; no business writes.
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const MAUDE_VOICE_ID='2CjvGoUw3yLswYUbWLpH';
+const MATHILDE_VOICE_ID='6DxNjjgC78TfjXZkyocP';
+const campaignLines={
+ 'paint-scope-fr':'C’est pour toute la maison ou quelques pièces?',
+ 'paint-scope-en':'Is it for the whole house or a few rooms?',
+ 'paint-account-fr':'Pour confirmer votre adresse, pouvez-vous vous connecter à votre compte? Vous pouvez aussi en créer un en moins d’une minute.',
+ 'paint-account-en':'To confirm your address, can you sign in? You can also create an account in under a minute.',
+ 'paint-property-fr':'Pour quelle propriété souhaitez-vous ces travaux?',
+ 'paint-property-en':'Which property is this for?'
+};
+// Only server-approved prompts and city names can reach synthesis.
+for(const city of ['', 'Laval','Montréal','Terrebonne','Longueuil','Brossard','Boucherville','Saint-Lambert','Saint-Bruno-de-Montarville','La Prairie','Candiac','Chambly','Saint-Hubert','Saint-Eustache','Repentigny','Blainville']){
+ campaignLines['paint-start-fr-'+city]='Bonjour! Je vois que vous cherchez un peintre pour votre propriété'+(city?' à '+city:'')+'. Vous aimeriez réaliser les travaux à quel moment?';
+ campaignLines['paint-start-en-'+city]='Hi! I see you’re looking for a painter for your home'+(city?' in '+city:'')+'. When would you like the work done?';
+}
 const maudeLines={"0": "Dans quelle ville se trouve votre projet?", "1": "Qu’est-ce que vous aimeriez faire chez vous?", "2": "Vous avez une idée du budget pour ces travaux?", "3": "Et idéalement, vous aimeriez commencer quand?", "4": "Petite question avant de choisir : est-ce qu’il y aura un chat à la maison pendant les travaux?", "5": "Voici les pros qui cadrent le mieux avec ce que vous m’avez dit. Touchez une bulle pour voir sa fiche.", "6": "Quelle partie voulez-vous isoler?", "7": "Quel problème rencontrez-vous surtout?", "8": "Avez-vous une préférence de matériau?", "9": "Où ressentez-vous surtout le froid?", "10": "L’isolation de votre entretoit a-t-elle déjà été vérifiée?", "11": "Qu’aimeriez-vous faire en premier?", "12": "Qu’aimeriez-vous améliorer dans votre entretoit?", "13": "Que se passe-t-il avec votre toiture?", "14": "Quel est votre besoin en plomberie?", "15": "Où voulez-vous faire peindre?", "16": "Quel est votre besoin pour la thermopompe?", "17": "Quel projet de clôture avez-vous en tête?", "18": "Quel type d’abri faut-il installer?", "19": "Qu’est-ce qu’on règle chez vous?", "20": "Ce pro ressort avec vos critères. Touchez sa bulle pour découvrir sa fiche.", "21": "On peut élargir un peu la recherche. Vous pouvez revenir à la question précédente pour changer un critère.", "22": "C’est pour votre résidence à Laval, c’est ça?", "23": "C’est pour votre résidence à Montréal, c’est ça?", "24": "C’est pour votre résidence à Terrebonne, c’est ça?", "25": "C’est pour votre résidence à Longueuil, c’est ça?", "intro": "Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.", "profile": "Je reste avec vous. Souhaitez-vous prendre rendez-vous, demander une soumission ou appeler ce professionnel?", "followup": "Je suis toujours là. Quel professionnel souhaitez-vous regarder ensemble? Vous pouvez toucher sa bulle ou dire son nom.", "demoProfile": "Cette fiche est une démonstration. Que souhaitez-vous faire? Je vous aiderai à poursuivre avec un professionnel réel.", "demoNext": "Vous souhaitez poursuivre avec un professionnel. Cette fiche de démonstration ne permet pas de réserver. Touchez Trouver un professionnel avec Clara pour continuer avec votre projet.", "bookingNext": "Vous souhaitez prendre rendez-vous. Touchez Ouvrir la prise de rendez-vous pour choisir votre disponibilité sur le site du professionnel.", "quoteNext": "Vous souhaitez une soumission. Touchez Ouvrir la demande de soumission pour poursuivre avec ce professionnel.", "callNext": "Vous souhaitez appeler ce professionnel. Touchez Appeler maintenant pour lancer l’appel.", "clarify": "J’ai bien reçu votre réponse. J’ai besoin de préciser le point suivant.", "explainBudget": "Le budget aide à orienter la recherche. Une estimation suffit, et vous pouvez choisir de le préciser plus tard.", "explainLocation": "La ville sert à trouver les professionnels qui desservent votre secteur. Vous pouvez confirmer la résidence mémorisée ou choisir une autre adresse.", "explainPet": "Cette information sert à préparer une visite adaptée à votre maison. Vous pouvez passer cette question.", "explainLimits": "Je peux vous guider dans les choix de ce parcours. Pour une question technique détaillée, le bouton Expliquer à Clara permet de poursuivre avec le contexte de votre projet.", "otherAddress": "D’accord, je sélectionne Autre adresse. Dans quelle ville se trouve votre projet?"};
 // Keep evaluation-visit preferences separate from the construction timeline.
 function conciseClaraReply(reply){
@@ -140,11 +154,11 @@ async function dynamicSpeech(request,env){
  if(request.method!=='POST')return json({},405);
  if(request.headers.get('origin')!==new URL(request.url).origin)return json({},403);
  const raw=await request.text();if(raw.length>7000)return json({},413);
- let text;try{text=await readSpeechTicket(JSON.parse(raw).ticket,env.ELEVENLABS_API_KEY);}catch{}if(!text)return json({},403);
+ let text,voice=MAUDE_VOICE_ID;try{const input=JSON.parse(raw);if(input.speaker==='mathilde')voice=MATHILDE_VOICE_ID;text=await readSpeechTicket(input.ticket,env.ELEVENLABS_API_KEY);}catch{}if(!text)return json({},403);
  try{
- const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+MAUDE_VOICE_ID+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':env.ELEVENLABS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({text,model_id:'eleven_multilingual_v2',voice_settings:{stability:.5,similarity_boost:.8,style:.15,use_speaker_boost:true}}),signal:AbortSignal.timeout(25000)});
+ const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':env.ELEVENLABS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({text,model_id:'eleven_multilingual_v2',voice_settings:{stability:.5,similarity_boost:.8,style:.15,use_speaker_boost:true}}),signal:AbortSignal.timeout(25000)});
  if(!r.ok)return json({error:'voice_unavailable'},502);
- return new Response(r.body,{headers:{'Content-Type':'audio/mpeg','X-Clara-Voice':MAUDE_VOICE_ID,'Cache-Control':'no-store'}});
+ return new Response(r.body,{headers:{'Content-Type':'audio/mpeg','X-Clara-Voice':voice,'Cache-Control':'no-store'}});
  }catch{return json({error:'voice_unavailable'},502);}
 }
 
@@ -210,9 +224,11 @@ Deno.serve(async(req)=>{
  else if(route==='growth-transcribe')response=await transcribeClara(forwarded,env,url.searchParams.get('lang')==='en'?'eng':'fra');
  else if(route==='clara-speech'){
   if(req.method!=='POST')response=json({},405);
-  else {const raw=await forwarded.text(); const key=raw.length<=100?JSON.parse(raw).key:null;
-   if(!Object.hasOwn(maudeLines,key))response=json({},400);
-   else {const ticket=await issueSpeechTicket(maudeLines[key],env.ELEVENLABS_API_KEY); response=await dynamicSpeech(new Request(origin+'/api/clara-reply-audio',{method:'POST',headers:{'origin':origin,'Content-Type':'application/json'},body:JSON.stringify({ticket})}),env);}
+  else {const raw=await forwarded.text(); const input=raw.length<=120?JSON.parse(raw):{};let key=input.key;
+   const lines=typeof key==="string"&&key.startsWith("paint-")?campaignLines:maudeLines;
+   if(typeof key==="string"&&/^paint-start-(en|fr)-/.test(key)&&!Object.hasOwn(campaignLines,key))key=key.slice(0,15);
+   if(!Object.hasOwn(lines,key))response=json({},400);
+   else {const ticket=await issueSpeechTicket(lines[key],env.ELEVENLABS_API_KEY); response=await dynamicSpeech(new Request(origin+'/api/clara-reply-audio',{method:'POST',headers:{'origin':origin,'Content-Type':'application/json'},body:JSON.stringify({ticket,speaker:input.speaker})}),env);}
   }
  }else response=json({},404);
  }

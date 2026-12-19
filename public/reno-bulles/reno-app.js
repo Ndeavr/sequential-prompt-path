@@ -691,7 +691,7 @@ function crystalState(state) {
  if (state !== 'listening') orb.style.setProperty('--level',0);
  get('voiceLabel').textContent = state === 'starting' ? 'Ouverture du micro…' : state === 'listening' ? 'Je vous écoute · terminer' : state === 'speaking' ? 'Clara vous répond…' : 'Parler à Clara';
 }
-// Maude — one fixed ElevenLabs voice, never substituted by browser TTS.
+// Mathilde — one fixed ElevenLabs voice, never substituted by browser TTS.
 const MAUDE_LINES = {"0": "Dans quelle ville se trouve votre projet?", "1": "Qu’est-ce que vous aimeriez faire chez vous?", "2": "Vous avez une idée du budget pour ces travaux?", "3": "Et idéalement, vous aimeriez commencer quand?", "4": "Petite question avant de choisir : est-ce qu’il y aura un chat à la maison pendant les travaux?", "5": "Voici les pros qui cadrent le mieux avec ce que vous m’avez dit. Touchez une bulle pour voir sa fiche.", "6": "Quelle partie voulez-vous isoler?", "7": "Quel problème rencontrez-vous surtout?", "8": "Avez-vous une préférence de matériau?", "9": "Où ressentez-vous surtout le froid?", "10": "L’isolation de votre entretoit a-t-elle déjà été vérifiée?", "11": "Qu’aimeriez-vous faire en premier?", "12": "Qu’aimeriez-vous améliorer dans votre entretoit?", "13": "Que se passe-t-il avec votre toiture?", "14": "Quel est votre besoin en plomberie?", "15": "Où voulez-vous faire peindre?", "16": "Quel est votre besoin pour la thermopompe?", "17": "Quel projet de clôture avez-vous en tête?", "18": "Quel type d’abri faut-il installer?", "19": "Qu’est-ce qu’on règle chez vous?", "20": "Ce pro ressort avec vos critères. Touchez sa bulle pour découvrir sa fiche.", "21": "On peut élargir un peu la recherche. Vous pouvez revenir à la question précédente pour changer un critère.", "22": "C’est pour votre résidence à Laval, c’est ça?", "23": "C’est pour votre résidence à Montréal, c’est ça?", "24": "C’est pour votre résidence à Terrebonne, c’est ça?", "25": "C’est pour votre résidence à Longueuil, c’est ça?", "intro": "Bonjour, moi c’est Clara. Parlez-moi de votre projet, je vais vous aider à trouver le bon pro.", "profile": "Souhaitez-vous prendre rendez-vous?", "followup": "Je suis toujours là. Quel professionnel souhaitez-vous regarder ensemble? Vous pouvez toucher sa bulle ou dire son nom.", "demoProfile": "Cette fiche est une démonstration. Que souhaitez-vous faire? Je vous aiderai à poursuivre avec un professionnel réel.", "demoNext": "Vous souhaitez poursuivre avec un professionnel. Cette fiche de démonstration ne permet pas de réserver. Touchez Trouver un professionnel avec Clara pour continuer avec votre projet.", "bookingNext": "Prenons rendez-vous.", "quoteNext": "Vous souhaitez une soumission. Touchez Ouvrir la demande de soumission pour poursuivre avec ce professionnel.", "callNext": "Consultez la fiche de l’entreprise.", "clarify": "J’ai bien reçu votre réponse. J’ai besoin de préciser le point suivant.", "explainBudget": "Le budget aide à orienter la recherche. Une estimation suffit, et vous pouvez choisir de le préciser plus tard.", "explainLocation": "La ville sert à trouver les professionnels qui desservent votre secteur. Vous pouvez confirmer la résidence mémorisée ou choisir une autre adresse.", "explainPet": "Cette information sert à préparer une visite adaptée à votre maison. Vous pouvez passer cette question.", "explainLimits": "Je peux vous guider dans les choix de ce parcours. Pour une question technique détaillée, le bouton Expliquer à Clara permet de poursuivre avec le contexte de votre projet.", "otherAddress": "D’accord, je sélectionne Autre adresse. Dans quelle ville se trouve votre projet?"};
 let maudeRequest = null;
 let maudeAudio = null;
@@ -718,10 +718,10 @@ async function requestClaraAudio(path,body,controller) {
  let timedOut=false;
  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
  try{
-  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,speaker:'mathilde'}),signal:controller.signal});
   if(!response.ok)throw new Error(response.status===503?'not_configured':'unavailable');
   const voice=response.headers.get('X-Clara-Voice');
-  if(voice&&voice!=='2CjvGoUw3yLswYUbWLpH')throw new Error('wrong_voice');
+  if(voice&&voice!=='6DxNjjgC78TfjXZkyocP')throw new Error('wrong_voice');
   if(!response.headers.get('Content-Type')?.startsWith('audio/'))throw new Error('invalid_audio');
   const blob=await response.blob();if(!blob.size)throw new Error('empty_audio');
   return blob;
@@ -910,7 +910,7 @@ function browserListen() {
  const captureVersion=turnVersion,voiceEpoch=window.claraVoiceEpoch;
  currentRecognition = recognition;
  const ownsCapture=()=>currentRecognition===recognition&&captureVersion===turnVersion&&voiceEpoch===window.claraVoiceEpoch&&!window.claraVoicePaused&&!document.hidden;
- recognition.lang = 'fr-CA';
+ recognition.lang = window.claraCampaignEnglish ? 'en-CA' : 'fr-CA';
  recognition.interimResults = true;
  const fullProject = true;
  recognition.continuous = fullProject;

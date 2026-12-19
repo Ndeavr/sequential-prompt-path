@@ -209,30 +209,29 @@ function unlockNativeEntry(){
  for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=false;
 }
 window.renoEntryReady=false;
-function speakContext(line,en){
+async function speakContext(stage,en,city=''){
  if(window.claraVoicePaused||document.hidden)return;
  stopClaraSpeech();spoken=true;
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-  get('feedback').textContent=en?'Choose a bubble to continue.':'Touchez une bulle pour continuer.';return;
- }
- const speech=new SpeechSynthesisUtterance(line);
- speech.lang=en?'en-CA':'fr-CA';
- const voice=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===speech.lang&&v.localService);
- if(voice)speech.voice=voice;
- currentLine=speech;
- let timer;
- const retry=()=>{
-  if(currentLine!==speech)return;
-  currentLine=null;clearTimeout(timer);crystalState('idle');
-  pendingClaraPlayback={cancel(){},retry(){speakContext(line,en);}};
-  get('voiceLabel').textContent=en?'Tap to listen':'Touchez pour écouter';
+ const token={},controller=new AbortController();
+ currentLine=token;maudeRequest=controller;
+ const locale=en?'en':'fr';
+ const key='paint-'+stage+'-'+locale+(stage==='start'?'-'+city:'');
+ get('voiceLabel').textContent=en?'Preparing audio…':'Clara prépare sa réponse…';
+ try{
+  const blob=await requestClaraAudio('/api/reno-bulles/clara-speech',{key},controller);
+  if(currentLine!==token)return;
+  await playClaraAudio(blob,controller,token,()=>{introduced=true;});
+  if(currentLine!==token)return;
+  currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');
+  if(stage!=='property'&&!window.claraVoicePaused&&!document.hidden)void listen();
+ }catch(error){
+  if(currentLine!==token)return;
+  currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');
+  if(error.name==='AbortError')return;
+  get('feedback').textContent=en?'Tap to retry audio or choose a bubble.':'Touchez pour réessayer la voix ou choisissez une bulle.';
+  pendingClaraPlayback={cancel(){},retry:()=>speakContext(stage,en,city)};
   window.refreshClaraVoiceControl?.();
- };
- speech.onstart=()=>{if(currentLine!==speech)return;clearTimeout(timer);introduced=true;crystalState('speaking');};
- speech.onerror=retry;
- speech.onend=()=>{if(currentLine!==speech)return;clearTimeout(timer);currentLine=null;crystalState('idle');window.resumeClaraListening?.();};
- timer=setTimeout(retry,3500);
- speechSynthesis.speak(speech);window.refreshClaraVoiceControl?.();
+ }
 }
 window.speakCampaignPrompt=speakContext;
 function beginCampaign(frame){
@@ -267,7 +266,8 @@ function beginCampaign(frame){
  }
  dockCurrent('search');syncDialogueFilters();paintDialogue();
  get('writeAnswer').open=false;
- if(askTiming)speakContext(greeting+' '+reply,en);
+ window.claraCampaignEnglish=en;
+ if(askTiming)speakContext('start',en,city);
  else void turn(frame.entry);
 }
 const start=()=>{
