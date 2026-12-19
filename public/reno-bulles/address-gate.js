@@ -40,13 +40,19 @@ function campaignFrame(){
 function goLogin(create=false){const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign((create===true?'/signup':'/login')+'?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
+ const returningToProject=location.hash==='#address'&&dialogue.choices?.some(c=>['accountLogin','accountCreate'].includes(c.value));
  const previousProperty=home?.propertyId;
- home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
+ home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||'',confirmedLocation:!!p.city};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
  const entering=window.renoEntryReady===false;
  if(entering)unlockNativeEntry();
  const pending=sessionStorage.getItem('reno-booking-slug');
  if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
+ if(returningToProject){
+  cancelIntro();
+  void turn('Ma propriété est confirmée à '+p.city+'. On continue.');
+  return;
+ }
  if(entering){
   const seed=campaignFrame()?.entry;
   if(!seed){scheduleClara();return;}
@@ -82,7 +88,7 @@ async function openAddressGate(){
   const remembered=exact.find(p=>p.id===home?.propertyId);
   const requestedCity=campaignFrame()?.entry.split(' à ')[1]?.replace(/ pour mon projet de peinture$/, '');
   const candidate=remembered||exact[0];
-  if(entering&&(!requestedCity||normalize(candidate.city||'')===normalize(requestedCity))&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
+  if(entering&&location.hash!=='#address'&&(!requestedCity||normalize(candidate.city||'')===normalize(requestedCity))&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
   if(!entering&&remembered&&sessionStorage.getItem('reno-booking-slug')){resume(remembered);return;}
   body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
   for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
@@ -250,6 +256,8 @@ function beginCampaign(frame){
  dialogue={history:[],facts:city?{city}: {},reply:en?'One moment…':'Un instant…',choices:[],ready:false};
  if(askTiming){
   dialogue.paintingEntry={service:params.get('scope')?frame.entry:service,city:params.get('scope')?'':city,en};
+  const scope=params.get('scope');
+  if(scope==='house'||scope==='rooms')dialogue.facts.projectScope=en?(scope==='house'?'The whole house':'A few rooms'):(scope==='house'?'Toute la maison':'Quelques pièces');
   dialogue.facts.service=service;
   dialogue.facts.paintingLocation=en?'interior':'intérieur';
   dialogue.history=[{role:'user',content:context},{role:'assistant',content:greeting+' '+reply}];
