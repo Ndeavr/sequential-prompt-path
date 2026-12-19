@@ -74,6 +74,28 @@ function resumeClaraQuestion(){
  // preserving the question, choices and facts; never invent a new user turn.
  return introduce(true);
 }
+// The campaign city is a hint. Only a selected property can confirm location.
+function paintingStep(message){
+ const ctx=dialogue.paintingEntry;
+ if(!ctx)return null;
+ const answer=dialogue.choices.find(c=>normalize(message).includes(normalize(c.label)));
+ if(!answer)return null;
+ const facts={...dialogue.facts};
+ if(ctx.step==='scope')facts.projectScope=answer.label;
+ else facts.timing=answer.label;
+ if(!facts.projectScope){
+  const labels=ctx.en?['The whole house','A few rooms']:['Toute la maison','Quelques pièces'];
+  return {facts,paintingEntry:{...ctx,step:'scope'},reply:ctx.en?'Is it for the whole house or a few rooms?':'C’est pour toute la maison ou quelques pièces?',choices:labels.map(label=>({label,value:label})),ready:false};
+ }
+ return {facts,reply:'',choices:[],ready:false,propertyStep:true};
+}
+function asksForCity(data){
+ const q=normalize(data.reply||'');
+ return /\b(ville|municipalite|localite|secteur|code postal|city|town|municipality|postal code|zip code)\b/.test(q)||
+  /(?:confirm|situ[eé]|localis|located|residence|propriete|property|home)/.test(q)&&
+  (/ailleurs|elsewhere|another city/.test(normalize(data.choices.map(c=>c.label).join(' ')))||
+   !!data.facts?.city&&q.includes(normalize(data.facts.city)));
+}
 async function runClaraTurn(message){
  if(window.renoEntryReady===false||turnController||!message?.trim())return;spoken=!window.claraVoicePaused;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
  get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':'Vous · '+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
@@ -82,8 +104,10 @@ async function runClaraTurn(message){
  try{
  const financeText=normalize(message).replace(/[.!?]+$/,'').trim();
  const finance=dialogue.finalQuestion==='financing'?({'oui':'yes','pas necessaire':'not_needed','non':'not_needed','peu importe':'indifferent'}[financeText]||null):null;
+ const stepData=paintingStep(message);
  let data;
- if(finance){data={reply:dialogue.reply,choices:[],facts:{...dialogue.facts,financingPreference:finance},ready:true,audioTicket:null};}
+ if(stepData)data=stepData;
+ else if(finance){data={reply:dialogue.reply,choices:[],facts:{...dialogue.facts,financingPreference:finance},ready:true,audioTicket:null};}
  else{
  const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
  if(!r.ok)throw Error(r.status===429?'rate':'service');data=await r.json();if(version!==turnVersion)return;
@@ -110,8 +134,22 @@ async function runClaraTurn(message){
   }
  }
 
+ const campaign=!!window.frameElement?.getAttribute('data-entry');
+ if((campaign||dialogue.choices?.some(c=>['accountLogin','accountCreate'].includes(c.value))) && !data.ready && asksForCity(data)){
+  if(home?.propertyId&&home.confirmedLocation&&home.city){
+   data.facts={...dialogue.facts,...data.facts,city:home.city,confirmedLocation:true};
+   data.ready=!!(data.facts.service&&data.facts.timing&&data.facts.projectScope);
+  }
+  if(!data.ready&&!home?.propertyId)data.propertyStep=true;
+  data.audioTicket=null;
+ }
+ if(data.propertyStep){
+  data.reply='Pour quelle propriété souhaitez-vous ces travaux?';
+  data.choices=[{label:'Choisir ma propriété',value:'matchAddress'}];
+  data.audioTicket=null;
+ }
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
- dialogue={history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
+ dialogue={paintingEntry:data.paintingEntry,history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
  await transitionDone;if(version!==turnVersion)return;
  if(window.frameElement?.getAttribute("data-entry")===message)window.parent.dispatchEvent(new Event('unpro:clara-reply'));
  lastAudioTicket=data.audioTicket;
@@ -129,7 +167,7 @@ async function runClaraTurn(message){
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;
  }
- const needsAddress=window.renoRecommendation?.status==='address'||(!dialogue.ready&&/adresse (?:complète|exacte|des travaux|de la propriété|du projet)|(?:votre|your|property|project) (?:adresse|address)|choisir ma propriété/i.test(dialogue.reply));
+ const needsAddress=data.propertyStep||window.renoRecommendation?.status==='address'||(!dialogue.ready&&/adresse (?:complète|exacte|des travaux|de la propriété|du projet)|(?:votre|your|property|project) (?:adresse|address)|choisir ma propriété/i.test(dialogue.reply));
  const account=needsAddress&&window.campaignAccountPrompt?.();
  if(account){
   dialogue.reply=account.reply;dialogue.choices=account.choices;dialogue.ready=false;
@@ -139,6 +177,8 @@ async function runClaraTurn(message){
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
  turnController=null;get('voice').disabled=false;
  if(account)window.speakCampaignPrompt(account.reply,account.en);
+ else if(campaign&&needsAddress&&!home?.propertyId)await window.openAddressGate();
+ else if(data.paintingEntry)window.speakCampaignPrompt(data.reply,data.paintingEntry.en);
  else await playReply(lastAudioTicket);
  }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
