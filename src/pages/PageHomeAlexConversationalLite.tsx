@@ -5,6 +5,9 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, useSearchParams } from "react-router-dom";
+import RenoBulles from "./RenoBulles";
+import { claraEntry, claraVariant, paintingScopes, paintingMessage } from "@/lib/claraEntry";
+import { hasConsent } from "@/lib/cookieConsent";
 import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
 import { isPaintingHomeownerLanding } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
@@ -61,11 +64,52 @@ import PanelContractorAdvisorAlex from "@/components/PanelContractorAdvisorAlex"
 
 export default function PageHomeAlexConversationalLite() {
   const [params] = useSearchParams();
+  const entry = claraEntry(params);
+  if (entry) return <CampaignConversation key={JSON.stringify([entry.message, entry.scope?.id])} entry={entry} />;
   if (isPaintingHomeownerLanding(params)) return <PaintingAppointmentRequest />;
   return <ClaraConversation />;
 }
 
-function ClaraConversation() {
+function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof claraEntry>> }) {
+  const [variant] = useState(claraVariant);
+  const events = useRef(new Set<string>());
+  const track = useCallback((event: string) => {
+    if (events.current.has(event) || !hasConsent("analytics")) return;
+    events.current.add(event);
+    const target = window as Window & { dataLayer?: unknown[] };
+    (target.dataLayer ??= []).push({ event, experiment: "clara_entry_v1", variant });
+  }, [variant]);
+  useEffect(() => {
+    track("clara_entry");
+    const reply = () => track("clara_first_reply");
+    window.addEventListener("unpro:clara-reply", reply);
+    return () => window.removeEventListener("unpro:clara-reply", reply);
+  }, [track]);
+  const [params] = useSearchParams();
+  const en = params.get("lang") === "en";
+  const [scope, setScope] = useState(entry.scope);
+  if (entry.interior && !scope) {
+    return <main className="min-h-dvh bg-background px-5 pt-[16vh]">
+      <section className="mx-auto max-w-md space-y-6">
+        <p className="font-semibold text-primary">Clara · UNPRO</p>
+        <p className="text-muted-foreground">{en ? "Interior painting" : "Peinture intérieure"}{entry.city && (en ? " in " : " à ") + entry.city}</p>
+        <h1 className="text-2xl font-semibold">{en ? "Is it for the whole house or a few rooms?" : "C’est pour toute la maison ou quelques pièces?"}</h1>
+        <div className="grid gap-3">
+          {paintingScopes.map(item => <button key={item.id} type="button"
+            className="min-h-14 rounded-full bg-primary px-5 font-medium text-primary-foreground active:scale-95"
+            onClick={() => setScope(item)}>{en ? (item.id === "house" ? "The whole house" : "A few rooms") : item.label}</button>)}
+        </div>
+      </section>
+    </main>;
+  }
+  const message = !scope ? entry.message : en
+    ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
+    : paintingMessage(scope.label, entry.city);
+  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", lang: en ? "en" : "fr", service: scope ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
+  return variant === "bulles" ? <RenoBulles entry={message} resume={resume} /> : <ClaraConversation entry={message} />;
+}
+
+function ClaraConversation({ entry }: { entry?: string } = {}) {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -173,7 +217,7 @@ function ClaraConversation() {
   // ── Intent detection from URL params ──
   const urlIntent = searchParams.get("intent");
   const urlLabel = searchParams.get("label");
-  const urlQuery = searchParams.get("q");
+  const urlQuery = entry || searchParams.get("q");
 
   const detectedContext = useMemo(() => {
     if (urlIntent) {
@@ -213,9 +257,14 @@ function ClaraConversation() {
     if (!initRef.current) {
       initRef.current = true;
       audioEngine.unlock();
-      initialize();
+      if (!entry) initialize();
     }
-  }, [initialize]);
+  }, [initialize, entry]);
+
+  useEffect(() => {
+    if (entry && alexMessageCount && userMessageCount)
+      window.dispatchEvent(new Event("unpro:clara-reply"));
+  }, [entry, alexMessageCount, userMessageCount]);
 
   // ── Inject intent context ──
   useEffect(() => {
@@ -407,7 +456,7 @@ function ClaraConversation() {
     : undefined;
 
   // Contractor mode short-circuit: skip homeowner shell, mount Advisor only.
-  if (!modeLoading && isContractorMode) {
+  if (!entry && !modeLoading && isContractorMode) {
     return (
       <LayoutAlexCinematicShell>
         <div
@@ -521,3 +570,4 @@ function ClaraConversation() {
     </LayoutAlexCinematicShell>
   );
 }
+

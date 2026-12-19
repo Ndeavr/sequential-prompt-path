@@ -112,6 +112,7 @@ async function runClaraTurn(message){
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
  dialogue={history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
  await transitionDone;if(version!==turnVersion)return;
+ if(window.frameElement?.getAttribute("data-entry")===message)window.parent.dispatchEvent(new Event('unpro:clara-reply'));
  lastAudioTicket=data.audioTicket;
  if(dialogue.ready){
   dialogue.reply='Je cherche l’entrepreneur le plus compatible avec votre projet.';dialogue.choices=[];
