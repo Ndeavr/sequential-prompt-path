@@ -25,7 +25,13 @@ addEventListener('hashchange',cancelIntro);
 // 2) Address intent never goes back to the LLM.
 const RX=/(confirm\w*\s+(l['’]\s*)?adresse|changer\s+(d['’]\s*|mon\s+|l['’]\s*)?adresse|autre\s+adresse|ma\s+(propri[ée]t[ée]|fiche\s+(maison|propri[ée]t[ée]))|cr[ée]er\s+(une|ma)\s+fiche|confirm\w*\s+(the\s+)?address)/i;
 const turn=runClaraTurn;
-runClaraTurn=function(m){cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
+runClaraTurn=function(m){
+ if(dialogue.paintingEntry && typeof m==='string' && m.trim()){
+  const ctx=dialogue.paintingEntry;
+  m=ctx.service+' — '+m.trim()+(ctx.city?(ctx.en?' in ':' à ')+ctx.city:'');
+  window.frameElement.dataset.entry=m;
+ }
+ cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
 async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...init,headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(init.headers||{})}});if(r.status===401)throw Error('auth');if(!r.ok)throw Error('db');return r.json();}
 function campaignFrame(){
@@ -189,8 +195,40 @@ function unlockNativeEntry(){
  for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=false;
 }
 window.renoEntryReady=false;
+function beginCampaign(frame){
+ const params=new URLSearchParams(frame.resume.split('?')[1]);
+ const en=params.get('lang')==='en', city=params.get('ville')||'';
+ const painting=params.get('service')==='peinture intérieure';
+ const askScope=painting&&!params.get('scope');
+ const service=en?'Interior painting':'Peinture intérieure';
+ const context=service+(city?(en?' in ':' à ')+city:'');
+ const reply=en?'Is it for the whole house or a few rooms?':'C’est pour toute la maison ou quelques pièces?';
+ const labels=en?['The whole house','A few rooms']:['Toute la maison','Quelques pièces'];
+ cancelIntro();
+ unlockNativeEntry();
+ window.bubbleView='search';
+ window.renoRecommendation=null;
+ recentWorkVersion++;
+ dialogueUndo=[];lastAudioTicket=null;saveReplyAudioTicket();
+ home=null;
+ dialogue={history:[],facts:city?{city}: {},reply:en?'One moment…':'Un instant…',choices:[],ready:false};
+ if(askScope){
+  dialogue.paintingEntry={service,city,en};
+  dialogue.facts.service=service;
+  dialogue.facts.paintingLocation=en?'interior':'intérieur';
+  dialogue.history=[{role:'user',content:context},{role:'assistant',content:reply}];
+  dialogue.reply=reply;
+  dialogue.choices=labels.map(label=>({label,value:label}));
+  get('transcript').hidden=false;get('transcript').textContent=context;
+ }
+ dockCurrent('search');syncDialogueFilters();paintDialogue();
+ get('writeAnswer').open=false;
+ if(!askScope)void turn(frame.entry);
+}
 const start=()=>{
  wireProfileActions();
+ const frame=campaignFrame();
+ if(frame?.resume?.startsWith("/conversation?") && !location.hash){beginCampaign(frame);return;}
  for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=true;
  void openAddressGate();
 };
