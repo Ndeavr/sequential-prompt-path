@@ -85,23 +85,27 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
     window.addEventListener("unpro:clara-reply", reply);
     return () => window.removeEventListener("unpro:clara-reply", reply);
   }, [track]);
+  const [params] = useSearchParams();
+  const en = params.get("lang") === "en";
   const [scope, setScope] = useState(entry.scope);
   if (entry.interior && !scope) {
     return <main className="min-h-dvh bg-background px-5 pt-[16vh]">
       <section className="mx-auto max-w-md space-y-6">
         <p className="font-semibold text-primary">Clara · UNPRO</p>
-        <p className="text-muted-foreground">Peinture intérieure{entry.city && " à " + entry.city}</p>
-        <h1 className="text-2xl font-semibold">C’est pour toute la maison ou quelques pièces?</h1>
+        <p className="text-muted-foreground">{en ? "Interior painting" : "Peinture intérieure"}{entry.city && (en ? " in " : " à ") + entry.city}</p>
+        <h1 className="text-2xl font-semibold">{en ? "Is it for the whole house or a few rooms?" : "C’est pour toute la maison ou quelques pièces?"}</h1>
         <div className="grid gap-3">
           {paintingScopes.map(item => <button key={item.id} type="button"
             className="min-h-14 rounded-full bg-primary px-5 font-medium text-primary-foreground active:scale-95"
-            onClick={() => setScope(item)}>{item.label}</button>)}
+            onClick={() => setScope(item)}>{en ? (item.id === "house" ? "The whole house" : "A few rooms") : item.label}</button>)}
         </div>
       </section>
     </main>;
   }
-  const message = scope ? paintingMessage(scope.label, entry.city) : entry.message;
-  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", service: scope ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
+  const message = !scope ? entry.message : en
+    ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
+    : paintingMessage(scope.label, entry.city);
+  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", lang: en ? "en" : "fr", service: scope ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
   return variant === "bulles" ? <RenoBulles entry={message} resume={resume} /> : <ClaraConversation entry={message} />;
 }
 
