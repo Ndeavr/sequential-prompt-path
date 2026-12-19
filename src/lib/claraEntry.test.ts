@@ -26,3 +26,12 @@ it("keeps the assignment across a login return", () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("uses Québec winter for generic painters and respects explicit work", () => {
+  const parse = (q: string, date = "2027-03-01T03:00Z") => claraEntry(new URLSearchParams("ab=clara&" + q), new Date(date));
+  expect(parse("q=meilleur peintre à Laval")?.interior).toBe(true);
+  expect(parse("service=peinture extérieure")?.interior).toBe(false);
+  expect(parse("service=peintre", "2027-03-01T06:00Z")?.interior).toBe(false);
+  expect(parse("service=peinture intérieure&scope=rooms", "2027-07-01")?.scope?.label).toBe("Quelques pièces");
+  expect(parse("service=peintre&scope=house")?.scope?.label).toBe("Toute la maison");
+});
