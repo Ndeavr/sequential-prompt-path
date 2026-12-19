@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, useSearchParams } from "react-router-dom";
 import RenoBulles from "./RenoBulles";
-import { claraEntry, claraVariant, paintingScopes, paintingMessage } from "@/lib/claraEntry";
+import { claraEntry, paintingMessage } from "@/lib/claraEntry";
 import { hasConsent } from "@/lib/cookieConsent";
 import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
 import { isPaintingHomeownerLanding } from "@/lib/paintingCampaign";
@@ -71,13 +71,13 @@ export default function PageHomeAlexConversationalLite() {
 }
 
 function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof claraEntry>> }) {
-  const [variant] = useState(claraVariant);
+  const variant = "bulles";
   const events = useRef(new Set<string>());
   const track = useCallback((event: string) => {
     if (events.current.has(event) || !hasConsent("analytics")) return;
     events.current.add(event);
     const target = window as Window & { dataLayer?: unknown[] };
-    (target.dataLayer ??= []).push({ event, experiment: "clara_entry_v1", variant });
+    (target.dataLayer ??= []).push({ event, experiment: "clara_direct_v2", variant });
   }, [variant]);
   useEffect(() => {
     track("clara_entry");
@@ -87,26 +87,12 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
   }, [track]);
   const [params] = useSearchParams();
   const en = params.get("lang") === "en";
-  const [scope, setScope] = useState(entry.scope);
-  if (entry.interior && !scope) {
-    return <main className="min-h-dvh bg-background px-5 pt-[16vh]">
-      <section className="mx-auto max-w-md space-y-6">
-        <p className="font-semibold text-primary">Clara · UNPRO</p>
-        <p className="text-muted-foreground">{en ? "Interior painting" : "Peinture intérieure"}{entry.city && (en ? " in " : " à ") + entry.city}</p>
-        <h1 className="text-2xl font-semibold">{en ? "Is it for the whole house or a few rooms?" : "C’est pour toute la maison ou quelques pièces?"}</h1>
-        <div className="grid gap-3">
-          {paintingScopes.map(item => <button key={item.id} type="button"
-            className="min-h-14 rounded-full bg-primary px-5 font-medium text-primary-foreground active:scale-95"
-            onClick={() => setScope(item)}>{en ? (item.id === "house" ? "The whole house" : "A few rooms") : item.label}</button>)}
-        </div>
-      </section>
-    </main>;
-  }
+  const scope = entry.scope;
   const message = !scope ? entry.message : en
     ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
     : paintingMessage(scope.label, entry.city);
-  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", lang: en ? "en" : "fr", service: scope ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
-  return variant === "bulles" ? <RenoBulles entry={message} resume={resume} /> : <ClaraConversation entry={message} />;
+  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
+  return <RenoBulles entry={message} resume={resume} />;
 }
 
 function ClaraConversation({ entry }: { entry?: string } = {}) {
