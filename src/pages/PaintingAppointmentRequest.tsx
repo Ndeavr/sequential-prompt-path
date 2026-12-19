@@ -32,7 +32,7 @@ export default function PaintingAppointmentRequest() {
     try {
       const d = JSON.parse(sessionStorage.getItem(draftKey) || "null");
       if (d?.until > Date.now() && typeof d.city === "string" && typeof d.rooms === "string"
-        && d.city.trim() && d.rooms.trim() && d.city.length <= 100 && d.rooms.length <= 1000) return d;
+        && d.city.trim()  && d.city.length <= 100 && d.rooms.length <= 1000) return d;
     } catch { /* optional storage */ }
     return null;
   });
@@ -130,7 +130,7 @@ export default function PaintingAppointmentRequest() {
     locked.current = true; setBusy(true); setError("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("painting-appointment-request", { body: {
-        name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: formatPostal(postal), description, preferred_at: Number.isFinite(Date.parse(preferred)) ? new Date(preferred).toISOString() : null, contact_permission: permission,
+        name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: formatPostal(postal), description: description.trim() || t("Peinture intérieure", "Interior painting"), preferred_at: Number.isFinite(Date.parse(preferred)) ? new Date(preferred).toISOString() : null, contact_permission: permission,
       } });
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error("not_saved");
       if (data.is_test === false && !data.duplicate) await saveAddress();
@@ -143,11 +143,11 @@ export default function PaintingAppointmentRequest() {
       setError(t("La demande n’a pas pu être enregistrée. Vérifiez les informations et réessayez.", "The request could not be saved. Please check your details and try again."));
     } finally { locked.current = false; setBusy(false); }
   }
-  return <main className="min-h-screen bg-background px-4 py-10">
+  return <main className="min-h-screen bg-background px-4 py-5">
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
-      {!result && step === 2 && <p>{t("Si La Boîte à Outils ne peut pas prendre votre projet, UNPRO fera le suivi.", "If La Boîte à Outils cannot take your project, UNPRO will follow up.")}</p>}
+      {!result && <p className="text-muted-foreground">{t("Demandez un rappel pour votre projet de peinture intérieure.", "Request a call about your interior painting project.")}</p>}
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
         <h2 className="font-semibold">{result === "owner" ? t("Demande reçue par UNPRO", "UNPRO received your request") : result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
         <p>{t("Le rendez-vous n’est pas encore confirmé. Nous vous contacterons pour la suite.", "The appointment is not yet confirmed. We will contact you with the next steps.")}</p>
@@ -156,60 +156,57 @@ export default function PaintingAppointmentRequest() {
         <form key={step} className="space-y-4" onSubmit={event => {
           event.preventDefault();
           const field = event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>("input,textarea");
-          if (!(step === 0 ? city : description).trim()) {
+          if (!city.trim()) {
             field?.focus();
             return;
           }
           setCity(city.trim());
-          setStep(step + 1);
+          setStep(2);
         }}>
-          {step === 0 ? <>
-            <Label htmlFor="paint-city">{t("Bonjour, c’est Clara! Dans quelle ville se trouve votre projet de peinture intérieure?", "Hi, I’m Clara! What city is your interior painting project in?")}</Label>
+          <Label htmlFor="paint-city" className="text-lg">{t("Dans quelle ville?", "Which city?")}</Label>
             <div className="flex flex-wrap gap-2">
               {["Montréal", "Laval", "Longueuil"].map(place => (
                 <Button key={place} type="button" variant="outline" className="min-h-11 rounded-full px-4"
-                  onClick={() => { setCity(place); setStep(1); }}>{place}</Button>
+                  onClick={() => { setCity(place); setStep(2); }}>{place}</Button>
               ))}
             </div>
             <Input id="paint-city" autoComplete="address-level2" enterKeyHint="next"
               placeholder={t("Ou écrivez votre ville", "Or type your city")}
               onInvalid={e => e.currentTarget.setCustomValidity(t("Choisissez ou écrivez une ville.", "Choose or enter a city."))}
               onInput={e => e.currentTarget.setCustomValidity("")} pattern=".*\S.*" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
-          </> : <>
-            <p>{city}</p>
-            <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
-            <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
-            <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
-          </>}
-          <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
+          <Button type="submit" className="w-full min-h-12 rounded-full">{t("Continuer", "Continue")}</Button>
+          {!user && <p className="text-sm text-muted-foreground">{t("Connectez-vous ou créez votre compte à la prochaine étape.", "Sign in or create your account in the next step.")}</p>}
         </form> : isLoading ? <p>{t("Chargement…","Loading…")}</p> : !user ?
-        <><p>{city} · {description}</p>
-          <Button type="button" variant="outline" onClick={() => setStep(1)}>{t("Modifier","Edit")}</Button>
+        <><p>{city}</p>
+          <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Modifier","Edit")}</Button>
           <PaintingAccountGate en={en} remember={remember} external={external}/>
         </> : !verified ? <div role="status">
           <p>{t("Confirmez votre compte par courriel ou téléphone avant d’envoyer la demande.", "Verify your email or phone before sending your request.")}</p>
           <Button type="button" onClick={()=>{remember();window.location.reload();}}>{t("Reprendre","Resume")}</Button>
         </div> :
         <form className="space-y-4 rounded-xl border p-5" onSubmit={submit}>
-          <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
-          <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
+          <div className="flex items-center justify-between gap-2"><strong>{city}</strong><Button type="button" variant="outline" onClick={()=>setStep(0)}>{t("Modifier","Edit")}</Button></div>
+          <div><Label htmlFor="p-name">{t("Nom", "Name")}</Label><Input id="p-name" autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></div>
+          <div><Label htmlFor="p-phone">{t("Téléphone de rappel", "Callback phone")}</Label><Input id="p-phone" type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={40}/></div>
+          <details className="space-y-3"><summary className="cursor-pointer py-2 font-medium">{t("Ajouter des précisions (facultatif)", "Add details (optional)")}</summary>
+          <div><Label htmlFor="p-project">{t("Pièces à peindre et détails du projet", "Rooms to paint and project details")}</Label><Textarea id="p-project" value={description} onChange={e=>setDescription(e.target.value)} maxLength={1000}/></div>
           <div><Label htmlFor="p-email">{t("Courriel", "Email")}</Label><Input id="p-email" type="text" inputMode="email" autoComplete="email" onBlur={e=>setEmail(e.target.value.trim())} maxLength={320} value={email ?? user?.email ?? ""} onChange={e=>setEmail(e.target.value)} /></div>
-          {properties.data?.length === 0 && <p>{t("Confirmez l’adresse des travaux pour enregistrer votre première propriété.", "Confirm the project address to save your first property.")}</p>}
           <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
-          <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
-          <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
           <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>{ setPostal(e.target.value); setError(""); }} onBlur={e=>setPostal(formatPostal(e.target.value))} maxLength={120}/></div>
           {address.trim() && <label className="flex gap-2"><input type="checkbox" checked={confirmed===addressKey} required
             onChange={e=>setConfirmed(e.target.checked ? addressKey : "")}/>
             <span>{t("Je confirme cette adresse au Québec et je souhaite l’enregistrer dans mon profil", "I confirm this Québec address and want to save it to my profile")} — {address}, {city} {formatPostal(postal)}</span>
           </label>}
-          <div><Label htmlFor="p-project">{t("Pièces à peindre et détails du projet", "Rooms to paint and project details")}</Label><Textarea id="p-project" value={description} onChange={e=>setDescription(e.target.value)} required maxLength={1000}/></div>
           <div><Label htmlFor="p-time">{t("Date et heure souhaitées (facultatif)", "Preferred date and time (optional)")}</Label><Input id="p-time" type="datetime-local" value={preferred} onChange={e=>{ setPreferred(e.target.value); setError(""); }} /></div>
+          <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
+          </details>
+          {!!address.trim() && confirmed !== addressKey && <p role="status">{t("Dans les précisions, confirmez ou retirez l’adresse.", "In the details section, confirm or remove the address.")}</p>}
           <p className="text-sm">{t("Si les coordonnées ou la date sont à préciser, UNPRO vous rappellera au numéro indiqué.", "If your contact details or date need clarification, UNPRO will call the number provided.")}</p>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1"/>{t("J’autorise UNPRO à conserver mes coordonnées et à me contacter pour ce projet. Si ma demande convient à La Boîte à Outils et que je n’ai pas choisi le suivi direct, UNPRO peut lui transmettre ma demande et mon numéro.", "I authorize UNPRO to save my contact details and contact me about this project. If eligible and I have not selected direct follow-up, UNPRO may share my request and phone number with La Boîte à Outils.")}</label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={busy || !permission} className="w-full">{busy ? t("Transmission…","Sending…") : t("Envoyer ma demande","Send my request")}</Button>
+          <Button type="submit" disabled={busy || !permission || (!!address.trim() && confirmed !== addressKey)} className="w-full">{busy ? t("Transmission…","Sending…") : t("Demander un rappel","Request a call")}</Button>
         </form>}
     </section>
   </main>;
 }
+
