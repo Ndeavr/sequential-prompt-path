@@ -41,6 +41,7 @@ function paintDialogue(){
  if(turnController)return;
  if(['bookPro','quotePro','callPro'].includes(c.value)){if(selectedProfileContext()?.availableActions.includes(c.value)){profileRequest(c.value);}else runClaraTurn(c.label);return;}
  if(c.value==='newRequest'){filters.reset();return;}
+ if(['accountLogin','accountCreate'].includes(c.value)){window.renoAccountChoice(c.value==='accountCreate');return;}
  if(c.value==='matchAddress'){window.openAddressGate();return;}
  if(c.value==='back'){location.hash='bubbles';return;}
  if(c.value==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
@@ -128,8 +129,17 @@ async function runClaraTurn(message){
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;
  }
+ const needsAddress=window.renoRecommendation?.status==='address'||(!dialogue.ready&&/adresse (?:complète|exacte|des travaux|de la propriété|du projet)|(?:votre|your|property|project) (?:adresse|address)|choisir ma propriété/i.test(dialogue.reply));
+ const account=needsAddress&&window.campaignAccountPrompt?.();
+ if(account){
+  dialogue.reply=account.reply;dialogue.choices=account.choices;dialogue.ready=false;
+  dialogue.history[dialogue.history.length-1]={role:'assistant',content:account.reply};
+  lastAudioTicket=null;window.renoRecommendation=null;
+ }
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
- turnController=null;get('voice').disabled=false;await playReply(lastAudioTicket);
+ turnController=null;get('voice').disabled=false;
+ if(account)window.speakCampaignPrompt(account.reply,account.en);
+ else await playReply(lastAudioTicket);
  }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
 }
@@ -139,6 +149,7 @@ function dispatchClaraAnswer(text){
  const action=selected?.value;
  if(['bookPro','quotePro','callPro'].includes(action) && selectedProfileContext()?.availableActions.includes(action)){profileRequest(action);return;}
  if(action==='newRequest'){filters.reset();return;}
+ if(['accountLogin','accountCreate'].includes(action)){window.renoAccountChoice(action==='accountCreate');return;}
  if(action==='matchAddress'){window.openAddressGate();return;}
  if(action==='back'){location.hash='bubbles';return;}
  if(action==='continueUNPRO'){location.assign(claraHandoffUrl());return;}
