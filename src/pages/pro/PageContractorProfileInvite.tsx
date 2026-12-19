@@ -54,6 +54,8 @@ interface Fact {
 interface ResolvedInvite {
   already_submitted: boolean;
   trade_pack?: string;
+  service_names?: string[];
+  domain_review_required?: boolean;
   contractor: {
     id: string;
     business_name: string;
@@ -231,7 +233,7 @@ export default function PageContractorProfileInvite() {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const pack = useMemo(() => getCompatPack(data?.trade_pack), [data?.trade_pack]);
+  const pack = useMemo(() => getCompatPack(data?.trade_pack, data?.contractor.specialty, data?.service_names), [data?.trade_pack, data?.contractor.specialty, data?.service_names]);
 
   const projectQuestions = useMemo(
     () =>
@@ -257,6 +259,7 @@ export default function PageContractorProfileInvite() {
 
   const dimensionTitles: Record<string, string> = {
     project_type: "Types de projets",
+    peinture: "Conditions de peinture", plomberie: "Conditions de plomberie", toiture: "Conditions de toiture", electricite: "Conditions électriques",
     foundation: "Types de fondations",
     crack: "Fissures",
     water: "Eau et intérieur",
@@ -309,6 +312,7 @@ export default function PageContractorProfileInvite() {
           propriétaires qui correspondent réellement à vos services.
         </p>
 
+        {data.domain_review_required && <Card className="mt-4"><CardContent className="p-4 text-sm">Certaines réponses anciennes proviennent d’un autre métier. UNPRO doit les vérifier avant d’enregistrer ce questionnaire. Vos autres réponses restent conservées.</CardContent></Card>}
         {data.already_submitted && (
           <Card className="mt-5 border-primary/30">
             <CardContent className="p-4">
@@ -328,6 +332,7 @@ export default function PageContractorProfileInvite() {
             </p>
             <ul className="space-y-1.5 text-sm text-foreground">
               <li>{company}</li>
+              <li>Spécialité : {pack.label}</li>
               {data.contractor.phone && <li>{data.contractor.phone}</li>}
               {data.contractor.website && <li className="break-all">{data.contractor.website}</li>}
               {data.contractor.rbq_number && <li>RBQ {data.contractor.rbq_number} — affichée publiquement</li>}
@@ -337,7 +342,7 @@ export default function PageContractorProfileInvite() {
 
         <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background/95 px-5 py-3 backdrop-blur-xl">
           <div className="mx-auto max-w-lg">
-            <Button className="h-12 w-full text-[15px]" onClick={() => setPhase("confirm")}>
+            <Button className="h-12 w-full text-[15px]" disabled={data.domain_review_required || pack.services.length === 0} onClick={() => setPhase("confirm")}>
               {data.already_submitted ? "Mettre à jour mes projets recherchés" : "Commencer — environ 5 minutes"}
             </Button>
           </div>
