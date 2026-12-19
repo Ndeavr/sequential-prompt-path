@@ -60,7 +60,7 @@ async function playReply(ticket){
  get('voiceLabel').textContent='Clara prépare sa réponse…';
  try{const blob=await requestClaraAudio('/api/reno-bulles/clara-reply-audio',{ticket},controller);if(currentLine!==token)return;
  await playClaraAudio(blob,controller,token,()=>{introduced=true;});
- if(currentLine===token){currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');if(window.renoRecommendation?.status!=='matched'&&(dialogue.choices.length||dialogue.reply.includes('?'))&&!document.hidden&&!window.claraVoicePaused)listen();}
+ if(currentLine===token){currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');if(window.renoRecommendation?.status!=='matched'&&(dialogue.choices.length||dialogue.reply.includes('?'))&&!document.hidden&&!window.claraVoicePaused)window.resumeClaraListening?.();}
  }catch(e){if(currentLine!==token)return;currentLine=null;maudeAudio=null;maudeRequest=null;crystalState('idle');if(e.name!=='AbortError'){introduced=false;get('feedback').textContent='La voix est momentanément indisponible. Touchez Démarrer Clara pour réessayer, ou répondez par écrit.';}}
 }
 function resumeClaraQuestion(){
@@ -176,9 +176,12 @@ async function runClaraTurn(message){
  }
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
  turnController=null;get('voice').disabled=false;
- if(account)window.speakCampaignPrompt(account.reply,account.en);
- else if(campaign&&needsAddress&&!home?.propertyId)await window.openAddressGate();
- else if(data.paintingEntry)window.speakCampaignPrompt(data.reply,data.paintingEntry.en);
+ if(account)window.speakCampaignPrompt("account",account.en);
+ else if(campaign&&needsAddress&&!home?.propertyId){
+  void window.speakCampaignPrompt("property",!!window.claraCampaignEnglish);
+  await window.openAddressGate();
+ }
+ else if(data.paintingEntry)window.speakCampaignPrompt("scope",data.paintingEntry.en);
  else await playReply(lastAudioTicket);
  }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
