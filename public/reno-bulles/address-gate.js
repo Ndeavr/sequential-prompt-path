@@ -28,16 +28,32 @@ const turn=runClaraTurn;
 runClaraTurn=function(m){cancelIntro();if(typeof m==='string'&&RX.test(m)&&!turnController)return openAddressGate();return turn(m);};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
 async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...init,headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(init.headers||{})}});if(r.status===401)throw Error('auth');if(!r.ok)throw Error('db');return r.json();}
-function goLogin(){const back=window.renoEntryReady===false?'/reno-bulles':'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
+function campaignFrame(){
+ try{return window.frameElement?.dataset.entry ? window.frameElement.dataset : null;}catch{return null;}
+}
+function goLogin(){const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
+ const previousProperty=home?.propertyId;
  home={city:p.city||'',propertyId:p.id,confirmedLocation:true};try{sessionStorage.setItem('reno-property',JSON.stringify(home));}catch{}dialogue.facts={...dialogue.facts,city:p.city||dialogue.facts.city,confirmedLocation:true};saveDialogue();
  if(dockDialog.open)dockDialog.close();if(location.hash==='#address'){history.replaceState(null,'',location.pathname+'#bubbles');try{if(window.top!==window&&window.top.location.hash==='#address')window.top.history.replaceState(null,'','/reno-bulles');}catch{}}
  const entering=window.renoEntryReady===false;
  if(entering)unlockNativeEntry();
  const pending=sessionStorage.getItem('reno-booking-slug');
  if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
- if(entering){scheduleClara();return;}
+ if(entering){
+  const seed=campaignFrame()?.entry;
+  if(!seed){scheduleClara();return;}
+  cancelIntro();
+  if(dialogue.history[0]?.content===seed && previousProperty===p.id){
+   paintDialogue();return;
+  }
+  dialogueUndo=[];lastAudioTicket=null;saveReplyAudioTicket();
+  dialogue={history:[],facts:{city:p.city,confirmedLocation:true},reply:'',choices:[],ready:false};
+  saveDialogue();syncDialogueFilters();paintDialogue();
+  void runClaraTurn(seed);
+  return;
+ }
  turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }
 async function openAddressGate(){
@@ -58,7 +74,9 @@ async function openAddressGate(){
  const exact=props.filter(p=>/\d/.test(p.address||'')&&(p.address||'').trim().length>4);
  if(exact.length){
   const remembered=exact.find(p=>p.id===home?.propertyId);
-  if(entering&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
+  const requestedCity=campaignFrame()?.entry.split(' à ')[1]?.replace(/ pour mon projet de peinture$/, '');
+  const candidate=remembered||exact[0];
+  if(entering&&(!requestedCity||normalize(candidate.city||'')===normalize(requestedCity))&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
   if(!entering&&remembered&&sessionStorage.getItem('reno-booking-slug')){resume(remembered);return;}
   body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
   for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
