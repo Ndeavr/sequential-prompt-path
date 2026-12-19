@@ -37,7 +37,7 @@ async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...
 function campaignFrame(){
  try{return window.frameElement?.dataset.entry ? window.frameElement.dataset : null;}catch{return null;}
 }
-function goLogin(){const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign('/login?returnTo='+encodeURIComponent(back));}
+function goLogin(create=false){const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign((create===true?'/signup':'/login')+'?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
  const previousProperty=home?.propertyId;
@@ -166,6 +166,14 @@ window.requestRenoMatch=async function(facts){
  return {...data,status:data.match?'matched':'empty',leadId};
 };
 window.openAddressGate=openAddressGate;
+window.renoAccountChoice=create=>{saveDialogue();goLogin(create);};
+window.campaignAccountPrompt=()=>{
+ const frame=campaignFrame();
+ if(!frame||session())return null;
+ const en=frame.resume.includes('lang=en');
+ return {en,reply:en?'To confirm your address, can you sign in? You can also create an account in under a minute.':'Pour confirmer votre adresse, pouvez-vous vous connecter à votre compte? Vous pouvez aussi en créer un en moins d’une minute.',
+ choices:[{label:en?'Sign in':'Me connecter',value:'accountLogin'},{label:en?'Create an account':'Créer un compte',value:'accountCreate'}]};
+};
 function validSlug(slug){return typeof slug==='string'&&/^[a-z0-9][a-z0-9-]{0,119}$/i.test(slug);}
 window.beginRenoBooking=async slug=>{
  if(!validSlug(slug))return;
@@ -195,15 +203,43 @@ function unlockNativeEntry(){
  for(const node of document.querySelectorAll('#bubblePage,#publicProfile,.forge-dock'))node.inert=false;
 }
 window.renoEntryReady=false;
+function speakContext(line,en){
+ if(window.claraVoicePaused||document.hidden)return;
+ stopClaraSpeech();spoken=true;
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+  get('feedback').textContent=en?'Choose a bubble to continue.':'Touchez une bulle pour continuer.';return;
+ }
+ const speech=new SpeechSynthesisUtterance(line);
+ speech.lang=en?'en-CA':'fr-CA';
+ const voice=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===speech.lang&&v.localService);
+ if(voice)speech.voice=voice;
+ currentLine=speech;
+ let timer;
+ const retry=()=>{
+  if(currentLine!==speech)return;
+  currentLine=null;clearTimeout(timer);crystalState('idle');
+  pendingClaraPlayback={cancel(){},retry(){speakContext(line,en);}};
+  get('voiceLabel').textContent=en?'Tap to listen':'Touchez pour écouter';
+  window.refreshClaraVoiceControl?.();
+ };
+ speech.onstart=()=>{if(currentLine!==speech)return;clearTimeout(timer);introduced=true;crystalState('speaking');};
+ speech.onerror=retry;
+ speech.onend=()=>{if(currentLine!==speech)return;clearTimeout(timer);currentLine=null;crystalState('idle');window.resumeClaraListening?.();};
+ timer=setTimeout(retry,3500);
+ speechSynthesis.speak(speech);window.refreshClaraVoiceControl?.();
+}
+window.speakCampaignPrompt=speakContext;
 function beginCampaign(frame){
  const params=new URLSearchParams(frame.resume.split('?')[1]);
  const en=params.get('lang')==='en', city=params.get('ville')||'';
  const painting=params.get('service')==='peinture intérieure';
- const askScope=painting&&!params.get('scope');
+ const askTiming=painting;
  const service=en?'Interior painting':'Peinture intérieure';
  const context=service+(city?(en?' in ':' à ')+city:'');
- const reply=en?'Is it for the whole house or a few rooms?':'C’est pour toute la maison ou quelques pièces?';
- const labels=en?['The whole house','A few rooms']:['Toute la maison','Quelques pièces'];
+ const greeting=en?"Hi! I see you’re looking for a painter for your home"+(city?' in '+city:'')+'.':
+  "Bonjour! Je vois que vous cherchez un peintre pour votre propriété"+(city?' à '+city:'')+'.';
+ const reply=en?'When would you like the work done?':'Vous aimeriez réaliser les travaux à quel moment?';
+ const labels=en?['As soon as possible','Within a month','Later']:['Dès que possible','D’ici un mois','Plus tard'];
  cancelIntro();
  unlockNativeEntry();
  window.bubbleView='search';
@@ -212,18 +248,19 @@ function beginCampaign(frame){
  dialogueUndo=[];lastAudioTicket=null;saveReplyAudioTicket();
  home=null;
  dialogue={history:[],facts:city?{city}: {},reply:en?'One moment…':'Un instant…',choices:[],ready:false};
- if(askScope){
-  dialogue.paintingEntry={service,city,en};
+ if(askTiming){
+  dialogue.paintingEntry={service:params.get('scope')?frame.entry:service,city:params.get('scope')?'':city,en};
   dialogue.facts.service=service;
   dialogue.facts.paintingLocation=en?'interior':'intérieur';
-  dialogue.history=[{role:'user',content:context},{role:'assistant',content:reply}];
+  dialogue.history=[{role:'user',content:context},{role:'assistant',content:greeting+' '+reply}];
   dialogue.reply=reply;
   dialogue.choices=labels.map(label=>({label,value:label}));
-  get('transcript').hidden=false;get('transcript').textContent=context;
+  get('transcript').hidden=false;get('transcript').textContent=greeting;
  }
  dockCurrent('search');syncDialogueFilters();paintDialogue();
  get('writeAnswer').open=false;
- if(!askScope)void turn(frame.entry);
+ if(askTiming)speakContext(greeting+' '+reply,en);
+ else void turn(frame.entry);
 }
 const start=()=>{
  wireProfileActions();
