@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * PanelAlexStripePaymentInline — Stripe Payment Element rendered inline in Alex chat.
  * Uses create-subscription-intent to get client_secret, then renders PaymentElement.
@@ -162,7 +163,7 @@ export default function PanelAlexStripePaymentInline({ planCode, planName, price
       <div className="rounded-xl bg-background/50 border border-border/30 p-3">
         <div className="flex items-baseline justify-between">
           <span className="text-lg font-bold text-foreground">
-            {new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(price)}
+            {cadFormatter.format(price)}
           </span>
           <span className="text-xs text-muted-foreground">/{interval === "yearly" ? "an" : "mois"}</span>
         </div>

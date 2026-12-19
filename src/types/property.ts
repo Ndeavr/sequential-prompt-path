@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Property Types
  * TypeScript types for the Property Passport ecosystem.
@@ -101,9 +102,5 @@ export function scoreColor(score?: number | null): string {
 
 export function formatCurrency(value?: number | null): string {
   if (value == null) return "—";
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return cadFormatter.format(value);
 }

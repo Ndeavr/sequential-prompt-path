@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * PageDiagnostic — Homeowner multimodal diagnostic canvas.
  *
@@ -55,7 +56,7 @@ const urgencyStyle: Record<DiagnosticResult["urgency"], { bg: string; text: stri
 };
 
 function formatCAD(n: number): string {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  return cadFormatter.format(n);
 }
 
 export default function PageDiagnostic() {

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — DemandRevealPanel
  * Shown in contractor demand-first onboarding. Reveals live (city × category) demand
@@ -12,7 +13,7 @@ import { TrendingUp, Users, DollarSign } from "lucide-react";
 type Selection = { city: string; category: string };
 
 const fmtMoney = (n: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  cadFormatter.format(n);
 
 function pressureBadge(score: number) {
   if (score > 1_000_000) return { label: "Élevée", className: "bg-red-500/15 text-red-300 border-red-500/30" };

@@ -69,7 +69,7 @@ describe("plan personnalisé : curseur, saisie, devis périmé", () => {
     fireEvent.click(screen.getByTestId("normalize-sizes"));
     expect(screen.queryByTestId("goal-errors")).toBeNull();
     // 50/30 → 62,5/37,5 : Σ w·b·c = 0,625·500 + 0,375·1000 = 687,50 $
-    expect(screen.getByTestId("goal-needs").textContent).toContain("688");
+    expect(screen.getByTestId("goal-needs").textContent).toContain("687,50");
     type("size-share-small", "50"); type("size-share-large", "50");
     expect(screen.getByTestId("goal-needs").textContent).toContain("750");
     expect(screen.getByTestId("goal-needs").textContent).not.toContain("1 650");

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Dynamic Pricing Engine for Exclusive Appointments
  * price = base_price × demand × competition × urgency × project_value × precision × complexity × availability
@@ -217,7 +218,7 @@ export function calculateAppointmentPrice(ctx: PricingContext): PricingResult {
 
 export function formatCents(cents: number): string {
   const dollars = cents / 100;
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(dollars).replace(/\s/g, "\u00A0");
+  return cadFormatter.format(dollars).replace(/\s/g, "\u00A0");
 }
 
 // ─── Plan access matrix ───

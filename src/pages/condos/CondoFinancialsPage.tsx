@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO Condos — Financials Page (wired to Supabase)
  */
@@ -22,7 +23,7 @@ import { EmptyState } from "@/components/shared";
 import { toast } from "sonner";
 
 function formatCents(cents: number): string {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(cents / 100);
+  return cadFormatter.format(cents / 100);
 }
 
 const statusColors: Record<string, string> = {

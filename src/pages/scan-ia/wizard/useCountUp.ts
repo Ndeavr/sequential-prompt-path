@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useEffect, useRef, useState } from "react";
 
 export function useCountUp(target: number, durationMs = 700): number {
@@ -22,4 +23,4 @@ export function useCountUp(target: number, durationMs = 700): number {
 }
 
 export const fmtCAD = (n: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  cadFormatter.format(n);

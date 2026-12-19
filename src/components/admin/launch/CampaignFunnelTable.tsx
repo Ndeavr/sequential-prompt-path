@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Campaign funnel table (live).
  * Sent → Delivered → Clicked → Registered → Checkout → Paid, per campaign.
@@ -70,7 +71,7 @@ export default function CampaignFunnelTable({
                   {r.paid}
                 </TableCell>
                 <TableCell className="text-right tabular-nums font-medium">
-                  {(r.revenue_cents / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD" })}
+                  {cadFormatter.format((r.revenue_cents / 100))}
                 </TableCell>
               </TableRow>
             ))}

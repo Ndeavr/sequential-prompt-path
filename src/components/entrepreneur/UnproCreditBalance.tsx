@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Solde de crédit entrepreneur (lecture seule).
  * Le solde est écrit exclusivement côté serveur, après confirmation Stripe.
@@ -7,11 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { FALLBACK_CREDIT_COPY } from "@/lib/offers/fallbackCredit350";
 
 function formatCAD(cents: number): string {
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
+  return cadFormatter.format(cents / 100);
 }
 
 export function UnproCreditBalance() {

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { GoalInputs } from "@/hooks/useGoalToPlanEngine";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ const CITIES = [
 ];
 
 export default function SectionCurrentReality({ inputs, onUpdate, currentRevenue, currentProfit }: Props) {
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <section id="calculator" className="py-16 px-4">

@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
@@ -26,7 +27,7 @@ type Item = {
 };
 
 const number = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 2 });
-const money = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
+const money = cadFormatter;
 const amount = (value: number | null) => value === null ? "Non lu" : money.format(value);
 const figure = (value: number | null, unit = "") => value === null ? "Non lu" : `${number.format(value)}${unit}`;
 const fileKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}:${file.type}`;

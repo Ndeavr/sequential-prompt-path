@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Profil de compatibilité : Excavation / Fondations / Drainage
  * Source unique de vérité du questionnaire conditionnel (UI + résumé + règles).
@@ -179,9 +180,5 @@ export function citySlug(name: string): string {
 
 export function formatMoney(cents?: number | null): string {
   if (cents == null) return "—";
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
+  return cadFormatter.format(cents / 100);
 }

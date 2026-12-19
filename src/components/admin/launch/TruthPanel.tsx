@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * TruthPanel — Top of /admin/launch-war-room.
  * Six revenue-truth tiles + red banner if 0 activations + funnel waterfall.
@@ -27,7 +28,7 @@ interface FunnelRow {
 }
 
 function fmtCents(c?: number) {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })
+  return cadFormatter
     .format((c ?? 0) / 100);
 }
 

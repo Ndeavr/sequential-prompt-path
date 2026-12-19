@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Priority Lead Queue Table
  */
@@ -12,7 +13,7 @@ interface Props {
 }
 
 const fmt = (v: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  cadFormatter.format(v);
 
 const qualityColor = (s: number) =>
   s >= 75 ? "text-emerald-400" : s >= 55 ? "text-blue-400" : s >= 35 ? "text-yellow-400" : "text-red-400";

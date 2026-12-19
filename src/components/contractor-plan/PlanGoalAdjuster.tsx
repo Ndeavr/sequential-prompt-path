@@ -37,7 +37,7 @@ const ERR: Record<GoalError, string> = {
 };
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const money = (n: number) => formatQuebecNumber(Math.round(n), "$");
+const money = (n: number) => formatQuebecNumber(n, "$");
 const SIZE_CODES: ProjectSizeCode[] = ["small", "medium", "large"];
 
 export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "target_monthly_appointments">, now = new Date()): GoalInputs {
@@ -46,7 +46,7 @@ export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "tar
   const conv = num(p.conversion_pct) ?? (num(p.close_rate_estimate) && (p.close_rate_estimate as number) > 0 ? Math.round((p.close_rate_estimate as number) * 10000) / 100 : null);
   const basket = num(p.avg_sale) ?? (num(p.average_project_value) && (p.average_project_value as number) > 0 ? (p.average_project_value as number) : null);
   const yearEnd = Math.max(1, 12 - now.getMonth());
-  const capacity = num(qual.capacity_max) ?? num(p.monthly_capacity);
+  const capacity = num(p.monthly_capacity) ?? num(qual.capacity_max);
   const mix = (p.project_size_mix as { sizes?: ProjectSizeEntry[] } | undefined)?.sizes;
   return {
     kind: p.goal_kind === "profit" ? "profit" : "sales",
@@ -62,6 +62,7 @@ export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "tar
 }
 
 function NumField(props: { id: string; label: string; value: number | null; onChange: (v: number | null) => void; unit?: string; hint?: string; testId?: string }) {
+  const [focused, setFocused] = useState(false);
   const [raw, setRaw] = useState(props.value === null ? "" : String(props.value).replace(".", ","));
   useEffect(() => {
     const parsed = parseQuebecNumber(raw);
@@ -72,7 +73,10 @@ function NumField(props: { id: string; label: string; value: number | null; onCh
     <div>
       <label htmlFor={props.id} className="mb-1 block text-sm font-medium text-white/90">{props.label}</label>
       <div className="flex items-center gap-2">
-        <input id={props.id} data-testid={props.testId} inputMode="decimal" enterKeyHint="done" autoComplete="off" value={raw}
+        <input id={props.id} data-testid={props.testId} inputMode="decimal" enterKeyHint="done" autoComplete="off" value={!focused && props.unit === "$" && props.value !== null
+            ? formatQuebecNumber(props.value, "$").split("$")[0].trimEnd() : raw}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(e) => { setRaw(e.target.value); const v = e.target.value.trim() ? parseQuebecNumber(e.target.value) : null; props.onChange(v); }}
           className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         {props.unit && <span className="text-sm text-white/70">{props.unit}</span>}
@@ -91,13 +95,20 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
 }) {
   const [inputs, setInputs] = useState<GoalInputs>(() => {
     const i = inputsFromQuote(quote);
-    return { ...i, appointmentsPerMonth: initialAppointments(i) };
+    const manual = quote.input_payload?.manual_goal_volume === true;
+    return { ...i, appointmentsPerMonth: manual ? i.appointmentsPerMonth : initialAppointments(i) };
   });
   const [recomputing, setRecomputing] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [sizesOpen, setSizesOpen] = useState((inputs.sizes ?? []).length > 0);
   const reqId = useRef(0);
-  const set = (p: Partial<GoalInputs>) => setInputs((cur) => ({ ...cur, ...p }));
+  const set = (p: Partial<GoalInputs>) => setInputs((cur) => {
+    const next = { ...cur, ...p };
+    if (!("appointmentsPerMonth" in p) || "capacityPerMonth" in p) {
+      next.appointmentsPerMonth = initialAppointments(next);
+    }
+    return next;
+  });
 
   const errors = validateGoal(inputs);
   const needs = goalNeeds(inputs);
@@ -108,20 +119,26 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
   const patch = useMemo(() => (valid && appts ? goalQuotePatch(inputs, appts) : null), [inputs, appts, valid]);
   const wanted = patch ? goalSignature(patch) : null;
   const current = goalSignature(quote.input_payload as Record<string, unknown>);
-  const dirty = !!wanted && wanted !== current;
+  const outdated = !!needs && !quote.input_payload?.entry_tier_cents &&
+    quote.pricing_status === "offered" && (quote.guaranteed_appointments ?? 0) < (appts ?? 0);
+  const dirty = !!wanted && (wanted !== current || outdated);
 
   useEffect(() => { onState({ dirty: dirty || !valid, recomputing, valid, error: serverError }); }, [dirty, valid, recomputing, serverError, onState]);
 
   // Recalcul serveur (anti-rebond) : seule la dernière demande peut s'appliquer.
   useEffect(() => {
-    if (!dirty || !patch) return;
     const id = ++reqId.current;
+    if (!dirty || !patch) {
+      setRecomputing(false);
+      setServerError(null);
+      return;
+    }
     const t = setTimeout(async () => {
       setRecomputing(true);
       setServerError(null);
       try {
         const { data, error } = await supabase.functions.invoke("compute-pricing-quote", {
-          body: { ...(quote.input_payload ?? {}), ...patch, entry_tier_cents: undefined, quote_id: undefined },
+          body: { ...(quote.input_payload ?? {}), ...patch, manual_goal_volume: appts !== initialAppointments(inputs), entry_tier_cents: undefined, quote_id: undefined },
         });
         const newId = (data as { quote_id?: string } | null)?.quote_id;
         if (error || !newId) throw new Error("quote");

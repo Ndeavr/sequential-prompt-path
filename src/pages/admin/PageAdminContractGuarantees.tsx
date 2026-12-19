@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * /admin/garanties-contrats — revue humaine de l'offre « 10 contrats garantis ».
  * Contrats déclarés : compter seulement avec preuve d'acceptation du client et
@@ -28,7 +29,7 @@ type ContractRow = {
 };
 
 const MIN_REASON = 20;
-const money = (c: number | null) => (c === null ? "—" : new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(c / 100));
+const money = (c: number | null) => (c === null ? "—" : cadFormatter.format(c / 100));
 const date = (d: string) => new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium" }).format(new Date(d));
 const KEY = ["admin-contract-guarantees"];
 

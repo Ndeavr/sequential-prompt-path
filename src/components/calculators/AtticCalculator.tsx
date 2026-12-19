@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useState } from "react";
 import { Calculator, HelpCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export default function AtticCalculator({ draft, onChange, lang, onFind, onReset
   const measured = estimateCurrentR(measurement.material, measurement.thickness, measurement.unit);
   const update = (patch: Partial<AtticDraft>) => onChange({ ...draft, ...patch, illustration: false });
   const decimal = (n: number) => new Intl.NumberFormat(fr ? "fr-CA" : "en-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
-  const money = (n: number) => new Intl.NumberFormat(fr ? "fr-CA" : "en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 2 }).format(n);
+  const money = (n: number) => cadFormatter.format(n);
   const currentName = ATTIC_MATERIALS.find(m => m.id === draft.currentMaterial)?.[lang] ?? t("Non identifié", "Not identified");
   const chosen = ATTIC_MATERIALS.find(m => m.id === draft.preferredMaterial);
   return <section id="attic-calculator" aria-labelledby="attic-calculator-title" className="border-y border-border py-8 space-y-6">

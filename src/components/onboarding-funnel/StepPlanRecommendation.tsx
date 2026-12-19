@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * StepPlanRecommendation — Shows the AI-matched plan recommendation.
  */
@@ -71,7 +72,7 @@ export default function StepPlanRecommendation({ objectives, businessName, city,
   const planName = getContractorPlan(match.recommended_plan)?.name ?? match.recommended_plan;
   const PlanIcon = planDef.icon;
 
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <div className="space-y-6">

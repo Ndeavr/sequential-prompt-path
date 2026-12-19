@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — TaxCalculatorQuebec
  * Premium glass calculator for TPS (5%) + TVQ (9.975%).
@@ -19,12 +20,7 @@ const COMBINED = 1 + TPS_RATE + TVQ_RATE; // 1.14975
 type Mode = "before" | "included";
 
 const fmt = (n: number) =>
-  new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(n) ? n : 0);
+  cadFormatter.format(Number.isFinite(n) ? n : 0);
 
 export default function TaxCalculatorQuebec() {
   const [mode, setMode] = useState<Mode>("before");

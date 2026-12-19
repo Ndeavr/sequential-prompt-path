@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /** Qualification équipe de vente (/directeur-des-ventes) : validation, simulation transparente, liens. */
 export type SalesRole = "seller" | "sales_director" | "owner";
 export type SalesObjective = "more_sales" | "profitability" | "bigger_ticket" | "less_travel" | "fill_calendars";
@@ -74,7 +75,7 @@ export function simulateSales(goal: number | null, ticket: number | null, ratePc
 }
 
 export const fmtCad = (n: number, fr = true) =>
-  new Intl.NumberFormat(fr ? "fr-CA" : "en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+  cadFormatter.format(n);
 export const fmtInt = (n: number, fr = true) => new Intl.NumberFormat(fr ? "fr-CA" : "en-CA").format(n);
 
 export function toPayload(f: SalesTeamForm) {

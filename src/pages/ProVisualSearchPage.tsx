@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -104,7 +105,7 @@ export default function ProVisualSearchPage() {
   }, []);
 
   const formatPrice = (n: number) =>
-    new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+    cadFormatter.format(n);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
