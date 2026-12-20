@@ -37,12 +37,15 @@ import {
 
 type BookingStep = "types" | "date" | "slots" | "info" | "photos" | "summary" | "confirmed";
 
+const ISR_MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Isolation%20Solution%20Royal&query_place_id=ChIJVVUZCzLYyEwRcYEVM2uLpA8";
+
 interface ContractorInfo {
   id: string;
   business_name: string;
   specialty: string | null;
   city: string | null;
   logo_url: string | null;
+  google_business_url: string | null;
   rating: number | null;
   review_count: number | null;
   aipp_score: number | null;
@@ -104,7 +107,7 @@ export default function PublicBookingPage() {
     (async () => {
       const { data: c } = await supabase
         .from("contractors")
-        .select("id, business_name, specialty, city, logo_url, rating, review_count, aipp_score, public_status, slug, phone")
+        .select("id, business_name, specialty, city, logo_url, google_business_url, rating, review_count, aipp_score, public_status, slug, phone")
         .eq("slug", slug)
         .single();
 
@@ -344,11 +347,20 @@ export default function PublicBookingPage() {
                 specialty={contractor.specialty ?? undefined}
                 city={contractor.city ?? undefined}
                 logoUrl={contractor.logo_url ?? undefined}
-                rating={contractor.rating ?? undefined}
+                rating={contractor.google_business_url === ISR_MAPS_URL || !contractor.review_count || !contractor.rating ? undefined : contractor.rating}
                 reviewCount={contractor.review_count ?? undefined}
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
                 isVerified={contractor.public_status === "verified_active"}
               />
+              {/* ISR: Google source verified on isroyal.ca. Never relabel other UNPRO ratings. */}
+              {contractor.google_business_url === ISR_MAPS_URL &&
+                !!contractor.review_count && !!contractor.rating && (
+                  <a className="flex min-h-11 items-center justify-center gap-2 font-semibold hover:underline"
+                    href={contractor.google_business_url} target="_blank" rel="noopener noreferrer">
+                    <span aria-hidden="true" className="text-warning">★</span>
+                    {Number(contractor.rating).toLocaleString("fr-CA", { minimumFractionDigits: 1 })}/5 · {contractor.review_count} avis Google
+                  </a>
+                )}
               <TrustStrip />
             </motion.div>
           )}
@@ -357,7 +369,7 @@ export default function PublicBookingPage() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
-                {isSignature && (
+                {isSignature && types.length > 0 && (
                   <SmartRecommendationBanner
                     message="Voici les meilleures options pour votre situation"
                     subMessage="Les plages affichées tiennent compte des disponibilités réelles"
@@ -367,7 +379,12 @@ export default function PublicBookingPage() {
                 {types.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-body text-muted-foreground">
-                      Aucun type de rendez-vous disponible pour le moment.
+                      {contractor.phone ? (
+                        <a className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-primary-foreground"
+                          href={`tel:${contractor.phone.replace(/[^+0-9]/g, "")}`}>
+                          Appeler pour prendre rendez-vous
+                        </a>
+                      ) : "Réservation en ligne temporairement indisponible."}
                     </p>
                   </div>
                 ) : (
