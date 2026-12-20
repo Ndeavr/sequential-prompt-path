@@ -5,7 +5,7 @@ const zone = 'America/Toronto';
 export function localDate(iso: string | Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 }
-export function selectSuggestions(slots: PublishedSlot[], period: BookingPeriod, preference: DayPreference, duration: number, now = new Date()) {
+export function selectSuggestions(slots: PublishedSlot[], period: BookingPeriod, preference: DayPreference, duration: number, now = new Date(), allCandidates = false) {
   const today = localDate(now);
   const day = new Date(`${today}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
@@ -21,6 +21,7 @@ export function selectSuggestions(slots: PublishedSlot[], period: BookingPeriod,
     const hour = Number(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hour:'2-digit', hourCycle:'h23' }).format(start));
     return preference === 'flexible' || (preference === 'morning' ? hour < 12 : preference === 'afternoon' ? hour >= 12 && hour < 17 : hour >= 17);
   }).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  if (allCandidates) return valid;
   const selected: PublishedSlot[] = [];
   // Prefer different days over three adjacent starts.
   for (const slot of valid) if (!selected.some(s=>localDate(s.starts_at)===localDate(slot.starts_at))) { selected.push(slot); if(selected.length === 3) break; }
