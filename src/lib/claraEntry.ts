@@ -22,7 +22,10 @@ export function claraEntry(params: URLSearchParams, now = new Date()) {
   const interior = service === "peinture intérieure" ||
     ((service === "peinture" || service === "peintre") && (month === 12 || month <= 2));
   const scope = interior ? paintingScopes.find(item => item.id === params.get("scope")) : undefined;
-  return { service, city, message, interior, scope };
+  const prompt = service === "plombier" && params.get("lang") === "en"
+    ? "I’m looking for a plumber" + (city ? " in " + city : "")
+    : message;
+  return { service, city, message: prompt, interior, scope };
 }
 
 export const paintingScopes = [

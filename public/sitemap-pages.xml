@@ -207,6 +207,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/reno-bulles/peintre-interieur-montreal.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/reno-bulles/find-a-plumber-toronto.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/services/peinture-interieure</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -258,6 +268,26 @@
   </url>
   <url>
     <loc>https://unpro.ca/plus-de-contrats</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/more-contracts</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/croissance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/croissance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/verifier-entrepreneur</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
