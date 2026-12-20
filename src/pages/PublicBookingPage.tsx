@@ -1,3 +1,5 @@
+import { hasConsent } from "@/lib/cookieConsent";
+import { isPaintingAdLanding } from "@/lib/paintingCampaign";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -81,6 +83,7 @@ export default function PublicBookingPage() {
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuthSession();
   const { lang } = useLanguage();
+  const received = lang === "en" ? "Request received" : "Demande reçue";
   const atticBooking = readAtticBooking(slug, session?.user.id, lang);
 
   const [step, setStep] = useState<BookingStep>("types");
@@ -89,6 +92,7 @@ export default function PublicBookingPage() {
   const [typesLoaded, setTypesLoaded] = useState(false);
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [selectedType, setSelectedType] = useState<AppointmentType | null>(null);
+  const paintingEstimate = slug === "la-boite-a-outils" && typeSlug === "soumission-gratuite" && selectedType?.slug === typeSlug && selectedType.is_free;
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [slots, setSlots] = useState<SlotCandidate[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<SlotCandidate | null>(null);
@@ -346,7 +350,14 @@ export default function PublicBookingPage() {
 
       setBookingId(data.id);
       setStep("confirmed");
-      toast.success("Rendez-vous confirmé!");
+      toast.success(paintingEstimate ? received : "Rendez-vous confirmé!");
+      if (paintingEstimate && data.id) {
+        try {
+          if (hasConsent("analytics")) window.__lovableEvents?.track?.("project.painting_step", {
+            flow: "quick", step: "booking_pending", paid: isPaintingAdLanding(new URLSearchParams(window.location.search)), lang
+          });
+        } catch { /* Saving the request is independent of measurement. */ }
+      }
     } catch (err) {
       console.error(err);
       const msg = String((err as { message?: string })?.message ?? "");
@@ -425,7 +436,7 @@ export default function PublicBookingPage() {
               </Button>
             )}
             <span className="text-meta font-medium text-muted-foreground">
-              {STEP_LABELS[step]}
+              {paintingEstimate && step === "confirmed" ? received : STEP_LABELS[step]}
             </span>
 
             {/* Progress bar */}
@@ -755,7 +766,12 @@ export default function PublicBookingPage() {
             {/* Step: Confirmed */}
             {step === "confirmed" && selectedType && selectedSlot && bookingId && (
               <motion.div key="confirmed" {...stepAnimation}>
-                <BookingConfirmationCard
+                {paintingEstimate ? <section className="rounded-xl border bg-white p-6 text-slate-900" role="status">
+                  <h2 className="text-xl font-bold">{received}</h2>
+                  <p className="my-3">{selectedSlot.start.toLocaleString(lang === "en" ? "en-CA" : "fr-CA", {timeZone: "America/Toronto",dateStyle: "long",timeStyle: "short"})}</p>
+                  <p>{lang === "en" ? "Your requested time is awaiting confirmation from the painter." : "Le peintre doit encore confirmer la plage demandée."}</p>
+                  <Button className="mt-5" onClick={() => navigate("/")}>{lang === "en" ? "Home" : "Accueil"}</Button>
+                </section> : <BookingConfirmationCard
                   companyName={display.name ?? contractor.business_name}
                   appointmentTitle={selectedType.title}
                   date={selectedSlot.start.toLocaleDateString("fr-CA", {
@@ -769,7 +785,7 @@ export default function PublicBookingPage() {
                   phone={display.phoneDisplay ?? undefined}
                   bookingId={bookingId}
                   onDone={() => navigate("/")}
-                />
+                />}
               </motion.div>
             )}
           </AnimatePresence>
