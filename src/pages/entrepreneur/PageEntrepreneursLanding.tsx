@@ -60,6 +60,13 @@ const PageEntrepreneursLanding = () => {
 
           </div>
         </section>
+        <section className="mx-auto max-w-4xl px-5 pb-10">
+          <h2 className="text-2xl font-semibold">{fr ? "Développer votre clientèle au Québec" : "Grow your client base in Quebec"}</h2>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/plus-de-contrats" : "/en/more-contracts"}>{fr ? "Trouver plus de contrats" : "Find more contracts"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Calculer mes besoins en rendez-vous" : "Calculate my appointment needs"}</Link></Button>
+          </div>
+        </section>
         <section className="mx-auto max-w-4xl px-5 pb-10" aria-labelledby="commission-faq">
           <h2 id="commission-faq" className="text-2xl font-semibold">{fr ? "Questions fréquentes" : "Frequently asked questions"}</h2>
           <details className="mt-4 rounded-2xl border border-border bg-card px-5 py-4">
