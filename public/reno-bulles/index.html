@@ -29,7 +29,7 @@
     root.dataset.unproDay = today;
     const clear = () => { delete root.dataset.unproCover; };
     window.addEventListener('pagehide', clear, { once: true });
-    setTimeout(clear, 2500);
+
   } catch {}
 })();
 </script>
@@ -255,6 +255,12 @@ body.orbit-boot #bubblePage :is(#claraPanel,#map,#legend,#mapOptions,.catalog-no
 <script defer src="/reno-bulles/fullscreen.js"></script>
 <link rel="icon" type="image/svg+xml" href="/reno-bulles/reno-icon.svg"><link rel="stylesheet" href="/reno-bulles/identity.css?v=20261217-booking-only"><meta property="og:image" content="https://unpro.ca/reno-bulles/reno-social.png"><script defer src="/reno-bulles/identity.js?v=20261217-booking-only"></script><script defer src="/reno-bulles/voice-session.js?v=20261217-booking-only"></script><meta name="reno-bulles-revision" content="20261217-booking-only"></head>
 <body class="orbit-boot reno-locked">
+    <script>
+      // Start the network fallback only after blocking head resources have loaded.
+      if (document.documentElement.dataset.unproCover) {
+        setTimeout(() => { delete document.documentElement.dataset.unproCover; }, 2500);
+      }
+    </script>
     <script async src="/unpro-intro.js?v=slow2"></script>
 <section id="renoEntryGate" class="reno-entry-gate" aria-label="Connexion">
  <div class="reno-entry-card"><img src="/reno-bulles/reno-logo-master.svg" alt="Réno-Bulles par UNPRO"><h1 id="renoEntryTitle"></h1>

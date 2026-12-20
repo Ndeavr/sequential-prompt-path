@@ -29,7 +29,7 @@
     root.dataset.unproDay = today;
     const clear = () => { delete root.dataset.unproCover; };
     window.addEventListener('pagehide', clear, { once: true });
-    setTimeout(clear, 2500);
+
   } catch {}
 })();
 </script>
@@ -161,6 +161,12 @@
   </head>
 
   <body>
+    <script>
+      // Start the network fallback only after blocking head resources have loaded.
+      if (document.documentElement.dataset.unproCover) {
+        setTimeout(() => { delete document.documentElement.dataset.unproCover; }, 2500);
+      }
+    </script>
     <script async src="/unpro-intro.js?v=slow2"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
