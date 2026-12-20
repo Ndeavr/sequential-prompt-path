@@ -25,6 +25,18 @@ export function requestedContractorDisplay(contractor: {
   };
 }
 
+/** Lien d'avis Google accepté seulement s'il pointe vers Google Maps (source vérifiable). */
+export function validatedGoogleMapsUrl(value: string | null | undefined): string | undefined {
+  if (!value?.startsWith("https://www.google.com/maps/")) return undefined;
+  try {
+    const url = new URL(value);
+    return url.origin === "https://www.google.com" && url.pathname.startsWith("/maps/")
+      && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function requestedContractorCopy(slug: string | null | undefined, text: string | null | undefined) {
   return slug === "isolation-solution-royal"
     ? text?.replace(/laine minérale/gi, "laine en fibre de verre soufflée") : text;

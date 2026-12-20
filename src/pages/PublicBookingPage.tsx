@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuthSession } from "@/stores/authSessionStore";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { readAtticBooking } from "@/services/atticProjectHandoff";
-import { requestedContractorDisplay, requestedContractorCopy } from "@/lib/brand/canonicalContractor";
+import { requestedContractorDisplay, requestedContractorCopy, validatedGoogleMapsUrl } from "@/lib/brand/canonicalContractor";
 
 import { BookingHeroCard } from "@/components/booking/BookingHeroCard";
 import { TrustStrip } from "@/components/booking/TrustStrip";
@@ -40,17 +40,6 @@ import {
 } from "@/services/bookingSlotEngine";
 
 type BookingStep = "types" | "date" | "slots" | "info" | "photos" | "summary" | "confirmed";
-
-function validatedGoogleMapsUrl(value: string | null): string | undefined {
-  if (!value?.startsWith("https://www.google.com/maps/")) return undefined;
-  try {
-    const url = new URL(value);
-    return url.origin === "https://www.google.com" && url.pathname.startsWith("/maps/")
-      && !url.username && !url.password ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 interface ContractorInfo {
   id: string;

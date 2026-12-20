@@ -2,12 +2,17 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
-export const useContractorProfile = () => {
+/**
+ * Fiche du compte connecté. `adminTargetId` : fiche d'une autre entreprise, lue
+ * par un administrateur seulement (la base refuse tout autre compte).
+ */
+export const useContractorProfile = (adminTargetId?: string | null) => {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["contractor-profile", user?.id],
+    queryKey: adminTargetId ? ["contractor-profile", user?.id, adminTargetId] : ["contractor-profile", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("contractors").select("*").eq("user_id", user!.id).maybeSingle();
+      const query = supabase.from("contractors").select("*");
+      const { data, error } = await (adminTargetId ? query.eq("id", adminTargetId) : query.eq("user_id", user!.id)).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -15,12 +20,18 @@ export const useContractorProfile = () => {
   });
 };
 
-export const useUpsertContractorProfile = () => {
+export const useUpsertContractorProfile = (adminTargetId?: string | null) => {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
     mutationFn: async (profile: { business_name: string; legal_name?: string; neq?: string; specialty?: string; description?: string; phone?: string; email?: string; website?: string; address?: string; city?: string; province?: string; postal_code?: string; license_number?: string; insurance_info?: string; years_experience?: number; rbq_number?: string; rbq_compliance_status?: "verified" | "in_progress" | "not_provided" | "expired"; rbq_expiry_date?: string | null }) => {
       if (!user) throw new Error("Authentification requise");
+      if (adminTargetId) {
+        // Mise à jour seulement, jamais de création : l'accès administrateur est vérifié par la base.
+        const { data, error } = await supabase.from("contractors").update(profile).eq("id", adminTargetId).select().single();
+        if (error) throw error;
+        return data;
+      }
       const { data: existing, error: lookupError } = await supabase.from("contractors").select("id").eq("user_id", user.id).maybeSingle();
       if (lookupError) throw lookupError;
       if (existing) {

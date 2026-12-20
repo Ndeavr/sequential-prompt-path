@@ -18,3 +18,26 @@ describe("requested contractor display scope", () => {
     expect(requestedContractorCopy(undefined, other.specialty)).toBe(other.specialty);
   });
 });
+import { validatedGoogleMapsUrl } from "@/lib/brand/canonicalContractor";
+import { readFileSync as readSource } from "node:fs";
+
+describe("note Google et aperçu de la fiche", () => {
+  it("n'accepte qu'un lien Google Maps vérifiable", () => {
+    expect(validatedGoogleMapsUrl("https://www.google.com/maps/place/x")).toBe("https://www.google.com/maps/place/x");
+    for (const bad of [null, "", "http://www.google.com/maps/x", "https://www.google.com.evil.test/maps/x", "https://www.google.com/maps/../search"]) {
+      expect(validatedGoogleMapsUrl(bad)).toBeUndefined();
+    }
+  });
+
+  it("n'affiche la note Google qu'avec une note réelle et un lien vérifié", () => {
+    const source = readSource("src/features/contractorProfile/public/ContractorPublicExperience.tsx", "utf8");
+    expect(source).toContain("Number(contractor.rating) > 0 && Number(contractor.review_count) > 0 ? validatedGoogleMapsUrl(contractor.google_business_url)");
+  });
+
+  it("réserve la fiche d'une autre entreprise aux administrateurs, sans création", () => {
+    const editor = readSource("src/pages/pro/ProProfile.tsx", "utf8");
+    const hooks = readSource("src/hooks/useContractor.ts", "utf8");
+    expect(editor).toContain("const adminTargetId = isAdmin && requested");
+    expect(hooks).toMatch(/if \(adminTargetId\) \{[\s\S]*?\.update\(profile\)\.eq\("id", adminTargetId\)\.select\(\)\.single\(\)/);
+  });
+});

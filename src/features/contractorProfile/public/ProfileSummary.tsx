@@ -61,7 +61,7 @@ export default function ProfileSummary({ name, logoUrl, onLogoError, specialty, 
     <div className="contractor-public-light space-y-4" data-testid="profile-summary">
       {photoUrl && <img src={photoUrl} alt={t.photo(name)} className={`w-full rounded-lg object-cover ${preview ? "h-28" : "aspect-[16/9]"}`} loading={preview ? "lazy" : "eager"} />}
       <div className="flex items-start gap-4">
-        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card ${preview ? "h-14 w-14" : "h-20 w-20 sm:h-24 sm:w-24"}`}>
+        <div data-profile-logo className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card ${preview ? "h-14 w-14" : "h-20 w-20 sm:h-24 sm:w-24"}`}>
           {logoUrl ? <img src={logoUrl} alt={`Logo ${name}`} onError={onLogoError} className="h-full w-full object-contain p-1" /> : <span className={`font-bold text-primary ${preview ? "text-base" : "text-xl"}`}>{initials}</span>}
         </div>
         <div className="min-w-0">

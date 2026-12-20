@@ -6,7 +6,7 @@ import ProfessionalVerificationsCard from "@/components/compliance/ProfessionalV
 import ServiceTerritoryMap from "./ServiceTerritoryMap";
 import ProfileSummary, { areaLabel } from "./ProfileSummary";
 import { publicProfileAction } from "./profileAction";
-import { requestedContractorDisplay, requestedContractorCopy } from "@/lib/brand/canonicalContractor";
+import { requestedContractorDisplay, requestedContractorCopy, validatedGoogleMapsUrl } from "@/lib/brand/canonicalContractor";
 import { useGold } from "@/features/gold/useGold";
 import GoldBadge from "@/features/gold/GoldBadge";
 import { useLanguage } from "@/components/ui/LanguageToggle";
@@ -23,7 +23,7 @@ type ContractorRecord = {
   public_status?: string | null; logo_url?: string | null; portfolio_urls?: string[] | null;
   profession_code?: string | null; neq?: string | null; rbq_number?: string | null;
   description?: string | null; legal_name?: string | null; website?: string | null; phone?: string | null;
-  rating?: number | null; review_count?: number | null;
+  rating?: number | null; review_count?: number | null; google_business_url?: string | null;
   booking_enabled?: boolean | null; is_accepting_appointments?: boolean | null;
 };
 type ProfileData = ContractorRecord & {
@@ -94,15 +94,17 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const action = publicProfileAction(contractor, lang);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [activeTab, setActiveTab] = useState<string>("overview");
-  const hasReviews = reviews.length > 0 || reviewSources.length > 0;
+  // Note Google : seulement avec un lien Google Maps vérifiable et une note réelle.
+  const googleSource = reviewSources.find(source => source.source_name.toLowerCase().includes("google"));
+  const googleReviewsUrl = googleSource?.profile_url
+    ?? (Number(contractor.rating) > 0 && Number(contractor.review_count) > 0 ? validatedGoogleMapsUrl(contractor.google_business_url) : undefined);
+  const hasReviews = reviews.length > 0 || reviewSources.length > 0 || !!googleReviewsUrl;
   const visibleTabs = tabs.filter(tab =>
     (tab.id !== "projects" || visibleImages.length > 0 || videos.length > 0) &&
     (tab.id !== "reviews" || hasReviews) &&
     (tab.id !== "services" || serviceNames.length > 0) &&
     (tab.id !== "territory" || areas.length > 0 || contractor.city)
   );
-  const googleSource = reviewSources.find(source => source.source_name.toLowerCase().includes("google"));
-  const googleReviewsUrl = googleSource?.profile_url;
   const unproRating = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null;
   const selectTab = (id: string) => {
     setActiveTab(id);
