@@ -40,7 +40,16 @@ import {
 
 type BookingStep = "types" | "date" | "slots" | "info" | "photos" | "summary" | "confirmed";
 
-const ISR_MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Isolation%20Solution%20Royal&query_place_id=ChIJVVUZCzLYyEwRcYEVM2uLpA8";
+function validatedGoogleMapsUrl(value: string | null): string | undefined {
+  if (!value?.startsWith("https://www.google.com/maps/")) return undefined;
+  try {
+    const url = new URL(value);
+    return url.origin === "https://www.google.com" && url.pathname.startsWith("/maps/")
+      && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 interface ContractorInfo {
   id: string;
@@ -50,6 +59,7 @@ interface ContractorInfo {
   logo_url: string | null;
   rating: number | null;
   review_count: number | null;
+  google_business_url: string | null;
   aipp_score: number | null;
   public_status: string | null;
   admin_verified: boolean | null;
@@ -148,7 +158,7 @@ export default function PublicBookingPage() {
     (async () => {
       const { data: c } = await supabase
         .from("contractors")
-        .select("id, business_name, specialty, city, logo_url, rating, review_count, aipp_score, public_status, admin_verified, slug, phone")
+        .select("id, business_name, specialty, city, logo_url, rating, review_count, google_business_url, aipp_score, public_status, admin_verified, slug, phone")
         .eq("slug", slug)
         .single();
 
@@ -344,7 +354,9 @@ export default function PublicBookingPage() {
 
   const currentStepIndex = PROGRESS_STEPS.indexOf(step);
   const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
-  const showGoogleReviews = contractor.slug === "isolation-solution-royal" && hasReviews;
+  const googleMapsUrl = validatedGoogleMapsUrl(contractor.google_business_url);
+  const showGoogleReviews = ["isolation-solution-royal", "la-boite-a-outils"].includes(contractor.slug ?? "")
+    && hasReviews && !!googleMapsUrl;
 
   return (
     <>
@@ -405,7 +417,7 @@ export default function PublicBookingPage() {
               />
               {showGoogleReviews && (
                 <a className="flex min-h-11 items-center justify-center gap-2 font-semibold hover:underline"
-                  href={ISR_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                  href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
                   <span aria-hidden="true" className="text-warning">★</span>
                   {Number(contractor.rating).toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · {Number(contractor.review_count).toLocaleString("fr-CA")} avis Google
                 </a>
