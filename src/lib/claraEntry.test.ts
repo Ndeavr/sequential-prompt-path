@@ -35,3 +35,11 @@ it("uses Québec winter for generic painters and respects explicit work", () => 
   expect(parse("service=peinture intérieure&scope=rooms", "2027-07-01")?.scope?.label).toBe("Quelques pièces");
   expect(parse("service=peintre&scope=house")?.scope?.label).toBe("Toute la maison");
 });
+
+it("carries each video search into Clara in the requested language", () => {
+  const en = claraEntry(new URLSearchParams("ab=clara&lang=en&service=plombier&ville=Toronto"));
+  expect(en?.message).toContain("a plumber in Toronto");
+  const fr = claraEntry(new URLSearchParams("ab=clara&lang=fr&service=peinture+intérieure&ville=Montréal"));
+  expect(fr?.message).toContain("peinture intérieure à Montréal");
+  expect(fr?.interior).toBe(true);
+});
