@@ -7,6 +7,8 @@ const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control
 const MAUDE_VOICE_ID='2CjvGoUw3yLswYUbWLpH';
 const MATHILDE_VOICE_ID='6DxNjjgC78TfjXZkyocP';
 const campaignLines={
+ 'paint-walls-fr':'Dans quel état sont vos murs?',
+ 'paint-walls-en':'What condition are your walls in?',
  'paint-scope-fr':'C’est pour toute la maison ou quelques pièces?',
  'paint-scope-en':'Is it for the whole house or a few rooms?',
  'paint-account-fr':'Pour confirmer votre adresse, pouvez-vous vous connecter à votre compte? Vous pouvez aussi en créer un en moins d’une minute.',

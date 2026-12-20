@@ -72,6 +72,9 @@ with sync_playwright() as p:
           dialogue.reply='État des murs?';
           dialogue.facts={service:'Peinture intérieure',paintingLocation:'intérieur',timing:'Soon',
                           projectScope:'house',confirmedLocation:true,city:'Laval'};
+          const prompt=paintWallQuestion(window.claraCampaignEnglish);
+          if(prompt.choices[0].label!==(window.claraCampaignEnglish?'Walls in good condition':'Murs en bon état'))
+            throw Error('Wrong language');
           if(!paintingStep('Murs en bon état')?.ready || !paintingStep('Walls in good condition')?.ready ||
              paintingStep('Besoin de réparation')?.ready)throw Error('Wall choice regression');
           home=null;
