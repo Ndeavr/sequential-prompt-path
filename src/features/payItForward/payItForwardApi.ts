@@ -10,14 +10,14 @@ export type PifErrorCode =
   | "auth" | "not_participant" | "self" | "not_completed" | "consent_required"
   | "already_submitted" | "no_context" | "not_found"
   | "too_short" | "too_long" | "personal_data" | "abusive" | "accusation" | "threat"
-  | "unknown";
+  | "admin_only" | "unknown";
 
 export interface PifStatus { side: PifAbout; completed: boolean; consented: boolean; commented: boolean }
 
 const CODES: Array<[string, PifErrorCode]> = [
   ["PIF_AUTH_REQUIRED", "auth"], ["PIF_NOT_PARTICIPANT", "not_participant"], ["PIF_SELF", "self"],
   ["PIF_NOT_COMPLETED", "not_completed"], ["PIF_CONSENT_REQUIRED", "consent_required"],
-  ["PIF_ALREADY_SUBMITTED", "already_submitted"], ["PIF_NO_CONTEXT", "no_context"], ["PIF_NOT_FOUND", "not_found"],
+  ["PIF_ALREADY_SUBMITTED", "already_submitted"], ["PIF_NO_CONTEXT", "no_context"], ["PIF_NOT_FOUND", "not_found"], ["PIF_ADMIN_ONLY", "admin_only"],
 ];
 const MODERATION: PifErrorCode[] = ["too_short", "too_long", "personal_data", "abusive", "accusation", "threat"];
 
@@ -65,3 +65,12 @@ export async function reportPifComment(about: PifAbout, refId: string, text: str
     p_about: about, p_ref: refId, p_body_sha256: await sha256Hex(text), p_reason: reason,
   });
 }
+
+/** Admin review queue. Rows carry no author, reporter or participant identity. */
+export interface PifAdminReport {
+  report_id: string; kind: "report" | "contest"; reason: string | null;
+  reported_at: string; comment_id: string; about: PifAbout; body: string;
+}
+export const fetchPifAdminReports = () => call<PifAdminReport[]>("pif_admin_open_reports", {});
+export const resolvePifReport = (reportId: string, decision: "restore" | "remove") =>
+  call<unknown>("pif_admin_resolve", { p_report_id: reportId, p_decision: decision });

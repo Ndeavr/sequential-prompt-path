@@ -66,6 +66,7 @@ Ces routes existent mais n’apparaissent pas dans le menu admin. Beaucoup sont 
 - `/admin/autopilot-mvp`
 - `/admin/bulk-articles`
 - `/admin/calendar-conversion`
+- `/admin/donnez-au-suivant`
 - `/admin/campaign-center`
 - `/admin/campaign-lab`
 - `/admin/campaign-logs`

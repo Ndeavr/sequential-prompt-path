@@ -768,6 +768,7 @@ const AdminDocuments = lazyWithRetry(() => import("@/pages/admin/AdminDocuments"
 const AdminContractorDetail = lazyWithRetry(() => import("@/pages/admin/AdminContractorDetail"));
 const PageAdminCreateContractorManual = lazyWithRetry(() => import("@/pages/admin/PageAdminCreateContractorManual"));
 const AdminAppointments = lazyWithRetry(() => import("@/pages/admin/AdminAppointments"));
+const AdminPayItForward = lazyWithRetry(() => import("@/pages/admin/AdminPayItForward"));
 const AdminLeads = lazyWithRetry(() => import("@/pages/admin/AdminLeads"));
 const AdminWarProspecting = lazyWithRetry(() => import("@/pages/admin/AdminWarProspecting"));
 const AdminTerritories = lazyWithRetry(() => import("@/pages/admin/AdminTerritories"));
@@ -1680,6 +1681,7 @@ export const AppRouter = () => (
         <Route path="/admin/reviews" element={<AdminProtectedRoute><AdminReviews /></AdminProtectedRoute>} />
         <Route path="/admin/documents" element={<AdminProtectedRoute><AdminDocuments /></AdminProtectedRoute>} />
         <Route path="/admin/appointments" element={<AdminProtectedRoute><AdminAppointments /></AdminProtectedRoute>} />
+        <Route path="/admin/donnez-au-suivant" element={<AdminProtectedRoute><AdminPayItForward /></AdminProtectedRoute>} />
         <Route path="/admin/leads" element={<AdminProtectedRoute><AdminLeads /></AdminProtectedRoute>} />
         <Route path="/admin/war-prospecting" element={<AdminProtectedRoute><AdminWarProspecting /></AdminProtectedRoute>} />
         <Route path="/admin/territories" element={<AdminProtectedRoute><AdminTerritories /></AdminProtectedRoute>} />

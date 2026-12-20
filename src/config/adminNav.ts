@@ -135,7 +135,7 @@ export const adminSections: AdminSection[] = [
     match: [
       "/admin/leads", "/admin/dispatch-center", "/admin/dispatch-bottleneck",
       "/admin/waiting-homeowners", "/admin/plan-appointments", "/admin/no-match-monitoring",
-      "/admin/calendar-conversion",
+      "/admin/calendar-conversion", "/admin/donnez-au-suivant",
     ],
     tabs: [
       { to: "/admin/appointments", label: "Rendez-vous", icon: CalendarDays },
@@ -146,6 +146,7 @@ export const adminSections: AdminSection[] = [
       { to: "/admin/dispatch-bottleneck", label: "Blocages", icon: Wrench },
       { to: "/admin/plan-appointments", label: "Quotas de plan", icon: Grid3X3 },
       { to: "/admin/calendar-conversion", label: "Conversion agenda", icon: BarChart3 },
+      { to: "/admin/donnez-au-suivant", label: "Donnez au suivant", icon: Heart },
     ],
   },
   {
