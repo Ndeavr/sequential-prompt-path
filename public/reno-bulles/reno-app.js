@@ -373,7 +373,7 @@ get('choiceSound').onclick = () => {
 };
 updateSoundControl();
 get('explainClara').onclick = () => window.location.assign(claraHandoffUrl());
-function selectionTone() {
+function selectionTone(pop=false) {
  if (!choiceSound || window.claraVoicePaused) return;
  try {
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -381,7 +381,8 @@ function selectionTone() {
   selectionAudio ||= new Audio();
   selectionAudio.resume().then(() => {
    const t=selectionAudio.currentTime, osc=selectionAudio.createOscillator(), gain=selectionAudio.createGain();
-   osc.type='sine'; osc.frequency.setValueAtTime(880,t);
+   osc.type='sine'; osc.frequency.setValueAtTime(pop ? 480 : 760,t);
+   if(pop)osc.frequency.exponentialRampToValueAtTime(1350,t+.085);
    gain.gain.setValueAtTime(0,t); gain.gain.linearRampToValueAtTime(.09,t+.012); gain.gain.exponentialRampToValueAtTime(.0001,t+.3);
    osc.connect(gain);gain.connect(selectionAudio.destination);osc.start(t);osc.stop(t+.32);
    osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -1351,4 +1352,3 @@ window.addEventListener('resize',() => {
  const width=map.clientWidth;
  if (!get('bubblePage').hidden && width>0 && width!==lastMapWidth) {lastMapWidth=width;render();}
 });
-

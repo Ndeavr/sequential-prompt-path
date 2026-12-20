@@ -1,0 +1,47 @@
+body.orbit-experience #bubblePage #claraUniverse .crystal-stage {
+ background:radial-gradient(circle at 26% 13%,#a4bdff,transparent 14%),radial-gradient(circle at 50% 57%,#151f58 30%,#3444a6 61%,#899fff 73%)!important;
+ box-shadow:inset 0 0 12px #bacaff,0 0 0 2px #a7cfff,0 0 0 6px #111e43,0 0 0 7px #60f3ee,0 0 32px #526aff66!important;
+}
+body.orbit-experience #bubblePage #claraUniverse .clara-name {
+ border:0;padding:0;line-height:1.1;display:grid;justify-items:center;gap:2px
+}
+.rb-smile {width:40px;height:26px;display:block;flex:none}
+#claraUniverse[data-matched=true] .rb-smile {height:18px}
+body.orbit-experience #orbitCandidates .satellite.recommended-pro {
+ background:radial-gradient(circle at 24% 16%,#bcffff,transparent 14%),radial-gradient(circle,#003456 32%,#00598d 62%,#00cdff)!important;
+ box-shadow:inset 0 0 13px #5aeaff,0 0 0 2px #49faff,0 0 26px #00ccff55!important;color:white!important
+}
+@media(prefers-reduced-motion:no-preference){
+ .rb-smile rect:first-child{transform-box:fill-box;transform-origin:center;animation:rb-wink 5s infinite}
+ [data-matched=true] .rb-smile rect:first-child{animation:rb-wink-now .55s both}
+ @keyframes rb-wink{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.13)}}
+ @keyframes rb-wink-now{50%{transform:scaleY(.13)}}
+}
+/* Keep real candidates visible while Clara offers answer buttons. */
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles[data-matched=false]{
+ display:flex;flex-direction:column;align-items:center;gap:16px;height:auto!important;
+}
+#bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] #orbitCandidates{
+ position:relative;inset:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%;opacity:1;order:-1;
+}
+#bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] #orbitCandidates .satellite{
+ position:relative!important;inset:auto!important;visibility:visible;pointer-events:auto;transform:none!important;
+ width:clamp(72px,21vw,96px)!important;height:auto;min-width:0;min-height:0;padding:6px;overflow:hidden;
+ background:radial-gradient(circle at 24% 15%,#99f7ff,transparent 13%),radial-gradient(circle,#00284a,#005a93 60%,#54eaff)!important;
+}
+#bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] #orbitCandidates .distant{display:none}
+#bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] #orbitCandidates strong{font-size:11px;line-height:1.1;overflow-wrap:anywhere}
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] .crystal-stage{
+ position:relative!important;inset:auto!important;transform:none!important;width:218px!important;height:218px!important;
+}
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] + #answers.choice-bubbles{
+ position:relative;margin:22px auto 10px!important;display:flex!important;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;order:2;
+}
+body.orbit-experience #bubblePage #claraUniverse.has-choice-bubbles[data-matched=false] + #answers.choice-bubbles button{
+ position:relative!important;inset:auto!important;transform:none!important;aspect-ratio:auto!important;min-height:48px!important;
+ width:auto!important;max-width:100%;flex:1 1 128px;border-radius:17px!important;background:#55efda!important;color:#081932!important;
+ padding:12px!important;box-shadow:none!important;text-shadow:none!important;font-weight:700;animation:none!important;
+}
+body.orbit-experience #bubblePage #claraUniverse + #answers.choice-bubbles button::before,
+body.orbit-experience #bubblePage #claraUniverse + #answers.choice-bubbles button::after{display:none!important}
+body.orbit-experience #bubblePage #claraUniverse + #answers.choice-bubbles button:active{scale:.96!important}

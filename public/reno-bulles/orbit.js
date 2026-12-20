@@ -4,6 +4,22 @@
  document.body.classList.add('orbit-experience');
  const universe=document.createElement('div');universe.id='claraUniverse';stage.before(universe);universe.append(stage);
  const label=document.createElement('span');label.className='clara-name';label.textContent='Clara';stage.prepend(label);
+ const skin=document.createElement('link');
+ skin.rel='stylesheet';skin.href='/reno-bulles/reel.css';document.head.append(skin);
+ label.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" class="rb-smile" viewBox="0 0 40 26" fill="white"><rect x="5" y="1" width="6" height="12" rx="3"/><rect x="29" y="1" width="6" height="12" rx="3"/><path d="M10 17Q20 29 30 17" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>');
+ function burst(el){
+  const {left,top,width,height}=el.getBoundingClientRect();
+  if(!width||!height)return;
+  const ring=document.createElement('span');
+  Object.assign(ring.style,{position:'fixed',pointerEvents:'none',zIndex:'9999',left:left+'px',top:top+'px',width:width+'px',height:height+'px',border:'1px solid #a4eaff',borderRadius:'50%'});
+  document.body.append(ring);
+  for(let i=0;i<9;i++){
+   const dot=document.createElement('i'),angle=i*2*Math.PI/9;
+   Object.assign(dot.style,{position:'absolute',left:50+50*Math.cos(angle)+'%',top:50+50*Math.sin(angle)+'%',background:'#adceff',width:'5px',height:'5px',borderRadius:'50%'});
+   ring.append(dot);
+  }
+  ring.animate([{transform:'scale(.78)',opacity:1},{transform:'scale(1.65)',opacity:0}],{duration:510,easing:'ease-out'}).finished.finally(()=>ring.remove());
+ }
  // Keep secondary controls outside the main visual scene.
  const options=panel.querySelector('.clara-options');
  options.querySelector('summary').textContent='Options';get('writeAnswer').querySelector('summary').textContent='Écrire';
@@ -33,7 +49,7 @@
  const dialog=document.createElement('dialog');dialog.id='demoBubbleDialog';dialog.innerHTML='<form method="dialog"><button class="close-demo" aria-label="Fermer">Fermer</button></form><p class="demo-tag">Entreprise fictive · Démo</p><h2></h2><p class="demo-description"></p><a href="https://unpro.ca/conversation">Chercher un professionnel réel avec Clara</a>';document.body.append(dialog);
  const palettes=['#72bdf3','#c59af4','#A9BCDF','#84cec4','#e0a1c9','#a6c68b'];
  const examples=[['Toiture Nord','Toiture'],['Couvreurs Atlas','Toiture'],['Toits Boréal','Toiture'],['Plomberie Nova','Plomberie'],['Peinture Alba','Peinture'],['Thermo Horizon','Thermopompe']];
- let demoStep=-1,selected=null,previousVisible=new Set(),showAll=false,version=0;
+ let demoStep=-1,selected=null,previousVisible=new Set(),showAll=false;
  const demoQuestions=['Quels travaux avez-vous en tête?','Dans quelle ville?','Quel type de toiture avez-vous?','Voici votre résultat de démonstration.'];
  const originalPaint=paintDialogue;
  let publicProfiles=[],profileState='idle',profileKey=null,profileController=null;
@@ -119,14 +135,15 @@
   const active=candidates.filter(c=>c.eligible||showAll),n=active.length;
   const visible=new Set(active.map(c=>c.id));
   universe.dataset.final=String(isFinal);
-  const token=++version;
+  let popped=false;
   for(const el of [...sky.children]){
-   if(isFinal&&previousVisible.has(el.dataset.id)&&!visible.has(el.dataset.id)){
-    el.classList.add('orbit-pop');el.disabled=true;
-    if(!reduced.matches&&typeof selectionTone==='function')selectionTone();
-    setTimeout(()=>{if(token===version)el.remove();},500);
-   }else if(isFinal&&!visible.has(el.dataset.id)||!candidates.some(c=>c.id===el.dataset.id))el.remove();
+   if(previousVisible.has(el.dataset.id)&&!visible.has(el.dataset.id)){
+    if(!reduced.matches)burst(el);
+    popped=true;
+   }
+   if((isFinal&&!visible.has(el.dataset.id))||!candidates.some(c=>c.id===el.dataset.id))el.remove();
   }
+  if(popped && typeof selectionTone==='function')selectionTone(true);
   candidates.forEach((c,i)=>{
    if(isFinal&&!c.eligible)return;
    const b=[...sky.children].find(el=>el.dataset.id===c.id)||document.createElement('button');
@@ -153,7 +170,10 @@
     b.setAttribute('aria-label',c.name+' — '+(c.demo?'entreprise fictive':status||'profil à évaluer')+(c.eligible?'':' — autre service'));
     b.onclick=()=>openCandidate(c);
    }
-   if(!b.isConnected)sky.append(b);if(owner)b.focus({preventScroll:true});
+   if(!b.isConnected){
+    sky.append(b);
+    if(!reduced.matches&&!previousVisible.size)b.animate([{opacity:0,scale:.45},{opacity:1,scale:1}],{delay:i*75,duration:440,fill:'backwards'});
+   }if(owner)b.focus({preventScroll:true});
    if(!reduced.matches&&previousVisible.size&&!previousVisible.has(c.id)&&c.eligible)b.animate([{opacity:.3,scale:.7},{opacity:1,scale:1}],{duration:650});
   });
   previousVisible=visible;
@@ -214,4 +234,3 @@
  paintOrbit();
  document.body.classList.remove('orbit-boot');
 })();
-

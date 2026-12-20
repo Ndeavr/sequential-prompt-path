@@ -1,0 +1,29 @@
+.rb-book,.rb-done{background:radial-gradient(ellipse at 65% 10%,#273370,#06234a 50%,#061126);padding:18px 10px;border-radius:22px;text-align:center;color:white}
+.rb-book h2{font-size:1.24rem;font-weight:650;line-height:1.25}
+.rb-host{position:relative;padding:15px 0}
+.rb-avatar{display:grid;justify-items:center;align-content:center;width:76px;height:76px;margin:auto;border-radius:50%;background:radial-gradient(circle at 25% 13%,#ccf,transparent 15%),radial-gradient(circle,#162557,#4448cb 65%,#9ef);box-shadow:inset 0 0 7px #a8beff,0 0 0 2px #a3bbff,0 0 0 5px #10234b,0 0 0 6px #68fff1;color:white;font:600 14px/1.4 system-ui}
+.rb-sheet,.rb-done>div:nth-child(2){background:#eff8ff;color:#0a1730;border-radius:18px;padding:22px 10px}
+.rb-sheet h3{font-weight:700;font-size:1.2rem;text-transform:capitalize;margin:20px auto 12px}
+.rb-week{display:grid;grid-template-columns:repeat(7,1fr)}
+.rb-week button{font-size:12px;min-width:0}
+.rb-week b{display:grid;place-items:center;font-size:15px;aspect-ratio:1;margin:5px auto;border-radius:50%;max-width:38px}
+.rb-week button:disabled{opacity:.52}
+.rb-sheet h4{font-weight:600;margin:20px auto 12px}
+.rb-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:7px}
+.rb-times button,.rb-other{background:#dceaf9;border-radius:24px;min-height:44px;font-weight:600}
+.rb-other{padding:0 10px;margin:4px}
+.rb-sheet [aria-pressed=true] b,.rb-times [aria-pressed=true]{background:#51efd4}
+.rb-next{margin-top:24px;border-radius:14px;background:#08172d;color:white;width:93%;padding:13px;font-weight:600}
+.rb-next:disabled{background:#b3c5d8;color:#334965}
+.rb-done{overflow:hidden}
+.rb-done .text-foreground,.rb-done .text-muted-foreground{color:#10213a}
+.rb-done .bg-success\/10{background:#00a88d;width:86px;height:86px}
+.rb-done .lucide-circle-check-big,.rb-done .bg-success\/10 svg{color:white;width:52px;height:52px}
+@media(prefers-reduced-motion:no-preference){
+ .rb-host span{position:absolute;pointer-events:none;z-index:3;width:7px;height:7px;border-radius:50%;top:70%;opacity:0;animation:rb-fall 1.8s ease-in both}
+ .rb-avatar rect:first-child{transform-box:fill-box;transform-origin:center;animation:rb-close .48s .35s}
+ .rb-sheet{animation:rb-in .38s ease-out}
+ @keyframes rb-in{from{opacity:0;transform:translateY(16px)}}
+ @keyframes rb-close{50%{transform:scaleY(.12)}}
+ @keyframes rb-fall{0%{opacity:0;transform:translateY(-46px)}12%,65%{opacity:1}100%{transform:translateY(420px);opacity:0}}
+}

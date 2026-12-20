@@ -1,3 +1,4 @@
+import { ReelCalendar, ReelClara, reelTone } from "@/components/booking/ReelCalendar";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -179,6 +180,7 @@ export default function PublicBookingPage() {
     })();
   }, [slug, typeSlug]);
 
+  const reel = new URLSearchParams(window.location.search).get("source") === "reno-bulles";
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
   const [routeCity,setRouteCity] = useState("");
   const [pageStart,setPageStart] = useState(0);
@@ -346,6 +348,7 @@ export default function PublicBookingPage() {
 
       setBookingId(data.id);
       setStep("confirmed");
+      if (reel && data.id) reelTone(true);
       toast.success("Rendez-vous confirmé!");
     } catch (err) {
       console.error(err);
@@ -377,7 +380,7 @@ export default function PublicBookingPage() {
   const availableDays = availability.filter((a) => a.is_active).map((a) => a.day_of_week);
 
   // Sticky summary visibility
-  const showSticky = !singleVisit && step === "slots" && !!selectedType;
+  const showSticky = !reel && !singleVisit && step === "slots" && !!selectedType;
 
   // Alex context hint per step
   const alexHints: Partial<Record<BookingStep, string>> = {
@@ -559,6 +562,8 @@ export default function PublicBookingPage() {
                       {!isLoadingSlots && (routeError ? <p role="alert">Impossible de vérifier l’agenda. Veuillez réessayer.</p>
                         : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
                         : <>
+                          {reel ? <ReelCalendar english={lang === "en"} key={pageStart} title={(display.name ?? contractor.business_name)+" · "+routeCity}
+                            slots={slots.slice(pageStart,pageStart+3)} onSelect={handleSelectSlot}/> : <>
                           <p>{pageStart ? "Autres dates disponibles" : "Prochaines dates disponibles"}</p>
                           <div className="grid gap-3">
                             {slots.slice(pageStart,pageStart+3).map(slot=>(
@@ -567,6 +572,7 @@ export default function PublicBookingPage() {
                                 onClick={()=>handleSelectSlot(slot)}>{slot.label}</Button>
                             ))}
                           </div>
+                          </>}
                           <p className="text-sm text-muted-foreground">Heure du Québec · Inspection de 60 minutes</p>
                           {pageStart+3<slots.length && <Button className="w-full" onClick={()=>setPageStart(pageStart+3)}>Choisir une autre date</Button>}
                           {pageStart>0 && <Button variant="ghost" onClick={()=>setPageStart(pageStart-3)}>Dates précédentes</Button>}
@@ -609,6 +615,8 @@ export default function PublicBookingPage() {
                   />
                 )}
 
+                {reel && slots.length ? <ReelCalendar english={lang === "en"} title={display.name ?? contractor.business_name}
+                  slots={slots} onSelect={handleSelectSlot}/> :
                 <div className="rounded-xl border border-border/60 bg-card p-4">
                   <RankedTimeSlotGrid
                     slots={slots}
@@ -616,6 +624,7 @@ export default function PublicBookingPage() {
                     onSelect={handleSelectSlot}
                   />
                 </div>
+                }
               </motion.div>
             )}
 
@@ -754,17 +763,19 @@ export default function PublicBookingPage() {
 
             {/* Step: Confirmed */}
             {step === "confirmed" && selectedType && selectedSlot && bookingId && (
-              <motion.div key="confirmed" {...stepAnimation}>
+              <motion.div key="confirmed" {...stepAnimation} className={reel ? "rb-done" : undefined}>
+                {reel && <ReelClara done/>}
                 <BookingConfirmationCard
                   companyName={display.name ?? contractor.business_name}
                   appointmentTitle={selectedType.title}
                   date={selectedSlot.start.toLocaleDateString("fr-CA", {
+                    ...(reel ? {timeZone:"America/Toronto"} : {}),
                     weekday: "long",
                     day: "numeric",
                     month: "long",
                     year: "numeric",
                   })}
-                  time={`${selectedSlot.start.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })} – ${selectedSlot.end.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}`}
+                  time={`${selectedSlot.start.toLocaleTimeString("fr-CA", { ...(reel ? {timeZone:"America/Toronto"} : {}), hour: "2-digit", minute: "2-digit" })} – ${selectedSlot.end.toLocaleTimeString("fr-CA", { ...(reel ? {timeZone:"America/Toronto"} : {}), hour: "2-digit", minute: "2-digit" })}`}
                   address={address || undefined}
                   phone={display.phoneDisplay ?? undefined}
                   bookingId={bookingId}
