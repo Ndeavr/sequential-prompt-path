@@ -69,6 +69,7 @@ function resumeClaraQuestion(){
  if(retryClaraSpeech())return;
  const ticket=currentReplyAudioTicket(lastAudioTicket);
  if(ticket)return playReply(ticket);
+ if(dialogue.wallPrompt)return window.speakCampaignPrompt('walls',dialogue.wallPrompt==='en');
  if(dialogue.paintingEntry){
   const {step,en,city}=dialogue.paintingEntry;
   return window.speakCampaignPrompt(step==='scope'?'scope':'start',en,city);
@@ -83,10 +84,14 @@ function resumeClaraQuestion(){
 function paintingStep(message){
  const f=dialogue.facts;
  // Keep the confirmed interior project when a wall-condition choice completes it.
+ if(dialogue.wallPrompt&&home?.propertyId&&home.confirmedLocation&&f.confirmedLocation&&f.city&&f.timing&&f.projectScope&&
+    dialogue.choices.some(c=>normalize(c.label)===normalize(message))){
+  return {facts:{...f,surfaceCondition:message},ready:true,reply:'',choices:[],audioTicket:null};
+ }
  if(home?.propertyId&&home.confirmedLocation&&f.confirmedLocation&&f.city&&f.timing&&f.projectScope&&
     /peint|paint/i.test(f.service||'')&&/^(interieur|interior)$/.test(normalize(f.paintingLocation||''))&&
     /mur|surface|wall|condition|état/i.test(dialogue.reply)&&
-    /^(?:murs? (?:en )?bon etat|bon etat|(?:walls? in )?good (?:condition|shape))$/.test(normalize(message).trim())){
+    /^(?:(?:murs?|surfaces?) (?:en )?bon etat|bon etat|(?:walls? in )?good (?:condition|shape))$/.test(normalize(message).trim())){
   return {facts:{...f,surfaceCondition:message},ready:true,reply:'',choices:[],audioTicket:null};
  }
  const ctx=dialogue.paintingEntry;
@@ -109,7 +114,15 @@ function asksForCity(data){
   (/ailleurs|elsewhere|another city/.test(normalize(data.choices.map(c=>c.label).join(' ')))||
    !!data.facts?.city&&q.includes(normalize(data.facts.city)));
 }
-async function runClaraTurn(message){
+function paintWallQuestion(en){
+ const f=dialogue.facts;
+ if(!home?.propertyId||!home.confirmedLocation||!f.confirmedLocation||!f.city||!f.timing||!f.projectScope||
+    !/peint|paint/i.test(f.service||'')||!/^(interieur|interior)$/.test(normalize(f.paintingLocation||''))||f.surfaceCondition)return null;
+ const reply=en?'What condition are your walls in?':'Dans quel état sont vos murs?';
+ const labels=en?['Walls in good condition','Minor repairs needed','Major repairs needed']:['Murs en bon état','Réparations mineures','Réparations importantes'];
+ return {wallPrompt:en?'en':'fr',reply,choices:labels.map(label=>({label,value:label})),facts:{...f},ready:false};
+}
+async function runClaraTurn(message,propertyConfirmed=false){
  if(window.renoEntryReady===false||turnController||!message?.trim())return;spoken=!window.claraVoicePaused;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
  get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':(window.claraCampaignEnglish?'You · ':'Vous · ')+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -117,7 +130,7 @@ async function runClaraTurn(message){
  try{
  const financeText=normalize(message).replace(/[.!?]+$/,'').trim();
  const finance=dialogue.finalQuestion==='financing'?({'oui':'yes','pas necessaire':'not_needed','non':'not_needed','peu importe':'indifferent'}[financeText]||null):null;
- const stepData=paintingStep(message);
+ const stepData=(propertyConfirmed===true&&paintWallQuestion(window.claraCampaignEnglish))||paintingStep(message);
  let data;
  if(stepData)data=stepData;
  else if(finance){data={reply:dialogue.reply,choices:[],facts:{...dialogue.facts,financingPreference:finance},ready:true,audioTicket:null};}
@@ -162,7 +175,7 @@ async function runClaraTurn(message){
   data.audioTicket=null;
  }
  dialogueUndo.push(structuredClone(dialogue));if(dialogueUndo.length>20)dialogueUndo.shift();
- dialogue={paintingEntry:data.paintingEntry,history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
+ dialogue={wallPrompt:data.wallPrompt,paintingEntry:data.paintingEntry,history:[...dialogue.history,{role:'user',content:message},{role:'assistant',content:data.reply}].slice(-20),facts:data.facts,reply:data.reply,choices:data.choices,ready:data.ready===true};
  await transitionDone;if(version!==turnVersion)return;
  if(window.frameElement?.getAttribute("data-entry")===message)window.parent.dispatchEvent(new Event('unpro:clara-reply'));
  lastAudioTicket=data.audioTicket;
@@ -196,7 +209,8 @@ async function runClaraTurn(message){
  }
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
  turnController=null;get('voice').disabled=false;
- if(account)window.speakCampaignPrompt('account',account.en);
+ if(data.wallPrompt)window.speakCampaignPrompt('walls',data.wallPrompt==='en');
+ else if(account)window.speakCampaignPrompt('account',account.en);
  else if(campaign&&needsAddress&&!home?.propertyId){void window.speakCampaignPrompt('property',window.claraCampaignEnglish);await window.openAddressGate();}
  else if(data.paintingEntry)window.speakCampaignPrompt('scope',data.paintingEntry.en);
  else await playReply(lastAudioTicket);

@@ -50,7 +50,7 @@ function resume(p){
  if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
  if(returningToProject){
   cancelIntro();
-  void turn(window.claraCampaignEnglish?'My property in '+p.city+' is confirmed. Let’s continue.':'Ma propriété est confirmée à '+p.city+'. On continue.');
+  void turn(window.claraCampaignEnglish?'My property in '+p.city+' is confirmed. Let’s continue.':'Ma propriété est confirmée à '+p.city+'. On continue.',true);
   return;
  }
  if(entering){
@@ -66,7 +66,7 @@ function resume(p){
   void runClaraTurn(seed);
   return;
  }
- turn(window.claraCampaignEnglish?'My UNPRO property in '+p.city+' is confirmed. Let’s continue.':'Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
+ turn(window.claraCampaignEnglish?'My UNPRO property in '+p.city+' is confirmed. Let’s continue.':'Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.',true);
 }
 async function openAddressGate(){
  const entering=window.renoEntryReady===false;
