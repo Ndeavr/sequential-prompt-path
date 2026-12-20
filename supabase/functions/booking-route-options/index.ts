@@ -73,17 +73,29 @@ Deno.serve(async req=>{
     }
     const cache=new Map<string,number|null>();
     const key=Deno.env.get("GOOGLE_ROUTES_API_KEY")||Deno.env.get("GOOGLE_PLACES_SERVER_KEY");
+    const gatewayKey=Deno.env.get("LOVABLE_API_KEY");
+    const mapsKey=Deno.env.get("GOOGLE_MAPS_API_KEY");
+    let denied=false;
     const route=async(origin:string,destination:string)=>{
       const k=JSON.stringify([origin,destination]);
       if(cache.has(k))return cache.get(k)!;
-      if(!key||cache.size>=12)return null;
+      if(denied||cache.size>=12)return null;
+      const authHeaders:Record<string,string>={};
+      let endpoint="https://routes.googleapis.com/directions/v2:computeRoutes";
+      if(key) authHeaders["X-Goog-Api-Key"]=key;
+      else if(gatewayKey&&mapsKey){
+        endpoint="https://connector-gateway.lovable.dev/google_maps/routes/directions/v2:computeRoutes";
+        authHeaders.Authorization="Bearer "+gatewayKey;
+        authHeaders["X-Connection-Api-Key"]=mapsKey;
+      } else return null;
       cache.set(k,null);
       try {
-        const res=await fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{
-          method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":key,"X-Goog-FieldMask":"routes.duration"},
+        const res=await fetch(endpoint,{
+          method:"POST",headers:{"Content-Type":"application/json",...authHeaders,"X-Goog-FieldMask":"routes.duration"},
           body:JSON.stringify({origin:{address:origin},destination:{address:destination},travelMode:"DRIVE",routingPreference:"TRAFFIC_UNAWARE"}),
           signal:AbortSignal.timeout(3000)
         });
+        if(res.status===401||res.status===403||res.status===429)denied=true;
         if(!res.ok)return null;
         const duration=(await res.json()).routes?.[0]?.duration;
         if(typeof duration!=="string"||!/^\d+(\.\d+)?s$/.test(duration))return null;
