@@ -200,7 +200,7 @@ export default function PublicBookingPage() {
   };
 
   const [refreshDates, setRefreshDates] = useState(0);
-  const routeAddress = simpleTimes && session?.user.id && step === "date" ? address.trim() : "";
+  const routeAddress = (singleVisit || simpleTimes) && session?.user.id && step === "date" ? address.trim() : "";
   const visitCity = simpleTimes ? (routeAddress ? city.trim() : "") : routeCity;
   // Refresh only on the date screen, never on individual address keystrokes.
   useEffect(()=>{
@@ -286,6 +286,7 @@ export default function PublicBookingPage() {
     setIsSubmitting(true);
 
     try {
+      const checkId=crypto.randomUUID();
       if (singleVisit || simpleTimes) {
         if(singleVisit && city.trim()!==routeCity) {
           toast.error("La ville a changé. Vérifiez les dates pour cette adresse.");
@@ -295,8 +296,8 @@ export default function PublicBookingPage() {
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          paintingDay:simpleTimes, paintingStart:simpleTimes ? +selectedSlot.start : undefined,
-          paintingAddress:simpleTimes && session?.user.id ? address.trim() : undefined,
+          paintingDay:simpleTimes, checkId, paintingStart:+selectedSlot.start,
+          paintingAddress:session?.user.id ? address.trim() : undefined,
           visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
         if (!fresh.slots.some(s => +s.start === +selectedSlot.start && +s.end === +selectedSlot.end)) {
@@ -309,7 +310,7 @@ export default function PublicBookingPage() {
       const isPaid = !selectedType.is_free && selectedType.price_amount > 0;
 
       // Public INSERT is allowed but returning the row would require private SELECT access.
-      const directId = paintingEstimate && !isPaid ? crypto.randomUUID() : null;
+      const directId = paintingEstimate && !isPaid ? checkId : null;
       const proof = directId ? await prepareReceipt(directId, session?.user.id ?? "guest") : undefined;
       const insertion = supabase
         .from("smart_bookings")
@@ -317,7 +318,7 @@ export default function PublicBookingPage() {
           contractor_id: contractor.id,
           appointment_type_id: selectedType.id,
           source: "public_page",
-          ...(directId ? { id: directId, ...proof?.fields } : {}),
+          ...(directId ? { id: directId, ...proof?.fields } : (singleVisit||simpleTimes)?{id:checkId}:{}),
           client_name: clientName.trim(),
           client_email: clientEmail.trim() || null,
           client_phone: clientPhone.trim() || null,
@@ -599,6 +600,7 @@ export default function PublicBookingPage() {
                         <Label htmlFor="visit-city">Dans quelle ville aura lieu l’inspection?</Label>
                         <Input id="visit-city" autoComplete="address-level2" placeholder="Ex. Saint-Sauveur"
                           value={city} onChange={e=>setCity(e.target.value)} required maxLength={80} />
+                        {session?.user.id&&<Input aria-label="Adresse pour le trajet" placeholder="Adresse pour le trajet (facultatif)" value={address} onChange={e=>setAddress(e.target.value)} maxLength={240}/>}
                         <Button className="w-full" disabled={city.trim().length<2}>Voir les prochaines dates</Button>
                       </form>
                     ) : <>

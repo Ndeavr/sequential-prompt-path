@@ -1,3 +1,4 @@
+import BookingWindows from "./BookingWindows";
 import { useCallback, useEffect, useState } from "react";
 import { Mic } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ export default function EstimateRules({contractorId}:{contractorId?:string}) {
       </select>
     </>}
     <Editor key={id} id={id} pro={!!contractorId}/>
+    {id&&<BookingWindows key={"dates"+id} id={id} pro={!!contractorId}/>}
     </>}
   </section>;
 }

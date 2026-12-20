@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { getGoogleAccessToken, fetchGoogleBusy } from "../_shared/googleCalendar.ts";
 import { resolveBookingCalendar } from "../_shared/calendarDelegation.ts";
-import { rank, type Stop } from "./rank.ts";
+import { rank, windowRule, type Stop } from "./rank.ts";
 
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{headers,status});
@@ -14,7 +14,7 @@ Deno.serve(async req=>{
     const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const {data:{user}}=await db.auth.getUser((req.headers.get("Authorization")||"").replace(/^Bearer /i,""));
     if(!user)return reply({},401);
-    const {id,typeId,starts,address,city,statusOnly}=await req.json();
+    const {id,typeId,starts,address,city,statusOnly,checkId}=await req.json();
     if(typeof id!=="string"||!/^[-a-f0-9]{36}$/i.test(id))return reply({},400);
     const {data:c,error}=await db.from("contractors").select("user_id,is_published,booking_enabled,is_accepting_appointments,booking_horizon_days").eq("id",id).single();
     if(error||!c||(statusOnly?c.user_id!==user.id:!c.is_published||!c.booking_enabled||!c.is_accepting_appointments))return reply({},403);
@@ -35,9 +35,9 @@ Deno.serve(async req=>{
     const now=Date.now(), until=now+Math.min(16,c.booking_horizon_days??16)*86400000;
     const from=new Date(now-86400000).toISOString(), to=new Date(until+86400000).toISOString();
     const [type,rules,bookings,appointments]=await Promise.all([
-      db.from("booking_appointment_types").select("duration_minutes,buffer_before_minutes,buffer_after_minutes,travel_padding_minutes,min_notice_hours").eq("contractor_id",id).eq("id",typeId).eq("is_active",true).single(),
+      db.from("booking_appointment_types").select("max_daily_count,duration_minutes,buffer_before_minutes,buffer_after_minutes,travel_padding_minutes,min_notice_hours").eq("contractor_id",id).eq("id",typeId).eq("is_active",true).single(),
       db.from("contractor_booking_rules").select("max_travel_minutes").eq("contractor_id",id).maybeSingle(),
-      db.from("smart_bookings").select("scheduled_start,scheduled_end,buffer_before_minutes,buffer_after_minutes,address_line1,city").eq("contractor_id",id).in("status",["pending","confirmed","en_route"]).gt("scheduled_end",from).lt("scheduled_start",to),
+      db.from("smart_bookings").select("id,scheduled_start,scheduled_end,buffer_before_minutes,buffer_after_minutes,address_line1,city").eq("contractor_id",id).in("status",["pending","pending_payment","confirmed","en_route"]).gt("scheduled_end",from).lt("scheduled_start",to),
       db.from("appointments").select("scheduled_at,ends_at,status").eq("contractor_id",id).gte("scheduled_at",from).lt("scheduled_at",to)
     ]);
     if(type.error||rules.error||bookings.error||appointments.error||!type.data)throw Error();
@@ -104,7 +104,24 @@ Deno.serve(async req=>{
         return minutes;
       } catch {return null;}
     };
-    const ranked=await rank(starts.filter((v:number)=>v>now+(t.min_notice_hours??0)*3600000&&v<until),visits,t.duration_minutes,t.buffer_before_minutes??0,t.buffer_after_minutes??0,t.travel_padding_minutes??0,rules.data?.max_travel_minutes??null,[address,city,"Québec, Canada"].join(", "),route);
-    return reply({starts:ranked});
+    const windows=await db.from("booking_overrides").select("id,kind,minutes,starts_on,ends_on").eq("contractor_id",id).gte("ends_on",from.slice(0,10));
+    if(windows.error&&windows.error.code!=="PGRST205")throw windows.error;
+    const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit",day:"2-digit"});
+    const held=(date:string)=>bookings.data.filter(v=>day.format(Date.parse(v.scheduled_start))===date);
+    const policy=(date:string)=>windowRule(windows.data??[],date,held(date).length,t.max_daily_count,rules.data?.max_travel_minutes??null);
+    const ranked=await rank(starts.filter((v:number)=>v>now+(t.min_notice_hours??0)*3600000&&v<until),visits,t.duration_minutes,t.buffer_before_minutes??0,t.buffer_after_minutes??0,t.travel_padding_minutes??0,rules.data?.max_travel_minutes??null,[address,city,"Québec, Canada"].join(", "),route,policy);
+    if(checkId&&starts.length===1&&ranked.includes(starts[0])){
+      const date=day.format(starts[0]),ids=policy(date).ids;
+      if(ids.length&&held(date).length){
+        const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(address.trim()+"\n"+city.trim()));
+        const address_key=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
+        await db.from("booking_route_checks").delete().lt("checked_at",new Date(Date.now()-120000).toISOString());
+        const receipt=await db.from("booking_route_checks").insert({id:checkId,contractor_id:id,type_id:typeId,
+          slot:new Date(starts[0]).toISOString(),owner_id:user.id,address_key,rule_ids:ids,held:held(date).length,
+          schedule_key:held(date).map(v=>v.id).sort().join(",")});
+        if(receipt.error)throw receipt.error;
+      }
+    }
+    return reply({starts:ranked,exceptionsChecked:true});
   } catch { return reply({unavailable:true},503); }
 });

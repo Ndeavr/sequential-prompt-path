@@ -1,3 +1,4 @@
+import {readWindows,type Windows} from "./bookingWindows";
 /**
  * UNPRO Booking Intelligence — Smart Slot Engine
  * Computes, ranks, and recommends available appointment slots.
@@ -152,6 +153,8 @@ export async function paintingRouteOptions(input: SlotEngineInput, slots: SlotCa
 }
 
 export interface SlotEngineInput {
+  checkId?:string;
+  windows?:Windows|null;
   paintingAddress?: string;
   paintingStart?: number;
   paintingDay?: boolean;
@@ -400,12 +403,13 @@ export function isEveningVisit(start: Date, end: Date, eveningAfter: string): bo
 }
 
 export async function computeSmartSlots(input: SlotEngineInput): Promise<SlotEngineOutput> {
-  const [availability, blackouts, constraints, allTypes, externalBusy] = await Promise.all([
+  const [availability, blackouts, constraints, allTypes, externalBusy, windows] = await Promise.all([
     fetchAvailability(input.contractorId),
     fetchBlackouts(input.contractorId, input.dateFrom, input.dateTo),
     fetchBookingConstraints(input.contractorId, input.dateFrom, input.dateTo),
     fetchAppointmentTypes(input.contractorId),
     fetchExternalBusy(input.contractorId, input.dateFrom, input.dateTo),
+    readWindows(input.contractorId),
   ]);
   if(input.contractorId === ISR_BOOKING_ID && input.visitCity) {
     let days: string[] = [], blocked: string[] = [];
@@ -417,10 +421,29 @@ export async function computeSmartSlots(input: SlotEngineInput): Promise<SlotEng
     } catch { /* Unknown sector: only days with no visits can be used. */ }
     input = {...input, compatibleDays:days, blockedDays:blocked};
   }
+  input={...input,windows};
+  blackouts.push(...(windows?.busy??[]));
   const result = computeSlotsFromData(
     { availability, blackouts, existingBookings: constraints.bookings, allTypes, externalBusy, rules: constraints.rules },
     input,
   );
+  const requires=(s:SlotCandidate)=>windows?.route.some(r=>r.from<=zonedDayKey(s.start)&&r.to>=zonedDayKey(s.start));
+  if(windows?.route.length){
+    const routeSlots=result.slots.filter(s=>requires(s)&&(input.paintingStart===undefined||+s.start===input.paintingStart));
+    let allowed=new Set<number>();
+    if(routeSlots.length&&input.paintingAddress&&input.visitCity){
+      const {data,error}=await supabase.functions.invoke("booking-route-options",{body:{
+        id:input.contractorId,typeId:input.appointmentTypeId,address:input.paintingAddress,city:input.visitCity,
+        starts:routeSlots.map(s=>+s.start),checkId:input.checkId
+      }});
+      if(!error&&data?.exceptionsChecked===true&&Array.isArray(data.starts))allowed=new Set(data.starts);
+    }
+    const regular=result.slots.filter(s=>!requires(s));
+    const ok=routeSlots.filter(s=>allowed.has(+s.start));
+    const slots=input.paintingDay?paintingTimes([...ok,...await paintingRouteOptions(input,regular)],true):
+      [...ok,...regular].sort((a,b)=>+a.start- +b.start);
+    return {...result,slots,recommendedSlot:slots[0]??null};
+  }
   if (input.paintingDay && input.contractorId !== ISR_BOOKING_ID) {
     const slots = await paintingRouteOptions(input, result.slots);
     return {...result, slots, recommendedSlot: slots[0] ?? null};
@@ -463,6 +486,8 @@ export function computeSlotsFromData(
   const roundingMin = SLOT_DEFAULTS.roundingMinutes;
   const todayKey = zonedDayKey(now);
 
+  const extra=(d:string)=>input.windows?.route.some(r=>r.extra&&r.from<=d&&r.to>=d);
+  const daily=(d:string)=>extra(d)&&appointmentType.max_daily_count>=3?4:appointmentType.max_daily_count;
   const rawSlots: SlotCandidate[] = [];
 
   const fromP = zonedParts(input.dateFrom);
@@ -510,9 +535,9 @@ export function computeSlotsFromData(
       // Lunch block check
       if (isInLunchBlock(slotStart, slotEnd)) continue;
       // Count held appointments, independently of the number of displayed options.
-      if (heavyOnDay >= appointmentType.max_daily_count) continue;
+      if (heavyOnDay >= daily(slotDay)) continue;
       // Max daily heavy appointments
-      if (duration >= 90 && heavyOnDay >= SLOT_DEFAULTS.maxHeavyPerDay) continue;
+      if (duration >= 90 && heavyOnDay >= SLOT_DEFAULTS.maxHeavyPerDay && !extra(slotDay)) continue;
 
       // Expanded block with buffers and travel time
       const blockStart = new Date(slotStart.getTime() - (bufferBefore + travelPadding) * 60000);
@@ -595,7 +620,7 @@ export function computeSlotsFromData(
     }
     const slots = rawSlots.filter(slot =>
       (input.paintingStart === undefined || +slot.start === input.paintingStart) &&
-      (counts.get(zonedDayKey(slot.start)) ?? 0) < appointmentType.max_daily_count);
+      (counts.get(zonedDayKey(slot.start)) ?? 0) < daily(zonedDayKey(slot.start)));
     return { slots, recommendedSlot: slots[0] ?? null, alternativeTypes: [] };
   }
 
@@ -607,7 +632,7 @@ export function computeSlotsFromData(
     dayCount[dayKey] = (dayCount[dayKey] || 0) + 1;
     if (single) {
       const visits = existingBookings.filter(b => zonedDayKey(new Date(b.scheduled_start)) === dayKey).length;
-      return dayCount[dayKey] === 1 && visits < maxPerDay;
+      return dayCount[dayKey] === 1 && visits < daily(dayKey);
     }
     return dayCount[dayKey] <= maxPerDay * 2;
   });
