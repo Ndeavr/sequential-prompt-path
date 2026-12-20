@@ -65,6 +65,8 @@ const PageEntrepreneursLanding = () => {
           <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/plus-de-contrats" : "/en/more-contracts"}>{fr ? "Trouver plus de contrats" : "Find more contracts"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Calculer mes besoins en rendez-vous" : "Calculate my appointment needs"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/google-ads" : "/en/alternatives/google-ads"}>{fr ? "Alternative à Google Ads" : "Google Ads alternative"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/meta-ads" : "/en/alternatives/meta-ads"}>{fr ? "Alternative à Meta Ads" : "Meta Ads alternative"}</Link></Button>
           </div>
         </section>
         <section className="mx-auto max-w-4xl px-5 pb-10" aria-labelledby="commission-faq">

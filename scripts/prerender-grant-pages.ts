@@ -12,6 +12,8 @@ import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
 import { renderAtticSnapshot } from "../src/lib/atticSeo";
 import { GROWTH_SEO, growthSeoSnapshot } from "../src/data/growthSeo";
 import { PREVISIONS_PATHS, renderPrevisionsSnapshot } from "../src/features/previsions/lib/seo";
+import { AD_ALTERNATIVES } from "../src/data/adAlternatives";
+import { renderAdAlternativeSnapshot } from "../src/lib/adAlternativesSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
@@ -29,6 +31,16 @@ for (const lang of ['fr', 'en'] as const) {
   const dir = join(root, GROWTH_SEO[lang].path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), growthSeoSnapshot(index, lang), 'utf8');
   process.stdout.write(`[growth-seo] ${GROWTH_SEO[lang].path} generated\n`);
+}
+
+for (const page of AD_ALTERNATIVES) {
+  const html = renderAdAlternativeSnapshot(index, page);
+  if (!html.includes(`rel="canonical" href="https://unpro.ca${page.path}"`) || !html.includes(`href="https://unpro.ca${page.alternate}"`) || !html.includes('"@type":"Article"')) {
+    throw new Error(`Invalid alternatives snapshot: ${page.path}`);
+  }
+  const dir = join(root, page.path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html, 'utf8');
+  process.stdout.write(`[alternatives-seo] ${page.path} generated\n`);
 }
 
 function escapeHtml(value: string): string {

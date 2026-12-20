@@ -66,6 +66,26 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/blog/choisir-entrepreneur-avis-google-2027.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/blog/choosing-contractor-google-reviews-2027.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/presse/renovation-avis-google-2027.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/press/renovation-google-reviews-2027.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/vision</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -262,6 +282,26 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/prise-rendez-vous-ia-entrepreneurs.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/ai-appointment-setter-contractors.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/communique-clara-agenda.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/clara-scheduling-release.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/calendrier-intelligent</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -285,6 +325,26 @@
     <loc>https://unpro.ca/en/croissance</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/alternatives/google-ads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/alternatives/meta-ads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/alternatives/google-ads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/alternatives/meta-ads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://unpro.ca/verifier-entrepreneur</loc>
@@ -390,26 +450,6 @@
   <url>
     <loc>https://unpro.ca/entrepreneur/isolation-solution-royal</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://unpro.ca/prise-rendez-vous-ia-entrepreneurs.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://unpro.ca/ai-appointment-setter-contractors.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://unpro.ca/communique-clara-agenda.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://unpro.ca/clara-scheduling-release.html</loc>
-    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 </urlset>
