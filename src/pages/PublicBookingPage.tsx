@@ -31,7 +31,7 @@ import { BookingPhotoUpload } from "@/components/booking/BookingPhotoUpload";
 import { AlexBookingBubble } from "@/components/booking/AlexBookingBubble";
 import { BookingStickySummary } from "@/components/booking/BookingStickySummary";
 import {
-  computeSmartSlots,
+  computeSmartSlots, ISR_BOOKING_ID, zonedParts, zonedWallTime,
   fetchAppointmentTypes,
   fetchAvailability,
   type AppointmentType,
@@ -190,16 +190,31 @@ export default function PublicBookingPage() {
     })();
   }, [slug, typeSlug]);
 
+  const singleVisit = contractor?.id === ISR_BOOKING_ID;
+  const chooseDate = () => {
+    setSlots([]);
+    setSelectedSlot(null);
+    setSelectedDate(null);
+    setStep("date");
+  };
+
   // Compute slots when date changes
   useEffect(() => {
     if (!selectedDate || !selectedType || !contractor) return;
 
+    let active = true;
     setIsLoadingSlots(true);
+    setSelectedSlot(null);
     const from = new Date(selectedDate);
     from.setHours(0, 0, 0, 0);
     const to = new Date(selectedDate);
     to.setHours(23, 59, 59, 999);
 
+    if (singleVisit) {
+      const y = selectedDate.getFullYear(), m = selectedDate.getMonth()+1, d = selectedDate.getDate();
+      from.setTime(zonedWallTime(y,m,d,0,0).getTime());
+      to.setTime(zonedWallTime(y,m,d,23,59).getTime());
+    }
     computeSmartSlots({
       contractorId: contractor.id,
       appointmentTypeId: selectedType.id,
@@ -207,12 +222,14 @@ export default function PublicBookingPage() {
       dateTo: to,
     })
       .then((result) => {
+        if (!active) return;
         setSlots(result.slots);
         setStep("slots");
       })
-      .catch(() => toast.error("Erreur de chargement des plages"))
-      .finally(() => setIsLoadingSlots(false));
-  }, [selectedDate, selectedType, contractor]);
+      .catch(() => { if (active) toast.error("Erreur de chargement des plages"); })
+      .finally(() => { if (active) setIsLoadingSlots(false); });
+    return () => { active = false; };
+  }, [selectedDate, selectedType, contractor, singleVisit]);
 
   const handleSelectType = (type: AppointmentType) => {
     setSelectedType(type);
@@ -251,6 +268,18 @@ export default function PublicBookingPage() {
     setIsSubmitting(true);
 
     try {
+      if (singleVisit) {
+        const {year, month, day} = zonedParts(selectedSlot.start);
+        const fresh = await computeSmartSlots({
+          contractorId: contractor.id, appointmentTypeId: selectedType.id,
+          dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
+        });
+        if (!fresh.slots.some(s => +s.start === +selectedSlot.start && +s.end === +selectedSlot.end)) {
+          toast.error("Ce créneau n’est plus disponible. Choisissez une autre date.");
+          chooseDate();
+          return;
+        }
+      }
       const isPaid = !selectedType.is_free && selectedType.price_amount > 0;
 
       const { data, error } = await supabase
@@ -321,7 +350,7 @@ export default function PublicBookingPage() {
 
   const goBack = () => {
     if (step === "date") setStep("types");
-    else if (step === "slots") setStep("date");
+    else if (step === "slots") chooseDate();
     else if (step === "info") setStep("slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
@@ -333,13 +362,13 @@ export default function PublicBookingPage() {
   const availableDays = availability.filter((a) => a.is_active).map((a) => a.day_of_week);
 
   // Sticky summary visibility
-  const showSticky = step === "slots" && !!selectedType;
+  const showSticky = !singleVisit && step === "slots" && !!selectedType;
 
   // Alex context hint per step
   const alexHints: Partial<Record<BookingStep, string>> = {
     types: "Vous hésitez entre les types? Je peux vous aider à choisir le bon rendez-vous.",
     date: "Les dates les plus proches offrent souvent la meilleure disponibilité.",
-    slots: "Les plages recommandées optimisent le déplacement de l'entrepreneur.",
+    slots: singleVisit ? "Le créneau tient compte des marges prévues pour le déplacement et la visite." : "Les plages recommandées optimisent le déplacement de l'entrepreneur.",
     info: "Vos informations restent confidentielles et servent uniquement à préparer la visite.",
   };
 
@@ -517,6 +546,18 @@ export default function PublicBookingPage() {
             {/* Step: Slots */}
             {step === "slots" && (
               <motion.div key="slots" {...stepAnimation} className="space-y-4">
+                {singleVisit ? (
+                  <div className="rounded-xl border bg-card p-4 space-y-3 text-center">
+                    {slots[0] ? <>
+                      <p>Heure proposée pour votre inspection</p>
+                      <Button className="w-full h-auto py-4 whitespace-normal" onClick={() => handleSelectSlot(slots[0])}>
+                        {slots[0].label}
+                      </Button>
+                      <p className="text-sm text-muted-foreground">Heure du Québec · Marges de déplacement et de visite incluses</p>
+                    </> : <p>Aucun créneau disponible à cette date.</p>}
+                    <Button variant="outline" onClick={chooseDate}>Choisir une autre date</Button>
+                  </div>
+                ) : <>
                 {slots.length > 0 && isSignature && (
                   <SmartRecommendationBanner
                     message="Plages classées par pertinence"
@@ -531,6 +572,7 @@ export default function PublicBookingPage() {
                     onSelect={handleSelectSlot}
                   />
                 </div>
+                </>}
               </motion.div>
             )}
 
