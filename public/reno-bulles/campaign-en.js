@@ -5,6 +5,13 @@
  if(!resume||new URL(resume,location.origin).searchParams.get('lang')!=='en')return;
  document.documentElement.lang='en-CA';
  const labels=new Map(Object.entries({
+ 'Navigation principale':'Main navigation','Accueil':'Home','Rendez-vous':'Appointments','Mon profil UNPRO':'My UNPRO profile',
+ 'Partager les résultats':'Share results','Chargement des entrepreneurs…':'Loading contractors…',
+ 'Clara recherche un entrepreneur compatible…':'Clara is looking for a suitable contractor…',
+ 'La recherche se précise avec vos réponses.':'Your answers help narrow the search.',
+ 'Recommandé par Clara':'Recommended by Clara','Consulter la fiche':'View profile',
+ 'Revoir les alternatives':'See other options','Revenir à la sélection':'Back to selection',
+ 'La voix est momentanément indisponible. Touchez Démarrer Clara pour réessayer, ou répondez par écrit.':'Audio is temporarily unavailable. Tap Start Clara to retry or type your answer.',
  'Son':'Sound','Muet':'Muted','Activer la voix de Clara':'Unmute Clara','Couper la voix de Clara':'Mute Clara',
  'Écouter Clara':'Listen to Clara','Parler à Clara':'Talk to Clara','Démarrer Clara':'Start Clara',
  'Clara vous répond…':'Clara is speaking…','Clara réfléchit…':'Clara is thinking…','Clara prépare sa réponse…':'Preparing audio…',

@@ -50,7 +50,7 @@ function resume(p){
  if(pending&&validSlug(pending)){sessionStorage.removeItem('reno-booking-slug');location.assign('/book/'+encodeURIComponent(pending)+'?source=reno-bulles&property='+encodeURIComponent(p.id));return;}
  if(returningToProject){
   cancelIntro();
-  void turn('Ma propriété est confirmée à '+p.city+'. On continue.');
+  void turn(window.claraCampaignEnglish?'My property in '+p.city+' is confirmed. Let’s continue.':'Ma propriété est confirmée à '+p.city+'. On continue.');
   return;
  }
  if(entering){
@@ -66,7 +66,7 @@ function resume(p){
   void runClaraTurn(seed);
   return;
  }
- turn('Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
+ turn(window.claraCampaignEnglish?'My UNPRO property in '+p.city+' is confirmed. Let’s continue.':'Ma fiche propriété UNPRO est confirmée'+(p.city?' à '+p.city:'')+'. On continue.');
 }
 async function openAddressGate(){
  const entering=window.renoEntryReady===false;
@@ -139,6 +139,11 @@ window.requestRenoMatch=async function(facts){
  if(assessment.question==='financing'&&Array.isArray(assessment.choices))return {...assessment,status:'question'};
  if(!Object.hasOwn(assessment,'match'))throw Error('invalid_preview');
  if(!assessment.match)return {...assessment,status:'empty'};
+ // A test property can display the canonical read-only preview, never create a lead.
+ if(/^\s*\[SANDBOX\]/i.test(property.address)){
+  const reply=window.claraCampaignEnglish?'I recommend '+assessment.match.name+' for your project.':assessment.reply;
+  return {...assessment,reply,status:'matched',previewOnly:true,audioTicket:window.claraCampaignEnglish?null:assessment.audioTicket};
+ }
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([s.user.id,property.id,project])));
  const key='reno-match-'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  let leadId=sessionStorage.getItem(key);
@@ -165,10 +170,14 @@ window.requestRenoMatch=async function(facts){
   if(!winner)return {status:'empty',leadId,match:null,reply:'Je n’ai pas trouvé d’entrepreneur admissible pour votre projet pour le moment.'};
   const profiles=await rest('contractors?select=id,business_name,slug&id=eq.'+encodeURIComponent(winner.id)+'&public_status=eq.verified_active',s);
   if(profiles.length!==1)throw Error('profile_unavailable');
-  return {status:'matched',leadId,match:{id:winner.id,name:profiles[0].business_name,slug:profiles[0].slug,score:winner.score},reply:'Je vous recommande '+profiles[0].business_name+', l’entrepreneur avec le meilleur score de compatibilité pour votre projet.'};
+  return {status:'matched',leadId,match:{id:winner.id,name:profiles[0].business_name,slug:profiles[0].slug,score:winner.score},reply:window.claraCampaignEnglish?'I recommend '+profiles[0].business_name+' for your project.':'Je vous recommande '+profiles[0].business_name+', l’entrepreneur avec le meilleur score de compatibilité pour votre projet.'};
  }
  if(!r.ok)throw Error('matching_unavailable');
  const data=await r.json();if(typeof data.reply!=='string'||!Object.hasOwn(data,'match'))throw Error('invalid_match');
+ if(window.claraCampaignEnglish&&data.match?.name){
+  data.reply='I recommend '+data.match.name+' for your project.';
+  data.audioTicket=null;
+ }
  return {...data,status:data.match?'matched':'empty',leadId};
 };
 window.openAddressGate=openAddressGate;
@@ -286,6 +295,7 @@ function beginCampaign(frame){
  else void turn(frame.entry);
 }
 const start=()=>{
+ window.claraCampaignEnglish=campaignFrame()?.resume?.includes('lang=en')===true;
  wireProfileActions();
  const frame=campaignFrame();
  if(frame?.resume?.startsWith("/conversation?") && !location.hash){beginCampaign(frame);return;}
