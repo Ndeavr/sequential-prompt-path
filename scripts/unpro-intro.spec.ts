@@ -30,3 +30,17 @@ test("resets at Quebec midnight even on a device in another zone", async ({ page
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(intro).toBeVisible();
 });
+
+test("reveals the page progressively after the logo settles", async ({ page }) => {
+  await page.goto("/reno-bulles/", { waitUntil: "commit" });
+  const cover = page.locator("#unpro-intro");
+  await expect(cover).toBeVisible();
+  const duration = await cover.evaluate(async node => {
+    while (!node.getAnimations().length && node.isConnected) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    return node.getAnimations()[0]?.effect?.getTiming().duration;
+  });
+  expect(Number(duration)).toBeGreaterThanOrEqual(1500);
+  await expect(cover).toHaveCount(0);
+});
