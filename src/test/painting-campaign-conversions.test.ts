@@ -17,12 +17,12 @@ beforeEach(() => { localStorage.clear(); sessionStorage.clear(); delete (window 
 describe("ChatGPT pixel conversions for the painting campaign", () => {
   it("lead_created fires for a real saved request on any follow-up route, even while the internal SMS is pending", async () => {
     const { mod, measures } = await load();
-    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", route: "unpro", is_test: false, notification: "not_sent" }, true)).toBe(true);
+    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", route: "unpro", is_test: false, ad_measurable: true, notification: "not_sent" }, true)).toBe(true);
     expect(measures()).toEqual([["measure", "lead_created", { type: "customer_action" }, { event_id: "painting-request:" + ID }]]);
   });
   it("lead_created is deduplicated across resubmissions and reloads", async () => {
     const first = await load();
-    const saved = { request_id: ID, status: "pending", is_test: false };
+    const saved = { request_id: ID, status: "pending", is_test: false, ad_measurable: true };
     expect(first.mod.measurePaintingRequest(saved, true)).toBe(true);
     expect(first.mod.measurePaintingRequest({ ...saved, duplicate: true }, true)).toBe(false);
     const reloaded = await load();
@@ -33,10 +33,10 @@ describe("ChatGPT pixel conversions for the painting campaign", () => {
   it("lead_created never fires for QA, unsaved or failed requests, nor without marketing consent", async () => {
     const { mod, measures } = await load();
     expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", is_test: true }, true)).toBe(false);
-    expect(mod.measurePaintingRequest({ request_id: "abc", status: "pending" }, true)).toBe(false);
+    expect(mod.measurePaintingRequest({ request_id: "abc", status: "pending", ad_measurable: true }, true)).toBe(false);
     expect(mod.measurePaintingRequest({ error: "not_saved" }, true)).toBe(false);
-    expect(mod.measurePaintingRequest({ request_id: ID, status: "draft" }, true)).toBe(false);
-    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", is_test: false }, false)).toBe(false);
+    expect(mod.measurePaintingRequest({ request_id: ID, status: "draft", ad_measurable: true }, true)).toBe(false);
+    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", is_test: false, ad_measurable: true }, false)).toBe(false);
     expect(measures()).toHaveLength(0);
   });
   it("appointment_scheduled fires only for a confirmed booking, once", async () => {
@@ -44,21 +44,43 @@ describe("ChatGPT pixel conversions for the painting campaign", () => {
     expect(mod.measurePaintingAppointment({ booking_id: ID, status: "pending" }, true)).toBe(false);
     expect(mod.measurePaintingAppointment({ booking_id: ID, status: "requested" }, true)).toBe(false);
     expect(mod.measurePaintingAppointment({ request_id: ID, status: "pending" }, true)).toBe(false);
-    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed" }, false)).toBe(false);
-    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed" }, true)).toBe(true);
-    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed" }, true)).toBe(false);
+    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed", ad_measurable: true }, false)).toBe(false);
+    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed", ad_measurable: true }, true)).toBe(true);
+    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed", ad_measurable: true }, true)).toBe(false);
     expect(measures()).toEqual([["measure", "appointment_scheduled", { type: "customer_action" }, { event_id: "appointment:" + ID }]]);
   });
-  it("keeps UTM labels through sign-in and the click identifier only with consent", async () => {
+  it("keeps only allowlisted UTM labels: an unknown parameter is never a click identifier, with or without consent", async () => {
     const { mod } = await load();
-    const params = new URLSearchParams(AD + "&adclick=Zx9-1&q=secret%20text&returnTo=%2Fadmin");
-    expect(mod.paintingAttributionParams(params, false)).toEqual([["utm_source", "chatgpt"], ["utm_medium", "paid"], ["utm_campaign", "peinture_interieure"]]);
-    expect(mod.paintingAttribution(params, true)).toEqual({ utm_source: "chatgpt", utm_medium: "paid", utm_campaign: "peinture_interieure", click_id: "Zx9-1" });
-    expect(mod.paintingAttribution(new URLSearchParams("utm_source=other&adclick=Zx9-1"), true)).toEqual({ utm_source: "other" });
-    expect(mod.paintingAttribution(new URLSearchParams(AD + "&x=%3Cscript%3E"), true).click_id).toBeUndefined();
-    expect(mod.paintingReturnQuery(params, false).toString()).toBe("ab=clara&service=peinture+int%C3%A9rieure&lang=fr&q=secret+text&utm_source=chatgpt&utm_medium=paid&utm_campaign=peinture_interieure");
-    expect(mod.paintingReturnQuery(params, true).get("adclick")).toBe("Zx9-1");
-    expect(mod.paintingReturnQuery(params, true).get("returnTo")).toBeNull();
+    const params = new URLSearchParams(AD + "&adclick=Zx9-1&click_id=abc&gclid=G1&q=secret%20text&returnTo=%2Fadmin");
+    const utm = { utm_source: "chatgpt", utm_medium: "paid", utm_campaign: "peinture_interieure" };
+    expect(mod.paintingAttributionParams(params)).toEqual(Object.entries(utm));
+    expect(mod.paintingAttribution(params)).toEqual(utm);
+    expect(mod.paintingAttribution(new URLSearchParams("utm_source=other&adclick=Zx9-1"))).toEqual({ utm_source: "other" });
+    expect(mod.paintingAttribution(new URLSearchParams(AD + "&utm_term=%3Cscript%3E"))).toEqual(utm);
+    const back = mod.paintingReturnQuery(params);
+    expect(back.toString()).toBe("ab=clara&service=peinture+int%C3%A9rieure&lang=fr&q=secret+text&utm_source=chatgpt&utm_medium=paid&utm_campaign=peinture_interieure");
+    for (const key of ["adclick", "click_id", "gclid", "returnTo"]) expect(back.get(key)).toBeNull();
+  });
+  it("never counts an administrator, a test or an answer the server did not mark measurable", async () => {
+    const { mod, measures } = await load();
+    const saved = { request_id: ID, status: "pending", is_test: false };
+    expect(mod.measurePaintingRequest(saved, true)).toBe(false);
+    expect(mod.measurePaintingRequest({ ...saved, ad_measurable: false }, true)).toBe(false);
+    expect(mod.measurePaintingRequest({ ...saved, ad_measurable: "true" }, true)).toBe(false);
+    expect(mod.measurePaintingRequest({ ...saved, is_test: true, ad_measurable: true }, true)).toBe(false);
+    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed" }, true)).toBe(false);
+    expect(mod.measurePaintingAppointment({ booking_id: ID, status: "confirmed", ad_measurable: false }, true)).toBe(false);
+    expect(measures()).toHaveLength(0);
+  });
+});
+
+describe("Réno-Bulles shares the same conversion rule", () => {
+  it("requires the server's measurable statement and never forwards a click identifier", async () => {
+    const { readFileSync } = await import("node:fs");
+    const gate = readFileSync("public/reno-bulles/address-gate.js", "utf8");
+    expect(gate).toContain("r.is_test!==true&&r.ad_measurable===true&&r.status==='pending'");
+    expect(gate).toContain("ad_measurable:data.ad_measurable===true");
+    expect(gate).not.toMatch(/click_id|clickId/);
   });
 });
 
@@ -81,6 +103,6 @@ describe("internal SMS for a saved painting request", () => {
     expect(text).toContain("Ref. 1b9d6bcd");
     expect(text.length).toBeLessThanOrEqual(160);
     expect(/^[\x20-\x7e]+$/.test(text)).toBe(true);
-    expect(cleanAttribution({ utm_source: "chatgpt", click_id: "a".repeat(201), other: "x", utm_campaign: "a b" })).toEqual({ utm_source: "chatgpt" });
+    expect(cleanAttribution({ utm_source: "chatgpt", click_id: "abc-123", adclick: "Zx9-1", other: "x", utm_campaign: "a b" })).toEqual({ utm_source: "chatgpt" });
   });
 });

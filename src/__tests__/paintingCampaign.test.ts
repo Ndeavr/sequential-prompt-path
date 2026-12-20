@@ -33,11 +33,11 @@ describe("UNPRO painting campaign", () => {
     const w = window as Window & { oaiq?: typeof q };
     w.oaiq = q;
     try {
-      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id }, false)).toBe(false);
-      expect(measurePaintingAppointment({ status: "pending", booking_id: id }, true)).toBe(false);
+      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id, ad_measurable: true }, false)).toBe(false);
+      expect(measurePaintingAppointment({ status: "pending", booking_id: id, ad_measurable: true }, true)).toBe(false);
       expect(q).not.toHaveBeenCalled();
-      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id }, true)).toBe(true);
-      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id }, true)).toBe(false);
+      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id, ad_measurable: true }, true)).toBe(true);
+      expect(measurePaintingAppointment({ status: "confirmed", booking_id: id, ad_measurable: true }, true)).toBe(false);
       expect(q.mock.calls.filter(call => call[0] === "measure")).toEqual([["measure", "appointment_scheduled", { type: "customer_action" }, { event_id: "appointment:" + id }]]);
     } finally { delete w.oaiq; vi.resetModules(); }
   });
@@ -49,7 +49,7 @@ describe("saved request conversion", () => {
     vi.resetModules();
     const { savedPaintingRequestId, measurePaintingRequest } = await import("@/lib/paintingCampaign");
     const id = "11111111-2222-4333-8444-555555555555";
-    const success = { request_id: id, status: "pending", notification: "provider_accepted" };
+    const success = { request_id: id, status: "pending", ad_measurable: true, notification: "provider_accepted" };
     expect(savedPaintingRequestId(success)).toBe(id);
     expect(savedPaintingRequestId({ ...success, notification: "not_sent" })).toBe(id);
     expect(savedPaintingRequestId({ ...success, status: "failed" })).toBeNull();

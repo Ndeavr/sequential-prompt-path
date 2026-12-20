@@ -95,7 +95,7 @@ export default function PaintingAppointmentRequest() {
   function external() {
     window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "auth_external", paid, lang: en ? "en" : "fr" });
     remember();
-    const query = paintingReturnQuery(params, hasConsent("marketing"));
+    const query = paintingReturnQuery(params);
     query.set("lang", en ? "en" : "fr");
     const returnPath = location.pathname + "?" + query.toString();
     saveAuthIntent({returnPath, action:"painting_appointment_request", roleHint:"homeowner"});
@@ -134,7 +134,7 @@ export default function PaintingAppointmentRequest() {
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("painting-appointment-request", { body: {
         name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: formatPostal(postal), description, preferred_at: Number.isFinite(Date.parse(preferred)) ? new Date(preferred).toISOString() : null, contact_permission: permission,
-        attribution: paintingAttribution(params, hasConsent("marketing")),
+        attribution: paintingAttribution(params),
       } });
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error(invokeError ? "http_error" : "unexpected_response");
       window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: data.route === "unpro" ? "saved_unpro" : "saved_contractor", paid, lang: en ? "en" : "fr" });

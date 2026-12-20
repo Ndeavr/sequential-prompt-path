@@ -46,11 +46,11 @@ export function paintingSmsDecision(rows: PaintingSmsRow[] | null, opts: { retry
   if (opts.retry && !rows.length && opts.ageMs < 120000) return { send: false, notification: "unconfirmed", provider_status: "first_attempt_in_progress" };
   return { send: true, notification: "not_sent", provider_status: "attempting" };
 }
-// Campaign attribution sent by the browser: fixed keys, bounded URL-safe values only.
+// Campaign attribution sent by the browser: UTM labels only, bounded URL-safe values. No click identifier is accepted.
 export function cleanAttribution(input: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!input || typeof input !== "object") return out;
-  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "click_id"]) {
+  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
     const value = (input as Record<string, unknown>)[key];
     if (typeof value === "string" && /^[\w.~:-]{1,200}$/.test(value)) out[key] = value;
   }

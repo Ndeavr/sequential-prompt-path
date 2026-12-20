@@ -90,12 +90,12 @@ Deno.test("real saved request with blank postal/address/date sends one internal 
   reset(user("22222222-2222-4222-8222-222222222222"));
   const first = await call(request);
   assertEquals(first.status, 200);
-  assertEquals([first.data.status, first.data.route, first.data.is_test, first.data.duplicate, first.data.notification], ["pending", "unpro", false, false, "provider_accepted"]);
+  assertEquals([first.data.status, first.data.route, first.data.is_test, first.data.ad_measurable, first.data.duplicate, first.data.notification], ["pending", "unpro", false, true, false, "provider_accepted"]);
   assertEquals(twilioBodies.length, 1);
   assert(!/514|555|0142|Synth|example|Salon/.test(twilioBodies[0]), "internal SMS must not carry client details");
   assert(twilioBodies[0].includes(first.data.request_id.slice(0, 8)));
   const saved = store.admin_notifications.find(n => n.type === "painting_owner_followup")!;
-  assertEquals((saved.payload_json as Row).attribution, { utm_source: "chatgpt", utm_medium: "paid", utm_campaign: "peinture_interieure", click_id: "abc-123" });
+  assertEquals((saved.payload_json as Row).attribution, { utm_source: "chatgpt", utm_medium: "paid", utm_campaign: "peinture_interieure" });
   const again = await call(request);
   assertEquals([again.data.request_id, again.data.duplicate, again.data.notification], [first.data.request_id, true, "provider_accepted"]);
   assertEquals(twilioBodies.length, 1, "an accepted SMS is never resent");
@@ -150,8 +150,26 @@ Deno.test("QA account is flagged as test and no call leaves the synthetic networ
   reset(user(id, { app_metadata: { e2e_test: true } }));
   store.leads = [{ id: lead, owner_profile_id: id, project_category: "peinture", city: "Montréal", payload: { source: "reno_bulles" }, created_at: new Date().toISOString() }];
   const r = await call({ lead_id: lead });
-  assertEquals(r.data.is_test, true);
+  assertEquals([r.data.is_test, r.data.ad_measurable], [true, false]);
   assert(twilioBodies[0].includes("TEST"));
   assertEquals((await call(request)).status, 403, "a QA account cannot file a non-test form request");
+  assertEquals(foreignCalls, []);
+});
+
+Deno.test("an administrator's real request still notifies internally but is never an advertising conversion", opts, async () => {
+  const id = "77777777-7777-4777-8777-777777777777", lead = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  reset(user(id));
+  store.user_roles = [{ user_id: id, role: "admin" }, { user_id: id, role: "homeowner" }];
+  store.leads = [{ id: lead, owner_profile_id: id, project_category: "peinture", city: "Laval", payload: { source: "reno_bulles" }, created_at: new Date().toISOString() }];
+  const form = await call(request);
+  assertEquals([form.status, form.data.status, form.data.is_test, form.data.ad_measurable, form.data.notification], [200, "pending", false, false, "provider_accepted"]);
+  const clara = await call({ lead_id: lead });
+  assertEquals([clara.data.is_test, clara.data.ad_measurable, clara.data.notification], [false, false, "provider_accepted"]);
+  assertEquals(twilioBodies.length, 2);
+  assert(!twilioBodies.some(b => b.includes("TEST")));
+  // A homeowner without the admin role stays measurable.
+  reset(user("88888888-8888-4888-8888-888888888888"));
+  store.user_roles = [{ user_id: "88888888-8888-4888-8888-888888888888", role: "homeowner" }, { user_id: id, role: "admin" }];
+  assertEquals((await call(request)).data.ad_measurable, true);
   assertEquals(foreignCalls, []);
 });

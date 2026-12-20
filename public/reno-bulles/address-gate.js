@@ -50,8 +50,9 @@ window.renoFunnel=function(step,extra){try{
  const base={flow:'clara',step,paid:ctx.paid===true,lang:ctx.lang==='en'?'en':'fr'};
  if(extra?.code)window.__lovableEvents?.track?.('project.painting_error',{...base,code:extra.code});
  else window.__lovableEvents?.track?.('project.painting_step',base);
- // Same rule and same dedupe key as the landing page: one lead_created per saved real request, with consent.
- const r=extra?.result,id=r&&r.is_test!==true&&r.status==='pending'&&/^[0-9a-f-]{36}$/i.test(r.request_id||'')?r.request_id:null;
+ // Same rule and same dedupe key as the landing page: one lead_created per saved real request, with consent,
+ // and only when the server states it is measurable (never an administrator or a test).
+ const r=extra?.result,id=r&&r.is_test!==true&&r.ad_measurable===true&&r.status==='pending'&&/^[0-9a-f-]{36}$/i.test(r.request_id||'')?r.request_id:null;
  if(step!=='lead_saved'||!id||ctx.paid!==true||!marketingConsent())return;
  const eventId='painting-request:'+id,key='unpro:painting:measured:v1';
  let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
@@ -71,7 +72,7 @@ async function notifyCampaignLead(leadId,s){
   if(!r.ok){window.renoFunnel('lead_notice_failed',{code:'http_'+r.status});return;}
   const data=await r.json();
   if(data.notification==='provider_accepted')sessionStorage.setItem(flag,'1');
-  window.renoFunnel('lead_saved',{result:{request_id:data.request_id,status:data.status,is_test:data.is_test===true}});
+  window.renoFunnel('lead_saved',{result:{request_id:data.request_id,status:data.status,is_test:data.is_test===true,ad_measurable:data.ad_measurable===true}});
  }catch{window.renoFunnel('lead_notice_failed',{code:'network'});}
 }
 function goLogin(create=false){window.renoFunnel(create===true?'auth_signup':'auth_login');const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign((create===true?'/signup':'/login')+'?returnTo='+encodeURIComponent(back));}

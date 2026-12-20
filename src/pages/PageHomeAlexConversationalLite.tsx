@@ -92,10 +92,9 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
     ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
     : paintingMessage(scope.label, entry.city);
   const paid = isPaintingAdLanding(params);
-  const marketing = hasConsent("marketing");
-  // Campaign labels survive sign-in: the return address keeps them, the click identifier only with consent.
-  const resume = "/conversation?" + new URLSearchParams([...Object.entries({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" }), ...paintingAttributionParams(params, marketing)]);
-  const attribution = JSON.stringify(paintingAttribution(params, marketing));
+  // Campaign labels survive sign-in: the return address keeps the UTM labels only.
+  const resume = "/conversation?" + new URLSearchParams([...Object.entries({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" }), ...paintingAttributionParams(params)]);
+  const attribution = JSON.stringify(paintingAttribution(params));
   useEffect(() => {
     // Read by Réno-Bulles after sign-in, when the visitor returns outside this page (same tab, two hours).
     try { sessionStorage.setItem("unpro:painting:campaign:v1", JSON.stringify({ paid, attribution, lang: en ? "en" : "fr", pixelId: PAINTING_PIXEL_ID, until: Date.now() + 7200000 })); } catch { /* optional storage */ }

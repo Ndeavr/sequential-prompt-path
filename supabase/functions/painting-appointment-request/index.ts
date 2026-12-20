@@ -18,6 +18,10 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const attribution = cleanAttribution(body.attribution);
+    // Advertising conversions exclude administrators and QA accounts; internal notices are unaffected.
+    // Unreadable roles count as excluded, so a conversion is never reported on doubt.
+    const { data: adminRole, error: roleError } = await admin.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").limit(1);
+    const adMeasurable = !roleError && !(adminRole ?? []).length && user.app_metadata?.e2e_test !== true;
     const template = "painting_appointment_request";
     // Internal SMS for a saved request. Never throws; never resends once the provider accepted or the outcome is unknown.
     async function notifySms(requestId: string, text: string, opts: { retry: boolean; createdAt?: string | null; contractorId?: string; source: string; isTest: boolean; route: string }) {
@@ -65,7 +69,7 @@ Deno.serve(async (req) => {
       if (noticeError && noticeError.code !== "23505") return json({ error: "not_saved" }, 500);
       const sms = await notifySms(lead.id, paintingInternalSms("Clara, " + cleanText(lead.city, 40), lead.id, leadTest),
         { retry: !!noticeError, createdAt: lead.created_at, source: "reno_bulles", isTest: leadTest, route: "clara" });
-      return json({ request_id: lead.id, status: "pending", route: "clara", is_test: leadTest, duplicate: !!noticeError, ...sms });
+      return json({ request_id: lead.id, status: "pending", route: "clara", is_test: leadTest, ad_measurable: adMeasurable && !leadTest, duplicate: !!noticeError, ...sms });
     }
     const name = cleanText(body.name, 120), phone = normalizeCallbackPhone(body.phone);
     const rawPostal = cleanText(body.postal_code, 120);
@@ -108,7 +112,7 @@ Deno.serve(async (req) => {
       let createdAt: string | null = null;
       if (error) createdAt = (await admin.from("admin_notifications").select("created_at").eq("id", id).maybeSingle()).data?.created_at ?? null;
       const sms = await notifySms(id, paintingInternalSms(reason, id, isTest), { retry: !!error, createdAt, source, isTest, route: "unpro" });
-      return json({request_id:id, status:"pending", route:"unpro", is_test:isTest, duplicate: !!error, ...sms});
+      return json({request_id:id, status:"pending", route:"unpro", is_test:isTest, ad_measurable: adMeasurable && !isTest, duplicate: !!error, ...sms});
     }
     if (needsContactReview) return await ownerFollowup("coordonnées à vérifier");
     if (!validPaintingPostal(postal)) return await ownerFollowup("hors secteur");
@@ -135,7 +139,7 @@ Deno.serve(async (req) => {
     const sms = await notifySms(requestId, paintingRequestSms(phone, postal, requestId, isTest),
       { retry: duplicate, createdAt, contractorId, source, isTest, route: "contractor" });
     const notification = sms.notification;
-    if (duplicate) return json({ request_id: requestId, status: "pending", duplicate: true, is_test: isTest, ...sms });
+    if (duplicate) return json({ request_id: requestId, status: "pending", duplicate: true, is_test: isTest, ad_measurable: adMeasurable && !isTest, ...sms });
     if (notification !== "provider_accepted") {
       try { await admin.from("admin_notifications").insert({
         type: "painting_request_sms_pending", title: isTest ? "TEST peinture — SMS à vérifier" : "Demande peinture — SMS à vérifier",
@@ -143,7 +147,7 @@ Deno.serve(async (req) => {
         severity: "warning", payload_json: { request_id: requestId, is_test: isTest, provider_status: sms.provider_status },
       }); } catch { /* the request itself is already persisted */ }
     }
-    return json({ request_id: requestId, status: "pending", is_test: isTest, ...sms });
+    return json({ request_id: requestId, status: "pending", is_test: isTest, ad_measurable: adMeasurable && !isTest, ...sms });
   } catch {
     return json({ error: "request_failed" }, 500);
   }
