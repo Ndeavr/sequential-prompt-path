@@ -13,7 +13,8 @@ vi.mock('@/services/bookingSlotEngine',()=>({fetchAppointmentTypes:mocks.types,c
 vi.mock('@/integrations/supabase/client',()=>({supabase:{from:mocks.from,functions:{invoke:mocks.invoke}}}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('uses contractor appointment types, requires an address, and does not fabricate slots when disconnected',async()=>{
- mocks.slots.mockResolvedValue({slots:[]});
+ const start=new Date(Date.now()+7*86400000);
+ mocks.slots.mockResolvedValue({slots:[{start,end:new Date(+start+3600000)}]});
  mocks.invoke.mockResolvedValue({data:{unavailable:true}});
  mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({eq:()=>({abortSignal:()=>Promise.resolve({data:[],error:null})})})})}));
  mocks.types.mockResolvedValue([{id:'inspection',title:'Inspection gratuite',duration_minutes:60,is_free:true,category:'inspection'}]);
@@ -34,7 +35,7 @@ it('uses contractor appointment types, requires an address, and does not fabrica
 });
 
 it("shows groups of three and clears selection when changing groups",async()=>{
- const rows=Array.from({length:6},(_,i)=>({start:new Date(Date.now()+(i+1)*86400000),end:new Date(Date.now()+(i+1)*86400000+3600000)}));
+ const rows=Array.from({length:9},(_,i)=>({start:new Date(Date.now()+(i+1)*86400000),end:new Date(Date.now()+(i+1)*86400000+3600000)}));
  rows.forEach(r=>r.end=new Date(+r.start+3600000));
  mocks.types.mockResolvedValue([{id:"inspection",title:"Inspection gratuite",duration_minutes:60,is_free:true}]);
  mocks.slots.mockResolvedValue({slots:rows});
@@ -50,5 +51,15 @@ it("shows groups of three and clears selection when changing groups",async()=>{
  const next=screen.getAllByRole("button",{name:/Heure du Québec/});
  expect(next).toHaveLength(3);
  expect(next.every(b=>b.getAttribute("aria-pressed")==="false"&&!buttons.some(a=>a.textContent===b.textContent))).toBe(true);
+ expect(screen.queryByText("Appeler maintenant")).toBeNull();
+ fireEvent.click(screen.getByText("Précédentes"));
+ fireEvent.click(screen.getByText("Voir les 3 prochaines plages"));
+ expect(screen.queryByText("Appeler maintenant")).toBeNull();
+ fireEvent.click(screen.getByText("Voir les 3 prochaines plages"));
+ expect(screen.getByText("Appeler maintenant").getAttribute("href")).toBe("tel:+14503286776");
  expect(screen.queryByText("Voir les 3 prochaines plages")).toBeNull();
+ fireEvent.change(screen.getByLabelText("Précisions (facultatif)"),{target:{value:"Pas avant 5h, fin de semaine seulement"}});
+ expect(screen.queryByText("Appeler maintenant")).toBeNull();
+ expect((screen.getByLabelText("Pas avant (facultatif)") as HTMLInputElement).value).toBe("17:00");
+ expect((screen.getByLabelText("Fin de semaine seulement") as HTMLInputElement).checked).toBe(true);
 });
