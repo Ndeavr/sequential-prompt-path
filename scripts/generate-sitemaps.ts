@@ -52,6 +52,7 @@ const SUPABASE_KEY =
 const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] = [
   ...["/previsions", ...CLIMATE_CITIES.map(city => `/previsions/${city.id}`)].map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   ...Object.values(ATTIC_ROUTES).flatMap(paths => Object.values(paths)).filter(path => path !== "/subventions/renoclimat").map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
+  ...["/blog/choisir-entrepreneur-avis-google-2027.html","/en/blog/choosing-contractor-google-reviews-2027.html","/presse/renovation-avis-google-2027.html","/en/press/renovation-google-reviews-2027.html"].map(path => ({ path, changefreq: "monthly", priority: "0.7" })),
   ...["/vision", "/en/vision", "/articles/economiser-ensemble", "/en/articles/saving-together", "/communique", "/en/press-release"].map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   { path: "/c/isolation-solution-royal/subventions-renoclimat-logisvert", changefreq: "monthly", priority: "0.8" },
   { path: "/", changefreq: "weekly", priority: "1.0" },
