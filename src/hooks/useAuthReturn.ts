@@ -9,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "@/stores/authSessionStore";
 import { useAuth } from "@/hooks/useAuth";
 import { clearReturnPath, resolveReturnDestination } from "@/lib/authReturn";
-import { readChosenActiveRole, resolveActiveRole } from "@/services/auth/activeRole";
 import { resolveAuthIntentOnce } from "@/services/auth/authIntentOrchestrator";
 
 interface Options {
@@ -23,10 +22,9 @@ export function useAuthReturn(opts: Options = {}) {
   const { auto = true, delayMs = 350 } = opts;
   const navigate = useNavigate();
   const { session, loading: sessionLoading } = useAuthSession();
-  const { roles, isAdmin, hasResolvedRole } = useAuth();
-  const rolesKey = roles.join(",");
   // Explicit choice of this user if any, otherwise admin > contractor > homeowner > affiliate.
-  const role = resolveActiveRole(roles, readChosenActiveRole(session?.user?.id));
+  const { roles, activeRole: role, isAdmin, hasResolvedRole } = useAuth();
+  const rolesKey = roles.join(",");
 
   const isAuthenticated = !!session?.user;
 

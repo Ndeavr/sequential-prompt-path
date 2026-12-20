@@ -31,7 +31,7 @@ const CONTRACTOR_STEPS = ["Rôle", "Identité", "Entreprise", "ADN", "Plan"];
 
 export default function OnboardingPageUnpro() {
   const navigate = useNavigate();
-  const { user, role: existingRole, isLoading: authLoading } = useAuth();
+  const { user, role: existingRole, activeRole, isLoading: authLoading } = useAuth();
   const { data: profile, isLoading: profileLoading, refetch: refetchProfile } = useProfile();
   const [step, setStep] = useState(0);
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export default function OnboardingPageUnpro() {
     if (contractorActive) return;
     resumed.current = true;
     if (profile.onboarding_completed) {
-      navigate(getDefaultRedirectForRole(existingRole ?? "homeowner"), { replace: true });
+      navigate(getDefaultRedirectForRole(activeRole ?? "homeowner"), { replace: true });
       return;
     }
     if (!existingRole) return;

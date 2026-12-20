@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { resolveRouteIntent, type RouteResolution } from "@/services/navigation/routeIntentResolver";
 
 export function useResolvedDestination(attemptedPath: string): RouteResolution {
-  const { role, isAuthenticated } = useAuth();
+  const { activeRole: role, isAuthenticated } = useAuth();
 
   return useMemo(
     () => resolveRouteIntent(attemptedPath, role, isAuthenticated),

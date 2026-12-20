@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { pickDefaultRole } from "@/services/auth/activeRole";
+import { pickDefaultRole, readChosenActiveRole, resolveActiveRole } from "@/services/auth/activeRole";
 import { forceClearAuthSession, useAuthSession } from "@/stores/authSessionStore";
 
 const ensuredProfiles = new Set<string>();
@@ -102,6 +102,8 @@ export const useAuth = () => {
     isAuthenticated: !!session?.user,
     role: role as string | null,
     roles,
+    /** Space to open: this user's explicit choice, else the priority default. Not an access check. */
+    activeRole: resolveActiveRole(roles, readChosenActiveRole(session?.user?.id)),
     isAdmin: roles.includes("admin"),
     signOut,
   };
