@@ -50,7 +50,7 @@ function getLogoDestination(role: UserRole | "guest"): string {
   switch (role) {
     case "homeowner": return "/dashboard";
     case "contractor": return "/pro";
-    case "admin": return "/dashboard";
+    case "admin": return "/admin";
     case "partner": return "/dashboard";
     default: return "/";
   }

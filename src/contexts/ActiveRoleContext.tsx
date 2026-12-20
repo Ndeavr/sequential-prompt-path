@@ -7,12 +7,18 @@
  * (hero, bottom nav, quick actions, voice greeting) adapts. Persisted in
  * localStorage so it survives reloads and cross-tab.
  */
-import { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import type { UserRole } from "@/types/navigation";
+import {
+  ACTIVE_ROLE_STORAGE_KEY,
+  clearChosenActiveRole,
+  readChosenActiveRole,
+  writeChosenActiveRole,
+} from "@/services/auth/activeRole";
 
-const STORAGE_KEY = "unpro_active_role";
+const STORAGE_KEY = ACTIVE_ROLE_STORAGE_KEY;
 
 // Roles a guest is allowed to self-select (UI mode only — never grants real perms).
 const GUEST_SELECTABLE: UserRole[] = ["homeowner", "contractor"];
@@ -42,22 +48,11 @@ function readStoredRole(): UserRole | null {
   }
 }
 
-function writeStoredRole(r: UserRole) {
-  try {
-    localStorage.setItem(STORAGE_KEY, r);
-    sessionStorage.setItem(STORAGE_KEY, r);
-  } catch {}
-}
-
-function clearStoredRole() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-  } catch {}
-}
-
 export function ActiveRoleProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, role: dbRole, roles: dbRoles } = useAuth() as any;
+  const { isAuthenticated, user, role: dbRole, roles: dbRoles } = useAuth() as any;
+  const userId: string | null = user?.id ?? null;
+  const userIdRef = useRef<string | null>(userId);
+  userIdRef.current = userId;
   const allRoles: string[] = Array.isArray(dbRoles) ? dbRoles : (dbRole ? [dbRole] : []);
 
   const availableRoles = useMemo<UserRole[]>(() => {
@@ -89,31 +84,23 @@ export function ActiveRoleProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // If user is admin but override is a lower role, clear it so admin functions reappear.
-  useEffect(() => {
-    if (isAuthenticated && allRoles.includes("admin") && overrideRole && overrideRole !== "admin") {
-      if (overrideRole === "homeowner") {
-        setOverrideRole(null);
-        clearStoredRole();
-      }
-    }
-  }, [isAuthenticated, allRoles.join(","), overrideRole]);
-
   const activeRole: UserRole | "guest" = !isAuthenticated
     ? // Guest: honor self-selected UI mode (contractor/homeowner) — UI only, no real perms.
       (overrideRole && GUEST_SELECTABLE.includes(overrideRole) ? overrideRole : "guest")
-    : overrideRole && availableRoles.includes(overrideRole)
+    : // Signed in: only a role this same user explicitly chose is kept; a guest
+      // UI mode left in storage never overrides the priority default.
+      overrideRole && availableRoles.includes(overrideRole) && readChosenActiveRole(userId) === overrideRole
       ? overrideRole
       : defaultRole;
 
   const setActiveRole = useCallback((r: UserRole) => {
     setOverrideRole(r);
-    writeStoredRole(r);
+    writeChosenActiveRole(r, userIdRef.current);
   }, []);
 
   const clearActiveRole = useCallback(() => {
     setOverrideRole(null);
-    clearStoredRole();
+    clearChosenActiveRole();
   }, []);
 
   // Clear override on logout
@@ -122,7 +109,7 @@ export function ActiveRoleProvider({ children }: { children: ReactNode }) {
       // Keep guest-selected mode (contractor/homeowner) — only clear privileged roles.
       if (overrideRole && !GUEST_SELECTABLE.includes(overrideRole)) {
         setOverrideRole(null);
-        clearStoredRole();
+        clearChosenActiveRole();
       }
     }
   }, [isAuthenticated]);

@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthIntent, peekAuthIntent, getDefaultRedirectForRole } from "@/services/auth/authIntentService";
+import { readChosenActiveRole, resolveActiveRole } from "@/services/auth/activeRole";
+import { isGenericRoleHome, roleHomePath } from "@/services/navigation/roleHome";
 import { motion } from "framer-motion";
 import UnproIcon from "@/components/brand/UnproIcon";
 import { authDebug } from "@/services/auth/authDebugBus";
@@ -136,7 +138,11 @@ export default function AuthCallbackPage() {
         roleList = [...roleList, outcome.role];
         authDebug.set({ roles: roleList });
       }
-      const intentReturnPath = outcome.returnPath ?? intent?.returnPath ?? null;
+      const rawReturnPath = outcome.returnPath ?? intent?.returnPath ?? null;
+      // A remembered bare role home never overrides the active role.
+      const intentReturnPath = isGenericRoleHome(rawReturnPath) ? null : rawReturnPath;
+      // Explicit choice of this user, else admin > contractor > homeowner > affiliate.
+      const activeRole = resolveActiveRole(roleList, readChosenActiveRole(user.id));
 
 
       setState("redirecting");
@@ -148,9 +154,9 @@ export default function AuthCallbackPage() {
       // Admin always wins — go straight to intent or /admin, ignore onboarding.
       if (isAdmin) {
         const target =
-          intent?.returnPath && !/^\/(login|signup|auth\/callback)\b/.test(intent.returnPath)
-            ? intent.returnPath
-            : "/admin";
+          intentReturnPath && !/^\/(login|signup|auth\/callback)\b/.test(intentReturnPath)
+            ? intentReturnPath
+            : roleHomePath(activeRole ?? "admin");
         authDebug.set({ auth_step: "redirecting", redirect_target: target });
         navigate(target, { replace: true });
         clearAuthIntent();
@@ -173,10 +179,7 @@ export default function AuthCallbackPage() {
       }
 
       // Determine primary role (admin already handled above)
-      let primaryRole: string | null = null;
-      if (roleList.includes("contractor")) primaryRole = "contractor";
-      else if (roleList.includes("condo_manager")) primaryRole = "condo_manager";
-      else primaryRole = roleList[0];
+      const primaryRole: string | null = activeRole;
 
       // Contractors: jump straight into the voice onboarding flow
       if (primaryRole === "contractor") {

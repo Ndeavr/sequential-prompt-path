@@ -1,14 +1,15 @@
 /**
  * UNPRO — useAuthReturn
  * Resolves and navigates to the post-login destination.
- * Triggers as soon as a Supabase session exists — does NOT wait for role query
- * (role can lag and would otherwise block the redirect indefinitely).
+ * Waits for the account roles (bounded by the role timeout in useAuth) so a
+ * multi-role account is never sent to the homeowner space by default.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "@/stores/authSessionStore";
 import { useAuth } from "@/hooks/useAuth";
 import { clearReturnPath, resolveReturnDestination } from "@/lib/authReturn";
+import { readChosenActiveRole, resolveActiveRole } from "@/services/auth/activeRole";
 import { resolveAuthIntentOnce } from "@/services/auth/authIntentOrchestrator";
 
 interface Options {
@@ -22,7 +23,10 @@ export function useAuthReturn(opts: Options = {}) {
   const { auto = true, delayMs = 350 } = opts;
   const navigate = useNavigate();
   const { session, loading: sessionLoading } = useAuthSession();
-  const { role, isAdmin } = useAuth();
+  const { roles, isAdmin, hasResolvedRole } = useAuth();
+  const rolesKey = roles.join(",");
+  // Explicit choice of this user if any, otherwise admin > contractor > homeowner > affiliate.
+  const role = resolveActiveRole(roles, readChosenActiveRole(session?.user?.id));
 
   const isAuthenticated = !!session?.user;
 
@@ -65,6 +69,7 @@ export function useAuthReturn(opts: Options = {}) {
     if (!auto) return;
     if (sessionLoading) return;
     if (!isAuthenticated) return;
+    if (!hasResolvedRole) return;
     if (didNavigateRef.current) return;
 
     const safeDelay = Math.min(Math.max(delayMs, 0), 500);
@@ -106,7 +111,7 @@ export function useAuthReturn(opts: Options = {}) {
       window.clearTimeout(t);
       if (fallbackTimer.current) window.clearTimeout(fallbackTimer.current);
     };
-  }, [auto, sessionLoading, isAuthenticated, role, isAdmin, delayMs, navigate, session]);
+  }, [auto, sessionLoading, isAuthenticated, hasResolvedRole, role, rolesKey, isAdmin, delayMs, navigate, session]);
 
   return { destination, goNow, showFallback, redirected };
 }

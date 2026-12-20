@@ -14,6 +14,8 @@ import { closeAuthOverlay } from "@/hooks/useAuthOverlay";
 import { trackAuthEvent } from "@/services/auth/trackAuthEvent";
 import { authDebug } from "@/services/auth/authDebugBus";
 import { resolveAuthIntentOnce } from "@/services/auth/authIntentOrchestrator";
+import { readChosenActiveRole, resolveActiveRole } from "@/services/auth/activeRole";
+import { isGenericRoleHome, roleHomePath } from "@/services/navigation/roleHome";
 import type { User } from "@supabase/supabase-js";
 
 const AUTH_SURFACES = /^\/(login|signup|role|start|auth\/callback)\/?$/;
@@ -170,14 +172,13 @@ export default function AuthReturnRouter() {
       if (outcome.applied && outcome.role && !roleList.includes(outcome.role)) {
         roleList = [...roleList, outcome.role];
       }
-      const intentReturnPath = outcome.returnPath ?? intent?.returnPath ?? null;
+      const rawReturnPath = outcome.returnPath ?? intent?.returnPath ?? null;
+      // A remembered bare role home never overrides the active role.
+      const intentReturnPath = isGenericRoleHome(rawReturnPath) ? null : rawReturnPath;
 
-      // 3) Pick primary role
-      let primaryRole: string | null = null;
-      if (roleList.includes("admin")) primaryRole = "admin";
-      else if (roleList.includes("contractor")) primaryRole = "contractor";
-      else if (roleList.includes("condo_manager")) primaryRole = "condo_manager";
-      else primaryRole = roleList[0] ?? null;
+      // 3) Active role: explicit choice of this user, else admin > contractor > homeowner > affiliate
+      const primaryRole = resolveActiveRole(roleList, readChosenActiveRole(session.user.id));
+      const choseOtherSpace = roleList.includes("admin") && primaryRole !== "admin";
 
       // 3b) Partner safety net — approved partner row routes straight to dashboard
       let isApprovedPartner = false;
@@ -217,7 +218,9 @@ export default function AuthReturnRouter() {
         return;
       }
 
-      const target = postLoginPathForRole(primaryRole, intentReturnPath);
+      const target = choseOtherSpace && primaryRole
+        ? roleHomePath(primaryRole)
+        : postLoginPathForRole(primaryRole, intentReturnPath);
       console.log("[AuthReturnRouter] -> role redirect", { primaryRole, target });
       if (go(target)) clearAuthIntent();
       };
