@@ -28,3 +28,23 @@ export function selectSuggestions(slots: PublishedSlot[], period: BookingPeriod,
   for (const slot of valid) if(selected.length < 3 && !selected.some(s=>s.id===slot.id || (Date.parse(s.starts_at)<Date.parse(slot.ends_at)&&Date.parse(s.ends_at)>Date.parse(slot.starts_at)))) selected.push(slot);
   return selected.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
 }
+
+const localClock=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+export function statedAvailability(text:string) {
+  const weekend=/\b(?:fin de semaine|week[- ]?ends?)\b/i.test(text) &&
+    !/\b(?:pas|sauf|jamais|except|no) (?:la |les? |on )?(?:fin de semaine|week[- ]?ends?)/i.test(text);
+  const m=text.match(/(?:pas avant|à partir de|not before|no earlier than)\s*(\d{1,2})(?:\s*[:h]\s*(\d{2})?)?\s*(am|pm|du matin|du soir)?\b/i);
+  if (!m) return {weekend,earliest:''};
+  let h=Number(m[1]);
+  const minutes=Number(m[2]||0);
+  if(h>23||minutes>59)return {weekend,earliest:''};
+  const suffix=m[3]?.toLowerCase();
+  if(h<12&&(suffix==='pm'||suffix==='du soir'||(!suffix&&h>0&&h<=6&&!m[1].startsWith('0'))))h+=12;
+  if(h===12&&(suffix==='am'||suffix==='du matin'))h=0;
+  return {weekend,earliest:String(h).padStart(2,'0')+':'+String(minutes).padStart(2,'0')};
+}
+export function fitsAvailability(start:Date,earliest:string,weekend:boolean){
+  if(earliest&&localClock.format(start)<earliest)return false;
+  const weekday=new Date(localDate(start)+'T12:00:00Z').getUTCDay();
+  return !weekend||weekday===6||weekday===0;
+}
