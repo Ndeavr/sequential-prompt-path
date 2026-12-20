@@ -1,3 +1,5 @@
+import EstimateRules from "@/components/booking/EstimateRules";
+import { initialPolicy, readTemplate } from "@/services/estimatePolicy";
 import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Plus, Trash2, GripVertical, Save, Clock, MapPin, DollarSign, Zap, BarChart3, Settings2 } from "lucide-react";
@@ -52,6 +54,7 @@ export default function BookingSettingsPage() {
     return ()=>{live=false;};
   },[contractorId]);
   const [loadError, setLoadError] = useState(false);
+  const [defaults,setDefaults]=useState(initialPolicy);
   const [saving, setSaving] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
@@ -90,9 +93,12 @@ export default function BookingSettingsPage() {
 
       if (cancelled) return;
       if (typesError || hoursError) throw typesError || hoursError;
+      const model=await readTemplate().catch(()=>initialPolicy);
+      if(cancelled) return;
+      setDefaults(model);
       setContractorId(c.id);
       setTypes(existingTypes?.length ? existingTypes as unknown as Partial<AppointmentType>[] :
-        canAccessBooking ? [] : [{ ...DEFAULT_APPOINTMENT_TEMPLATES[0], title: "Visite de soumission" }]);
+        canAccessBooking ? [] : [{ ...DEFAULT_APPOINTMENT_TEMPLATES[0], ...model.timing }]);
       if (avail && avail.length > 0) {
         setAvailability(
           avail.map((a: any) => ({
@@ -103,22 +109,14 @@ export default function BookingSettingsPage() {
           }))
         );
       } else {
-        // Default availability: Mon-Fri 8-17
-        setAvailability(
-          [1, 2, 3, 4, 5].map((d) => ({
-            day_of_week: d,
-            start_time: "08:00",
-            end_time: "17:00",
-            is_active: true,
-          }))
-        );
+        setAvailability(model.hours);
       }
     })().catch(() => { if (!cancelled) setLoadError(true); });
     return () => { cancelled = true; };
   }, [session?.user?.id, canAccessBooking]);
 
   const addTemplate = (template: Partial<AppointmentType>) => {
-    setTypes((prev) => [...prev, { ...template, sort_order: prev.length }]);
+    setTypes((prev) => [...prev, { ...template, ...(template.category==="estimate"?defaults.timing:{}), sort_order: prev.length }]);
     setEditingIndex(types.length);
   };
 
@@ -160,62 +158,32 @@ export default function BookingSettingsPage() {
           const table = supabase.from("booking_appointment_types");
           const result = type.id
             ? await table.update(timings[i]).eq("contractor_id", contractorId).eq("id", type.id).select("id").single()
-            : await table.insert({ contractor_id: contractorId, title: "Visite de soumission",
+            : await table.insert({ contractor_id: contractorId, title: "Soumission gratuite", ...defaults.timing,
                 category: "estimate", slug: "soumission-gratuite", ...timings[i] }).select("id").single();
           if (result.error) throw result.error;
           if (!type.id) updateType(i, { id: result.data.id });
         }
       } else {
-        // Enable booking
-        await supabase
-          .from("contractors")
-          .update({ booking_enabled: true, booking_page_published: true } as any)
-          .eq("id", contractorId);
-
-        // Delete existing types and recreate
-        await supabase.from("booking_appointment_types").delete().eq("contractor_id", contractorId);
-
-        if (types.length > 0) {
-          const inserts = types.map((t, i) => ({
-            contractor_id: contractorId,
-            title: t.title ?? "Sans titre",
-            slug: t.slug ?? `type-${i}`,
-            category: t.category ?? "general",
-            short_description: t.short_description ?? null,
-            long_description: t.long_description ?? null,
-            duration_minutes: t.duration_minutes ?? 60,
-            buffer_before_minutes: t.buffer_before_minutes ?? 0,
-            buffer_after_minutes: t.buffer_after_minutes ?? 15,
-            travel_padding_minutes: t.travel_padding_minutes ?? 15,
-            color: t.color ?? "#3B82F6",
-            icon: t.icon ?? "calendar",
-            price_type: t.price_type ?? "free",
-            price_amount: t.price_amount ?? 0,
-            is_free: t.is_free ?? true,
-            location_mode: t.location_mode ?? "client_address",
-            availability_mode: t.availability_mode ?? "standard",
-            requires_photos: t.requires_photos ?? false,
-            requires_documents: t.requires_documents ?? false,
-            requires_prequalification: t.requires_prequalification ?? false,
-            allows_same_day: t.allows_same_day ?? false,
-            min_notice_hours: t.min_notice_hours ?? 4,
-            max_daily_count: t.max_daily_count ?? 5,
-            is_active: t.is_active ?? true,
-            sort_order: i,
-          }));
-
-          const { error } = await supabase.from("booking_appointment_types").insert(inserts);
-          if (error) throw error;
-        }
-
+        // Keep appointment IDs, public links and existing bookings intact.
+        const {data,error}=await supabase.rpc("save_booking_configuration" as never,{
+          p_contractor_id:contractorId,p_types:types.map((t,i)=>({...t,sort_order:i})),p_availability:availability,
+        } as never);
+        if(error) throw error;
+        const saved=data as unknown as {types:AppointmentType[]};
+        setTypes(saved.types);
       }
-
-      // Upsert availability
-      const { error: hoursError } = await supabase.from("booking_availability").upsert(
-        availability.map(a => ({ ...a, contractor_id: contractorId })),
-        { onConflict: "contractor_id,day_of_week" }
-      );
-      if (hoursError) throw hoursError;
+      if(!canAccessBooking){
+        const {error}=await supabase.from("booking_availability").upsert(
+          availability.map(a=>({...a,contractor_id:contractorId})),{onConflict:"contractor_id,day_of_week"});
+        if(error) throw error;
+      }
+      if(types.some(t=>!t.id && t.category==="estimate")){
+        const {error}=await supabase.from("contractor_booking_rules").upsert({
+          contractor_id:contractorId, max_evenings_per_week:defaults.max_evenings_per_week,
+          max_travel_minutes:defaults.max_travel_minutes, prefer_compact_schedule:defaults.prefer_compact_schedule
+        },{onConflict:"contractor_id",ignoreDuplicates:true});
+        if(error) throw error;
+      }
 
       toast.success("Configuration sauvegardée!");
     } catch (err) {
@@ -260,6 +228,7 @@ export default function BookingSettingsPage() {
             </Button>
           </div>
 
+          {types.some(t=>t.id && ["estimate","evaluation"].includes(t.category??"")) && <EstimateRules contractorId={contractorId}/>}
           {calendar?.connected ? <p role="status">Google Agenda connecté{calendar.delegated?" par délégation":""}</p> :
             <a className="block underline text-primary" href="/calendar/connect?role=contractor">{calendar?"Connecter Google Agenda":"Vérifier Google Agenda"}</a>}
           {canAccessBooking ? (
