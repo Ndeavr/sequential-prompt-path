@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { bookingAvailabilityQuery } from '@/lib/bookingAvailability';
 import { Link, useParams } from 'react-router-dom';
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -13,7 +11,7 @@ import { usePublicContractorProfile } from '@/hooks/usePublicContractors';
 import { ISR_DRAFT_KEY, parseIsrDraft } from '@/lib/isrCampaign';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { fetchAppointmentTypes, type AppointmentType } from '@/services/bookingSlotEngine';
+import { computeSmartSlots, fetchAppointmentTypes, type AppointmentType } from '@/services/bookingSlotEngine';
 import { localDate, selectSuggestions, type BookingPeriod, type DayPreference, type PublishedSlot } from '@/lib/bookingSuggestions';
 
 const inputClass = 'w-full min-h-12 rounded-xl border border-input bg-background px-3 py-2';
@@ -23,9 +21,7 @@ const formatSlot = (iso:string) => new Date(iso).toLocaleString('fr-CA',{timeZon
 export default function BookingPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-  // Start before address selection; fetchQuery below shares this in-flight request.
-  useQuery({ ...bookingAvailabilityQuery(id), enabled: !!id });
+
   const { data: contractor, isLoading } = usePublicContractorProfile(id);
   const { data: properties = [] } = useProperties();
   const create = useCreateAppointment();
@@ -43,6 +39,7 @@ export default function BookingPage() {
   const [checked,setChecked] = useState(false);
   const [checking,setChecking] = useState(false);
   const [message,setMessage] = useState('');
+  const [offset,setOffset] = useState(0);
   const [slots,setSlots] = useState<PublishedSlot[]>([]);
   const [selected,setSelected] = useState<PublishedSlot|null>(null);
   const [sent,setSent] = useState(false);
@@ -75,20 +72,34 @@ export default function BookingPage() {
     supabase.from('homeowner_addresses').select('id, full_address, city').eq('homeowner_id',user.id).then(({data})=>{if(live)setSavedAddresses(data??[]);});
     return ()=>{live=false;};
   },[user?.id]);
-  useEffect(()=>{generation.current++;setChecked(false);setChecking(false);setSlots([]);setSelected(null);setMessage('');},[id,address,city,typeId,period,time]);
+  useEffect(()=>{generation.current++;setChecked(false);setChecking(false);setSlots([]);setOffset(0);setSelected(null);setMessage('');},[id,address,city,typeId,period,time]);
   useEffect(()=>()=>{generation.current++;},[]);
+  async function findOptions() {
+    if(!type) throw new Error("Choisissez un type de rendez-vous.");
+    const now=new Date();
+    const result=await computeSmartSlots({contractorId:id,appointmentTypeId:type.id,dateFrom:now,
+      dateTo:new Date(+now+16*86400000),visitCity:city.trim(),forRouteCheck:true});
+    const candidates=selectSuggestions(result.slots.map(s=>({
+      id:s.start.toISOString(),starts_at:s.start.toISOString(),ends_at:s.end.toISOString()
+    })),period,time,duration,now,true);
+    const byTime=new Map(candidates.map(s=>[Date.parse(s.starts_at),s]));
+    const {data,error}=await supabase.functions.invoke('booking-route-options',{body:{
+      id,typeId:type.id,address:address.trim(),city:city.trim(),starts:[...byTime.keys()]
+    }});
+    if(error||!Array.isArray(data?.starts))throw new Error("Agenda indisponible. Transmettez vos disponibilités à l’entrepreneur.");
+    return Array.from(new Set<number>(data.starts)).map(n=>byTime.get(n)).filter((s):s is PublishedSlot=>!!s);
+  }
   async function check() {
     if(!address.trim()||!city.trim())return;
     const request=++generation.current;
-    setChecking(true);setChecked(false);setMessage('');setSlots([]);setSelected(null);
+    setChecking(true);setChecked(false);setMessage('');setSlots([]);setOffset(0);setSelected(null);
     try {
       if(!duration)throw new Error('Les types et durées de rendez-vous doivent être renseignés par cet entrepreneur.');
-      const data = await queryClient.fetchQuery(bookingAvailabilityQuery(id));
+      const proposals=await findOptions();
       if(request!==generation.current)return;
-      const proposals=selectSuggestions(data??[],period,time,duration);
       setSlots(proposals);
-      setMessage(proposals.length ? 'Plages publiées par l’entrepreneur. L’heure et le déplacement à votre adresse restent à confirmer.' : 'Aucune plage publiée ne correspond à vos préférences dans les 10 prochains jours. Essayez un autre moment de la journée ou transmettez vos disponibilités.');
-    }catch(e){if(request===generation.current)setMessage(e instanceof Error?e.message:'Impossible de vérifier les disponibilités.');}
+      setMessage(proposals.length ? "Choisissez une plage. L’entrepreneur confirmera votre demande." : "Aucune plage compatible vérifiée. Modifiez vos préférences ou transmettez vos disponibilités.");
+    }catch{if(request===generation.current)setMessage("Les disponibilités ne sont pas encore synchronisées ou le trajet reste à vérifier. Transmettez vos préférences.");}
     finally{if(request===generation.current){setChecking(false);setChecked(true);}}
   }
   async function submit() {
@@ -96,8 +107,11 @@ export default function BookingPage() {
     setMessage('');
     try {
       if(selected){
-        const {data,error}=await supabase.from('appointment_slots').select('id').eq('id',selected.id).eq('contractor_id',id).eq('status','available').maybeSingle();
-        if(error||!data){setSelected(null);setChecked(false);throw new Error('Cette plage doit être revérifiée. Cliquez sur Vérifier les disponibilités.');}
+        const request=++generation.current;
+        setChecking(true);
+        const fresh=await findOptions().finally(()=>{if(request===generation.current)setChecking(false);});
+        if(request!==generation.current)return;
+        if(!fresh.some(s=>s.id===selected.id)){setSlots([]);setSelected(null);setChecked(false);throw new Error('Cette plage doit être revérifiée. Cliquez sur Vérifier les disponibilités.');}
       }
       await create.mutateAsync({contractor_id:id,property_id:addressKey.startsWith('property:')?addressKey.slice(9):undefined,preferred_date:selected?localDate(selected.starts_at):undefined,preferred_time_window:time,project_category:type?.category||(isISR?'isolation':'inspection'),timeline:period,contact_preference:'email',notes:[`Type de rendez-vous : ${title}`,`Adresse de l’intervention : ${address.trim()}, ${city.trim()}`,`Période : ${periods.find(p=>p[0]===period)?.[1]}`,selected?`Plage demandée (à confirmer) : ${formatSlot(selected.starts_at)}`:'Heure à convenir',notes].filter(Boolean).join('\n')});
       setSent(true);
@@ -113,8 +127,14 @@ export default function BookingPage() {
       <fieldset disabled={!address.trim()||!city.trim()} className="space-y-3 disabled:opacity-50"><legend className="mb-3 font-medium">Quand êtes-vous disponible?</legend><div className="flex flex-wrap gap-2">{periods.map(([value,label])=><Button key={value} type="button" variant={period===value?'default':'outline'} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</Button>)}</div><Label htmlFor="day-time">Moment de la journée</Label><select id="day-time" className={inputClass} value={time} onChange={e=>setTime(e.target.value as DayPreference)}><option value="flexible">Flexible</option><option value="morning">Matin</option><option value="afternoon">Après-midi</option><option value="evening">Soirée</option></select></fieldset>
       <Button className="w-full" disabled={checking||typesLoading||!contractor||!address.trim()||!city.trim()||(!type&&types.length>0)} onClick={check}>{checking?'Vérification des disponibilités…':'Vérifier les disponibilités'}</Button>
       <div aria-live="polite">{message&&<p className="text-sm">{message}</p>}</div>
-      {!!slots.length&&<div className="grid gap-3">{slots.map(s=><button type="button" key={s.id} aria-pressed={selected?.id===s.id} onClick={()=>setSelected(s)} className={`min-h-16 rounded-xl border p-4 text-left ${selected?.id===s.id?'border-primary bg-primary/10 ring-2 ring-primary':'border-border'}`}><span className="block font-semibold capitalize">{formatSlot(s.starts_at)}</span><span className="text-sm">{duration} minutes · Heure du Québec</span></button>)}</div>}
-      {checked&&<div className="space-y-4"><Label htmlFor="booking-notes">Un détail à ajouter? (facultatif)</Label><Textarea id="booking-notes" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Accès à l’entretoit, problème observé…"/><Button className="w-full" disabled={create.isPending||(slots.length>0&&!selected)} onClick={submit}>{create.isPending?'Enregistrement…':selected?'Demander ce créneau':'Transmettre mes disponibilités'}</Button></div>}
+      {!!slots.length&&<div className="grid gap-3">{slots.slice(offset,offset+3).map(s=><button type="button" key={s.id} disabled={checking} aria-pressed={selected?.id===s.id} onClick={()=>setSelected(s)} className={`min-h-16 rounded-xl border p-4 text-left ${selected?.id===s.id?'border-primary bg-primary/10 ring-2 ring-primary':'border-border'}`}><span className="block font-semibold capitalize">{formatSlot(s.starts_at)}</span><span className="text-sm">{duration} minutes · Heure du Québec</span></button>)}</div>}
+      {slots.length>3&&<div className="flex flex-wrap gap-2">
+        {offset>0&&<Button variant="outline" disabled={checking} onClick={()=>{setOffset(offset-3);setSelected(null);}}>Précédentes</Button>}
+        {offset+3<slots.length&&<Button disabled={checking} variant="outline" onClick={()=>{setOffset(offset+3);setSelected(null);}}>
+          {slots.length-offset>=6?"Voir les 3 prochaines plages":"Voir les autres plages"}
+        </Button>}
+      </div>}
+      {checked&&<div className="space-y-4"><Label htmlFor="booking-notes">Un détail à ajouter? (facultatif)</Label><Textarea id="booking-notes" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Accès à l’entretoit, problème observé…"/><Button className="w-full" disabled={checking||create.isPending||(slots.length>0&&!selected)} onClick={submit}>{create.isPending?'Enregistrement…':selected?'Demander ce créneau':'Transmettre mes disponibilités'}</Button></div>}
     </section>
   </div></DashboardLayout>;
 }
