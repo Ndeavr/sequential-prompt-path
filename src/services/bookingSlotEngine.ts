@@ -113,6 +113,8 @@ export interface SlotEngineInput {
   dnaMatchScore?: number;
   /** Homeowner explicitly asked for an evening: only visits ending after rules.eveningAfter. */
   eveningOnly?: boolean;
+  // Route filtering needs the whole search window before pagination.
+  forRouteCheck?: boolean;
 }
 
 export interface SlotEngineOutput {
@@ -517,6 +519,10 @@ export function computeSlotsFromData(
     if (!rawSlots[0].badges.includes("best_overall")) {
       rawSlots[0].badges.unshift("best_overall");
     }
+  }
+
+  if (input.forRouteCheck) {
+    return { slots: rawSlots, recommendedSlot: null, alternativeTypes: [] };
   }
 
   // Limit per day
