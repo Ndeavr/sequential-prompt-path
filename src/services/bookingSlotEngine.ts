@@ -97,6 +97,8 @@ export interface ExternalBusyWindow {
   ends_at: string;
 }
 
+export const ISR_BOOKING_ID = "0abadcb7-3524-4db0-92ff-a73db8a443be";
+
 export interface SlotEngineInput {
   contractorId: string;
   appointmentTypeId: string;
@@ -474,8 +476,18 @@ export function computeSlotsFromData(
     }
   }
 
-  // Sort by score descending
-  rawSlots.sort((a, b) => b.score - a.score);
+  // Prefer fixed starts only AFTER all travel, buffer and calendar checks.
+  const single = input.contractorId === ISR_BOOKING_ID;
+  if (single) {
+    const preferred = (slot: SlotCandidate) => {
+      const {hour, minute} = zonedParts(slot.start);
+      return Number(minute === 0 && [11, 13, 15, 17].includes(hour));
+    };
+    rawSlots.sort((a,b) => preferred(b) - preferred(a) ||
+      b.score - a.score || a.start.getTime() - b.start.getTime());
+  } else {
+    rawSlots.sort((a, b) => b.score - a.score);
+  }
 
   // Mark top slot
   if (rawSlots.length > 0) {
@@ -491,6 +503,10 @@ export function computeSlotsFromData(
   const filteredSlots = rawSlots.filter((s) => {
     const dayKey = zonedDayKey(s.start);
     dayCount[dayKey] = (dayCount[dayKey] || 0) + 1;
+    if (single) {
+      const visits = existingBookings.filter(b => zonedDayKey(new Date(b.scheduled_start)) === dayKey).length;
+      return dayCount[dayKey] === 1 && visits < maxPerDay;
+    }
     return dayCount[dayKey] <= maxPerDay * 2;
   });
 
