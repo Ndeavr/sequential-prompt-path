@@ -12,10 +12,48 @@ Deno.serve(async (req) => {
     if (!auth?.startsWith("Bearer ")) return json({ error: "authentication_required" }, 401);
     const url = Deno.env.get("SUPABASE_URL")!;
     const client = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+    const body = await req.json().catch(() => ({}));
+    if (body?.action === "direct_receipt") {
+      // Read-only. Neither a booking id nor a contractor-visible digest is a receipt.
+      const skip = () => json({ ad_measurable: false });
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (typeof body.id !== "string" || !uuid.test(body.id) ||
+          typeof body.nonce !== "string" || !uuid.test(body.nonce)) return skip();
+      const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      let account = "guest";
+      const publicClient = auth === "Bearer " + Deno.env.get("SUPABASE_ANON_KEY") ||
+        (auth.startsWith("Bearer sb_publishable_") && auth.slice(7) === req.headers.get("apikey"));
+      if (body.guest !== true || !publicClient) {
+        const { data: { user: owner }, error } = await client.auth.getUser();
+        if (error || !owner || owner.app_metadata?.e2e_test === true ||
+            !(owner.email_confirmed_at || owner.phone_confirmed_at)) return skip();
+        const roles = await db.from("user_roles").select("role").eq("user_id",owner.id).eq("role","admin").limit(1);
+        if (roles.error || roles.data?.length !== 0) return skip();
+        account = owner.id;
+      }
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([body.id,body.nonce,account].join(":")));
+      const digest = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
+      const { data: row, error } = await db.from("smart_bookings")
+        .select("contractor_id,appointment_type_id,created_at,updated_at,confirmed_at,cancelled_at,client_email,client_name")
+        .eq("id",body.id).eq("source","public_page").eq("source_campaign","peinture_interieure")
+        .eq("source_detail","chatgpt-paid-v1:" + digest).eq("status","confirmed").maybeSingle();
+      if (error || !row || row.cancelled_at ||
+          /(^|\s)(test|qa|demo|démo|essai|fictif)(\s|$)/i.test(row.client_name ?? "") ||
+          /@(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid))$/i.test(row.client_email ?? "")) return skip();
+      const created = Date.parse(row.created_at), confirmed = Date.parse(row.confirmed_at ?? row.updated_at);
+      if (!(created > Date.now() - 30 * 86400000 && confirmed > created && confirmed <= Date.now() &&
+          Date.parse(row.updated_at) > created)) return skip();
+      const [company, visit] = await Promise.all([
+        db.from("contractors").select("user_id").eq("id",row.contractor_id).eq("slug","la-boite-a-outils").maybeSingle(),
+        db.from("booking_appointment_types").select("id").eq("id",row.appointment_type_id)
+          .eq("contractor_id",row.contractor_id).eq("slug","soumission-gratuite").eq("is_free",true).maybeSingle(),
+      ]);
+      if (company.error || !company.data || company.data.user_id === account || visit.error || !visit.data) return skip();
+      return json({ booking_id: body.id, status: "confirmed", ad_measurable: true });
+    }
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user || !(user.email_confirmed_at || user.phone_confirmed_at)) return json({ error: "verified_account_required" }, 401);
 
-    const body = await req.json().catch(() => ({}));
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const attribution = cleanAttribution(body.attribution);
     // Advertising conversions exclude administrators and QA accounts; internal notices are unaffected.
