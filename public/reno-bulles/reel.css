@@ -1,0 +1,19 @@
+body.orbit-experience #bubblePage #claraUniverse .crystal-stage {
+ background:radial-gradient(circle at 26% 13%,#a4bdff,transparent 14%),radial-gradient(circle at 50% 57%,#151f58 30%,#3444a6 61%,#899fff 73%)!important;
+ box-shadow:inset 0 0 12px #bacaff,0 0 0 2px #a7cfff,0 0 0 6px #111e43,0 0 0 7px #60f3ee,0 0 32px #526aff66!important;
+}
+body.orbit-experience #bubblePage #claraUniverse .clara-name {
+ border:0;padding:0;line-height:1.1;display:grid;justify-items:center;gap:2px
+}
+.rb-smile {width:40px;height:26px;display:block;flex:none}
+#claraUniverse[data-matched=true] .rb-smile {height:18px}
+body.orbit-experience #orbitCandidates .satellite.recommended-pro {
+ background:radial-gradient(circle at 24% 16%,#bcffff,transparent 14%),radial-gradient(circle,#003456 32%,#00598d 62%,#00cdff)!important;
+ box-shadow:inset 0 0 13px #5aeaff,0 0 0 2px #49faff,0 0 26px #00ccff55!important;color:white!important
+}
+@media(prefers-reduced-motion:no-preference){
+ .rb-smile rect:first-child{transform-box:fill-box;transform-origin:center;animation:rb-wink 5s infinite}
+ [data-matched=true] .rb-smile rect:first-child{animation:rb-wink-now .55s both}
+ @keyframes rb-wink{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.13)}}
+ @keyframes rb-wink-now{50%{transform:scaleY(.13)}}
+}
