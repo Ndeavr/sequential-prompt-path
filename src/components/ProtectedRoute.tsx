@@ -113,6 +113,10 @@ const ProtectedRoute = ({ children, requiredRole, anyRole }: ProtectedRouteProps
     return <>{children}</>;
   }
 
+  // Both roles may coexist. Keep direct calendar links in the signed-in contractor's account.
+  if (requiredRole === "contractor" && roles?.includes("contractor") &&
+      location.pathname === "/pro/booking-settings") return <>{children}</>;
+
   if (!anyRole && requiredRole && role !== requiredRole) {
     return <Navigate to={getDefaultRedirectForRole(role)} replace />;
   }
