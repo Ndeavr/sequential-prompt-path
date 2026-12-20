@@ -253,8 +253,17 @@ function PaintingHumanHelp({ en }: { en: boolean }) {
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") setVisible(false);
     };
+    const resume = (event: Event) => {
+      if (event.target instanceof Element && !event.target.closest("#humanHelp")) setVisible(false);
+    };
     document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
+    document.addEventListener("pointerdown", resume);
+    document.addEventListener("focusin", resume);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", resume);
+      document.removeEventListener("focusin", resume);
+    };
   }, [visible]);
 
   if (!visible) return null;
