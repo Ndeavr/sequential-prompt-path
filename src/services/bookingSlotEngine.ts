@@ -509,6 +509,8 @@ export function computeSlotsFromData(
       if (!appointmentType.allows_same_day && todayKey === slotDay) continue;
       // Lunch block check
       if (isInLunchBlock(slotStart, slotEnd)) continue;
+      // Count held appointments, independently of the number of displayed options.
+      if (heavyOnDay >= appointmentType.max_daily_count) continue;
       // Max daily heavy appointments
       if (duration >= 90 && heavyOnDay >= SLOT_DEFAULTS.maxHeavyPerDay) continue;
 
