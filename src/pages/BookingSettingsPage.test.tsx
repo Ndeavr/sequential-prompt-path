@@ -9,7 +9,7 @@ vi.mock("@/hooks/useContractorPlan", () => ({useContractorPlan: () => ({canAcces
 vi.mock("@/components/booking/ClaraBookingPreferences", () => ({default: () => <div>Clara</div>}));
 vi.mock("@/components/booking/RevenueAnalyticsDashboard", () => ({RevenueAnalyticsDashboard: () => <div>Analytics</div>}));
 vi.mock("@/components/booking/PricingRulesManager", () => ({PricingRulesManager: () => <div>Pricing</div>}));
-vi.mock("@/integrations/supabase/client", () => ({supabase:{from:(table:string) => {
+vi.mock("@/integrations/supabase/client", () => ({supabase:{functions:{invoke:async()=>({data:{connected:false}})},from:(table:string) => {
   const chain = {
     select: () => chain, eq: () => chain, data: [],
     single: async () => ({ data: { id:db.id } }),
