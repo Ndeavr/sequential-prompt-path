@@ -68,7 +68,7 @@ export function buildServiceLocationPage(
     label: `${service.name} à ${nc.name}`,
   }));
 
-  const searchUrl = `/search?specialty=${encodeURIComponent(service.contractorType)}&city=${encodeURIComponent(city.name)}`;
+  const searchUrl = `/conversation?q=${encodeURIComponent(`${service.name} à ${city.name}`)}&lang=fr`;
 
   // JSON-LD structured data
   const jsonLd = {
@@ -166,7 +166,7 @@ export function buildProblemLocationPage(
     label: `${problem.name} à ${nc.name}`,
   }));
 
-  const searchUrl = `/search?specialty=${encodeURIComponent(problem.contractorTypes[0] ?? "")}&city=${encodeURIComponent(city.name)}`;
+  const searchUrl = `/conversation?q=${encodeURIComponent(`${problem.name} à ${city.name}`)}&lang=fr`;
 
   // JSON-LD structured data
   const jsonLd = {

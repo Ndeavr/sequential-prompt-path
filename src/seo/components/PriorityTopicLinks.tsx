@@ -17,7 +17,7 @@ interface PriorityTopicLinksProps {
 
 const PriorityTopicLinks = ({
   variant = "light",
-  heading = "Sujets les plus consultés au Québec",
+  heading = "Services et guides utiles au Québec",
   className = "",
 }: PriorityTopicLinksProps) => {
   const isDark = variant === "dark";

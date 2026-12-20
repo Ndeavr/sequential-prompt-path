@@ -15,6 +15,11 @@ export interface PriorityPage {
 }
 
 export const PRIORITY_PAGES: PriorityPage[] = [
+  { to: "/s/montreal/isolation-entretoit", label: "Isolation d’entretoit à Montréal" },
+  { to: "/subventions/renoclimat", label: "Isolation et calculateur Rénoclimat" },
+  { to: "/plus-de-contrats", label: "Trouver des contrats de rénovation au Québec" },
+  { to: "/croissance", label: "Calculer ses besoins en rendez-vous pour 2027" },
+  { to: "/verifier-entrepreneur", label: "Vérifier un entrepreneur au Québec" },
   { to: "/guides/entretien-drain-francais", label: "Entretien du drain français : guide complet" },
   { to: "/services/drain-francais/montreal", label: "Drain français à Montréal" },
   { to: "/services/drain-francais/laval", label: "Drain français à Laval" },

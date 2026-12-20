@@ -23,6 +23,8 @@ import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import ContractorLandingCta from "@/components/growth/ContractorLandingCta";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
+import { ATTIC_ROUTES } from "@/data/atticGuides";
+import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
 
 interface FaqItem {
   question: string;
@@ -93,6 +95,8 @@ export default function SeoPageRenderer() {
   const faqItems: FaqItem[] = (page.faq_json as unknown as FaqItem[]) || [];
   const internalLinks: string[] = (page.internal_links as unknown as string[]) || [];
   const schemaJson = page.schema_json;
+  const isMontrealAttic = page.slug === "montreal/isolation-entretoit";
+  const atticClaraUrl = `/conversation?q=${encodeURIComponent("Isolation d'entretoit à Montréal")}&lang=fr`;
 
   // Build JSON-LD script content
   const jsonLdContent = Array.isArray(schemaJson)
@@ -159,6 +163,19 @@ export default function SeoPageRenderer() {
             )}
           </div>
         </motion.div>
+
+        {isMontrealAttic && (
+          <section className="rounded-xl border bg-card p-5 mb-8 space-y-3">
+            <h2 className="text-xl font-semibold">Préparer votre projet d’isolation à Montréal</h2>
+            <p className="text-muted-foreground">Clara vous aide à préciser vos travaux et à trouver un entrepreneur compatible selon les disponibilités.</p>
+            <Button asChild><Link to={atticClaraUrl} onClick={() => trackCopilotEvent("clara_chat_opened", { source: "seo_attic_montreal" })}>Parler à Clara <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+            <ul className="space-y-2 text-sm">
+              <li><Link className="underline" to={ATTIC_ROUTES.grant.fr}>Calculer l’aide Rénoclimat</Link></li>
+              <li><Link className="underline" to={ATTIC_ROUTES.r.fr}>Comprendre la valeur R de l’entretoit</Link></li>
+              <li><Link className="underline" to={ATTIC_ROUTES.materials.fr}>Comparer les isolants d’entretoit</Link></li>
+            </ul>
+          </section>
+        )}
 
         {/* Body */}
         {page.body_md && (

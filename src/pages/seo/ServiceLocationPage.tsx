@@ -54,6 +54,7 @@ const ServiceLocationPage = () => {
         title={data.metaTitle}
         description={data.metaDescription}
         canonical={canonicalUrl}
+        includeAlternates={false}
         ogImage={imageSet?.hero}
         ogType="article"
       />
@@ -195,7 +196,7 @@ const ServiceLocationPage = () => {
               </div>
               <Button asChild className="mt-5 w-full sm:w-auto">
                 <Link to={data.searchUrl}>
-                  Voir les entrepreneurs en {data.contractorType}
+                  Parler à Clara pour mon projet
                   <ArrowRight className="h-4 w-4 ml-2" />
                 </Link>
               </Button>
