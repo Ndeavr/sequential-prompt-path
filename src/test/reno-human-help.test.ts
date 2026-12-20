@@ -67,6 +67,7 @@ describe('Existing Réno-Bulles phone help',()=>{
  });
  it('tracks a call click separately without lead, appointment or network calls',()=>{
   const panel=boot();const network=vi.spyOn(window,'fetch');vi.advanceTimersByTime(20000);
+  expect(panel.querySelector('a')!.getAttribute('href')).toBe('tel:4503286776');
   panel.querySelector('a')!.addEventListener('click',e=>e.preventDefault());
   panel.querySelector('a')!.click();panel.querySelector('a')!.click();
   expect(funnel.mock.calls).toEqual([['phone_help_shown'],['phone_help_call']]);

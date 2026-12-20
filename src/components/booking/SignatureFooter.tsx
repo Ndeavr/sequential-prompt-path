@@ -7,6 +7,7 @@ import { Shield, ExternalLink } from "lucide-react";
 interface SignatureFooterProps {
   companyName: string;
   phone?: string;
+  phoneDisplay?: string;
   email?: string;
   city?: string;
   bookingUrl?: string;
@@ -16,6 +17,7 @@ interface SignatureFooterProps {
 export function SignatureFooter({
   companyName,
   phone,
+  phoneDisplay,
   email,
   city,
   bookingUrl,
@@ -42,7 +44,7 @@ export function SignatureFooter({
             <div className="flex flex-col gap-0.5">
               {phone && (
                 <a href={`tel:${phone}`} className="text-meta text-primary hover:underline">
-                  {phone}
+                  {phoneDisplay ?? phone}
                 </a>
               )}
               {email && (

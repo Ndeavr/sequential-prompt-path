@@ -1,4 +1,3 @@
-import { PUBLIC_PHONE } from "@/config/publicContact";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import PaintingAccountGate from "./PaintingAccountGate";
@@ -275,8 +274,8 @@ function PaintingHumanHelp({ en }: { en: boolean }) {
       {en ? "Prefer to speak to a person?" : "Vous préférez parler à un humain?"}
     </h2>
     <a className="grid min-h-11 place-items-center rounded-xl bg-[#72f1d5] font-bold text-[#062135]"
-      href={PUBLIC_PHONE.tel} onClick={() => setVisible(false)}>
-      {en ? "Call" : "Appeler le"} {PUBLIC_PHONE.display}
+      href="tel:4503286776" onClick={() => setVisible(false)}>
+      {en ? "Call" : "Appeler le"} 450 328-6776
     </a>
     <button type="button" className="min-h-11 w-full" onClick={() => setVisible(false)}>
       {en ? "Continue with Clara" : "Continuer avec Clara"}

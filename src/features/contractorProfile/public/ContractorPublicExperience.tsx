@@ -6,6 +6,7 @@ import ProfessionalVerificationsCard from "@/components/compliance/ProfessionalV
 import ServiceTerritoryMap from "./ServiceTerritoryMap";
 import ProfileSummary, { areaLabel } from "./ProfileSummary";
 import { publicProfileAction } from "./profileAction";
+import { requestedContractorDisplay, requestedContractorCopy } from "@/lib/brand/canonicalContractor";
 import { useGold } from "@/features/gold/useGold";
 import GoldBadge from "@/features/gold/GoldBadge";
 import { useLanguage } from "@/components/ui/LanguageToggle";
@@ -56,7 +57,11 @@ const tabs = [
 ] as const;
 
 export default function ContractorPublicExperience({ profileData, compact = false }: { profileData: ProfileData; compact?: boolean }) {
-  const contractor = profileData.contractor ?? profileData;
+  const record = profileData.contractor ?? profileData;
+  const display = requestedContractorDisplay(record);
+  const contractor = { ...record, business_name: display.name, specialty: display.specialty,
+    phone: display.phone, description: requestedContractorCopy(record.slug, record.description) };
+  const painting = contractor.slug === "la-boite-a-outils";
   const contractorId = contractor.id;
   const { lang } = useLanguage();
   const fr = lang === "fr";
@@ -71,7 +76,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const projects = profileData.projects ?? queriedProjects;
   const areas = profileData.service_areas ?? [];
   const services = profileData.services ?? [];
-  const serviceNames = Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).filter((s): s is string => !!s)));
+  const serviceNames = Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).map(s => requestedContractorCopy(contractor.slug, s)).filter((s): s is string => !!s)));
   const media = useMemo(() => profileData.media ?? [], [profileData.media]);
   const awards = media.filter(m => m.media_type === "award" && m.public_url);
   const videos = media.filter(m => m.media_type === "video" && m.public_url);
@@ -127,6 +132,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
           <div className="min-w-0">
             <p className="mb-5 text-sm font-semibold text-primary">{contractor.specialty || t("Votre projet, votre professionnel", "Your project, your professional")}</p>
             <ProfileSummary name={contractor.business_name ?? ""} logoUrl={logoBroken ? null : logoUrl} onLogoError={() => setLogoBroken(true)} publicStatus={contractor.public_status} area={areaLabel(areas.find(a => a.is_primary)?.city_name ?? areas[0]?.city_name ?? contractor.city, areas.length, lang)} lang={lang} />
+            {painting && <a href={`tel:${display.phone}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline"><Phone className="h-4 w-4" aria-hidden />{display.phoneDisplay}</a>}
             {contractor.description && <p className="mt-5 whitespace-pre-line break-words text-base leading-relaxed text-text-body">{contractor.description}</p>}
             <div className={`mt-6 space-y-3 ${compact ? "" : "lg:max-w-sm"}`}>{actions}</div>
           </div>
@@ -167,6 +173,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
           </div></section>}
           {(areas.length > 0 || contractor.city) && <section ref={node => { sectionRefs.current.territory = node; }} className="profile-section" aria-labelledby="territory-title"><h2 id="territory-title">{t("Près de votre projet", "Near your project")}</h2><ServiceTerritoryMap businessName={contractor.business_name} areas={areas} fallbackCity={contractor.city} illustrationSrc={contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" ? "/images/territories/montreal-laval-rive-sud.png" : undefined} /></section>}
           <section className="profile-section"><h2>{t("Votre prochaine étape", "Your next step")}</h2><div className="mt-5 max-w-sm space-y-3">{claraAction}</div>
+            {painting && <a href={`tel:${display.phone}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline"><Phone className="h-4 w-4" aria-hidden />{display.phoneDisplay}</a>}
             {(contractor.legal_name || contractor.website) && <div className="mt-5 space-y-2 text-sm text-text-secondary">{contractor.legal_name && <p>{contractor.legal_name}</p>}{publicProfileAction({ website: contractor.website }, lang)?.href && <a href={publicProfileAction({ website: contractor.website }, lang)?.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-primary underline">{t("Site officiel", "Official website")}<ExternalLink className="h-4 w-4" /></a>}</div>}
             <div className="mt-5"><GoldBadge member={gold.data} registeredAt={contractor.unpro_registered_at} lang={lang} /></div>
           </section>

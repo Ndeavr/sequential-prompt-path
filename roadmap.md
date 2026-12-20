@@ -1,4 +1,5 @@
 # Roadmap — P0 contractor acquisition golden path
+- [x] Déc-20 fiches ciblées : libellés peinture/ISR, téléphone direct peinture et aide UNPRO; 33 tests et neuf parcours mobiles simulés réussis, compilation OK. Sans déploiement, envoi réel, modification des données ou des calendriers.
 - [x] Déc-20 conversions peinture : attribution limitée aux UTM (aucun paramètre inconnu pris comme identifiant de clic), administrateurs et tests exclus des conversions par indication serveur, notifications internes conservées. Tests simulés. Fonction serveur et site non déployés/publiés.
 - [ ] `appointment_scheduled` peinture — attend un vrai parcours de confirmation de réservation rattaché à la campagne (les demandes restent « pending »; aucune confirmation côté propriétaire n'existe).
 - [x] Déc-20 aide peinture : pop-up téléphonique existant corrigé à 20 secondes d’inactivité, une fois/session, saisie/auth/voix protégées; affichage et clic mesurés séparément sans conversion. Tests simulés, aucun appel/SMS ni déploiement. Publication de ce complément non demandée.

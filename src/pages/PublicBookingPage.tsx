@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuthSession } from "@/stores/authSessionStore";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { readAtticBooking } from "@/services/atticProjectHandoff";
+import { requestedContractorDisplay, requestedContractorCopy } from "@/lib/brand/canonicalContractor";
 
 import { BookingHeroCard } from "@/components/booking/BookingHeroCard";
 import { TrustStrip } from "@/components/booking/TrustStrip";
@@ -168,7 +169,11 @@ export default function PublicBookingPage() {
       }
       setContractor(c as unknown as ContractorInfo);
 
-      const t = await fetchAppointmentTypes(c.id);
+      const t = (await fetchAppointmentTypes(c.id)).map(type => ({
+        ...type,
+        short_description: requestedContractorCopy(c.slug, type.short_description),
+        long_description: requestedContractorCopy(c.slug, type.long_description),
+      }));
       setTypes(t);
       setTypesLoaded(true);
 
@@ -353,6 +358,7 @@ export default function PublicBookingPage() {
   }
 
   const currentStepIndex = PROGRESS_STEPS.indexOf(step);
+  const display = requestedContractorDisplay(contractor);
   const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
   const googleMapsUrl = validatedGoogleMapsUrl(contractor.google_business_url);
   const showGoogleReviews = ["isolation-solution-royal", "la-boite-a-outils"].includes(contractor.slug ?? "")
@@ -401,13 +407,14 @@ export default function PublicBookingPage() {
           {/* Hero */}
           {step !== "confirmed" && (
             <motion.div
+              className={contractor.slug === "la-boite-a-outils" ? "[&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words" : undefined}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
               <BookingHeroCard
-                companyName={contractor.business_name}
-                specialty={contractor.specialty ?? undefined}
+                companyName={display.name ?? contractor.business_name}
+                specialty={display.specialty ?? undefined}
                 city={contractor.city ?? undefined}
                 logoUrl={contractor.logo_url ?? undefined}
                 rating={hasReviews && !showGoogleReviews ? contractor.rating : undefined}
@@ -415,6 +422,10 @@ export default function PublicBookingPage() {
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
                 isVerified={contractor.admin_verified === true || contractor.public_status === "verified_active"}
               />
+              {contractor.slug === "la-boite-a-outils" && (
+                <a className="flex min-h-11 items-center justify-center font-semibold text-primary underline"
+                  href={`tel:${display.phone}`}>{display.phoneDisplay}</a>
+              )}
               {showGoogleReviews && (
                 <a className="flex min-h-11 items-center justify-center gap-2 font-semibold hover:underline"
                   href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
@@ -442,9 +453,9 @@ export default function PublicBookingPage() {
                 ) : types.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-body text-muted-foreground">
-                      {contractor.phone ? (
+                      {display.phone ? (
                         <a className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-primary-foreground"
-                          href={`tel:${contractor.phone.replace(/[^+0-9]/g, "")}`}>
+                          href={`tel:${display.phone.replace(/[^+0-9]/g, "")}`}>
                           Appeler pour prendre rendez-vous
                         </a>
                       ) : "Réservation en ligne temporairement indisponible."}
@@ -660,7 +671,7 @@ export default function PublicBookingPage() {
             {step === "confirmed" && selectedType && selectedSlot && bookingId && (
               <motion.div key="confirmed" {...stepAnimation}>
                 <BookingConfirmationCard
-                  companyName={contractor.business_name}
+                  companyName={display.name ?? contractor.business_name}
                   appointmentTitle={selectedType.title}
                   date={selectedSlot.start.toLocaleDateString("fr-CA", {
                     weekday: "long",
@@ -670,7 +681,7 @@ export default function PublicBookingPage() {
                   })}
                   time={`${selectedSlot.start.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })} – ${selectedSlot.end.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}`}
                   address={address || undefined}
-                  phone={contractor.phone ?? undefined}
+                  phone={display.phoneDisplay ?? undefined}
                   bookingId={bookingId}
                   onDone={() => navigate("/")}
                 />
@@ -681,8 +692,9 @@ export default function PublicBookingPage() {
 
         {/* Signature Footer */}
         <SignatureFooter
-          companyName={contractor.business_name}
-          phone={contractor.phone ?? undefined}
+          companyName={display.name ?? contractor.business_name}
+          phone={display.phone ?? undefined}
+          phoneDisplay={display.phoneDisplay ?? undefined}
           city={contractor.city ?? undefined}
           bookingUrl={window.location.href}
           variant={step === "confirmed" ? "confirmation" : "page"}
