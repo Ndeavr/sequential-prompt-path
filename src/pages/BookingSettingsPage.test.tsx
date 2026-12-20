@@ -27,7 +27,7 @@ it.each(["painting","insulation","existing"])("free settings for %s",async id =>
   render(<HelmetProvider><BookingSettingsPage/></HelmetProvider>);
   await screen.findByText("Clara");
   expect(screen.queryByText(/Analytics|Pricing|Activer Réservation/)).toBeNull();
-  expect(screen.getByText("Connecter Google Agenda").getAttribute("href")).toBe("/calendar/connect?role=contractor");
+  expect((await screen.findByText("Connecter Google Agenda")).getAttribute("href")).toBe("/calendar/connect?role=contractor");
   fireEvent.change(screen.getByLabelText("Durée (min)"), {target:{value:"75"}});
   fireEvent.click(screen.getByText("Sauvegarder tout"));
   await waitFor(()=>expect(db.hours).toHaveBeenCalledOnce());
