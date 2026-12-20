@@ -200,9 +200,11 @@ export default function PublicBookingPage() {
   };
 
   const [refreshDates, setRefreshDates] = useState(0);
-  // One eligible visit per Québec day.
+  const routeAddress = simpleTimes && session?.user.id && step === "date" ? address.trim() : "";
+  const visitCity = simpleTimes ? (routeAddress ? city.trim() : "") : routeCity;
+  // Refresh only on the date screen, never on individual address keystrokes.
   useEffect(()=>{
-    if ((!simpleTimes && (!singleVisit || !routeCity)) || !selectedType || !contractor) return;
+    if (step !== "date" || (!simpleTimes && (!singleVisit || !routeCity)) || !selectedType || !contractor) return;
     let active=true;
     const now=new Date();
     const {year,month,day}=zonedParts(now);
@@ -211,13 +213,13 @@ export default function PublicBookingPage() {
     setSlots([]);
     setPageStart(0);
     computeSmartSlots({
-      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity:routeCity, paintingDay:simpleTimes,
-      dateFrom:now,dateTo:zonedWallTime(year,month,day+30,23,59)
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, paintingAddress:routeAddress,
+      dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
     }).then(result=>{if(active) setSlots(result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
-  },[routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates]);
+  },[routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
 
   // Compute slots when date changes
   useEffect(() => {
@@ -293,7 +295,9 @@ export default function PublicBookingPage() {
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          paintingDay:simpleTimes, visitCity:routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
+          paintingDay:simpleTimes, paintingStart:simpleTimes ? +selectedSlot.start : undefined,
+          paintingAddress:simpleTimes && session?.user.id ? address.trim() : undefined,
+          visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
         if (!fresh.slots.some(s => +s.start === +selectedSlot.start && +s.end === +selectedSlot.end)) {
           toast.error("Ce créneau n’est plus disponible. Choisissez une autre date.");
@@ -371,7 +375,9 @@ export default function PublicBookingPage() {
     } catch (err) {
       console.error(err);
       const msg = String((err as { message?: string })?.message ?? "");
-      if (msg.includes("evening_cap_reached")) {
+      if (simpleTimes && msg === "route_check_unavailable") {
+        toast.error("Impossible de vérifier ce créneau. Réessayez dans un instant.");
+      } else if (msg.includes("evening_cap_reached")) {
         toast.error("Cette soirée n'est plus disponible cette semaine. Choisissez une autre plage.");
         setSelectedSlot(null);
         if(singleVisit || simpleTimes) { chooseDate(); if(simpleTimes) setRefreshDates(v=>v+1); } else setStep("slots");
@@ -574,10 +580,10 @@ export default function PublicBookingPage() {
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
                     {routeError && <Button onClick={() => setRefreshDates(v=>v+1)}>{lang === "en" ? "Try again" : "Réessayer"}</Button>}
                     {pageStart+3 < slots.length && <Button variant="secondary" onClick={() => setPageStart(pageStart+3)}>
-                      {lang === "en" ? "More dates" : "Autres dates"}
+                      {lang === "en" ? "More options" : "Autres choix"}
                     </Button>}
                     {pageStart > 0 && <Button variant="ghost" onClick={() => setPageStart(pageStart-3)}>
-                      {lang === "en" ? "Previous dates" : "Dates précédentes"}
+                      {lang === "en" ? "Previous options" : "Choix précédents"}
                     </Button>}
                   </section>
                 ) : singleVisit ? (
