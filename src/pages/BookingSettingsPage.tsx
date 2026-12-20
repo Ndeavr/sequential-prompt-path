@@ -12,8 +12,6 @@ import { toast } from "sonner";
 import { DEFAULT_APPOINTMENT_TEMPLATES, type AppointmentType } from "@/services/bookingSlotEngine";
 import { useAuth } from "@/hooks/useAuth";
 import { useContractorPlan } from "@/hooks/useContractorPlan";
-import { SignatureLockedOverlay } from "@/components/booking/SignatureLockedOverlay";
-import { SignatureDowngradeBanner } from "@/components/booking/SignatureDowngradeBanner";
 import { RevenueAnalyticsDashboard } from "@/components/booking/RevenueAnalyticsDashboard";
 import { PricingRulesManager } from "@/components/booking/PricingRulesManager";
 import { RevenueSplitPreview } from "@/components/booking/RevenueSplitPreview";
@@ -42,9 +40,10 @@ const AVAILABILITY_MODES = [
 
 export default function BookingSettingsPage() {
   const { session } = useAuth();
-  const { canAccessBooking, planCode, planLabel, isLoading: planLoading } = useContractorPlan();
+  const { canAccessBooking, isLoading: planLoading } = useContractorPlan();
   const [contractorId, setContractorId] = useState<string | null>(null);
   const [types, setTypes] = useState<Partial<AppointmentType>[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
@@ -55,6 +54,9 @@ export default function BookingSettingsPage() {
 
   useEffect(() => {
     if (!session?.user?.id) return;
+    let cancelled = false;
+    setContractorId(null);
+    setLoadError(false);
     (async () => {
       const { data: c } = await supabase
         .from("contractors")
@@ -62,26 +64,27 @@ export default function BookingSettingsPage() {
         .eq("user_id", session.user.id)
         .single();
 
-      if (!c) return;
-      setContractorId(c.id);
+      if (!c) throw new Error("contractor");
 
       // Load types
-      const { data: existingTypes } = await supabase
+      const { data: existingTypes, error: typesError } = await supabase
         .from("booking_appointment_types")
         .select("*")
         .eq("contractor_id", c.id)
         .order("sort_order");
 
-      if (existingTypes && existingTypes.length > 0) {
-        setTypes(existingTypes as unknown as Partial<AppointmentType>[]);
-      }
 
       // Load availability
-      const { data: avail } = await supabase
+      const { data: avail, error: hoursError } = await supabase
         .from("booking_availability")
         .select("*")
         .eq("contractor_id", c.id);
 
+      if (cancelled) return;
+      if (typesError || hoursError) throw typesError || hoursError;
+      setContractorId(c.id);
+      setTypes(existingTypes?.length ? existingTypes as unknown as Partial<AppointmentType>[] :
+        canAccessBooking ? [] : [{ ...DEFAULT_APPOINTMENT_TEMPLATES[0], title: "Visite de soumission" }]);
       if (avail && avail.length > 0) {
         setAvailability(
           avail.map((a: any) => ({
@@ -102,8 +105,9 @@ export default function BookingSettingsPage() {
           }))
         );
       }
-    })();
-  }, [session?.user?.id]);
+    })().catch(() => { if (!cancelled) setLoadError(true); });
+    return () => { cancelled = true; };
+  }, [session?.user?.id, canAccessBooking]);
 
   const addTemplate = (template: Partial<AppointmentType>) => {
     setTypes((prev) => [...prev, { ...template, sort_order: prev.length }]);
@@ -130,61 +134,80 @@ export default function BookingSettingsPage() {
     setSaving(true);
 
     try {
-      // Enable booking
-      await supabase
-        .from("contractors")
-        .update({ booking_enabled: true, booking_page_published: true } as any)
-        .eq("id", contractorId);
-
-      // Delete existing types and recreate
-      await supabase.from("booking_appointment_types").delete().eq("contractor_id", contractorId);
-
-      if (types.length > 0) {
-        const inserts = types.map((t, i) => ({
-          contractor_id: contractorId,
-          title: t.title ?? "Sans titre",
-          slug: t.slug ?? `type-${i}`,
-          category: t.category ?? "general",
-          short_description: t.short_description ?? null,
-          long_description: t.long_description ?? null,
+      if (availability.some(a => a.is_active && (!a.start_time || !a.end_time || a.start_time >= a.end_time))) {
+        toast.error("Vérifiez les heures de début et de fin.");
+        return;
+      }
+      if (!canAccessBooking) {
+        const timings = types.map(t => ({
           duration_minutes: t.duration_minutes ?? 60,
           buffer_before_minutes: t.buffer_before_minutes ?? 0,
           buffer_after_minutes: t.buffer_after_minutes ?? 15,
-          travel_padding_minutes: t.travel_padding_minutes ?? 15,
-          color: t.color ?? "#3B82F6",
-          icon: t.icon ?? "calendar",
-          price_type: t.price_type ?? "free",
-          price_amount: t.price_amount ?? 0,
-          is_free: t.is_free ?? true,
-          location_mode: t.location_mode ?? "client_address",
-          availability_mode: t.availability_mode ?? "standard",
-          requires_photos: t.requires_photos ?? false,
-          requires_documents: t.requires_documents ?? false,
-          requires_prequalification: t.requires_prequalification ?? false,
-          allows_same_day: t.allows_same_day ?? false,
-          min_notice_hours: t.min_notice_hours ?? 4,
-          max_daily_count: t.max_daily_count ?? 5,
-          is_active: t.is_active ?? true,
-          sort_order: i,
         }));
+        if (timings.some(t => !t.duration_minutes || Object.values(t).some(n => !Number.isInteger(n) || n < 0))) {
+          toast.error("Vérifiez la durée et les marges en minutes.");
+          return;
+        }
+        for (const [i, type] of types.entries()) {
+          const table = supabase.from("booking_appointment_types");
+          const result = type.id
+            ? await table.update(timings[i]).eq("contractor_id", contractorId).eq("id", type.id).select("id").single()
+            : await table.insert({ contractor_id: contractorId, title: "Visite de soumission",
+                category: "estimate", slug: "soumission-gratuite", ...timings[i] }).select("id").single();
+          if (result.error) throw result.error;
+          if (!type.id) updateType(i, { id: result.data.id });
+        }
+      } else {
+        // Enable booking
+        await supabase
+          .from("contractors")
+          .update({ booking_enabled: true, booking_page_published: true } as any)
+          .eq("id", contractorId);
 
-        const { error } = await supabase.from("booking_appointment_types").insert(inserts);
-        if (error) throw error;
+        // Delete existing types and recreate
+        await supabase.from("booking_appointment_types").delete().eq("contractor_id", contractorId);
+
+        if (types.length > 0) {
+          const inserts = types.map((t, i) => ({
+            contractor_id: contractorId,
+            title: t.title ?? "Sans titre",
+            slug: t.slug ?? `type-${i}`,
+            category: t.category ?? "general",
+            short_description: t.short_description ?? null,
+            long_description: t.long_description ?? null,
+            duration_minutes: t.duration_minutes ?? 60,
+            buffer_before_minutes: t.buffer_before_minutes ?? 0,
+            buffer_after_minutes: t.buffer_after_minutes ?? 15,
+            travel_padding_minutes: t.travel_padding_minutes ?? 15,
+            color: t.color ?? "#3B82F6",
+            icon: t.icon ?? "calendar",
+            price_type: t.price_type ?? "free",
+            price_amount: t.price_amount ?? 0,
+            is_free: t.is_free ?? true,
+            location_mode: t.location_mode ?? "client_address",
+            availability_mode: t.availability_mode ?? "standard",
+            requires_photos: t.requires_photos ?? false,
+            requires_documents: t.requires_documents ?? false,
+            requires_prequalification: t.requires_prequalification ?? false,
+            allows_same_day: t.allows_same_day ?? false,
+            min_notice_hours: t.min_notice_hours ?? 4,
+            max_daily_count: t.max_daily_count ?? 5,
+            is_active: t.is_active ?? true,
+            sort_order: i,
+          }));
+
+          const { error } = await supabase.from("booking_appointment_types").insert(inserts);
+          if (error) throw error;
+        }
+
       }
 
       // Upsert availability
-      for (const a of availability) {
-        await supabase.from("booking_availability").upsert(
-          {
-            contractor_id: contractorId,
-            day_of_week: a.day_of_week,
-            start_time: a.start_time,
-            end_time: a.end_time,
-            is_active: a.is_active,
-          } as any,
-          { onConflict: "contractor_id,day_of_week" }
-        );
-      }
+      const { error: hoursError } = await supabase.from("booking_availability").upsert(
+        availability.map(a => ({ ...a, contractor_id: contractorId })),
+        { onConflict: "contractor_id,day_of_week" }
+      );
+      if (hoursError) throw hoursError;
 
       toast.success("Configuration sauvegardée!");
     } catch (err) {
@@ -197,7 +220,8 @@ export default function BookingSettingsPage() {
 
   const DAY_LABELS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
-  if (planLoading) {
+  if (loadError) return <p role="alert" className="p-6">Impossible de charger les réglages. Vérifiez votre compte entrepreneur et rechargez la page.</p>;
+  if (planLoading || !contractorId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Chargement...</div>
@@ -205,31 +229,19 @@ export default function BookingSettingsPage() {
     );
   }
 
-  if (!canAccessBooking) {
-    return (
-      <>
-        <Helmet>
-          <title>Réservation Signature | UNPRO</title>
-        </Helmet>
-        <div className="min-h-screen bg-background">
-          <SignatureLockedOverlay currentPlan={planCode} planLabel={planLabel} />
-        </div>
-      </>
-    );
-  }
 
   return (
     <>
       <Helmet>
-        <title>Réservation Signature | UNPRO</title>
+        <title>Réglages des rendez-vous | UNPRO</title>
       </Helmet>
 
       <div className="min-h-screen bg-background">
         <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
           {/* Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-3 items-center justify-between">
             <div>
-              <h1 className="text-title text-foreground">Réservation Signature</h1>
+              <h1 className="text-title text-foreground">Réglages des rendez-vous</h1>
               <p className="text-body text-muted-foreground mt-1">
                 Votre système de rendez-vous intelligent
               </p>
@@ -240,7 +252,8 @@ export default function BookingSettingsPage() {
             </Button>
           </div>
 
-          {/* Appointment Types */}
+          <a className="block underline text-primary" href="/calendar/connect?role=contractor">Connecter Google Agenda</a>
+          {canAccessBooking ? (
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-section text-foreground">Types de rendez-vous</h2>
@@ -384,6 +397,25 @@ export default function BookingSettingsPage() {
             </div>
           </section>
 
+          ) : (
+            <section className="space-y-4">
+              <h2 className="text-section">Durée et marges de déplacement</h2>
+              {types.map((type, i) => (
+                <fieldset key={i} className="rounded-xl border p-4">
+                  <legend>{type.title || "Visite de soumission"}</legend>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {(["duration_minutes", "buffer_before_minutes", "buffer_after_minutes"] as const).map((field, index) => (
+                      <label key={field}>{["Durée (min)", "Marge avant (min)", "Marge après (min)"][index]}
+                        <Input type="number" min={index ? 0 : 1} value={type[field] ?? [60, 0, 15][index]}
+                          onChange={e => updateType(i, { [field]: Number(e.target.value) })} />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </section>
+          )}
+
           {contractorId && (
             <ClaraBookingPreferences
               contractorId={contractorId}
@@ -400,7 +432,7 @@ export default function BookingSettingsPage() {
               {[1, 2, 3, 4, 5, 6, 0].map((day) => {
                 const slot = availability.find((a) => a.day_of_week === day);
                 return (
-                  <div key={day} className="flex items-center gap-4 p-4">
+                  <div key={day} className="flex flex-wrap items-center gap-3 p-4">
                     <Switch
                       checked={slot?.is_active ?? false}
                       onCheckedChange={(v) => {
@@ -437,7 +469,7 @@ export default function BookingSettingsPage() {
             </div>
           </section>
 
-          {/* Revenue Analytics */}
+          {canAccessBooking && <>
           <section className="space-y-4">
             <RevenueAnalyticsDashboard />
           </section>
@@ -447,6 +479,7 @@ export default function BookingSettingsPage() {
             <PricingRulesManager />
           </section>
 
+          </>}
           {/* Save */}
           <div className="flex justify-end">
             <Button onClick={handleSave} disabled={saving} className="gap-2" size="lg">
