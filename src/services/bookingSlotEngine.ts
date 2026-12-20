@@ -104,6 +104,9 @@ export interface SlotEngineInput {
   appointmentTypeId: string;
   dateFrom: Date;
   dateTo: Date;
+  visitCity?: string;
+  compatibleDays?: string[];
+  blockedDays?: string[];
   clientLat?: number;
   clientLng?: number;
   urgencyLevel?: string;
@@ -347,6 +350,16 @@ export async function computeSmartSlots(input: SlotEngineInput): Promise<SlotEng
     fetchAppointmentTypes(input.contractorId),
     fetchExternalBusy(input.contractorId, input.dateFrom, input.dateTo),
   ]);
+  if(input.contractorId === ISR_BOOKING_ID && input.visitCity) {
+    let days: string[] = [], blocked: string[] = [];
+    try {
+      const {data,error} = await supabase.functions.invoke("isr-compatible-days", {body:{city:input.visitCity}});
+      if(!error && Array.isArray(data?.days) && Array.isArray(data?.blocked)) {
+        days=data.days; blocked=data.blocked;
+      }
+    } catch { /* Unknown sector: only days with no visits can be used. */ }
+    input = {...input, compatibleDays:days, blockedDays:blocked};
+  }
   return computeSlotsFromData(
     { availability, blackouts, existingBookings: constraints.bookings, allTypes, externalBusy, rules: constraints.rules },
     input,
@@ -410,6 +423,15 @@ export function computeSlotsFromData(
     const [endH, endM] = dayAvail.end_time.split(":").map(Number);
     const dayStart = zonedWallTime(y, m, d, startH, startM);
     const dayEnd = zonedWallTime(y, m, d, endH, endM);
+
+    if (input.contractorId === ISR_BOOKING_ID && input.visitCity) {
+      if (input.blockedDays?.includes(slotDay)) continue;
+      const overlapsDay = (s:string,e:string) => zonedDayKey(new Date(s)) <= slotDay &&
+        zonedDayKey(new Date(Date.parse(e)-1)) >= slotDay;
+      const occupied = externalBusy.some(w=>overlapsDay(w.starts_at,w.ends_at)) ||
+        existingBookings.some(b=>overlapsDay(b.scheduled_start,b.scheduled_end));
+      if (occupied && !input.compatibleDays?.includes(slotDay)) continue;
+    }
 
     // Count heavy bookings already on this day
     const heavyOnDay = existingBookings.filter((eb) => zonedDayKey(new Date(eb.scheduled_start)) === slotDay).length;
