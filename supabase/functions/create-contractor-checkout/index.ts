@@ -76,6 +76,19 @@ serve(async (req) => {
     const planAmount = founder ? founder.amount : canonical!.monthlyPrice;
     const recurring = !founder;
 
+    // The UI sends the exact cents displayed to the contractor. Do not create
+    // a Stripe session if the current server catalog disagrees with that amount.
+    const displayedAmount = body?.expected_amount_cents;
+    if (displayedAmount !== undefined && (
+      !Number.isSafeInteger(displayedAmount) ||
+      displayedAmount !== planAmount
+    )) {
+      return new Response(JSON.stringify({
+        error: "Le prix du forfait a changé. Actualisez la page avant de payer.",
+        error_code: "displayed_price_mismatch",
+      }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // GUARDRAIL — Un plan Fondateur ne peut JAMAIS être une réduction surprise.
     // Tout code "founder_*" doit être one-time (paiement unique 10 ans).
     if (requestedCode.startsWith("founder_") && recurring) {
@@ -133,7 +146,29 @@ serve(async (req) => {
     let lineItem: Stripe.Checkout.SessionCreateParams.LineItem;
     if (canonical) {
       try {
-        lineItem = planLineItem(canonical, "month");
+        const catalogItem = planLineItem(canonical, "month");
+        // A configured Stripe price ID can still point to a stale amount.
+        // Verify the actual LIVE Stripe amount before charging the customer.
+        const stripePrice = await stripe.prices.retrieve(catalogItem.price);
+        const stripeAmountMatchesCatalog =
+          stripePrice.active &&
+          stripePrice.currency.toLowerCase() === "cad" &&
+          stripePrice.unit_amount === canonical.monthlyPrice &&
+          stripePrice.type === "recurring" &&
+          stripePrice.recurring?.interval === "month" &&
+          stripePrice.recurring?.interval_count === 1;
+        if (!stripeAmountMatchesCatalog) {
+          logStep("Stripe/catalog price mismatch — checkout blocked", {
+            planCode,
+            catalogAmountCents: canonical.monthlyPrice,
+            stripePriceId: catalogItem.price,
+          });
+          return new Response(JSON.stringify({
+            error: "Le prix Stripe ne correspond pas au prix annoncé. Paiement temporairement indisponible.",
+            error_code: "stripe_catalog_price_mismatch",
+          }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        lineItem = catalogItem;
       } catch (e) {
         logStep("Stripe price missing", { planCode, error: String(e) });
         return planErrorResponse(e, corsHeaders);
@@ -172,7 +207,11 @@ serve(async (req) => {
 
     logStep("Checkout session created", { sessionId: session.id, url: session.url });
 
-    return new Response(JSON.stringify({ url: session.url, plan_code: planCode }), {
+    return new Response(JSON.stringify({
+      url: session.url,
+      plan_code: planCode,
+      plan_amount_cents: planAmount,
+    }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
