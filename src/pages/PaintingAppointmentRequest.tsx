@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { isPaintingAdLanding, measurePaintingRequest, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { isPaintingAdLanding, measurePaintingRequest, paintingAttribution, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -93,6 +93,7 @@ export default function PaintingAppointmentRequest() {
   }
 
   function external() {
+    window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "auth_external", paid, lang: en ? "en" : "fr" });
     remember();
     const query = new URLSearchParams(params);
     query.set("lang", en ? "en" : "fr");
@@ -125,6 +126,7 @@ export default function PaintingAppointmentRequest() {
     e.preventDefault();
     if (locked.current || !user || !verified || (address.trim() && confirmed !== addressKey)) return;
     if (!permission) {
+      window.__lovableEvents?.track?.("project.painting_error", { flow: "form", step: "submit", code: "consent_missing", paid, lang: en ? "en" : "fr" });
       setError(t("Cochez l’autorisation de contact.", "Please allow us to contact you."));
       return;
     }
@@ -132,15 +134,19 @@ export default function PaintingAppointmentRequest() {
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("painting-appointment-request", { body: {
         name, phone, city, address, email: email ?? user.email, other_project: other, postal_code: formatPostal(postal), description, preferred_at: Number.isFinite(Date.parse(preferred)) ? new Date(preferred).toISOString() : null, contact_permission: permission,
+        attribution: paintingAttribution(params, hasConsent("marketing")),
       } });
-      if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error("not_saved");
+      if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error(invokeError ? "http_error" : "unexpected_response");
+      window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: data.route === "unpro" ? "saved_unpro" : "saved_contractor", paid, lang: en ? "en" : "fr" });
+      // lead_created = the request is really saved, whichever follow-up route; QA requests and repeats never count.
+      if (paid) measurePaintingRequest(data, hasConsent("marketing"));
       if (data.is_test === false && !data.duplicate) await saveAddress();
       if (data.route === "unpro") { setResult("owner"); return; }
       if (data.notification === "provider_accepted") {
-        if (paid) measurePaintingRequest(data, hasConsent("marketing"));
         setResult("sent");
       } else setResult("pending");
-    } catch {
+    } catch (failure) {
+      window.__lovableEvents?.track?.("project.painting_error", { flow: "form", step: "submit", code: (failure as Error)?.message === "unexpected_response" ? "unexpected_response" : "http_error", paid, lang: en ? "en" : "fr" });
       setError(t("La demande n’a pas pu être enregistrée. Vérifiez les informations et réessayez.", "The request could not be saved. Please check your details and try again."));
     } finally { locked.current = false; setBusy(false); }
   }
@@ -163,6 +169,7 @@ export default function PaintingAppointmentRequest() {
             return;
           }
           setCity(city.trim());
+          window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: step === 0 ? "city_done" : "rooms_done", paid, lang: en ? "en" : "fr" });
           setStep(step + 1);
         }}>
           {step === 0 ? <>
@@ -170,7 +177,7 @@ export default function PaintingAppointmentRequest() {
             <div className="flex flex-wrap gap-2">
               {["Montréal", "Laval", "Longueuil"].map(place => (
                 <Button key={place} type="button" variant="outline" className="min-h-11 rounded-full px-4"
-                  onClick={() => { setCity(place); setStep(1); }}>{place}</Button>
+                  onClick={() => { setCity(place); window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "city_done", paid, lang: en ? "en" : "fr" }); setStep(1); }}>{place}</Button>
               ))}
             </div>
             <Input id="paint-city" autoComplete="address-level2" enterKeyHint="next"

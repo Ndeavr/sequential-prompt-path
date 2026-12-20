@@ -37,7 +37,23 @@ async function rest(path,s,init={}){const r=await fetch(SB+'/rest/v1/'+path,{...
 function campaignFrame(){
  try{return window.frameElement?.dataset.entry ? window.frameElement.dataset : null;}catch{return null;}
 }
-function goLogin(create=false){const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign((create===true?'/signup':'/login')+'?returnTo='+encodeURIComponent(back));}
+// Anonymous campaign step signals for the embedding page: step names and codes only, never answers.
+window.renoFunnel=function(step,extra){try{if(campaignFrame())window.parent.dispatchEvent(new CustomEvent('unpro:reno-funnel',{detail:{step,...(extra||{})}}));}catch{}};
+// A saved painting lead triggers the internal notice once; the server dedupes and resumes a refused SMS.
+async function notifyCampaignLead(leadId,s){
+ const frame=campaignFrame();if(!frame)return;
+ const flag='reno-lead-notice-'+leadId;
+ try{
+  if(sessionStorage.getItem(flag))return;
+  let attribution={};try{attribution=JSON.parse(frame.attribution||'{}');}catch{}
+  const r=await fetch(SB+'/functions/v1/painting-appointment-request',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({lead_id:leadId,attribution})});
+  if(!r.ok){window.renoFunnel('lead_notice_failed',{code:'http_'+r.status});return;}
+  const data=await r.json();
+  if(data.notification==='provider_accepted')sessionStorage.setItem(flag,'1');
+  window.renoFunnel('lead_saved',{result:{request_id:data.request_id,status:data.status,is_test:data.is_test===true}});
+ }catch{window.renoFunnel('lead_notice_failed',{code:'network'});}
+}
+function goLogin(create=false){window.renoFunnel(create===true?'auth_signup':'auth_login');const back=window.renoEntryReady===false?(campaignFrame()?.resume || '/reno-bulles'):'/reno-bulles#address';try{localStorage.setItem('unpro_return_to',back);}catch{}(window.top||window).location.assign((create===true?'/signup':'/login')+'?returnTo='+encodeURIComponent(back));}
 function el(t,props={},kids=[]){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e;}
 function resume(p){
  const returningToProject=location.hash==='#address'&&dialogue.choices?.some(c=>['accountLogin','accountCreate'].includes(c.value));
@@ -158,6 +174,7 @@ window.requestRenoMatch=async function(facts){
   try{await rest('leads',s,{method:'POST',body:JSON.stringify({id:leadId,owner_profile_id:s.user.id,property_id:property.id,lead_type:'contractor',city:property.city,intent:'improve_home',project_category:category,specialty_needed:facts.surface||facts.problem||category,budget_min:null,budget_max:null,language:window.claraCampaignEnglish?'en':'fr',matching_status:'pending',payload})});}
   catch(e){const recovered=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);if(!recovered.length)throw e;}
  }
+ if(category==='peinture')void notifyCampaignLead(leadId,s);
  const r=await fetch('/api/reno-bulles/clara-match',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({leadId})});
  // The existing canonical endpoint remains usable while the voice adapter is awaiting deployment.
  if(r.status===404){

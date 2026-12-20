@@ -7,9 +7,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocation, useSearchParams } from "react-router-dom";
 import RenoBulles from "./RenoBulles";
 import { claraEntry, paintingMessage } from "@/lib/claraEntry";
-import { hasConsent } from "@/lib/cookieConsent";
+import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
 import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
-import { isPaintingHomeownerLanding } from "@/lib/paintingCampaign";
+import { isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -91,8 +91,33 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
   const message = !scope ? entry.message : en
     ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
     : paintingMessage(scope.label, entry.city);
-  const resume = "/conversation?" + new URLSearchParams({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" });
-  return <RenoBulles entry={message} resume={resume} />;
+  const paid = isPaintingAdLanding(params);
+  const marketing = hasConsent("marketing");
+  // Campaign labels survive sign-in: the return address keeps them, the click identifier only with consent.
+  const resume = "/conversation?" + new URLSearchParams([...Object.entries({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" }), ...paintingAttributionParams(params, marketing)]);
+  const attribution = JSON.stringify(paintingAttribution(params, marketing));
+  useEffect(() => {
+    if (!paid) return;
+    const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* measurement never blocks the request */ } };
+    sync(); window.addEventListener(CONSENT_CHANGED_EVENT, sync); window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(CONSENT_CHANGED_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, [paid]);
+  useEffect(() => {
+    const lang = en ? "en" : "fr";
+    const onStep = (event: Event) => {
+      const detail = (event as CustomEvent<{ step?: unknown; code?: unknown; result?: unknown }>).detail;
+      const step = typeof detail?.step === "string" && /^[a-z_]{1,40}$/.test(detail.step) ? detail.step : null;
+      if (!step) return;
+      if (typeof detail.code === "string" && /^[a-z0-9_]{1,40}$/.test(detail.code))
+        window.__lovableEvents?.track?.("project.painting_error", { flow: "clara", step, code: detail.code, paid, lang });
+      else window.__lovableEvents?.track?.("project.painting_step", { flow: "clara", step, paid, lang });
+      // lead_created only for a request the server confirmed as saved.
+      if (paid && step === "lead_saved") measurePaintingRequest(detail.result, hasConsent("marketing"));
+    };
+    window.addEventListener("unpro:reno-funnel", onStep);
+    return () => window.removeEventListener("unpro:reno-funnel", onStep);
+  }, [paid, en]);
+  return <RenoBulles entry={message} resume={resume} attribution={attribution} />;
 }
 
 function ClaraConversation({ entry }: { entry?: string } = {}) {

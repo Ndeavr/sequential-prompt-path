@@ -66,40 +66,83 @@ export function syncPaintingPixelConsent(allowed: boolean): void {
   }
   w.oaiq?.("consent", true);
 }
-// Only call with an actual response from booking-confirm-slot, never from a chat confirmation.
+// Only call with an actual response from booking-confirm-slot, never from a chat confirmation
+// or from a booking that is still pending.
 export function measurePaintingAppointment(result: unknown, allowed: boolean): boolean {
   const id = confirmedBookingId(result);
-  if (!allowed || !id || measured.has(id) || typeof window === "undefined") return false;
+  if (!allowed || !id || alreadyMeasured("appointment:" + id) || typeof window === "undefined") return false;
   try {
     syncPaintingPixelConsent(true);
     const q = (window as PixelWindow).oaiq;
     if (!q) return false;
     q("measure", "appointment_scheduled", { type: "customer_action" }, { event_id: "appointment:" + id });
-    measured.add(id);
+    rememberMeasured("appointment:" + id);
     return true;
   } catch {
     return false;
   }
 }
 
-// Manual requests are a different standard event from a scheduled appointment.
-// A provider acknowledgement proves the SMS was sent to the provider, not delivered.
-export function sentPaintingRequestId(result: unknown): string | null {
+// lead_created = a real request saved by the server (any follow-up route), never a QA request.
+// It does not depend on the internal SMS: the request exists even when the notice is still pending.
+export function savedPaintingRequestId(result: unknown): string | null {
   if (!result || typeof result !== "object") return null;
   const v = result as Record<string, unknown>;
-  return v.is_test !== true && v.status === "pending" && v.notification === "provider_accepted" && typeof v.request_id === "string" &&
+  return v.is_test !== true && v.status === "pending" && typeof v.request_id === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.request_id) ? v.request_id : null;
 }
+const MEASURED_KEY = "unpro:painting:measured:v1";
+function alreadyMeasured(eventId: string): boolean {
+  if (measured.has(eventId)) return true;
+  try { return (JSON.parse(localStorage.getItem(MEASURED_KEY) || "[]") as string[]).includes(eventId); } catch { return false; }
+}
+function rememberMeasured(eventId: string): void {
+  measured.add(eventId);
+  try {
+    const list = (JSON.parse(localStorage.getItem(MEASURED_KEY) || "[]") as string[]).filter(x => typeof x === "string");
+    localStorage.setItem(MEASURED_KEY, JSON.stringify([...list, eventId].slice(-50)));
+  } catch { /* in-memory dedupe still applies; the provider dedupes on event_id */ }
+}
 export function measurePaintingRequest(result: unknown, allowed: boolean): boolean {
-  const id = sentPaintingRequestId(result);
+  const id = savedPaintingRequestId(result);
   const eventId = id ? "painting-request:" + id : "";
-  if (!allowed || !id || measured.has(eventId) || typeof window === "undefined") return false;
+  if (!allowed || !id || alreadyMeasured(eventId) || typeof window === "undefined") return false;
   try {
     syncPaintingPixelConsent(true);
     const q = (window as PixelWindow).oaiq;
     if (!q) return false;
     q("measure", "lead_created", { type: "customer_action" }, { event_id: eventId });
-    measured.add(eventId);
+    rememberMeasured(eventId);
     return true;
   } catch { return false; }
+}
+
+// Campaign attribution kept through sign-in. UTM labels travel in the return URL; any other
+// landing parameter (the ad click identifier) is kept only with marketing consent.
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+const FLOW_KEYS = new Set(["ab", "lang", "service", "ville", "city", "scope", "q", "intent", "label", "returnTo"]);
+const SAFE_VALUE = /^[\w.~:-]{1,200}$/;
+export function paintingAttributionParams(params: URLSearchParams, marketingAllowed: boolean): [string, string][] {
+  const kept: [string, string][] = [];
+  for (const key of UTM_KEYS) {
+    const value = params.get(key);
+    if (value && SAFE_VALUE.test(value)) kept.push([key, value]);
+  }
+  if (!marketingAllowed || !isPaintingAdLanding(params)) return kept;
+  let extra = 0;
+  for (const [key, value] of params) {
+    if (extra >= 3) break;
+    if (UTM_KEYS.includes(key) || FLOW_KEYS.has(key) || !/^[a-z][a-z0-9_]{1,39}$/i.test(key) || !SAFE_VALUE.test(value)) continue;
+    kept.push([key, value]); extra++;
+  }
+  return kept;
+}
+// Body sent with a saved request: UTM labels, plus one click identifier only with marketing consent.
+export function paintingAttribution(params: URLSearchParams, marketingAllowed: boolean): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of paintingAttributionParams(params, marketingAllowed)) {
+    if (UTM_KEYS.includes(key)) out[key] = value;
+    else if (!out.click_id) out.click_id = value;
+  }
+  return out;
 }

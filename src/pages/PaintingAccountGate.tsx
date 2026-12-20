@@ -33,6 +33,7 @@ export default function PaintingAccountGate({ en, external, remember }: Props) {
         });
         if (error) throw error;
         if (!data.session) {
+          window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "signup_email_pending", lang: en ? "en" : "fr" });
           setMode("login");
           setNotice(t("Vérifiez votre courriel, puis revenez ici pour vous connecter. Si vous avez déjà un compte, connectez-vous directement.",
             "Check your email, then return here to sign in. If you already have an account, sign in directly."));
@@ -42,6 +43,7 @@ export default function PaintingAccountGate({ en, external, remember }: Props) {
         if (error) throw error;
       }
     } catch {
+      window.__lovableEvents?.track?.("project.painting_error", { flow: "form", step: signup ? "signup" : "login", code: "auth_failed", lang: en ? "en" : "fr" });
       setNotice(t("Vérifiez votre courriel et votre mot de passe, ou utilisez une autre méthode de connexion. Votre projet est conservé.",
         "Check your email and password or use another sign-in method. Your project details are saved."));
     } finally {
@@ -58,7 +60,7 @@ export default function PaintingAccountGate({ en, external, remember }: Props) {
     <div className="grid gap-2">
       {(["login","signup"] as const).map(choice => <Button key={choice} type="button" disabled={busy}
         aria-pressed={mode === choice} variant={mode === choice ? "default" : "outline"}
-        onClick={() => { setMode(choice); setNotice(""); }}>
+        onClick={() => { setMode(choice); setNotice(""); window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: choice === "login" ? "auth_login" : "auth_signup", lang: en ? "en" : "fr" }); }}>
         {choice === "login" ? t("Me connecter","Sign in") : t("Créer mon profil","Create my profile")}
       </Button>)}
     </div>

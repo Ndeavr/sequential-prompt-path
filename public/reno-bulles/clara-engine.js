@@ -208,13 +208,14 @@ async function runClaraTurn(message,propertyConfirmed=false){
   lastAudioTicket=null;window.renoRecommendation=null;
  }
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
+ window.renoFunnel?.(account?'account_prompt':needsAddress?'property_prompt':window.renoRecommendation?.status?'match_'+window.renoRecommendation.status:'answer');
  turnController=null;get('voice').disabled=false;
  if(data.wallPrompt)window.speakCampaignPrompt('walls',data.wallPrompt==='en');
  else if(account)window.speakCampaignPrompt('account',account.en);
  else if(campaign&&needsAddress&&!home?.propertyId){void window.speakCampaignPrompt('property',window.claraCampaignEnglish);await window.openAddressGate();}
  else if(data.paintingEntry)window.speakCampaignPrompt('scope',data.paintingEntry.en);
  else await playReply(lastAudioTicket);
- }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
+ }catch(e){if(version!==turnVersion)return;window.renoFunnel?.('turn_error',{code:e.message==='rate'?'rate':'unavailable'});paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
 }
 function dispatchClaraAnswer(text){

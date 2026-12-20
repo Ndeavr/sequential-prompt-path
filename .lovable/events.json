@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.painting_error": {
+      "event_schema_version": 1,
+      "description": "An error or blocked action occurred at a step of the interior painting request flow; code only, no personal data.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 40,
+            "type": "string"
+          },
+          "flow": {
+            "enum": [
+              "form",
+              "clara"
+            ],
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "fr",
+              "en"
+            ],
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "step": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow",
+          "step",
+          "code"
+        ],
+        "type": "object"
+      }
+    },
+    "project.painting_step": {
+      "event_schema_version": 1,
+      "description": "A visitor completed an anonymous step of the interior painting request flow (form or Clara).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "flow": {
+            "enum": [
+              "form",
+              "clara"
+            ],
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "fr",
+              "en"
+            ],
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "step": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow",
+          "step"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

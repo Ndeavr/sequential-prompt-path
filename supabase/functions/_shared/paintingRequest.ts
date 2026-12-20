@@ -26,3 +26,33 @@ export function paintingRequestSms(phone: string, postal: string, id: string, is
   if (isTest) return `UNPRO TEST - Demande de peinture. Ref. ${id.slice(0, 8)}. Aucune action requise.`;
   return "UNPRO — Nouvelle demande de RDV peinture intérieure. Secteur : " + postal.slice(0,3) + ". Rappel client : " + phone + ". Réf. " + id.slice(0,8) + ". À confirmer.";
 }
+// Internal notice for requests UNPRO handles itself: no client name, phone, email or address.
+export function paintingInternalSms(kind: string, id: string, isTest = false): string {
+  const label = cleanText(kind, 60).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w ,'-]/g, "") || "a traiter";
+  return "UNPRO" + (isTest ? " TEST" : "") + " - Demande peinture interieure enregistree (" + label + "). Ref. " + id.slice(0, 8) +
+    ". Details dans les notifications UNPRO.";
+}
+export type PaintingSmsRow = { status: string | null; twilio_sid: string | null; error_code: string | null };
+export type PaintingSmsDecision = { send: boolean; notification: "provider_accepted" | "unconfirmed" | "not_sent"; provider_status: string };
+// One provider acceptance per request. Only a recorded, definitive pre-provider refusal may be retried, at most three attempts.
+export function paintingSmsDecision(rows: PaintingSmsRow[] | null, opts: { retry: boolean; ageMs: number }): PaintingSmsDecision {
+  if (!rows) return { send: false, notification: "not_sent", provider_status: "history_unreadable" };
+  const accepted = rows.find(r => r.twilio_sid);
+  if (accepted) return { send: false, notification: "provider_accepted", provider_status: accepted.status || "accepted" };
+  const unknown = rows.find(r => r.status === "queued" || r.status === "sending" || r.error_code === "network");
+  if (unknown) return { send: false, notification: "unconfirmed", provider_status: unknown.error_code === "network" ? "network_unknown" : String(unknown.status) };
+  if (rows.length >= 3) return { send: false, notification: "not_sent", provider_status: "retry_limit" };
+  // A resubmission with no audit row may race the first attempt: wait two minutes before taking over.
+  if (opts.retry && !rows.length && opts.ageMs < 120000) return { send: false, notification: "unconfirmed", provider_status: "first_attempt_in_progress" };
+  return { send: true, notification: "not_sent", provider_status: "attempting" };
+}
+// Campaign attribution sent by the browser: fixed keys, bounded URL-safe values only.
+export function cleanAttribution(input: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input || typeof input !== "object") return out;
+  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "click_id"]) {
+    const value = (input as Record<string, unknown>)[key];
+    if (typeof value === "string" && /^[\w.~:-]{1,200}$/.test(value)) out[key] = value;
+  }
+  return out;
+}
