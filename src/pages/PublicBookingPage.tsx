@@ -191,16 +191,41 @@ export default function PublicBookingPage() {
   }, [slug, typeSlug]);
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
+  const [routeCity,setRouteCity] = useState("");
+  const [pageStart,setPageStart] = useState(0);
+  const [routeError,setRouteError] = useState(false);
   const chooseDate = () => {
+    setPageStart(0);
+    setRouteCity("");
+    setRouteError(false);
     setSlots([]);
     setSelectedSlot(null);
     setSelectedDate(null);
     setStep("date");
   };
 
+  // The date list includes only one eligible inspection per Québec day.
+  useEffect(()=>{
+    if(!singleVisit || !routeCity || !selectedType || !contractor) return;
+    let active=true;
+    const now=new Date();
+    const {year,month,day}=zonedParts(now);
+    setIsLoadingSlots(true);
+    setRouteError(false);
+    setSlots([]);
+    setPageStart(0);
+    computeSmartSlots({
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity:routeCity,
+      dateFrom:now,dateTo:zonedWallTime(year,month,day+30,23,59)
+    }).then(result=>{if(active) setSlots(result.slots);})
+      .catch(()=>{if(active) setRouteError(true);})
+      .finally(()=>{if(active) setIsLoadingSlots(false);});
+    return ()=>{active=false;};
+  },[routeCity,singleVisit,selectedType,contractor]);
+
   // Compute slots when date changes
   useEffect(() => {
-    if (!selectedDate || !selectedType || !contractor) return;
+    if (singleVisit || !selectedDate || !selectedType || !contractor) return;
 
     let active = true;
     setIsLoadingSlots(true);
@@ -210,11 +235,6 @@ export default function PublicBookingPage() {
     const to = new Date(selectedDate);
     to.setHours(23, 59, 59, 999);
 
-    if (singleVisit) {
-      const y = selectedDate.getFullYear(), m = selectedDate.getMonth()+1, d = selectedDate.getDate();
-      from.setTime(zonedWallTime(y,m,d,0,0).getTime());
-      to.setTime(zonedWallTime(y,m,d,23,59).getTime());
-    }
     computeSmartSlots({
       contractorId: contractor.id,
       appointmentTypeId: selectedType.id,
@@ -269,10 +289,15 @@ export default function PublicBookingPage() {
 
     try {
       if (singleVisit) {
+        if(city.trim()!==routeCity) {
+          toast.error("La ville a changé. Vérifiez les dates pour cette adresse.");
+          chooseDate();
+          return;
+        }
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
+          visitCity:routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
         if (!fresh.slots.some(s => +s.start === +selectedSlot.start && +s.end === +selectedSlot.end)) {
           toast.error("Ce créneau n’est plus disponible. Choisissez une autre date.");
@@ -339,7 +364,7 @@ export default function PublicBookingPage() {
       if (msg.includes("evening_cap_reached")) {
         toast.error("Cette soirée n'est plus disponible cette semaine. Choisissez une autre plage.");
         setSelectedSlot(null);
-        setStep("slots");
+        if(singleVisit) chooseDate(); else setStep("slots");
       } else {
         toast.error("Erreur lors de la réservation");
       }
@@ -349,9 +374,10 @@ export default function PublicBookingPage() {
   };
 
   const goBack = () => {
-    if (step === "date") setStep("types");
+    if (step === "date" && singleVisit && routeCity) chooseDate();
+    else if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
-    else if (step === "info") setStep("slots");
+    else if (step === "info") setStep(singleVisit ? "date" : "slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
       if (selectedType?.requires_photos || isSignature) setStep("photos");
@@ -521,6 +547,46 @@ export default function PublicBookingPage() {
                   />
                 )}
 
+                {singleVisit ? (
+                  <section className="rounded-xl border bg-card p-4 space-y-4">
+                    {!routeCity ? (
+                      <form className="space-y-3" onSubmit={event=>{
+                        event.preventDefault();
+                        if(city.trim().length<2) return;
+                        setCity(city.trim());
+                        setIsLoadingSlots(true);
+                        setRouteCity(city.trim());
+                      }}>
+                        <Label htmlFor="visit-city">Dans quelle ville aura lieu l’inspection?</Label>
+                        <Input id="visit-city" autoComplete="address-level2" placeholder="Ex. Saint-Sauveur"
+                          value={city} onChange={e=>setCity(e.target.value)} required maxLength={80} />
+                        <Button className="w-full" disabled={city.trim().length<2}>Voir les prochaines dates</Button>
+                      </form>
+                    ) : <>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>{routeCity}</strong>
+                        <Button variant="link" onClick={chooseDate}>Modifier la ville</Button>
+                      </div>
+                      {!isLoadingSlots && (routeError ? <p role="alert">Impossible de vérifier l’agenda. Veuillez réessayer.</p>
+                        : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
+                        : <>
+                          <p>{pageStart ? "Autres dates disponibles" : "Prochaines dates disponibles"}</p>
+                          <div className="grid gap-3">
+                            {slots.slice(pageStart,pageStart+3).map(slot=>(
+                              <Button key={slot.start.toISOString()} variant="outline"
+                                className="h-auto py-4 whitespace-normal text-left"
+                                onClick={()=>handleSelectSlot(slot)}>{slot.label}</Button>
+                            ))}
+                          </div>
+                          <p className="text-sm text-muted-foreground">Heure du Québec · Inspection de 60 minutes</p>
+                          {pageStart+3<slots.length && <Button className="w-full" onClick={()=>setPageStart(pageStart+3)}>Choisir une autre date</Button>}
+                          {pageStart>0 && <Button variant="ghost" onClick={()=>setPageStart(pageStart-3)}>Dates précédentes</Button>}
+                        </>)}
+                      {!isLoadingSlots && (routeError || !slots.length) && contractor.phone &&
+                        <a className="block underline" href={`tel:${contractor.phone}`}>Appeler pour prendre rendez-vous</a>}
+                    </>}
+                  </section>
+                ) : (
                 <div className="rounded-xl border border-border/60 bg-card p-4">
                   <DateSelector
                     selectedDate={selectedDate}
@@ -531,6 +597,7 @@ export default function PublicBookingPage() {
                   />
                 </div>
 
+                )}
                 {isLoadingSlots && (
                   <motion.div
                     animate={{ opacity: [0.4, 1, 0.4] }}
@@ -546,18 +613,6 @@ export default function PublicBookingPage() {
             {/* Step: Slots */}
             {step === "slots" && (
               <motion.div key="slots" {...stepAnimation} className="space-y-4">
-                {singleVisit ? (
-                  <div className="rounded-xl border bg-card p-4 space-y-3 text-center">
-                    {slots[0] ? <>
-                      <p>Heure proposée pour votre inspection</p>
-                      <Button className="w-full h-auto py-4 whitespace-normal" onClick={() => handleSelectSlot(slots[0])}>
-                        {slots[0].label}
-                      </Button>
-                      <p className="text-sm text-muted-foreground">Heure du Québec · Marges de déplacement et de visite incluses</p>
-                    </> : <p>Aucun créneau disponible à cette date.</p>}
-                    <Button variant="outline" onClick={chooseDate}>Choisir une autre date</Button>
-                  </div>
-                ) : <>
                 {slots.length > 0 && isSignature && (
                   <SmartRecommendationBanner
                     message="Plages classées par pertinence"
@@ -572,7 +627,6 @@ export default function PublicBookingPage() {
                     onSelect={handleSelectSlot}
                   />
                 </div>
-                </>}
               </motion.div>
             )}
 
