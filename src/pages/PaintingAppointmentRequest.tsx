@@ -1,3 +1,4 @@
+import { PUBLIC_PHONE } from "@/config/publicContact";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import PaintingAccountGate from "./PaintingAccountGate";
@@ -144,6 +145,7 @@ export default function PaintingAppointmentRequest() {
     } finally { locked.current = false; setBusy(false); }
   }
   return <main className="min-h-screen bg-background px-4 py-10">
+    {!result && step < 2 && <PaintingHumanHelp en={en} />}
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
@@ -212,4 +214,56 @@ export default function PaintingAppointmentRequest() {
         </form>}
     </section>
   </main>;
+}
+
+function PaintingHumanHelp({ en }: { en: boolean }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const key = "unpro:reno:human-help:v1";
+    try { if (sessionStorage.getItem(key)) return; } catch { /* private browsing */ }
+    let timer: number;
+    const events = ["pointerdown", "input", "keydown", "visibilitychange", "focusout"];
+    function stop() {
+      window.clearTimeout(timer);
+      events.forEach(event => document.removeEventListener(event, reset, true));
+    }
+    function reset() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (document.hidden || document.activeElement?.matches("input,textarea,select,[contenteditable]") ||
+            document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
+        stop();
+        try { sessionStorage.setItem(key, "1"); } catch { /* private browsing */ }
+        setVisible(true);
+      }, 15000);
+    }
+    events.forEach(event => document.addEventListener(event, reset, true));
+    reset();
+    return stop;
+  }, []);
+  useEffect(() => {
+    if (!visible) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setVisible(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [visible]);
+
+  if (!visible) return null;
+  return <aside id="humanHelp" aria-labelledby="humanTitle" lang={en ? "en" : "fr"}
+    className="fixed right-3 top-3 z-50 max-h-[90dvh] w-[min(340px,calc(100vw-24px))] overflow-auto rounded-3xl border border-[#6095a8] bg-[#092033] p-5 text-white shadow-xl">
+    <button type="button" className="absolute right-1 top-1 h-11 w-11 text-2xl"
+      aria-label={en ? "Close" : "Fermer"} onClick={() => setVisible(false)}>×</button>
+    <h2 id="humanTitle" className="mb-4 mr-8 text-xl font-semibold leading-tight">
+      {en ? "Prefer to speak to a person?" : "Vous préférez parler à un humain?"}
+    </h2>
+    <a className="grid min-h-11 place-items-center rounded-xl bg-[#72f1d5] font-bold text-[#062135]"
+      href={PUBLIC_PHONE.tel} onClick={() => setVisible(false)}>
+      {en ? "Call" : "Appeler le"} {PUBLIC_PHONE.display}
+    </a>
+    <button type="button" className="min-h-11 w-full" onClick={() => setVisible(false)}>
+      {en ? "Continue with Clara" : "Continuer avec Clara"}
+    </button>
+  </aside>;
 }
