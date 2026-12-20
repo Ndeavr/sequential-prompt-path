@@ -58,15 +58,30 @@ function form(s){
   if(draft.city.trim().length<2){error.textContent=t('Indiquez la ville.','Enter your city.');city.focus();return;}
   if(!draft.consent){error.textContent=t('Cochez l’autorisation de rappel.','Please allow us to call you back.');consent.focus();return;}
   const current=session();if(!current){signIn();return;}
+  // A callback can also be opened for another trade, or after a lead was already saved.
+  // Snapshot its context before the request. Never include the visitor's answers in measurement.
+  const existingLead=!!dialogue.callbackLead;
+  let attribution={};
+  try{
+   if(/peint|paint/i.test(dialogue.facts?.service||dialogue.paintingEntry?.service||'')){
+    attribution=window.renoPaintingAttribution?.()||{};
+   }
+  }catch{ /* optional attribution must not block a callback */ }
   sending=true;send.disabled=true;send.textContent=t('Envoi…','Sending…');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
    const r=await fetch(SB+'/functions/v1/painting-appointment-request',{method:'POST',signal:controller.signal,
     headers:{apikey:ANON,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({name:draft.name.trim(),phone:draft.phone.trim(),city:draft.city.trim(),description:description(),other_project:true,contact_permission:true,postal_code:'',preferred_at:null,attribution:{}})});
+    body:JSON.stringify({name:draft.name.trim(),phone:draft.phone.trim(),city:draft.city.trim(),description:description(),other_project:true,contact_permission:true,postal_code:'',preferred_at:null,attribution})});
    if(r.status===401){signIn();return;}
    const data=r.ok?await r.json():null;
    if(!data?.request_id||data.status!=='pending')throw Error('not_saved');
+   if(!existingLead && data.duplicate!==true && data.is_test!==true && data.ad_measurable===true &&
+      attribution.utm_source==='chatgpt' && attribution.utm_medium==='paid' && attribution.utm_campaign==='peinture_interieure'){
+    try{
+     window.renoFunnel?.('lead_saved',{result:{request_id:data.request_id,status:data.status,is_test:false,ad_measurable:true}});
+    }catch{ /* a tracking error cannot turn a saved request into a failed submission */ }
+   }
    // The form may have been left for a new turn meanwhile: never rewrite that conversation.
    if(dialogue.completion!=='callback')return;
    dialogue.completion='callback-sent';dialogue.choices=[{label:t('Nouvelle recherche','New search'),value:'newRequest'}];
