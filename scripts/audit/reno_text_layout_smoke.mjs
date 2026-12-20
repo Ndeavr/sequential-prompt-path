@@ -59,6 +59,9 @@ try {
       assert.equal(await page.locator('#claraPanel').isVisible(),false, 'Legacy panel is never painted before orbit initializes');
     } finally {releaseOrbit();}
     await page.waitForFunction(() => Boolean(document.querySelector('.glass-ribbons'))&&document.getElementById('renoEntryGate').hidden);
+    // Measure hit targets only once the first-visit cover has actually left the DOM.
+    await page.waitForLoadState("load");
+    await page.locator("#unpro-intro").waitFor({ state: "detached", timeout: 5000 });
     await page.evaluate(() => {
       window.cancelClaraIntro?.(); window.stopClaraSpeech?.(); window.claraGlass?.stop(); spoken = false;
       get('bubblePage').classList.remove('is-home'); get('orbitCandidates').replaceChildren();
