@@ -2,11 +2,19 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import AdCostCalculator from '@/features/adAlternatives/AdCostCalculator';
 import { buildClaraCostSummary, computeAcquisitionCost, formatCad, parseAmount, parseCount } from '@/features/adAlternatives/costCalculator';
-import { AD_ALTERNATIVES, AD_ALTERNATIVES_SIGNATURE } from '@/data/adAlternatives';
+import { MemoryRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
+import PageAdAlternative from '@/pages/alternatives/PageAdAlternative';
+import { AD_ALTERNATIVES, AD_ALTERNATIVES_SIGNATURE, relatedAdAlternatives } from '@/data/adAlternatives';
 import { adAlternativeHreflang, renderAdAlternativeSnapshot } from '@/lib/adAlternativesSeo';
 
 const consent = vi.hoisted(() => ({ analytics: true }));
 vi.mock('@/lib/cookieConsent', () => ({ hasConsent: () => consent.analytics }));
+vi.mock('@/components/home-light/ClaraConversationBox', () => ({
+  default: ({ forcedAudience, initialComposerText }: { forcedAudience?: string; initialComposerText?: string }) => <div data-testid="clara-stub" data-audience={forcedAudience}>{initialComposerText}</div>,
+}));
+vi.mock('@/components/ui/LanguageToggle', () => ({ useLanguage: () => ({ lang: 'fr', setLang: vi.fn() }) }));
+vi.mock('@/components/brand/UnproLogo', () => ({ default: () => <span>UNPRO</span> }));
 
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
 const example = { adSpend: 3000, fees: 750, hours: 10, hourlyRate: 50, other: 750, appointments: 10, clients: 4 };
@@ -123,21 +131,93 @@ describe('calculator on the page', () => {
   });
 });
 
-describe('the four guides', () => {
-  it('have unique titles, descriptions and addresses, with reciprocal language links', () => {
-    expect(AD_ALTERNATIVES.map(p => p.path).sort()).toEqual(['/alternatives/google-ads', '/alternatives/meta-ads', '/en/alternatives/google-ads', '/en/alternatives/meta-ads']);
-    for (const key of ['title', 'description', 'h1', 'answer'] as const) expect(new Set(AD_ALTERNATIVES.map(p => p[key])).size).toBe(4);
+describe('channel wording of the calculator', () => {
+  beforeEach(() => { consent.analytics = true; (window as Window & { dataLayer?: unknown[] }).dataLayer = []; });
+  it('names each cost line for the channel and warns against counting it twice', () => {
+    render(<AdCostCalculator lang="fr" channel="sales-rep" onClaraDraft={vi.fn()} />);
+    expect(screen.getByLabelText('Salaire et commissions')).toBeInTheDocument();
+    expect(screen.getByLabelText('Vos heures à vous')).toBeInTheDocument();
+    expect(screen.getByText(/Pas les heures du représentant/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Dépenses publicitaires')).toBeNull();
+  });
+  it('hands Clara the lead-buying figures with the channel’s own labels: 1350 + 150 + 20 × 55 + 100 = 2700, 9 → 300, 2 → 1350', () => {
+    const onClara = vi.fn();
+    render(<AdCostCalculator lang="en" channel="lead-buying" onClaraDraft={onClara} />);
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill('Leads purchased', '1,350'); fill('Subscriptions and membership fees', '150'); fill('Sales time', '20');
+    fill('Hourly cost', '55'); fill('Other costs', '100'); fill('Appointments held', '9'); fill('New clients', '2');
+    expect(screen.getByTestId('ad-cost-total').textContent).toContain('$2,700');
+    expect(screen.getByTestId('ad-cost-appointment').textContent).toBe('$300');
+    expect(screen.getByTestId('ad-cost-client').textContent).toBe('$1,350');
+    fireEvent.click(screen.getByRole('button', { name: 'Send this summary to Clara' }));
+    const draft = onClara.mock.calls[0][0] as string;
+    expect(draft).toContain('I’m a contractor. Here is my acquisition cost with bought leads over 1 month');
+    expect(draft).toContain('- Leads purchased: $1,350');
+    expect(draft).toContain('- Subscriptions and membership fees: $150');
+    expect(draft).not.toContain('Ad spend');
+    const events = (window as Window & { dataLayer?: unknown[] }).dataLayer;
+    expect(events).toEqual([
+      { event: 'ad_cost_calculated', channel: 'lead-buying', lang: 'en' },
+      { event: 'ad_cost_clara_click', channel: 'lead-buying', lang: 'en' },
+    ]);
+  });
+  it('writes the agency and sales-rep summaries in French with their own lines', () => {
+    const agency = plain(buildClaraCostSummary({ adSpend: 4500, fees: 3600, hours: 30, hourlyRate: 60, other: 600, appointments: 21, clients: 6 }, 'agency', 'quarter', 'fr'));
+    expect(agency).toContain('avec une agence marketing sur 3 mois');
+    expect(agency).toContain('- Honoraires de l’agence : 3 600 $');
+    expect(agency).toContain('Total : 10 500 $');
+    expect(agency).toContain('Nouveaux clients : 6 → 1 750 $ par client');
+    const rep = plain(buildClaraCostSummary({ adSpend: 5200, fees: 1100, hours: 12, hourlyRate: 75, other: 300, appointments: 25, clients: 6 }, 'sales-rep', 'month', 'fr'));
+    expect(rep).toContain('- Vos heures à vous : 12 h × 75 $ = 900 $');
+    expect(rep).toContain('Rendez-vous tenus : 25 → 300 $ par rendez-vous');
+  });
+});
+
+const ROUTES = [
+  '/alternatives/achat-de-leads', '/alternatives/agence-marketing', '/alternatives/google-ads', '/alternatives/meta-ads', '/alternatives/representant-commercial',
+  '/en/alternatives/buying-leads', '/en/alternatives/google-ads', '/en/alternatives/marketing-agency', '/en/alternatives/meta-ads', '/en/alternatives/sales-rep',
+];
+
+describe('the ten guides', () => {
+  it('have unique titles, descriptions and addresses, reciprocal language links and links to the four other topics', () => {
+    expect(AD_ALTERNATIVES.map(p => p.path).sort()).toEqual(ROUTES);
+    for (const key of ['title', 'description', 'h1', 'answer', 'faqTitle'] as const) expect(new Set(AD_ALTERNATIVES.map(p => p[key])).size).toBe(10);
+    expect(new Set(AD_ALTERNATIVES.map(p => p.example.h2)).size).toBe(10);
     for (const page of AD_ALTERNATIVES) {
       const other = AD_ALTERNATIVES.find(p => p.path === page.alternate)!;
       expect(other.alternate).toBe(page.path);
       expect(other.channel).toBe(page.channel);
       expect(other.lang).not.toBe(page.lang);
       expect(adAlternativeHreflang(page)).toEqual(adAlternativeHreflang(other));
-      const sibling = AD_ALTERNATIVES.find(p => p.path === page.sibling)!;
-      expect(sibling.lang).toBe(page.lang);
-      expect(sibling.sibling).toBe(page.path);
+      const related = relatedAdAlternatives(page);
+      expect(related).toHaveLength(4);
+      expect(related.every(r => r.lang === page.lang && r.channel !== page.channel)).toBe(true);
       expect(page.title.length).toBeLessThanOrEqual(70);
       expect(page.description.length).toBeLessThanOrEqual(165);
+    }
+  });
+  it('give the six new guides a top action whose draft names the topic in the guide’s language and holds no figure', () => {
+    const fresh = AD_ALTERNATIVES.filter(p => !['google-ads', 'meta-ads'].includes(p.channel));
+    expect(fresh).toHaveLength(6);
+    for (const page of fresh) {
+      expect(page.cta!.draft).toMatch(page.lang === 'fr' ? /^Je suis entrepreneur en rénovation/ : /^I’m a renovation contractor/);
+      expect(page.cta!.draft).not.toMatch(/\d/);
+    }
+    expect(new Set(fresh.map(p => p.cta!.draft)).size).toBe(6);
+  });
+  it('keep each worked example consistent with the calculator rule', () => {
+    const cases: Record<string, [Parameters<typeof computeAcquisitionCost>[0], number, number, number]> = {
+      agency: [{ adSpend: 4500, fees: 3600, hours: 30, hourlyRate: 60, other: 600, appointments: 21, clients: 6 }, 10500, 500, 1750],
+      'lead-buying': [{ adSpend: 1350, fees: 150, hours: 20, hourlyRate: 55, other: 100, appointments: 9, clients: 2 }, 2700, 300, 1350],
+      'sales-rep': [{ adSpend: 5200, fees: 1100, hours: 12, hourlyRate: 75, other: 300, appointments: 25, clients: 6 }, 7500, 300, 1250],
+    };
+    for (const page of AD_ALTERNATIVES) {
+      const expected = cases[page.channel];
+      if (!expected) continue;
+      const [inputs, total, perAppointment, perClient] = expected, r = computeAcquisitionCost(inputs);
+      expect([r.total, r.costPerAppointment, r.costPerClient]).toEqual([total, perAppointment, perClient]);
+      const shown = plain(page.example.rows.map(row => row[1]).join(' | '));
+      for (const value of [total, perAppointment, perClient]) expect(shown).toContain(plain(formatCad(value, page.lang)));
     }
   });
   it('are pre-rendered with their own head, the article, the FAQ and the signature', () => {
@@ -152,10 +232,30 @@ describe('the four guides', () => {
       expect(html).toContain('"@type":"Article"');
       expect(html).toContain('"@type":"BreadcrumbList"');
       expect(html).toContain(AD_ALTERNATIVES_SIGNATURE[page.lang]);
-      expect(html).toContain(`href="${page.sibling}"`);
+      for (const other of relatedAdAlternatives(page)) expect(html).toContain(`href="${other.path}"`);
       expect(html).toContain('href="/entrepreneurs"');
       for (const item of page.faq) expect(html).toContain(item.q.replace(/&/g, '&amp;'));
       expect(html).not.toMatch(/garanti|guarantee/i);
     }
+  });
+});
+
+describe('guide page', () => {
+  beforeEach(() => { consent.analytics = true; (window as Window & { dataLayer?: unknown[] }).dataLayer = []; });
+  it('opens Clara in contractor mode with the topic draft only when the top action is clicked', async () => {
+    render(<HelmetProvider><MemoryRouter initialEntries={['/en/alternatives/buying-leads']}><PageAdAlternative /></MemoryRouter></HelmetProvider>);
+    expect(screen.getByRole('heading', { level: 1, name: 'How to get renovation jobs without buying leads' })).toBeInTheDocument();
+    expect(screen.queryByTestId('clara-stub')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'I need jobs now' }));
+    const clara = await screen.findByTestId('clara-stub');
+    expect(clara).toHaveAttribute('data-audience', 'contractor');
+    expect(clara.textContent).toBe('I’m a renovation contractor and I’m looking for jobs now, without buying shared leads. How can UNPRO help?');
+    expect((window as Window & { dataLayer?: unknown[] }).dataLayer).toEqual([{ event: 'ad_guide_clara_click', channel: 'lead-buying', lang: 'en' }]);
+  });
+  it('leaves the Google Ads guide without the new top action', () => {
+    render(<HelmetProvider><MemoryRouter initialEntries={['/alternatives/google-ads']}><PageAdAlternative /></MemoryRouter></HelmetProvider>);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Alternative à Google Ads');
+    expect(screen.queryByRole('button', { name: /maintenant/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Trouver des contrats sans acheter de leads' })).toHaveAttribute('href', '/alternatives/achat-de-leads');
   });
 });

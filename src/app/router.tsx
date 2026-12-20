@@ -991,7 +991,7 @@ export const AppRouter = () => (
       <Routes>
         <Route path="/croissance" element={<PageCroissance />} />
         <Route path="/en/croissance" element={<PageCroissance />} />
-        {["/alternatives/google-ads", "/alternatives/meta-ads", "/en/alternatives/google-ads", "/en/alternatives/meta-ads"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAdAlternative /></Suspense>} />)}
+        {["/alternatives/:guide", "/en/alternatives/:guide"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAdAlternative /></Suspense>} />)}
         <Route path="/reno-bulles" element={<RenoBulles />} />
         <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}

@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import UnproLogo from '@/components/brand/UnproLogo';
 import { useLanguage } from '@/components/ui/LanguageToggle';
 import { contractorProfileEntryPath } from '@/lib/contractorProfileEntry';
 import AdCostCalculator from '@/features/adAlternatives/AdCostCalculator';
-import { AD_ALTERNATIVES_SIGNATURE, AD_ALTERNATIVES_TRADEMARK, findAdAlternative, type AdAlternativeSection } from '@/data/adAlternatives';
+import { AD_ALTERNATIVES_SIGNATURE, AD_ALTERNATIVES_TRADEMARK, findAdAlternative, namesAdPlatform, relatedAdAlternatives, type AdAlternativeSection } from '@/data/adAlternatives';
+import { trackAdAlternative } from '@/features/adAlternatives/track';
 import { adAlternativeHreflang, adAlternativeJsonLd } from '@/lib/adAlternativesSeo';
 import NotFound from '@/pages/NotFound';
 
@@ -81,6 +82,14 @@ export default function PageAdAlternative() {
           <div className="mt-8 rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-7">
             <p className="text-sm font-medium uppercase tracking-wider text-primary">{page.answerLabel}</p>
             <p className="mt-2 text-lg leading-relaxed">{page.answer}</p>
+            {page.cta && (
+              <div className="mt-5">
+                <Button type="button" size="lg" className="h-auto min-h-12 w-full whitespace-normal sm:w-auto" aria-describedby="ad-guide-cta-hint" onClick={() => { trackAdAlternative('ad_guide_clara_click', page.channel, lang); openClara(page.cta!.draft); }}>
+                  <MessageCircle className="mr-2 h-5 w-5 shrink-0" aria-hidden="true" />{page.cta.label}
+                </Button>
+                <p id="ad-guide-cta-hint" className="mt-2 text-sm text-muted-foreground">{page.cta.hint}</p>
+              </div>
+            )}
             <a href="#calculateur" className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
               {fr ? 'Calculer mon coût par rendez-vous' : 'Calculate my cost per appointment'} <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
             </a>
@@ -129,10 +138,10 @@ export default function PageAdAlternative() {
             </div>
           </section>
           <nav aria-label={fr ? 'À lire aussi' : 'Related reading'} className="mt-10 flex flex-col gap-3 text-base">
-            <Link to={page.sibling} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{page.siblingLabel}</Link>
+            {relatedAdAlternatives(page).map(other => <Link key={other.path} to={other.path} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{other.navLabel}</Link>)}
             <Link to={fr ? '/croissance' : '/en/croissance'} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{fr ? 'Calculer mes besoins en rendez-vous' : 'Calculate my appointment needs'}</Link>
           </nav>
-          <p className="mt-10 text-sm text-muted-foreground">{AD_ALTERNATIVES_TRADEMARK[lang]}</p>
+          {namesAdPlatform(page) && <p className="mt-10 text-sm text-muted-foreground">{AD_ALTERNATIVES_TRADEMARK[lang]}</p>}
         </article>
       </main>
     </div>

@@ -347,6 +347,36 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/alternatives/agence-marketing</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/alternatives/achat-de-leads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/alternatives/representant-commercial</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/alternatives/marketing-agency</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/alternatives/buying-leads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/alternatives/sales-rep</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/verifier-entrepreneur</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

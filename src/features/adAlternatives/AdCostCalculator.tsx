@@ -3,9 +3,9 @@ import { MessageCircle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { hasConsent } from '@/lib/cookieConsent';
+import { trackAdAlternative as track } from './track';
 import {
-  buildClaraCostSummary, computeAcquisitionCost, formatCad, parseAmount, parseCount, periodLabel,
+  buildClaraCostSummary, channelCopy, computeAcquisitionCost, formatCad, parseAmount, parseCount, periodLabel,
   type CalcChannel, type CalcLang, type CalcPeriod, type Parsed,
 } from './costCalculator';
 
@@ -62,17 +62,12 @@ const COPY = {
 
 interface Props { lang: CalcLang; channel: CalcChannel; onClaraDraft: (summary: string) => void }
 
-/** Consent-gated measurement: the event name, the channel and the language only. Never an amount. */
-function track(event: 'ad_cost_calculated' | 'ad_cost_clara_click', channel: CalcChannel, lang: CalcLang) {
-  try {
-    if (!hasConsent('analytics')) return;
-    const target = window as Window & { dataLayer?: unknown[] };
-    (target.dataLayer ??= []).push({ event, channel, lang });
-  } catch { /* measurement never blocks the calculator */ }
-}
-
 export default function AdCostCalculator({ lang, channel, onClaraDraft }: Props) {
   const c = COPY[lang], id = useId();
+  // Paid-ad guides keep the generic wording; the other channels name their own cost lines.
+  const custom = channelCopy(channel, lang).hints ? channelCopy(channel, lang) : null;
+  const labels: Record<Field, string> = { ...c.labels, ...custom?.labels };
+  const hints: Record<Field, string> = { ...c.hints, ...custom?.hints };
   const [values, setValues] = useState(EMPTY);
   const [period, setPeriod] = useState<CalcPeriod>('month');
   const calculated = useRef(false);
@@ -114,7 +109,7 @@ export default function AdCostCalculator({ lang, channel, onClaraDraft }: Props)
             const p = parsed[field], fieldId = `${id}-${field}`, error = p.ok === false ? c.errors[p.reason] : null;
             return (
               <div key={field}>
-                <Label htmlFor={fieldId} className="text-sm font-medium">{c.labels[field]}</Label>
+                <Label htmlFor={fieldId} className="text-sm font-medium">{labels[field]}</Label>
                 <Input
                   id={fieldId} name={field} type="text" autoComplete="off" className="mt-1 h-12 text-base"
                   inputMode={COUNTS.includes(field) ? 'numeric' : 'decimal'} placeholder="0"
@@ -122,7 +117,7 @@ export default function AdCostCalculator({ lang, channel, onClaraDraft }: Props)
                   aria-invalid={error ? true : undefined} aria-describedby={`${fieldId}-help`}
                 />
                 <p id={`${fieldId}-help`} className={`mt-1 text-sm ${error ? 'font-medium text-destructive' : 'text-muted-foreground'}`} role={error ? 'alert' : undefined}>
-                  {error ?? c.hints[field]}
+                  {error ?? hints[field]}
                 </p>
               </div>
             );
