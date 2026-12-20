@@ -37,7 +37,11 @@
     document.removeEventListener("keydown", dismiss);
     if (ctx && ctx.state !== "closed" && !played) ctx.close();
   }
-  setTimeout(dismiss, 3600);
+  const spinMs = 1450;
+  const holdMs = 650;
+  const fadeMs = 1550;
+  const readyLimitMs = 3000;
+  setTimeout(dismiss, readyLimitMs + fadeMs + 300);
   document.addEventListener("keydown", dismiss);
   veil.onclick = () => {
     unlock();
@@ -58,7 +62,7 @@
     {transform:"rotate(-205deg) scale(.08)",opacity:0},
     {transform:"rotate(6deg) scale(1.045)",opacity:1,offset:.76},
     {transform:"none",opacity:1}
-  ],{duration:990,easing:"cubic-bezier(.25,.62,.34,1)"});
+  ],{duration:spinMs,easing:"cubic-bezier(.25,.62,.34,1)"});
   for (let i=0;i<9;i++) {
     const spark = document.createElement("div");
     spark.style.cssText = "position:absolute;width:min(105vmin,610px);aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent 75%,#006aff55 94%,#a3eeff 99%,transparent);mask:radial-gradient(closest-side,transparent 98%,black 99%);pointer-events:none";
@@ -66,9 +70,9 @@
     spark.animate([0,.36,1].map((t,j)=>({
       opacity:[0,.85,0][j],
       transform:"rotate("+(i*137+355*t)+"deg) scale("+((1.55-i*.05)*(1-t)+.09)+")"
-    })),{duration:880,delay:i*32,easing:"ease-out",fill:"both"});
+    })),{duration:1100,delay:i*42,easing:"ease-out",fill:"both"});
   }
-  const deadline = performance.now() + 3000;
+  const deadline = performance.now() + readyLimitMs;
   function reveal() {
     if (!veil.isConnected) return;
     const ready = bubbles ? !document.body.classList.contains('orbit-boot')
@@ -77,9 +81,11 @@
       requestAnimationFrame(reveal);
       return;
     }
-    veil.style.pointerEvents = "none";
-    logo.animate([{transform:"none"},{transform:"scale(1.23)"}],450);
-    veil.animate([{opacity:1},{opacity:0}],{duration:450,fill:"forwards"}).onfinish=dismiss;
+    // Avoid passing taps to controls while the page is still mostly hidden.
+    setTimeout(() => { veil.style.pointerEvents = "none"; }, fadeMs / 2);
+    const fade = { duration: fadeMs, easing: "cubic-bezier(.37,0,.63,1)", fill: "forwards" };
+    logo.animate([{transform:"none"},{transform:"scale(1.14)"}], fade);
+    veil.animate([{opacity:1},{opacity:0}],fade).onfinish=dismiss;
     chime();
   }
   function chime() {
@@ -99,5 +105,5 @@
     });
     setTimeout(()=>ctx.close(),1400);
   }
-  setTimeout(reveal, 1470);
+  setTimeout(reveal, spinMs + holdMs);
 })();
