@@ -719,6 +719,7 @@ async function requestClaraAudio(path,body,controller) {
  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
  try{
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,speaker:'mathilde'}),signal:controller.signal});
+  if([502,504].includes(response.status))throw new Error('temporary');
   if(!response.ok)throw new Error(response.status===503?'not_configured':'unavailable');
   const voice=response.headers.get('X-Clara-Voice');
   if(voice&&voice!=='6DxNjjgC78TfjXZkyocP')throw new Error('wrong_voice');

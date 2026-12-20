@@ -69,6 +69,11 @@ function resumeClaraQuestion(){
  if(retryClaraSpeech())return;
  const ticket=currentReplyAudioTicket(lastAudioTicket);
  if(ticket)return playReply(ticket);
+ if(dialogue.paintingEntry){
+  const {step,en,city}=dialogue.paintingEntry;
+  return window.speakCampaignPrompt(step==='scope'?'scope':'start',en,city);
+ }
+ if(dialogue.choices.some(c=>c.value==='accountLogin'))return window.speakCampaignPrompt('account',window.claraCampaignEnglish);
  if(fixedClaraSpeechKey(dialogue.reply))return speakClara(dialogue.reply,listen);
  // Older conversations have no valid ticket. Welcome the visitor aloud while
  // preserving the question, choices and facts; never invent a new user turn.
@@ -98,7 +103,7 @@ function asksForCity(data){
 }
 async function runClaraTurn(message){
  if(window.renoEntryReady===false||turnController||!message?.trim())return;spoken=!window.claraVoicePaused;window.renoRecommendation=null;window.bubbleView='search';dockCurrent('search');stopVoiceCapture();const version=++turnVersion;turnController=new AbortController();
- get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':'Vous · '+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
+ get('transcript').hidden=message==='Je consulte cette fiche. Guidez-moi pour la suite.';get('transcript').textContent=get('transcript').hidden?'':(window.claraCampaignEnglish?'You · ':'Vous · ')+message;get('feedback').textContent='Clara réfléchit…';get('voice').disabled=true;
  get('answers').querySelectorAll('button').forEach(b=>b.disabled=true);
  const transitionDone=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:560));
  try{
@@ -163,6 +168,13 @@ async function runClaraTurn(message){
   dialogue.finalQuestion=recommendation.question||null;
   if(recommendation.status==='question'){dialogue.ready=false;window.renoRecommendation=null;}
   dialogue.choices=recommendation.status==='question'?recommendation.choices:recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
+  if(recommendation.status==='empty'&&!recommendation.leadId&&/peint|paint/i.test(dialogue.facts.service||'')){
+   dialogue.ready=false;
+   dialogue.reply=window.claraCampaignEnglish?'No eligible painter was found for this address. You can check the property or start a new search.':'Aucun peintre admissible trouvé pour cette adresse. Vous pouvez vérifier la propriété ou lancer une nouvelle recherche.';
+   dialogue.choices=[{label:window.claraCampaignEnglish?'Check property':'Vérifier la propriété',value:'matchAddress'},
+    {label:window.claraCampaignEnglish?'New search':'Nouvelle recherche',value:'newRequest'}];
+   recommendation.audioTicket=null;
+  }
   if(recommendation.status==='empty'&&recommendation.leadId){dialogue.completion='saved-no-match';dialogue.reply='Votre projet est conservé. Voulez-vous présenter une nouvelle demande? Bonne fin de semaine!';dialogue.choices=[{label:'Présenter une nouvelle demande',value:'newRequest'}];recommendation.audioTicket=null;}
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;
@@ -176,9 +188,9 @@ async function runClaraTurn(message){
  }
  saveReplyAudioTicket();saveDialogue();syncDialogueFilters();recordWork();paintDialogue();get('feedback').textContent='';get('answer').value='';
  turnController=null;get('voice').disabled=false;
- if(account)window.speakCampaignPrompt(account.reply,account.en);
- else if(campaign&&needsAddress&&!home?.propertyId)await window.openAddressGate();
- else if(data.paintingEntry)window.speakCampaignPrompt(data.reply,data.paintingEntry.en);
+ if(account)window.speakCampaignPrompt('account',account.en);
+ else if(campaign&&needsAddress&&!home?.propertyId){void window.speakCampaignPrompt('property',window.claraCampaignEnglish);await window.openAddressGate();}
+ else if(data.paintingEntry)window.speakCampaignPrompt('scope',data.paintingEntry.en);
  else await playReply(lastAudioTicket);
  }catch(e){if(version!==turnVersion)return;paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
