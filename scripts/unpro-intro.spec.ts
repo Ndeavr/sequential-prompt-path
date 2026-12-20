@@ -18,3 +18,15 @@ test("reduced motion skips the intro", async ({ page }) => {
   await page.goto("/reno-bulles/");
   await expect(page.locator("#unpro-intro")).toHaveCount(0);
 });
+
+test("resets at Quebec midnight even on a device in another zone", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T04:59:50Z"));
+  const intro = page.locator("#unpro-intro");
+  await page.goto("/services/peinture-interieure", { waitUntil: "domcontentloaded" });
+  await expect(intro).toBeVisible();
+  await page.goto("/conversation", { waitUntil: "load" });
+  await expect(intro).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-12-21T05:00:01Z"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(intro).toBeVisible();
+});

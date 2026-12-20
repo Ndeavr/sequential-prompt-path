@@ -1,13 +1,23 @@
 (() => {
   const path = location.pathname.replace(/\/$/, '') || '/';
   const bubbles = path === '/reno-bulles' || path === '/reno-bulles/index.html';
-  if (!bubbles && !['/', '/conversation', '/services/peinture-interieure'].includes(path)) return;
+  const landing = [
+    '/', '/conversation', '/entrepreneurs', '/entrepreneur', '/entrepreneurs/pages-ia',
+    '/pim', '/go', '/aipp-check', '/scan-ia', '/radon', '/activation-ia',
+    '/courtiers', '/condo', '/gestion-copropriete-quebec', '/logiciel-copropriete-quebec',
+    '/loi-16-copropriete', '/syndicat-copropriete-autogestion', '/attestation-copropriete',
+    '/verifier', '/verifier-entrepreneur', '/pro/review-intelligence'
+  ].includes(path) || /^\/(?:services|ia|c|pro\/demande)\//.test(path);
+  if (!bubbles && !landing) return;
   if (window.top !== window || location.hash || !document.body ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
     const key = "unpro:intro:seen";
-    if (localStorage.getItem(key)) return;
-    localStorage.setItem(key, "1");
+    const today = new Intl.DateTimeFormat("fr-CA", {
+      timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    if (localStorage.getItem(key) === today) return;
+    localStorage.setItem(key, today);
   } catch { return; }
 
 
@@ -29,7 +39,11 @@
   }
   setTimeout(dismiss, 3600);
   document.addEventListener("keydown", dismiss);
-  veil.onclick = dismiss;
+  veil.onclick = () => {
+    unlock();
+    chime();
+    dismiss();
+  };
   window.addEventListener("pagehide", dismiss, { once: true });
   function unlock() {
     try {
@@ -66,7 +80,11 @@
     veil.style.pointerEvents = "none";
     logo.animate([{transform:"none"},{transform:"scale(1.23)"}],450);
     veil.animate([{opacity:1},{opacity:0}],{duration:450,fill:"forwards"}).onfinish=dismiss;
-    if (ctx?.state !== "running" || document.hidden) return;
+    chime();
+  }
+  function chime() {
+    if (played || !ctx || ctx.state === "closed" || document.hidden) return;
+    if (ctx.state !== "running" && !navigator.userActivation?.isActive) return;
     played = true;
     [784,1174.66,1568,1975.53].forEach((hz,i)=>{
       const tone=ctx.createOscillator(), gain=ctx.createGain();
