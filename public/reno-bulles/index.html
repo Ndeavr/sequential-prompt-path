@@ -330,11 +330,18 @@ body.orbit-boot #bubblePage :is(#claraPanel,#map,#legend,#mapOptions,.catalog-no
  try{if(sessionStorage.getItem(key))return;}catch{}
  let timer;
  function offer(){
+   try{if(sessionStorage.getItem(key))return;}catch{}
+   // Never cover an active voice turn, profile/auth dialog or an answer being edited.
+   let parentBusy=false;
+   try{parentBusy=window.parent!==window &&
+     (!window.parent.location.pathname.startsWith('/conversation') ||
+      !!window.parent.document.querySelector('dialog[open],[role="dialog"],[aria-modal="true"]:not([hidden])'));}catch{parentBusy=true;}
    if(document.hidden || document.body.matches('.reno-locked,.orbit-boot') ||
       document.activeElement?.matches('input,textarea,select,[contenteditable]') ||
       document.querySelector('dialog[open],:popover-open,[aria-modal="true"]:not([hidden])') ||
-      location.hash==='#address' || innerHeight<300){timer=setTimeout(offer,5000);return;}
-   const en=document.documentElement.lang.startsWith('en') ||
+      document.querySelector('#crystal[data-state="speaking"],#crystal[data-state="listening"],#crystal[data-state="starting"]') ||
+      parentBusy || location.hash==='#address' || innerHeight<300){reset();return;}
+   const en=window.claraCampaignEnglish===true || document.documentElement.lang.startsWith('en') ||
      new URLSearchParams(location.search).get('lang')==='en';
    if(en){
      panel.lang='en';
@@ -346,11 +353,15 @@ body.orbit-boot #bubblePage :is(#claraPanel,#map,#legend,#mapOptions,.catalog-no
    panel.hidden=false;
    panel.showPopover();
    try{sessionStorage.setItem(key,'1');}catch{}
-   panel.querySelector('a').addEventListener('click',()=>panel.hidePopover());
+   window.renoFunnel?.('phone_help_shown');
+   panel.querySelector('a').addEventListener('click',()=>{
+     window.renoFunnel?.('phone_help_call');
+     panel.hidePopover();
+   },{once:true});
    events.forEach(name=>document.removeEventListener(name,reset,true));
  }
- function reset(){clearTimeout(timer);timer=setTimeout(offer,15000);}
- const events=['pointerdown','keydown','input','visibilitychange','focusout'];
+ function reset(){clearTimeout(timer);timer=setTimeout(offer,20000);}
+ const events=['pointerdown','pointermove','keydown','input','wheel','touchmove','visibilitychange','focusin','focusout'];
  events.forEach(name=>document.addEventListener(name,reset,true));
  reset();
 })();
