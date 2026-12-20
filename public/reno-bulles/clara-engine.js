@@ -81,6 +81,14 @@ function resumeClaraQuestion(){
 }
 // The campaign city is a hint. Only a selected property can confirm location.
 function paintingStep(message){
+ const f=dialogue.facts;
+ // Keep the confirmed interior project when a wall-condition choice completes it.
+ if(home?.propertyId&&home.confirmedLocation&&f.confirmedLocation&&f.city&&f.timing&&f.projectScope&&
+    /peint|paint/i.test(f.service||'')&&/^(interieur|interior)$/.test(normalize(f.paintingLocation||''))&&
+    /mur|surface|wall|condition|état/i.test(dialogue.reply)&&
+    /^(?:murs? (?:en )?bon etat|bon etat|(?:walls? in )?good (?:condition|shape))$/.test(normalize(message).trim())){
+  return {facts:{...f,surfaceCondition:message},ready:true,reply:'',choices:[],audioTicket:null};
+ }
  const ctx=dialogue.paintingEntry;
  if(!ctx)return null;
  const answer=dialogue.choices.find(c=>normalize(message).includes(normalize(c.label)));

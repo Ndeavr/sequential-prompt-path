@@ -144,7 +144,7 @@
     addLogo(b,winnerLogo||c.logoUrl);
     const label=document.createElement('span');label.className='recommendation-label';label.textContent='Recommandé par Clara';b.prepend(label);
     const next=document.createElement('span');next.className='recommendation-next';next.textContent='→';next.setAttribute('aria-hidden','true');b.append(next);
-    b.setAttribute('aria-label','Prendre rendez-vous avec '+c.name);
+    b.setAttribute('aria-label',(window.claraCampaignEnglish?'Book an appointment with ':'Prendre rendez-vous avec ')+c.name);
     b.onclick=()=>continueToBooking(c);
    }else{
     addLogo(b,c.logoUrl);
@@ -164,7 +164,7 @@
   if(matched){
    const winner=active[0];result.hidden=!winner;
    if(winner){const p=document.createElement('p');p.className='recommendation-copy';p.setAttribute('role','status');p.textContent=dialogue.reply;result.append(p);
-    if(Number.isFinite(winner.score)){const score=document.createElement('p');score.className='recommendation-score';score.textContent='Compatibilité · '+winner.score+' / 100';result.append(score);}
+    if(Number.isFinite(winner.score)){const score=document.createElement('p');score.className='recommendation-score';score.textContent=(window.claraCampaignEnglish?'Match · ':'Compatibilité · ')+winner.score+' / 100';result.append(score);}
     if(winner.slug){const profile=document.createElement('button');profile.type='button';profile.className='result-profile';profile.textContent='Consulter la fiche';profile.onclick=()=>openCandidate(winner);result.append(profile);}
    }
   }

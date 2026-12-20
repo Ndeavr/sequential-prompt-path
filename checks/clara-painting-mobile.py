@@ -67,6 +67,16 @@ with sync_playwright() as p:
         }""")
         assert frame.locator('#answers button').all_inner_texts() == (
             ['Check property', 'New search'] if lang == 'en' else ['Vérifier la propriété', 'Nouvelle recherche'])
+        frame.evaluate("""() => {
+          home={propertyId:'test',confirmedLocation:true,city:'Laval'};
+          dialogue.reply='État des murs?';
+          dialogue.facts={service:'Peinture intérieure',paintingLocation:'intérieur',timing:'Soon',
+                          projectScope:'house',confirmedLocation:true,city:'Laval'};
+          if(!paintingStep('Murs en bon état')?.ready || !paintingStep('Walls in good condition')?.ready ||
+             paintingStep('Besoin de réparation')?.ready)throw Error('Wall choice regression');
+          home=null;
+          if(paintingStep('Murs en bon état')?.ready)throw Error('Missing property');
+        }""")
         page.close()
         print('PASS', lang, 'mobile, painting first, three Mathilde prompts with simulated audio')
     browser.close()
