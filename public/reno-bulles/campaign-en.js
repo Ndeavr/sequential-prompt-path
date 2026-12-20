@@ -45,6 +45,7 @@
  'Votre projet est conservé. Voulez-vous présenter une nouvelle demande? Bonne fin de semaine!':'Your project has been saved. Would you like to start another request?',
  'La recherche est momentanément indisponible. Votre projet est conservé.':'Search is temporarily unavailable. Your project has been saved.',
  'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.':'Chat is temporarily unavailable. Your answer is still here. Please try again.',
+ 'Votre réponse est conservée : vous pouvez réessayer.':'Your answer is still here. You can try again.',
  'Clara a besoin d’un instant. Votre réponse est conservée.':'Clara needs a moment. Your answer is still here.'
  }));
  const attributes=['title','placeholder','aria-label','alt'];

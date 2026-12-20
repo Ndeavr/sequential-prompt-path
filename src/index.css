@@ -2681,6 +2681,8 @@ html[data-theme-ready="true"] .glass-btn {
 .home-clara-card-price small { font-size: .8rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
 .home-clara-card-primary { min-height: 44px; border-radius: 14px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 600; padding: 0 1rem; }
 .home-clara-card-primary:disabled { opacity: .5; }
+.home-clara-callback { display: grid; gap: .75rem; padding: 1rem; border-radius: 20px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--card-foreground)); }
+.home-clara-callback-consent { display: flex; gap: .625rem; align-items: flex-start; min-height: 44px; }
 .home-clara-card-link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: hsl(var(--primary)); text-decoration: underline; }
 .home-clara-quick button[data-selected="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 

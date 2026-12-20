@@ -106,6 +106,8 @@ import ClaraContractorFlow, { type ClaraContractorFlowHandle } from "@/component
 import RegisterPropertyCTA from "@/components/home-light/RegisterPropertyCTA";
 import { shouldOfferHomeownerRegistration } from "@/services/clara/claraPropertyRegistrationOpportunity";
 import { CLARA_NEXT_STEP_TEXT, openClaraPricingNextStep, promisesDeferredFollowup } from "@/services/clara/claraNextStep";
+import { buildCallbackDescription, claraCallbackSavedText, claraCallbackText, readPendingClaraCallback, rememberClaraCallback, signalsNoContractor, type ClaraCallbackKind } from "@/services/clara/claraCallback";
+import ClaraCallbackCard from "./ClaraCallbackCard";
 import DossierMaisonSheet from "@/components/dossier-maison/DossierMaisonSheet";
 import { usePopularQuestions } from "@/hooks/usePopularQuestions";
 import { logQuestion } from "@/services/popularQuestions";
@@ -439,6 +441,9 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
   const continuePricingRef = useRef<() => Promise<void>>(async () => {});
   const continuingPricingRef = useRef(false);
   const [nextStepRetry, setNextStepRetry] = useState(false);
+  // Aucun résultat ou panne : la conversation continue et la demande de rappel s'ouvre.
+  const [callback, setCallback] = useState<ClaraCallbackKind | null>(() => (forcedContractor ? null : readPendingClaraCallback()));
+  const offerCallback = useCallback((kind: ClaraCallbackKind | null) => { rememberClaraCallback(kind); setCallback(kind); }, []);
   /** Parcours entrepreneur mené entièrement dans le chat. */
   const [contractorFlow, setContractorFlow] = useState(false);
   const contractorFlowRef = useRef<ClaraContractorFlowHandle | null>(null);
@@ -575,6 +580,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
     setMessages([]);
     setComposerEverFocused(false);
     setQuickReplies(null);
+    offerCallback(null);
     setError(null);
     setQuoteCount(0);
     setContextStatus(null);
@@ -596,7 +602,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
       // La conversation reste utilisable : la session sera recréée à la première écriture.
     }
     focusComposer();
-  }, [clearLocalPreviews, clearMedia, closeAlex, focusComposer, forcedContractor, lang, setAudience]);
+  }, [clearLocalPreviews, clearMedia, closeAlex, focusComposer, forcedContractor, lang, setAudience, offerCallback]);
 
   /** Conversations passées : la liste vient du serveur, jamais d'une copie locale. */
   const openHistory = useCallback(async () => {
@@ -1320,6 +1326,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
 
       setError(null);
       setQuickReplies(null);
+      offerCallback(null);
       const userMessageId = uid();
       const history = [...messages, { id: userMessageId, role: "user" as const, text, audience: audienceRef.current }];
       setMessages(history);
@@ -1450,6 +1457,10 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
         isAlive: () => mountedRef.current,
       });
+      // Délai borné : un flux muet 30 s est interrompu, et son retour tardif est ignoré.
+      const stalled = new AbortController();
+      let watchdog = window.setTimeout(() => stalled.abort(), 30000);
+      const keepAlive = () => { window.clearTimeout(watchdog); watchdog = window.setTimeout(() => stalled.abort(), 30000); };
       try {
         const requestAudience = audienceRef.current;
         const requestEpoch = audienceEpochRef.current;
@@ -1458,6 +1469,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         const { data: authSession } = await supabase.auth.getSession();
         const res = await fetch(`${SUPABASE_URL}/functions/v1/alex-chat`, {
           method: "POST",
+          signal: stalled.signal,
           headers: {
             "Content-Type": "application/json",
             apikey: SUPABASE_KEY,
@@ -1499,6 +1511,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
           const { done, value } = await reader.read();
           if (audienceRef.current !== requestAudience || audienceEpochRef.current !== requestEpoch) { await reader.cancel(); return; }
           if (done) break;
+          keepAlive();
           buf += decoder.decode(value, { stream: true });
           const lines = buf.split("\n");
           buf = lines.pop() ?? "";
@@ -1521,8 +1534,10 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
           }
         }
 
+        window.clearTimeout(watchdog);
         const parsed = extractQuickReplies(full);
         const finalText = cleanAlexText(parsed.text);
+        const noContractor = requestAudience === "homeowner" && !contractorTurn && signalsNoContractor(finalText);
         if (audienceRef.current === "contractor" && promisesDeferredFollowup(finalText)) {
           setMessages(previous => previous.map(message => message.id === assistantId ? { ...message, text: CLARA_NEXT_STEP_TEXT, status: "complete" } : message));
           void appendClaraMessage({ role: "assistant", text: CLARA_NEXT_STEP_TEXT, clientMessageId: assistantId }).catch(() => {});
@@ -1531,8 +1546,8 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         }
         // Clara ne renvoie jamais l'utilisateur chercher : elle prend en charge.
         const guidedText = stripOpenAnnouncement(rewriteGuidance(finalText, destination));
-        const shownText =
-          guidedText || "Je continue ici avec vous. Décrivez-moi la situation en quelques mots.";
+        const shownText = noContractor ? claraCallbackText("none", lang)
+          : guidedText || "Je continue ici avec vous. Décrivez-moi la situation en quelques mots.";
         // Curseur maison : dernière question propriétaire, restaurée au retour.
         if (audienceRef.current === "homeowner") {
           rememberHomeCursor({ text: shownText, options: parsed.options.length >= 2 ? parsed.options : [] });
@@ -1584,24 +1599,37 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         if (mountedRef.current) {
           setMessages((prev) => prev.map((m) => m.id === assistantId ? { ...m, text: shownText, status: "complete" } : m));
           const rbqChoices = audienceRef.current === "contractor" && mentionsRbq(shownText);
-          if (!destination) setQuickReplies(rbqChoices
+          if (noContractor) { setQuickReplies(null); offerCallback("none"); }
+          else if (!destination) setQuickReplies(rbqChoices
             ? { messageId: assistantId, options: CLARA_RBQ_QUICK_REPLIES }
             : parsed.options.length >= 2 ? { messageId: assistantId, options: parsed.options } : null);
         }
       } catch {
         reveal.cancel();
-        setMessages((prev) => prev.map((m) => m.id === assistantId
-          ? { ...m, text: m.text || copy.fallback, status: "failed" }
-          : m));
-        setError(copy.fallback);
+        if (audienceRef.current === "homeowner" && !contractorTurn) {
+          // Flux interrompu, délai ou erreur : texte honnête, puis la même demande de rappel.
+          const techText = claraCallbackText("tech", lang);
+          setMessages((prev) => prev.some((m) => m.id === assistantId)
+            ? prev.map((m) => m.id === assistantId ? { ...m, text: techText, status: "complete" } : m)
+            : [...prev, { id: assistantId, role: "assistant", text: techText, status: "complete", audience: "homeowner" }]);
+          void appendClaraMessage({ role: "assistant", text: techText, clientMessageId: assistantId, audience: "homeowner" }).catch(() => {});
+          setQuickReplies(null);
+          offerCallback("tech");
+        } else {
+          setMessages((prev) => prev.map((m) => m.id === assistantId
+            ? { ...m, text: m.text || copy.fallback, status: "failed" }
+            : m));
+          setError(copy.fallback);
+        }
       } finally {
+        window.clearTimeout(watchdog);
         reveal.cancel();
         setBusy(false);
         setMode((current) => current === "ANALYZING" ? nextMode : current);
         focusComposer();
       }
     },
-    [askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience, grantHandoff],
+    [askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience, grantHandoff, offerCallback],
   );
 
   // Handoff depuis un calculateur : le clic de l'utilisateur autorise un envoi
@@ -2205,6 +2233,13 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
                   </button>
                 ))}
               </div>
+            )}
+            {callback && audience === "homeowner" && !busy && !claraTyping && (
+              <ClaraCallbackCard
+                lang={lang}
+                describe={() => buildCallbackDescription(callback, messagesRef.current.filter((m) => m.role === "user" && m.audience !== "contractor").map((m) => m.text))}
+                onSaved={() => { offerCallback(null); void sayClara(claraCallbackSavedText(lang)); }}
+              />
             )}
             {nextStepRetry && <button type="button" className="home-clara-card-primary" onClick={() => void continuePricingRef.current()}>Reprendre ma proposition</button>}
             {contractorFlow && audience === "contractor" && !formIntake && (

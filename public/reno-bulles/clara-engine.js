@@ -15,6 +15,17 @@ function saveReplyAudioTicket(){
  lastAudioTicket=currentReplyAudioTicket(lastAudioTicket);
  try{if(lastAudioTicket)sessionStorage.setItem('clara-reply-audio-v1',JSON.stringify(lastAudioTicket));else sessionStorage.removeItem('clara-reply-audio-v1');}catch{}
 }
+// No result or a technical failure never ends the conversation: Clara says so
+// plainly and opens the existing callback request. Nothing is sent without a tap.
+const CLARA_CALLBACK_COPY={
+ none:{fr:'Je n’ai pas trouvé d’entrepreneurs disponibles en ce moment. Je prends vos coordonnées et quelqu’un vous rappelle sous peu !',en:'I couldn’t find any available contractors right now. I’ll take your contact details and someone will call you back shortly!'},
+ tech:{fr:'Nous éprouvons une difficulté technique en ce moment. Je prends vos coordonnées et quelqu’un vous rappelle sous peu !',en:'We’re having a technical problem right now. I’ll take your contact details and someone will call you back shortly!'}
+};
+function offerClaraCallback(kind,choices=[],leadId=null){
+ dialogue.ready=false;dialogue.completion='callback';dialogue.callbackKind=kind==='tech'?'tech':'none';dialogue.callbackLead=leadId||null;
+ dialogue.reply=CLARA_CALLBACK_COPY[dialogue.callbackKind][window.claraCampaignEnglish?'en':'fr'];dialogue.choices=choices;dialogue.finalQuestion=null;
+}
+function claraDeadline(promise,ms){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),ms);})]).finally(()=>clearTimeout(timer));}
 function saveDialogue(){try{sessionStorage.setItem('clara-dialogue-v1',JSON.stringify(dialogue));}catch{}}
 function selectedProfileContext(){if(get('publicProfile').hidden)return null;const actions=actionsByProfile[lastProfile]||{};return {name:get('publicName').textContent,isDemo:Object.keys(actions).length===0,availableActions:[...Object.keys(actions),'back','continueUNPRO']};}
 function syncDialogueFilters(){
@@ -131,12 +142,13 @@ async function runClaraTurn(message,propertyConfirmed=false){
  const financeText=normalize(message).replace(/[.!?]+$/,'').trim();
  const finance=dialogue.finalQuestion==='financing'?({'oui':'yes','pas necessaire':'not_needed','non':'not_needed','peu importe':'indifferent'}[financeText]||null):null;
  const stepData=(propertyConfirmed===true&&paintWallQuestion(window.claraCampaignEnglish))||paintingStep(message);
- let data;
+ let data,turnDeadline;
  if(stepData)data=stepData;
  else if(finance){data={reply:dialogue.reply,choices:[],facts:{...dialogue.facts,financingPreference:finance},ready:true,audioTicket:null};}
  else{
- const r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
- if(!r.ok)throw Error(r.status===429?'rate':'service');data=await r.json();if(version!==turnVersion)return;
+ const controller=turnController;turnDeadline=setTimeout(()=>controller.abort(),30000);
+ let r;try{r=await fetch('/api/reno-bulles/clara-turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:turnController.signal,body:JSON.stringify({message,history:dialogue.history.slice(-20),state:{facts:dialogue.facts,knownHome:home?{city:home.city,propertyId:home.propertyId||null,confirmedLocation:home.confirmedLocation===true}:null,currentQuestion:dialogue.reply,selectedProfile:selectedProfileContext(),availableProfiles:[]}})});
+ if(!r.ok)throw Error(r.status===429?'rate':'service');data=await r.json();}finally{clearTimeout(turnDeadline);}if(version!==turnVersion)return;
  }
  // Older server revisions can emit a generic question after a complete paint intake.
  // This only starts the canonical match flow, never supplies or ranks a contractor.
@@ -183,20 +195,19 @@ async function runClaraTurn(message,propertyConfirmed=false){
   dialogue.reply='Je cherche l’entrepreneur le plus compatible avec votre projet.';dialogue.choices=[];
   window.renoRecommendation={status:'loading'};syncDialogueFilters();paintDialogue();
   let recommendation;
-  try{recommendation=await window.requestRenoMatch(dialogue.facts);}catch{recommendation={status:'error',reply:'La recherche est momentanément indisponible. Votre projet est conservé.'};}
+  // A late answer after the deadline is ignored; a trade Clara cannot match yet is a real « no result ».
+  try{recommendation=await claraDeadline(window.requestRenoMatch(dialogue.facts),45000);}catch(e){recommendation=e?.message==='unsupported_category'?{status:'empty',match:null,reply:''}:{status:'error',reply:''};}
   if(version!==turnVersion)return;
   window.renoRecommendation=recommendation;dialogue.reply=recommendation.reply;
   dialogue.finalQuestion=recommendation.question||null;
   if(recommendation.status==='question'){dialogue.ready=false;window.renoRecommendation=null;}
   dialogue.choices=recommendation.status==='question'?recommendation.choices:recommendation.status==='address'?[{label:'Choisir ma propriété',value:'matchAddress'}]:recommendation.status==='error'?[{label:'Réessayer la recherche',value:'Réessayer la recherche'}]:[];
-  if(recommendation.status==='empty'&&!recommendation.leadId&&/peint|paint/i.test(dialogue.facts.service||'')){
-   dialogue.ready=false;
-   dialogue.reply=window.claraCampaignEnglish?'No eligible painter was found for this address. You can check the property or start a new search.':'Aucun peintre admissible trouvé pour cette adresse. Vous pouvez vérifier la propriété ou lancer une nouvelle recherche.';
-   dialogue.choices=[{label:window.claraCampaignEnglish?'Check property':'Vérifier la propriété',value:'matchAddress'},
-    {label:window.claraCampaignEnglish?'New search':'Nouvelle recherche',value:'newRequest'}];
+  if(recommendation.status==='empty'||recommendation.status==='error'){
+   const en=window.claraCampaignEnglish,error=recommendation.status==='error';
+   offerClaraCallback(error?'tech':'none',error?[{label:en?'Try again':'Réessayer la recherche',value:'Réessayer la recherche'}]
+    :[{label:en?'Check property':'Vérifier la propriété',value:'matchAddress'},{label:en?'New search':'Nouvelle recherche',value:'newRequest'}],recommendation.leadId);
    recommendation.audioTicket=null;
   }
-  if(recommendation.status==='empty'&&recommendation.leadId){dialogue.completion='saved-no-match';dialogue.reply='Votre projet est conservé. Voulez-vous présenter une nouvelle demande? Bonne fin de semaine!';dialogue.choices=[{label:'Présenter une nouvelle demande',value:'newRequest'}];recommendation.audioTicket=null;}
   dialogue.history[dialogue.history.length-1]={role:'assistant',content:dialogue.reply};
   lastAudioTicket=recommendation.audioTicket||null;
  }
@@ -214,8 +225,9 @@ async function runClaraTurn(message,propertyConfirmed=false){
  else if(account)window.speakCampaignPrompt('account',account.en);
  else if(campaign&&needsAddress&&!home?.propertyId){void window.speakCampaignPrompt('property',window.claraCampaignEnglish);await window.openAddressGate();}
  else if(data.paintingEntry)window.speakCampaignPrompt('scope',data.paintingEntry.en);
- else await playReply(lastAudioTicket);
- }catch(e){if(version!==turnVersion)return;window.renoFunnel?.('turn_error',{code:e.message==='rate'?'rate':'unavailable'});paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'La conversation est momentanément indisponible. Votre réponse est conservée : réessayez.';}
+ else if(dialogue.completion!=='callback')await playReply(lastAudioTicket);
+ }catch(e){if(version!==turnVersion)return;window.renoFunnel?.('turn_error',{code:e.message==='rate'?'rate':'unavailable'});if(e.message!=='rate'){window.renoRecommendation=null;offerClaraCallback('tech',dialogue.choices||[]);saveDialogue();syncDialogueFilters();}
+ paintDialogue();get('answer').value=message;get('writeAnswer').open=true;get('feedback').textContent=e.message==='rate'?'Clara a besoin d’un instant. Votre réponse est conservée.':'Votre réponse est conservée : vous pouvez réessayer.';}
  finally{if(version===turnVersion){turnController=null;get('voice').disabled=false;}}
 }
 function dispatchClaraAnswer(text){
