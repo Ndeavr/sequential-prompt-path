@@ -13,6 +13,11 @@ export async function rank(starts:number[], visits:Stop[], duration:number, befo
       end+after*minute > v.start-(v.before??0)*minute)) continue;
     const prev=sorted.filter(v=>v.end<=start && day.format(v.end)===date).sort((a,b)=>b.end-a.end)[0];
     const next=sorted.find(v=>v.start>=end && day.format(v.start)===date);
+    // On an empty day there is no inter-visit trip or location to look up.
+    if (!prev && !next) {
+      results.push({start,date,cost:0,fixed:preferred.has(clock.format(start))});
+      continue;
+    }
     // A private busy block has no usable origin. Do not infer its address.
     if ((prev&&!prev.place)||(next&&!next.place)) continue;
     const incoming=prev ? await route(prev.place!,destination) : 0;
