@@ -57,6 +57,8 @@ export function syncPaintingPixelConsent(allowed: boolean): void {
       w.oaiq = q;
       const script = document.createElement("script");
       script.async = true;
+      script.dataset.pending = "true";
+      script.addEventListener("load", () => { delete script.dataset.pending; });
       script.src = "https://bzrcdn.openai.com/sdk/oaiq.min.js";
       document.head.appendChild(script);
     }
@@ -73,9 +75,11 @@ export function isAdMeasurable(result: unknown): boolean {
 }
 // Only call with a server confirmation of a booking attached to this campaign, in the homeowner's
 // own consenting session; never from a chat confirmation or a booking that is still pending.
-// Not connected yet: painting requests stay "pending" and no server path confirms them for the homeowner.
+// Direct bookings require an independent receipt from the server.
 export function measurePaintingAppointment(result: unknown, allowed: boolean): boolean {
   const id = confirmedBookingId(result);
+  const flags = result as Record<string, unknown> | null;
+  if (flags?.is_test === true || flags?.duplicate === true || flags?.already_confirmed === true) return false;
   if (!allowed || !isAdMeasurable(result) || !id || alreadyMeasured("appointment:" + id) || typeof window === "undefined") return false;
   try {
     syncPaintingPixelConsent(true);
