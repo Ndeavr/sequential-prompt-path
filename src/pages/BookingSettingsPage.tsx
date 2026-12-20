@@ -43,6 +43,14 @@ export default function BookingSettingsPage() {
   const { canAccessBooking, isLoading: planLoading } = useContractorPlan();
   const [contractorId, setContractorId] = useState<string | null>(null);
   const [types, setTypes] = useState<Partial<AppointmentType>[]>([]);
+  const [calendar,setCalendar] = useState<{connected:boolean;delegated:boolean}|null>(null);
+  useEffect(()=>{
+    let live=true;
+    setCalendar(null);
+    if(contractorId) void supabase.functions.invoke("booking-route-options",{body:{id:contractorId,statusOnly:true}})
+      .then(({data,error})=>{if(live&&!error)setCalendar(data);}).catch(()=>{});
+    return ()=>{live=false;};
+  },[contractorId]);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -252,7 +260,8 @@ export default function BookingSettingsPage() {
             </Button>
           </div>
 
-          <a className="block underline text-primary" href="/calendar/connect?role=contractor">Connecter Google Agenda</a>
+          {calendar?.connected ? <p role="status">Google Agenda connecté{calendar.delegated?" par délégation":""}</p> :
+            <a className="block underline text-primary" href="/calendar/connect?role=contractor">{calendar?"Connecter Google Agenda":"Vérifier Google Agenda"}</a>}
           {canAccessBooking ? (
           <section className="space-y-4">
             <div className="flex items-center justify-between">

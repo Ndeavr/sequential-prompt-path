@@ -9,7 +9,7 @@ vi.mock("@/hooks/useContractorPlan", () => ({useContractorPlan: () => ({canAcces
 vi.mock("@/components/booking/ClaraBookingPreferences", () => ({default: () => <div>Clara</div>}));
 vi.mock("@/components/booking/RevenueAnalyticsDashboard", () => ({RevenueAnalyticsDashboard: () => <div>Analytics</div>}));
 vi.mock("@/components/booking/PricingRulesManager", () => ({PricingRulesManager: () => <div>Pricing</div>}));
-vi.mock("@/integrations/supabase/client", () => ({supabase:{from:(table:string) => {
+vi.mock("@/integrations/supabase/client", () => ({supabase:{functions:{invoke:async()=>({data:{connected:false}})},from:(table:string) => {
   const chain = {
     select: () => chain, eq: () => chain, data: [],
     single: async () => ({ data: { id:db.id } }),
@@ -27,7 +27,7 @@ it.each(["painting","insulation","existing"])("free settings for %s",async id =>
   render(<HelmetProvider><BookingSettingsPage/></HelmetProvider>);
   await screen.findByText("Clara");
   expect(screen.queryByText(/Analytics|Pricing|Activer Réservation/)).toBeNull();
-  expect(screen.getByText("Connecter Google Agenda").getAttribute("href")).toBe("/calendar/connect?role=contractor");
+  expect((await screen.findByText("Connecter Google Agenda")).getAttribute("href")).toBe("/calendar/connect?role=contractor");
   fireEvent.change(screen.getByLabelText("Durée (min)"), {target:{value:"75"}});
   fireEvent.click(screen.getByText("Sauvegarder tout"));
   await waitFor(()=>expect(db.hours).toHaveBeenCalledOnce());
