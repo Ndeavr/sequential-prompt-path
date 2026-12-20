@@ -17,3 +17,18 @@ it("prioritizes the smaller detour",async()=>{
  const second={...prev,start:prev.start+day,end:prev.end+day,place:"near"};
  expect(await rank([a,a+day],[prev,second],60,0,0,0,null,"x",async origin=>origin==="near"?5:30)).toEqual([a+day,a]);
 });
+
+import {statedAvailability, fitsAvailability} from "../lib/bookingSuggestions";
+it("skips route calls on a free day even with a travel limit",async()=>{
+ const slots=await rank([a],[],60,15,15,15,10,"x",async()=>{throw Error("unexpected routing")});
+ expect(slots).toEqual([a]);
+});
+it("recognizes restrictions and applies Quebec local time",()=>{
+ expect(statedAvailability("Pas avant 5h, fin de semaine seulement")).toEqual({earliest:"17:00",weekend:true});
+ expect(statedAvailability("pas avant 5h du matin").earliest).toBe("05:00");
+ expect(statedAvailability("pas avant 17 h 30").earliest).toBe("17:30");
+ expect(fitsAvailability(new Date("2026-12-25T22:00:00Z"),"17:00",true)).toBe(false);
+ expect(fitsAvailability(new Date("2026-12-26T21:59:00Z"),"17:00",true)).toBe(false);
+ expect(fitsAvailability(new Date("2026-12-26T22:00:00Z"),"17:00",true)).toBe(true);
+ expect(fitsAvailability(new Date("2026-12-28T00:00:00Z"),"17:00",true)).toBe(true);
+});
