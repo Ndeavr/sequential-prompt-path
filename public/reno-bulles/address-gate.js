@@ -91,7 +91,7 @@ async function openAddressGate(){
   if(entering&&location.hash!=='#address'&&(!requestedCity||normalize(candidate.city||'')===normalize(requestedCity))&&(remembered||exact.length===1)){resume(remembered||exact[0]);return;}
   if(!entering&&remembered&&sessionStorage.getItem('reno-booking-slug')){resume(remembered);return;}
   body.replaceChildren(el('h3',{textContent:'Est-ce la bonne adresse?'}));
-  for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:'Utiliser · '+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
+  for(const p of exact){body.append(el('button',{type:'button',className:'action property-choice',textContent:(window.claraCampaignEnglish?'Use · ':'Utiliser · ')+[p.address,p.city].filter(Boolean).join(', '),onclick:()=>resume(p)}));}
   body.append(el('button',{type:'button',className:'action',textContent:'Changer d’adresse',onclick:()=>form(body,s)}));
  }else form(body,s);
 }
@@ -129,7 +129,7 @@ window.requestRenoMatch=async function(facts){
  const attic=category==='isolation'&&/entretoit|grenier|attic/.test(normalize([facts.surface,facts.problem,facts.area].join(' ')));
  const material=normalize(facts.material||'');
  const preferred=/cellulose/.test(material)?'cellulose':/fibre de verre|fiberglass/.test(material)?'fiberglass-blown':/minerale/.test(material)?'mineral-wool-batt':/urethane|mousse|spray/.test(material)?'closed-cell':!material||/importe|sais pas|unknown|evaluer/.test(material)?'unknown':'other';
- const projectContext={...project,...(attic?{insulation_zone:'attic',preferred_material:preferred}:{}),language:'fr'};
+ const projectContext={...project,...(attic?{insulation_zone:'attic',preferred_material:preferred}:{}),language:window.claraCampaignEnglish?'en':'fr'};
  // Read-only candidate gates precede every final discrimination question. No
  // lead is created until the server has one real, admissible recommendation.
  const preview=await fetch('/api/reno-bulles/clara-preview',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({propertyId:property.id,category,project_context:projectContext})});
@@ -150,7 +150,7 @@ window.requestRenoMatch=async function(facts){
   const material=normalize(facts.material||'');
   const preferred=/cellulose/.test(material)?'cellulose':/fibre de verre|fiberglass/.test(material)?'fiberglass-blown':/minerale/.test(material)?'mineral-wool-batt':/urethane|mousse|spray/.test(material)?'closed-cell':!material||/importe|sais pas|unknown/.test(material)?'unknown':'other';
   const payload={source:'reno_bulles',qualification:project,project_context:projectContext};
-  try{await rest('leads',s,{method:'POST',body:JSON.stringify({id:leadId,owner_profile_id:s.user.id,property_id:property.id,lead_type:'contractor',city:property.city,intent:'improve_home',project_category:category,specialty_needed:facts.surface||facts.problem||category,budget_min:null,budget_max:null,language:'fr',matching_status:'pending',payload})});}
+  try{await rest('leads',s,{method:'POST',body:JSON.stringify({id:leadId,owner_profile_id:s.user.id,property_id:property.id,lead_type:'contractor',city:property.city,intent:'improve_home',project_category:category,specialty_needed:facts.surface||facts.problem||category,budget_min:null,budget_max:null,language:window.claraCampaignEnglish?'en':'fr',matching_status:'pending',payload})});}
   catch(e){const recovered=await rest('leads?select=id&id=eq.'+leadId+'&owner_profile_id=eq.'+s.user.id,s);if(!recovered.length)throw e;}
  }
  const r=await fetch('/api/reno-bulles/clara-match',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({leadId})});
@@ -210,7 +210,15 @@ function unlockNativeEntry(){
 }
 window.renoEntryReady=false;
 async function speakContext(stage,en,city=''){
- if(window.claraVoicePaused||document.hidden)return;
+ if(window.claraVoicePaused)return;
+ if(document.hidden){
+  const version=turnVersion;
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden&&turnVersion===version&&!currentLine&&!turnController&&!currentRecognition&&!recording)
+    void speakContext(stage,en,city);
+  },{once:true});
+  return;
+ }
  stopClaraSpeech();spoken=true;
  const token={},controller=new AbortController();
  currentLine=token;maudeRequest=controller;
@@ -218,7 +226,14 @@ async function speakContext(stage,en,city=''){
  const key='paint-'+stage+'-'+locale+(stage==='start'?'-'+city:'');
  get('voiceLabel').textContent=en?'Preparing audio…':'Clara prépare sa réponse…';
  try{
-  const blob=await requestClaraAudio('/api/reno-bulles/clara-speech',{key},controller);
+  let blob;
+  try{blob=await requestClaraAudio('/api/reno-bulles/clara-speech',{key},controller);}
+  catch(error){
+   if(currentLine!==token||controller.signal.aborted||error.message!=='temporary')throw error;
+   await new Promise(resolve=>setTimeout(resolve,600));
+   if(currentLine!==token||controller.signal.aborted||document.hidden||window.claraVoicePaused)return;
+   blob=await requestClaraAudio('/api/reno-bulles/clara-speech',{key},controller);
+  }
   if(currentLine!==token)return;
   await playClaraAudio(blob,controller,token,()=>{introduced=true;});
   if(currentLine!==token)return;
@@ -260,9 +275,9 @@ function beginCampaign(frame){
   dialogue.facts.service=service;
   dialogue.facts.paintingLocation=en?'interior':'intérieur';
   dialogue.history=[{role:'user',content:context},{role:'assistant',content:greeting+' '+reply}];
-  dialogue.reply=reply;
+  dialogue.reply=greeting+' '+reply;
   dialogue.choices=labels.map(label=>({label,value:label}));
-  get('transcript').hidden=false;get('transcript').textContent=greeting;
+  get('transcript').hidden=true;get('transcript').textContent='';
  }
  dockCurrent('search');syncDialogueFilters();paintDialogue();
  get('writeAnswer').open=false;
