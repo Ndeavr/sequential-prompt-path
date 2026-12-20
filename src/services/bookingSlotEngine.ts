@@ -99,25 +99,17 @@ export interface ExternalBusyWindow {
 
 export const ISR_BOOKING_ID = "0abadcb7-3524-4db0-92ff-a73db8a443be";
 
-// Pick from real availability only. Keep the first screen useful across the day.
+// Candidates already passed availability checks. Prefer full hours within each local day.
 export function paintingTimes<T extends { start: Date }>(candidates: T[]): T[] {
-  const available = new Map<number, T>();
+  const days = new Map<string, {slot:T; priority:number}>();
   for (const slot of candidates) {
     const {hour, minute} = zonedParts(slot.start);
-    if (minute === 0 || minute === 30) available.set(hour * 60 + minute, slot);
+    if (minute !== 0 && minute !== 30) continue;
+    const priority = minute === 30 ? 2 : [11,13,15,17].includes(hour) ? 0 : 1;
+    const key = zonedDayKey(slot.start);
+    if ((days.get(key)?.priority ?? 3) > priority) days.set(key, {slot, priority});
   }
-  const times = Array.from(available.keys()).sort((a,b) => a-b);
-  if (times.length <= 3) return times.map(t => available.get(t)!);
-  const selected = new Set<number>();
-  for (const target of [660, 780, 1020]) {
-    const choices = times.filter(t => !selected.has(t));
-    const spaced = choices.filter(t => Array.from(selected).every(s => Math.abs(t-s) >= 90));
-    const pool = spaced.length ? spaced : choices;
-    const whole = pool.filter(t => t % 60 === 0);
-    selected.add((whole.length ? whole : pool).reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b));
-  }
-  return [...Array.from(selected).sort((a,b) => a-b), ...times.filter(t => !selected.has(t))]
-    .map(t => available.get(t)!);
+  return Array.from(days.values(), item => item.slot).sort((a,b) => +a.start - +b.start);
 }
 
 export interface SlotEngineInput {
@@ -547,11 +539,14 @@ export function computeSlotsFromData(
     return { slots: rawSlots, recommendedSlot: null, alternativeTypes: [] };
   }
 
-  if (input.paintingDay && !single && zonedDayKey(input.dateFrom) === zonedDayKey(input.dateTo)) {
-    const day = zonedDayKey(input.dateFrom);
-    const visits = existingBookings.filter(b => zonedDayKey(new Date(b.scheduled_start)) === day).length;
-    const slots = visits >= appointmentType.max_daily_count ? [] :
-      paintingTimes(rawSlots.filter(s => zonedDayKey(s.start) === day));
+  if (input.paintingDay && !single) {
+    const counts = new Map<string, number>();
+    for (const visit of existingBookings) {
+      const key = zonedDayKey(new Date(visit.scheduled_start));
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const slots = paintingTimes(rawSlots).filter(slot =>
+      (counts.get(zonedDayKey(slot.start)) ?? 0) < appointmentType.max_daily_count);
     return { slots, recommendedSlot: slots[0] ?? null, alternativeTypes: [] };
   }
 
