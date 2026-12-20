@@ -9,7 +9,7 @@ import RenoBulles from "./RenoBulles";
 import { claraEntry, paintingMessage } from "@/lib/claraEntry";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
 import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
-import { isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { PAINTING_PIXEL_ID, isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -96,6 +96,10 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
   // Campaign labels survive sign-in: the return address keeps them, the click identifier only with consent.
   const resume = "/conversation?" + new URLSearchParams([...Object.entries({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" }), ...paintingAttributionParams(params, marketing)]);
   const attribution = JSON.stringify(paintingAttribution(params, marketing));
+  useEffect(() => {
+    // Read by Réno-Bulles after sign-in, when the visitor returns outside this page (same tab, two hours).
+    try { sessionStorage.setItem("unpro:painting:campaign:v1", JSON.stringify({ paid, attribution, lang: en ? "en" : "fr", pixelId: PAINTING_PIXEL_ID, until: Date.now() + 7200000 })); } catch { /* optional storage */ }
+  }, [paid, attribution, en]);
   useEffect(() => {
     if (!paid) return;
     const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* measurement never blocks the request */ } };

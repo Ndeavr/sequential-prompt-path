@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { isPaintingAdLanding, measurePaintingRequest, paintingAttribution, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { isPaintingAdLanding, measurePaintingRequest, paintingAttribution, paintingReturnQuery, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -95,7 +95,7 @@ export default function PaintingAppointmentRequest() {
   function external() {
     window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "auth_external", paid, lang: en ? "en" : "fr" });
     remember();
-    const query = new URLSearchParams(params);
+    const query = paintingReturnQuery(params, hasConsent("marketing"));
     query.set("lang", en ? "en" : "fr");
     const returnPath = location.pathname + "?" + query.toString();
     saveAuthIntent({returnPath, action:"painting_appointment_request", roleHint:"homeowner"});

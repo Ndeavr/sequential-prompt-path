@@ -146,3 +146,10 @@ export function paintingAttribution(params: URLSearchParams, marketingAllowed: b
   }
   return out;
 }
+// Return address after sign-in: flow parameters and UTM labels always, any other landing parameter only with consent.
+export function paintingReturnQuery(params: URLSearchParams, marketingAllowed: boolean): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const [key, value] of params) if (FLOW_KEYS.has(key) && key !== "returnTo") query.append(key, value);
+  for (const [key, value] of paintingAttributionParams(params, marketingAllowed)) query.set(key, value);
+  return query;
+}

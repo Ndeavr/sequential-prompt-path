@@ -38,14 +38,35 @@ function campaignFrame(){
  try{return window.frameElement?.dataset.entry ? window.frameElement.dataset : null;}catch{return null;}
 }
 // Anonymous campaign step signals for the embedding page: step names and codes only, never answers.
-window.renoFunnel=function(step,extra){try{if(campaignFrame())window.parent.dispatchEvent(new CustomEvent('unpro:reno-funnel',{detail:{step,...(extra||{})}}));}catch{}};
+// After sign-in the visitor returns to this page outside the campaign frame: the campaign context
+// saved by the landing page (same tab, two hours) keeps attribution, tracking and the notice working.
+function campaignContext(){
+ try{const c=JSON.parse(sessionStorage.getItem('unpro:painting:campaign:v1')||'null');return c&&c.until>Date.now()&&typeof c.attribution==='string'?c:null;}catch{return null;}
+}
+function marketingConsent(){try{const c=JSON.parse(localStorage.getItem('unpro-cookie-consent')||'null');return c?.version===1&&c.marketing===true;}catch{return false;}}
+window.renoFunnel=function(step,extra){try{
+ if(campaignFrame()){window.parent.dispatchEvent(new CustomEvent('unpro:reno-funnel',{detail:{step,...(extra||{})}}));return;}
+ const ctx=campaignContext();if(!ctx||window.top!==window)return;
+ const base={flow:'clara',step,paid:ctx.paid===true,lang:ctx.lang==='en'?'en':'fr'};
+ if(extra?.code)window.__lovableEvents?.track?.('project.painting_error',{...base,code:extra.code});
+ else window.__lovableEvents?.track?.('project.painting_step',base);
+ // Same rule and same dedupe key as the landing page: one lead_created per saved real request, with consent.
+ const r=extra?.result,id=r&&r.is_test!==true&&r.status==='pending'&&/^[0-9a-f-]{36}$/i.test(r.request_id||'')?r.request_id:null;
+ if(step!=='lead_saved'||!id||ctx.paid!==true||!marketingConsent())return;
+ const eventId='painting-request:'+id,key='unpro:painting:measured:v1';
+ let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
+ if(seen.includes(eventId))return;
+ if(!window.oaiq){const q=(...a)=>{q.q.push(a);};q.q=[];window.oaiq=q;const sdk=document.createElement('script');sdk.async=true;sdk.src='https://bzrcdn.openai.com/sdk/oaiq.min.js';document.head.appendChild(sdk);window.oaiq('consent',false);window.oaiq('init',{pixelId:ctx.pixelId});}
+ window.oaiq('consent',true);window.oaiq('measure','lead_created',{type:'customer_action'},{event_id:eventId});
+ try{localStorage.setItem(key,JSON.stringify([...seen,eventId].slice(-50)));}catch{}
+}catch{}};
 // A saved painting lead triggers the internal notice once; the server dedupes and resumes a refused SMS.
 async function notifyCampaignLead(leadId,s){
- const frame=campaignFrame();if(!frame)return;
+ const source=campaignFrame()||campaignContext();if(!source)return;
  const flag='reno-lead-notice-'+leadId;
  try{
   if(sessionStorage.getItem(flag))return;
-  let attribution={};try{attribution=JSON.parse(frame.attribution||'{}');}catch{}
+  let attribution={};try{attribution=JSON.parse(source.attribution||'{}');}catch{}
   const r=await fetch(SB+'/functions/v1/painting-appointment-request',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({lead_id:leadId,attribution})});
   if(!r.ok){window.renoFunnel('lead_notice_failed',{code:'http_'+r.status});return;}
   const data=await r.json();

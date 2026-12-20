@@ -56,6 +56,9 @@ describe("ChatGPT pixel conversions for the painting campaign", () => {
     expect(mod.paintingAttribution(params, true)).toEqual({ utm_source: "chatgpt", utm_medium: "paid", utm_campaign: "peinture_interieure", click_id: "Zx9-1" });
     expect(mod.paintingAttribution(new URLSearchParams("utm_source=other&adclick=Zx9-1"), true)).toEqual({ utm_source: "other" });
     expect(mod.paintingAttribution(new URLSearchParams(AD + "&x=%3Cscript%3E"), true).click_id).toBeUndefined();
+    expect(mod.paintingReturnQuery(params, false).toString()).toBe("ab=clara&service=peinture+int%C3%A9rieure&lang=fr&q=secret+text&utm_source=chatgpt&utm_medium=paid&utm_campaign=peinture_interieure");
+    expect(mod.paintingReturnQuery(params, true).get("adclick")).toBe("Zx9-1");
+    expect(mod.paintingReturnQuery(params, true).get("returnTo")).toBeNull();
   });
 });
 
