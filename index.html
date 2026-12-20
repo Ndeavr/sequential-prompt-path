@@ -2,6 +2,38 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+<style>html[data-unpro-cover]::before{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:auto;background:radial-gradient(circle,#061743,#010510 62%,#000)}</style>
+<script>
+(() => {
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  const bubbles = path === '/reno-bulles' || path === '/reno-bulles/index.html';
+  const landing = [
+    '/', '/conversation', '/entrepreneurs', '/entrepreneur', '/entrepreneurs/pages-ia',
+    '/pim', '/go', '/aipp-check', '/scan-ia', '/radon', '/activation-ia',
+    '/courtiers', '/condo', '/gestion-copropriete-quebec', '/logiciel-copropriete-quebec',
+    '/loi-16-copropriete', '/syndicat-copropriete-autogestion', '/attestation-copropriete',
+    '/verifier', '/verifier-entrepreneur', '/pro/review-intelligence'
+  ].includes(path) || /^\/(?:services|ia|c|pro\/demande)\//.test(path);
+  if (!bubbles && !landing) return;
+  if (window.top !== window || location.hash ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const key = "unpro:intro:seen";
+    const today = new Intl.DateTimeFormat("fr-CA", {
+      timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    if (localStorage.getItem(key) === today) return;
+
+    const root = document.documentElement;
+    root.dataset.unproCover = bubbles ? 'bubbles' : 'page';
+    root.dataset.unproDay = today;
+    const clear = () => { delete root.dataset.unproCover; };
+    window.addEventListener('pagehide', clear, { once: true });
+    setTimeout(clear, 2500);
+  } catch {}
+})();
+</script>
+<link rel="preload" href="/unpro-intro.js?v=slow2" as="script">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#F7FAFF" />
     <meta name="robots" content="index,follow" />
@@ -129,7 +161,7 @@
   </head>
 
   <body>
-    <script async src="/unpro-intro.js"></script>
+    <script async src="/unpro-intro.js?v=slow2"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

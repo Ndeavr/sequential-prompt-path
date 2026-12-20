@@ -1,9 +1,41 @@
 <!doctype html>
 <html lang="fr-CA">
 <head>
+<meta charset="utf-8">
+<style>html[data-unpro-cover]::before{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:auto;background:radial-gradient(circle,#061743,#010510 62%,#000)}</style>
+<script>
+(() => {
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  const bubbles = path === '/reno-bulles' || path === '/reno-bulles/index.html';
+  const landing = [
+    '/', '/conversation', '/entrepreneurs', '/entrepreneur', '/entrepreneurs/pages-ia',
+    '/pim', '/go', '/aipp-check', '/scan-ia', '/radon', '/activation-ia',
+    '/courtiers', '/condo', '/gestion-copropriete-quebec', '/logiciel-copropriete-quebec',
+    '/loi-16-copropriete', '/syndicat-copropriete-autogestion', '/attestation-copropriete',
+    '/verifier', '/verifier-entrepreneur', '/pro/review-intelligence'
+  ].includes(path) || /^\/(?:services|ia|c|pro\/demande)\//.test(path);
+  if (!bubbles && !landing) return;
+  if (window.top !== window || location.hash ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const key = "unpro:intro:seen";
+    const today = new Intl.DateTimeFormat("fr-CA", {
+      timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    if (localStorage.getItem(key) === today) return;
+
+    const root = document.documentElement;
+    root.dataset.unproCover = bubbles ? 'bubbles' : 'page';
+    root.dataset.unproDay = today;
+    const clear = () => { delete root.dataset.unproCover; };
+    window.addEventListener('pagehide', clear, { once: true });
+    setTimeout(clear, 2500);
+  } catch {}
+})();
+</script>
+<link rel="preload" href="/unpro-intro.js?v=slow2" as="script">
 <base target="_top">
 <script src="/reno-bulles/unpro-api.js?v=20261217-booking-only"></script>
-<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/reno-bulles/manifest.webmanifest"><meta name="theme-color" content="#060D1B"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/reno-bulles/reno-icon-192.png"><script defer src="/reno-bulles/pwa.js"></script>
 <title>Réno-Bulles par UNPRO</title>
@@ -223,7 +255,7 @@ body.orbit-boot #bubblePage :is(#claraPanel,#map,#legend,#mapOptions,.catalog-no
 <script defer src="/reno-bulles/fullscreen.js"></script>
 <link rel="icon" type="image/svg+xml" href="/reno-bulles/reno-icon.svg"><link rel="stylesheet" href="/reno-bulles/identity.css?v=20261217-booking-only"><meta property="og:image" content="https://unpro.ca/reno-bulles/reno-social.png"><script defer src="/reno-bulles/identity.js?v=20261217-booking-only"></script><script defer src="/reno-bulles/voice-session.js?v=20261217-booking-only"></script><meta name="reno-bulles-revision" content="20261217-booking-only"></head>
 <body class="orbit-boot reno-locked">
-    <script async src="/unpro-intro.js"></script>
+    <script async src="/unpro-intro.js?v=slow2"></script>
 <section id="renoEntryGate" class="reno-entry-gate" aria-label="Connexion">
  <div class="reno-entry-card"><img src="/reno-bulles/reno-logo-master.svg" alt="Réno-Bulles par UNPRO"><h1 id="renoEntryTitle"></h1>
  <div id="renoEntryActions"><button type="button" class="action" disabled>Se connecter</button></div></div>
