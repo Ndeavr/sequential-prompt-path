@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAppointments } from "@/hooks/useAppointments";
 import AppointmentActions from "@/components/appointments/AppointmentActions";
 import AppointmentFeedbackForm from "@/components/appointments/AppointmentFeedbackForm";
+import PayItForwardForm from "@/features/payItForward/PayItForwardForm";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
@@ -80,6 +81,7 @@ const HomeownerAppointments = () => {
                       Laisser un avis
                     </Button>
                   )}
+                  {a.status === "completed" && <div className="mt-3"><PayItForwardForm appointmentId={a.id} /></div>}
                 </div>
               </article>
             ))}
@@ -131,6 +133,7 @@ const HomeownerAppointments = () => {
                             Laisser un avis
                           </Button>
                         )}
+                        {a.status === "completed" && <PayItForwardForm appointmentId={a.id} />}
                       </div>
                     </TableCell>
                   </TableRow>

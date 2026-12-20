@@ -18,6 +18,7 @@ import MatchCompatibilityCard, { type Dimension } from "@/components/matching/Ma
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMatchResults } from "@/hooks/useMatchingEngine";
 import { useAuth } from "@/hooks/useAuth";
+import PayItForwardComments from "@/features/payItForward/PayItForwardComments";
 import { getAlexFlag } from "@/lib/alexFeatureFlags";
 import {
   persistBatchExplanations,
@@ -297,6 +298,7 @@ const MatchingResultsPage = () => {
                   ] as Dimension[]}
                   blockers={selectedExplanation?.blockers ?? (selectedMatch.explanations?.watchouts ?? []).map((w: any) => w.text_fr)}
                 />
+                <PayItForwardComments about="contractor" refId={selectedMatch.contractor_id} className="mt-4" />
               </div>
             )}
           </SheetContent>

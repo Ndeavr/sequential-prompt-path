@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useContractorAppointments } from "@/hooks/useAppointments";
 import AppointmentActions from "@/components/appointments/AppointmentActions";
 import OnTheWayButton from "@/components/contractor/OnTheWayButton";
+import PayItForwardForm from "@/features/payItForward/PayItForwardForm";
 
 import {
   APPOINTMENT_STATUS_LABELS as statusLabels,
@@ -67,6 +68,7 @@ const ProAppointments = () => {
                           onDone={() => refetch()}
                         />
                       )}
+                      {a.status === "completed" && <PayItForwardForm appointmentId={a.id} />}
                     </div>
                   </TableCell>
                 </TableRow>

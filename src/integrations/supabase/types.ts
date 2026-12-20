@@ -72706,6 +72706,264 @@ export type Database = {
           },
         ]
       }
+      pay_it_forward_comments: {
+        Row: {
+          appointment_id: string
+          author_side: string
+          author_user_id: string
+          body: string
+          contractor_id: string
+          created_at: string
+          homeowner_user_id: string
+          id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          author_side: string
+          author_user_id: string
+          body: string
+          contractor_id: string
+          created_at?: string
+          homeowner_user_id: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          author_side?: string
+          author_user_id?: string
+          body?: string
+          contractor_id?: string
+          created_at?: string
+          homeowner_user_id?: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_it_forward_comments_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_alex_eligible"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_eag_monthly"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_full_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_plan_state"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_public_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_recommendation_score"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_trust_summary"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_comments_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["contractor_id"]
+          },
+        ]
+      }
+      pay_it_forward_consents: {
+        Row: {
+          appointment_id: string
+          contractor_id: string
+          created_at: string
+          homeowner_user_id: string
+          id: string
+          side: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          contractor_id: string
+          created_at?: string
+          homeowner_user_id: string
+          id?: string
+          side: string
+          user_id: string
+        }
+        Update: {
+          appointment_id?: string
+          contractor_id?: string
+          created_at?: string
+          homeowner_user_id?: string
+          id?: string
+          side?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_it_forward_consents_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_alex_eligible"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_eag_monthly"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_full_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_plan_state"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_public_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_recommendation_score"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_trust_summary"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "pay_it_forward_consents_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["contractor_id"]
+          },
+        ]
+      }
+      pay_it_forward_reports: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          kind: string
+          reason: string | null
+          reporter_user_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          reason?: string | null
+          reporter_user_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          reason?: string | null
+          reporter_user_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_it_forward_reports_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "pay_it_forward_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       paywall_events: {
         Row: {
           converted: boolean | null
@@ -105019,6 +105277,73 @@ export type Database = {
       owns_verification_run: {
         Args: { _run_id: string; _user_id: string }
         Returns: boolean
+      }
+      pif_admin_open_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          about: string
+          body: string
+          comment_id: string
+          kind: string
+          reason: string
+          report_id: string
+          reported_at: string
+        }[]
+      }
+      pif_admin_resolve: {
+        Args: { p_decision: string; p_report_id: string }
+        Returns: Json
+      }
+      pif_consent: { Args: { p_appointment_id: string }; Returns: Json }
+      pif_contest: {
+        Args: { p_appointment_id: string; p_reason: string }
+        Returns: Json
+      }
+      pif_context: {
+        Args: { p_appointment_id: string }
+        Returns: Record<string, unknown>
+      }
+      pif_moderation_reason: { Args: { p_body: string }; Returns: string }
+      pif_recent_about_contractor: {
+        Args: { p_contractor_id: string }
+        Returns: {
+          comment: string
+        }[]
+      }
+      pif_recent_about_homeowner: {
+        Args: { p_appointment_id: string }
+        Returns: {
+          comment: string
+        }[]
+      }
+      pif_report: {
+        Args: {
+          p_about: string
+          p_body_sha256: string
+          p_reason: string
+          p_ref: string
+        }
+        Returns: Json
+      }
+      pif_status: { Args: { p_appointment_id: string }; Returns: Json }
+      pif_submit_comment: {
+        Args: { p_appointment_id: string; p_body: string }
+        Returns: Json
+      }
+      pif_top3: {
+        Args: {
+          p_about: string
+          p_contractor_id: string
+          p_homeowner_user_id: string
+        }
+        Returns: {
+          body: string
+          comment_id: string
+        }[]
+      }
+      pif_view_scope: {
+        Args: { p_about: string; p_ref: string }
+        Returns: Record<string, unknown>
       }
       pipeline_data_integrity_report: {
         Args: Record<PropertyKey, never>
