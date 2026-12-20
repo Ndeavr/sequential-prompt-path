@@ -40,6 +40,8 @@ import {
 
 type BookingStep = "types" | "date" | "slots" | "info" | "photos" | "summary" | "confirmed";
 
+const ISR_MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Isolation%20Solution%20Royal&query_place_id=ChIJVVUZCzLYyEwRcYEVM2uLpA8";
+
 interface ContractorInfo {
   id: string;
   business_name: string;
@@ -50,6 +52,7 @@ interface ContractorInfo {
   review_count: number | null;
   aipp_score: number | null;
   public_status: string | null;
+  admin_verified: boolean | null;
   slug: string | null;
   phone: string | null;
 }
@@ -83,6 +86,7 @@ export default function PublicBookingPage() {
   const [step, setStep] = useState<BookingStep>("types");
   const [contractor, setContractor] = useState<ContractorInfo | null>(null);
   const [types, setTypes] = useState<AppointmentType[]>([]);
+  const [typesLoaded, setTypesLoaded] = useState(false);
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [selectedType, setSelectedType] = useState<AppointmentType | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -140,10 +144,11 @@ export default function PublicBookingPage() {
   // Load contractor + types
   useEffect(() => {
     if (!slug) return;
+    setTypesLoaded(false);
     (async () => {
       const { data: c } = await supabase
         .from("contractors")
-        .select("id, business_name, specialty, city, logo_url, rating, review_count, aipp_score, public_status, slug, phone")
+        .select("id, business_name, specialty, city, logo_url, rating, review_count, aipp_score, public_status, admin_verified, slug, phone")
         .eq("slug", slug)
         .single();
 
@@ -155,6 +160,7 @@ export default function PublicBookingPage() {
 
       const t = await fetchAppointmentTypes(c.id);
       setTypes(t);
+      setTypesLoaded(true);
 
       const a = await fetchAvailability(c.id);
       setAvailability(a);
@@ -337,6 +343,8 @@ export default function PublicBookingPage() {
   }
 
   const currentStepIndex = PROGRESS_STEPS.indexOf(step);
+  const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
+  const showGoogleReviews = contractor.slug === "isolation-solution-royal" && hasReviews;
 
   return (
     <>
@@ -390,11 +398,18 @@ export default function PublicBookingPage() {
                 specialty={contractor.specialty ?? undefined}
                 city={contractor.city ?? undefined}
                 logoUrl={contractor.logo_url ?? undefined}
-                rating={contractor.rating ?? undefined}
-                reviewCount={contractor.review_count ?? undefined}
+                rating={hasReviews && !showGoogleReviews ? contractor.rating : undefined}
+                reviewCount={hasReviews && !showGoogleReviews ? contractor.review_count : undefined}
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
-                isVerified={contractor.public_status === "verified_active"}
+                isVerified={contractor.admin_verified === true || contractor.public_status === "verified_active"}
               />
+              {showGoogleReviews && (
+                <a className="flex min-h-11 items-center justify-center gap-2 font-semibold hover:underline"
+                  href={ISR_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                  <span aria-hidden="true" className="text-warning">★</span>
+                  {Number(contractor.rating).toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · {Number(contractor.review_count).toLocaleString("fr-CA")} avis Google
+                </a>
+              )}
               <TrustStrip />
             </motion.div>
           )}
@@ -403,17 +418,24 @@ export default function PublicBookingPage() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
-                {isSignature && (
+                {isSignature && typesLoaded && types.length > 0 && (
                   <SmartRecommendationBanner
                     message="Voici les meilleures options pour votre situation"
                     subMessage="Les plages affichées tiennent compte des disponibilités réelles"
                   />
                 )}
 
-                {types.length === 0 ? (
+                {!typesLoaded ? (
+                  <p className="text-body text-muted-foreground">Chargement...</p>
+                ) : types.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-body text-muted-foreground">
-                      Aucun type de rendez-vous disponible pour le moment.
+                      {contractor.phone ? (
+                        <a className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-primary-foreground"
+                          href={`tel:${contractor.phone.replace(/[^+0-9]/g, "")}`}>
+                          Appeler pour prendre rendez-vous
+                        </a>
+                      ) : "Réservation en ligne temporairement indisponible."}
                     </p>
                   </div>
                 ) : (
