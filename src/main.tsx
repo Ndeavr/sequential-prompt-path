@@ -1,3 +1,4 @@
+import { watchDirectReceipts } from "./lib/directPaintingReceipt";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import RenoBulles from "./pages/RenoBulles";
@@ -17,6 +18,7 @@ import { initTheme } from "./lib/theme/themeStore";
 
 logBoot("APP_MOUNT");
 initTheme();
+watchDirectReceipts();
 void initObservability();
 installConsoleErrorCapture();
 startStaticHeadDedupe();
