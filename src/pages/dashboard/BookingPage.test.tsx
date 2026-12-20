@@ -3,21 +3,22 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import BookingPage from './BookingPage';
-const mocks=vi.hoisted(()=>({create:vi.fn(),types:vi.fn(),from:vi.fn()}));
+const mocks=vi.hoisted(()=>({slots:vi.fn(),invoke:vi.fn(),create:vi.fn(),types:vi.fn(),from:vi.fn()}));
 vi.mock('@/layouts/DashboardLayout',()=>({default:({children}:any)=><main>{children}</main>}));
 vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:null})}));
 vi.mock('@/hooks/useProperties',()=>({useProperties:()=>({data:[{id:'synthetic-property',address:'100 rue Exemple',city:'Laval'}]})}));
 vi.mock('@/hooks/usePublicContractors',()=>({usePublicContractorProfile:()=>({data:{business_name:'Entreprise exemple',slug:'example'},isLoading:false})}));
 vi.mock('@/hooks/useAppointments',()=>({useCreateAppointment:()=>({mutateAsync:mocks.create,isPending:false})}));
-vi.mock('@/services/bookingSlotEngine',()=>({fetchAppointmentTypes:mocks.types}));
-vi.mock('@/integrations/supabase/client',()=>({supabase:{from:mocks.from}}));
+vi.mock('@/services/bookingSlotEngine',()=>({fetchAppointmentTypes:mocks.types,computeSmartSlots:mocks.slots}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{from:mocks.from,functions:{invoke:mocks.invoke}}}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('uses contractor appointment types, requires an address, and does not fabricate slots when disconnected',async()=>{
+ mocks.slots.mockResolvedValue({slots:[]});
+ mocks.invoke.mockResolvedValue({data:{unavailable:true}});
  mocks.from.mockImplementation(()=>({select:()=>({eq:()=>({eq:()=>({abortSignal:()=>Promise.resolve({data:[],error:null})})})})}));
  mocks.types.mockResolvedValue([{id:'inspection',title:'Inspection gratuite',duration_minutes:60,is_free:true,category:'inspection'}]);
  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/book/synthetic-contractor"]}><Routes><Route path="/book/:id" element={<BookingPage/>}/></Routes></MemoryRouter></QueryClientProvider>);
  await screen.findByRole('option',{name:/Inspection gratuite/});
- await waitFor(()=>expect(mocks.from).toHaveBeenCalledWith('contractor_calendar_connections'));
  expect(screen.queryByText('Budget estimé')).toBeNull();
  expect(screen.queryByText('Plomberie')).toBeNull();
  const check=screen.getByRole('button',{name:'Vérifier les disponibilités'});
@@ -30,4 +31,24 @@ it('uses contractor appointment types, requires an address, and does not fabrica
  expect(mocks.create).not.toHaveBeenCalled();
  fireEvent.change(screen.getByLabelText('Ville'),{target:{value:'Terrebonne'}});
  await waitFor(()=>expect(screen.queryByRole('button',{name:'Transmettre mes disponibilités'})).toBeNull());
+});
+
+it("shows groups of three and clears selection when changing groups",async()=>{
+ const rows=Array.from({length:6},(_,i)=>({start:new Date(Date.now()+(i+1)*86400000),end:new Date(Date.now()+(i+1)*86400000+3600000)}));
+ rows.forEach(r=>r.end=new Date(+r.start+3600000));
+ mocks.types.mockResolvedValue([{id:"inspection",title:"Inspection gratuite",duration_minutes:60,is_free:true}]);
+ mocks.slots.mockResolvedValue({slots:rows});
+ mocks.invoke.mockResolvedValue({data:{starts:rows.map(r=>+r.start)}});
+ render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/book/synthetic-contractor"]}><Routes><Route path="/book/:id" element={<BookingPage/>}/></Routes></MemoryRouter></QueryClientProvider>);
+ await screen.findByRole("option",{name:/Inspection gratuite/});
+ fireEvent.change(screen.getByLabelText("À quelle adresse?"),{target:{value:"property:synthetic-property"}});
+ fireEvent.click(screen.getByText("Vérifier les disponibilités"));
+ const buttons=await screen.findAllByRole("button",{name:/Heure du Québec/});
+ expect(buttons).toHaveLength(3);
+ fireEvent.click(buttons[0]);
+ fireEvent.click(screen.getByText("Voir les 3 prochaines plages"));
+ const next=screen.getAllByRole("button",{name:/Heure du Québec/});
+ expect(next).toHaveLength(3);
+ expect(next.every(b=>b.getAttribute("aria-pressed")==="false"&&!buttons.some(a=>a.textContent===b.textContent))).toBe(true);
+ expect(screen.queryByText("Voir les 3 prochaines plages")).toBeNull();
 });
