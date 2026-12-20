@@ -66,6 +66,20 @@ export function syncPaintingPixelConsent(allowed: boolean): void {
   }
   w.oaiq?.("consent", true);
 }
+// The pop-up reports a tap, never a completed call, a saved lead, or an appointment.
+let phoneTapMeasured = false;
+export function measurePaintingPhoneTap(paid: boolean, allowed: boolean): boolean {
+  if (!paid || !allowed || phoneTapMeasured || typeof window === "undefined") return false;
+  try {
+    syncPaintingPixelConsent(true);
+    const q = (window as PixelWindow).oaiq;
+    if (!q) return false;
+    q("measure", "custom", { type: "custom" }, { custom_event_name: "phone_help_call" });
+    phoneTapMeasured = true;
+    return true;
+  } catch { return false; }
+}
+
 // Advertising conversions count real customers only: the server must state the request or booking
 // is measurable. Administrators, QA accounts and any answer without that statement never count.
 export function isAdMeasurable(result: unknown): boolean {

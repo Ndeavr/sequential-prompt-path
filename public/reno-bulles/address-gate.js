@@ -44,21 +44,50 @@ function campaignContext(){
  try{const c=JSON.parse(sessionStorage.getItem('unpro:painting:campaign:v1')||'null');return c&&c.until>Date.now()&&typeof c.attribution==='string'?c:null;}catch{return null;}
 }
 function marketingConsent(){try{const c=JSON.parse(localStorage.getItem('unpro-cookie-consent')||'null');return c?.version===1&&c.marketing===true;}catch{return false;}}
+// The React /reno-bulles wrapper has no data-entry after sign-in. Capture the
+// return at boot, before choosing a property replaces #address with #bubbles.
+const addressReturn=(()=>{
+ try{return location.hash==='#address'&&(window.top===window||
+  (window.parent===window.top&&/^\/reno-bulles\/?$/.test(window.parent.location.pathname)&&window.parent.location.hash==='#address'));}
+ catch{return false;}
+})();
+window.renoPaintingAttribution=function(){
+ try{
+  const source=campaignFrame()||(addressReturn?campaignContext():null);
+  const labels=JSON.parse(source?.attribution||'{}'),out={};
+  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']){
+   if(typeof labels[k]==='string'&&/^[\w.~:-]{1,200}$/.test(labels[k]))out[k]=labels[k];
+  }
+  return out;
+ }catch{return {};}
+};
+let phoneTapMeasured=false;
 window.renoFunnel=function(step,extra){try{
  if(campaignFrame()){window.parent.dispatchEvent(new CustomEvent('unpro:reno-funnel',{detail:{step,...(extra||{})}}));return;}
- const ctx=campaignContext();if(!ctx||window.top!==window)return;
+ const ctx=campaignContext();if(!ctx||(window.top!==window&&!addressReturn))return;
+ if(addressReturn){
+  const utm=window.renoPaintingAttribution();
+  if(ctx.paid===true&&(utm.utm_source!=='chatgpt'||utm.utm_medium!=='paid'||utm.utm_campaign!=='peinture_interieure'))return;
+ }
  const base={flow:'clara',step,paid:ctx.paid===true,lang:ctx.lang==='en'?'en':'fr'};
  if(extra?.code)window.__lovableEvents?.track?.('project.painting_error',{...base,code:extra.code});
  else window.__lovableEvents?.track?.('project.painting_step',base);
  // Same rule and same dedupe key as the landing page: one lead_created per saved real request, with consent,
  // and only when the server states it is measurable (never an administrator or a test).
  const r=extra?.result,id=r&&r.is_test!==true&&r.ad_measurable===true&&r.status==='pending'&&/^[0-9a-f-]{36}$/i.test(r.request_id||'')?r.request_id:null;
- if(step!=='lead_saved'||!id||ctx.paid!==true||!marketingConsent())return;
+ const phone=step==='phone_help_call'&&addressReturn;
+ if(ctx.paid!==true||!marketingConsent()||(phone?phoneTapMeasured:(step!=='lead_saved'||!id)))return;
  const eventId='painting-request:'+id,key='unpro:painting:measured:v1';
  let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
- if(seen.includes(eventId))return;
+ if(!phone&&seen.includes(eventId))return;
  if(!window.oaiq){const q=(...a)=>{q.q.push(a);};q.q=[];window.oaiq=q;const sdk=document.createElement('script');sdk.async=true;sdk.src='https://bzrcdn.openai.com/sdk/oaiq.min.js';document.head.appendChild(sdk);window.oaiq('consent',false);window.oaiq('init',{pixelId:ctx.pixelId});}
- window.oaiq('consent',true);window.oaiq('measure','lead_created',{type:'customer_action'},{event_id:eventId});
+ window.oaiq('consent',true);
+ if(phone){
+  window.oaiq('measure','custom',{type:'custom'},{custom_event_name:'phone_help_call'});
+  phoneTapMeasured=true;
+  return;
+ }
+ window.oaiq('measure','lead_created',{type:'customer_action'},{event_id:eventId});
  try{localStorage.setItem(key,JSON.stringify([...seen,eventId].slice(-50)));}catch{}
 }catch{}};
 // A saved painting lead triggers the internal notice once; the server dedupes and resumes a refused SMS.

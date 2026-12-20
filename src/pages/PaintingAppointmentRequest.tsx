@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { isPaintingAdLanding, measurePaintingRequest, paintingAttribution, paintingReturnQuery, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { isPaintingAdLanding, measurePaintingPhoneTap, measurePaintingRequest, paintingAttribution, paintingReturnQuery, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -150,7 +150,7 @@ export default function PaintingAppointmentRequest() {
     } finally { locked.current = false; setBusy(false); }
   }
   return <main className="min-h-screen bg-background px-4 py-10">
-    {!result && step < 2 && <PaintingHumanHelp en={en} />}
+    {!result && step < 2 && <PaintingHumanHelp en={en} paid={paid} />}
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
@@ -222,7 +222,7 @@ export default function PaintingAppointmentRequest() {
   </main>;
 }
 
-function PaintingHumanHelp({ en }: { en: boolean }) {
+function PaintingHumanHelp({ en, paid }: { en: boolean; paid: boolean }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const key = "unpro:reno:human-help:v1";
@@ -274,6 +274,7 @@ function PaintingHumanHelp({ en }: { en: boolean }) {
       {en ? "Prefer to speak to a person?" : "Vous préférez parler à un humain?"}
     </h2>
     <a className="grid min-h-11 place-items-center rounded-xl bg-[#72f1d5] font-bold text-[#062135]"
+      onClickCapture={() => measurePaintingPhoneTap(paid, hasConsent("marketing"))}
       href="tel:4503286776" onClick={() => setVisible(false)}>
       {en ? "Call" : "Appeler le"} 450 328-6776
     </a>

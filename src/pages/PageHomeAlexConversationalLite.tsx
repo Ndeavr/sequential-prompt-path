@@ -9,7 +9,7 @@ import RenoBulles from "./RenoBulles";
 import { claraEntry, paintingMessage } from "@/lib/claraEntry";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
 import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
-import { PAINTING_PIXEL_ID, isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { PAINTING_PIXEL_ID, isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingPhoneTap, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -114,6 +114,7 @@ function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof 
       if (typeof detail.code === "string" && /^[a-z0-9_]{1,40}$/.test(detail.code))
         window.__lovableEvents?.track?.("project.painting_error", { flow: "clara", step, code: detail.code, paid, lang });
       else window.__lovableEvents?.track?.("project.painting_step", { flow: "clara", step, paid, lang });
+      if (step === "phone_help_call") measurePaintingPhoneTap(paid, hasConsent("marketing"));
       // lead_created only for a request the server confirmed as saved.
       if (paid && step === "lead_saved") measurePaintingRequest(detail.result, hasConsent("marketing"));
     };
