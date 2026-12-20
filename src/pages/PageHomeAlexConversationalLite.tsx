@@ -1,3 +1,4 @@
+import { PaintingQuickStart } from "./PaintingQuickStart";
 /**
  * PageHomeAlexConversationalLite — V9: Live AI + Inline Voice + Mute + Transcription
  */
@@ -64,6 +65,7 @@ import PanelContractorAdvisorAlex from "@/components/PanelContractorAdvisorAlex"
 
 export default function PageHomeAlexConversationalLite() {
   const [params] = useSearchParams();
+  if ((isPaintingAdLanding(params) || params.get("start") === "paint") && params.get("start") !== "chat" && !params.get("scope")) return <PaintingQuickStart params={params} />;
   const entry = claraEntry(params);
   if (entry) return <CampaignConversation key={JSON.stringify([entry.message, entry.scope?.id])} entry={entry} />;
   if (isPaintingHomeownerLanding(params)) return <PaintingAppointmentRequest />;
