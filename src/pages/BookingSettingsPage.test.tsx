@@ -16,7 +16,7 @@ vi.mock("@/integrations/supabase/client", () => ({supabase:{functions:{invoke:as
     order: async () => ({data:db.types}),
     insert: (v:object) => { db.write("insert",table,v); return chain; },
     update: (v:object) => { db.write("update",table,v); return chain; },
-    upsert: async (v:object) => { db.hours(table,v); return {}; },
+    upsert: async (v:object) => { if(table==="booking_availability") db.hours(table,v); return {}; },
   };
   return chain;
 }}}));
