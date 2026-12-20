@@ -199,9 +199,12 @@ export default function PublicBookingPage() {
     setStep("date");
   };
 
-  // The date list includes only one eligible inspection per Québec day.
+  const [refreshDates, setRefreshDates] = useState(0);
+  const routeAddress = simpleTimes && session?.user.id && step === "date" ? address.trim() : "";
+  const visitCity = simpleTimes ? (routeAddress ? city.trim() : "") : routeCity;
+  // Refresh only on the date screen, never on individual address keystrokes.
   useEffect(()=>{
-    if(!singleVisit || !routeCity || !selectedType || !contractor) return;
+    if (step !== "date" || (!simpleTimes && (!singleVisit || !routeCity)) || !selectedType || !contractor) return;
     let active=true;
     const now=new Date();
     const {year,month,day}=zonedParts(now);
@@ -210,17 +213,17 @@ export default function PublicBookingPage() {
     setSlots([]);
     setPageStart(0);
     computeSmartSlots({
-      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity:routeCity,
-      dateFrom:now,dateTo:zonedWallTime(year,month,day+30,23,59)
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, paintingAddress:routeAddress,
+      dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
     }).then(result=>{if(active) setSlots(result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
-  },[routeCity,singleVisit,selectedType,contractor]);
+  },[routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
 
   // Compute slots when date changes
   useEffect(() => {
-    if (singleVisit || !selectedDate || !selectedType || !contractor) return;
+    if (singleVisit || simpleTimes || !selectedDate || !selectedType || !contractor) return;
 
     let active = true;
     setIsLoadingSlots(true);
@@ -233,9 +236,8 @@ export default function PublicBookingPage() {
     computeSmartSlots({
       contractorId: contractor.id,
       appointmentTypeId: selectedType.id,
-      paintingDay: simpleTimes,
-      dateFrom: simpleTimes ? zonedWallTime(from.getFullYear(),from.getMonth()+1,from.getDate(),0,0) : from,
-      dateTo: simpleTimes ? zonedWallTime(to.getFullYear(),to.getMonth()+1,to.getDate(),23,59) : to,
+      dateFrom: from,
+      dateTo: to,
     })
       .then((result) => {
         if (!active) return;
@@ -284,8 +286,8 @@ export default function PublicBookingPage() {
     setIsSubmitting(true);
 
     try {
-      if (singleVisit) {
-        if(city.trim()!==routeCity) {
+      if (singleVisit || simpleTimes) {
+        if(singleVisit && city.trim()!==routeCity) {
           toast.error("La ville a changé. Vérifiez les dates pour cette adresse.");
           chooseDate();
           return;
@@ -293,11 +295,14 @@ export default function PublicBookingPage() {
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          visitCity:routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
+          paintingDay:simpleTimes, paintingStart:simpleTimes ? +selectedSlot.start : undefined,
+          paintingAddress:simpleTimes && session?.user.id ? address.trim() : undefined,
+          visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
         if (!fresh.slots.some(s => +s.start === +selectedSlot.start && +s.end === +selectedSlot.end)) {
           toast.error("Ce créneau n’est plus disponible. Choisissez une autre date.");
           chooseDate();
+          if (simpleTimes) setRefreshDates(v => v+1);
           return;
         }
       }
@@ -370,10 +375,12 @@ export default function PublicBookingPage() {
     } catch (err) {
       console.error(err);
       const msg = String((err as { message?: string })?.message ?? "");
-      if (msg.includes("evening_cap_reached")) {
+      if (simpleTimes && msg === "route_check_unavailable") {
+        toast.error("Impossible de vérifier ce créneau. Réessayez dans un instant.");
+      } else if (msg.includes("evening_cap_reached")) {
         toast.error("Cette soirée n'est plus disponible cette semaine. Choisissez une autre plage.");
         setSelectedSlot(null);
-        if(singleVisit) chooseDate(); else setStep("slots");
+        if(singleVisit || simpleTimes) { chooseDate(); if(simpleTimes) setRefreshDates(v=>v+1); } else setStep("slots");
       } else {
         toast.error("Erreur lors de la réservation");
       }
@@ -386,7 +393,7 @@ export default function PublicBookingPage() {
     if (step === "date" && singleVisit && routeCity) chooseDate();
     else if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
-    else if (step === "info") setStep(singleVisit ? "date" : "slots");
+    else if (step === "info") setStep(singleVisit || simpleTimes ? "date" : "slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
       if (selectedType?.requires_photos || isSignature) setStep("photos");
@@ -556,7 +563,30 @@ export default function PublicBookingPage() {
                   />
                 )}
 
-                {singleVisit ? (
+                {simpleTimes ? (
+                  <section className="grid gap-3 rounded-2xl border bg-card p-4">
+                    {!isLoadingSlots && slots.slice(pageStart,pageStart+3).map(slot => (
+                      <Button key={slot.start.toISOString()} variant="outline"
+                        className="min-h-16 h-auto justify-between gap-2 rounded-xl px-3 py-3 text-left whitespace-normal"
+                        onClick={() => handleSelectSlot(slot)}>
+                        <span className="first-letter:uppercase">{slot.start.toLocaleDateString(lang === "en" ? "en-CA" : "fr-CA",
+                          {timeZone:"America/Toronto",weekday:"long",day:"numeric",month:"long"})}</span>
+                        <strong className="shrink-0 text-lg">{slot.start.toLocaleTimeString(lang === "en" ? "en-CA" : "fr-CA",
+                          {timeZone:"America/Toronto",hour:"2-digit",minute:"2-digit"}).replace(/ h 00$/, " h")}</strong>
+                      </Button>
+                    ))}
+                    {!isLoadingSlots && !slots.length && <p role="status">{routeError
+                      ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
+                      : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
+                    {routeError && <Button onClick={() => setRefreshDates(v=>v+1)}>{lang === "en" ? "Try again" : "Réessayer"}</Button>}
+                    {pageStart+3 < slots.length && <Button variant="secondary" onClick={() => setPageStart(pageStart+3)}>
+                      {lang === "en" ? "More options" : "Autres choix"}
+                    </Button>}
+                    {pageStart > 0 && <Button variant="ghost" onClick={() => setPageStart(pageStart-3)}>
+                      {lang === "en" ? "Previous options" : "Choix précédents"}
+                    </Button>}
+                  </section>
+                ) : singleVisit ? (
                   <section className="rounded-xl border bg-card p-4 space-y-4">
                     {!routeCity ? (
                       <form className="space-y-3" onSubmit={event=>{
@@ -622,31 +652,6 @@ export default function PublicBookingPage() {
             {/* Step: Slots */}
             {step === "slots" && (
               <motion.div key="slots" {...stepAnimation} className="space-y-4">
-                {simpleTimes ? (
-                  <section className="space-y-4 rounded-2xl border bg-card p-4">
-                    <h2 className="text-lg font-semibold capitalize">
-                      {selectedDate?.toLocaleDateString(lang === "en" ? "en-CA" : "fr-CA", { weekday:"long", day:"numeric", month:"long" })}
-                    </h2>
-                    {slots.length === 0 && <p>{lang === "en" ? "No times available." : "Aucune heure disponible."}</p>}
-                    <div className="grid gap-3">
-                      {slots.slice(pageStart,pageStart+3).sort((a,b) => +a.start - +b.start).map(slot => (
-                        <Button key={slot.start.toISOString()} variant="outline" className="h-14 rounded-xl text-lg"
-                          onClick={() => handleSelectSlot(slot)}>
-                          {slot.start.toLocaleTimeString(lang === "en" ? "en-CA" : "fr-CA", {timeZone:"America/Toronto", hour:"2-digit",minute:"2-digit"})}
-                        </Button>
-                      ))}
-                    </div>
-                    {pageStart+3 < slots.length && <Button className="w-full" variant="secondary" onClick={() => setPageStart(pageStart+3)}>
-                      {lang === "en" ? "More times" : "Autres heures"}
-                    </Button>}
-                    {pageStart > 0 && <Button className="w-full" variant="ghost" onClick={() => setPageStart(pageStart-3)}>
-                      {lang === "en" ? "Previous times" : "Heures précédentes"}
-                    </Button>}
-                    <Button className="w-full" variant="link" onClick={chooseDate}>
-                      {lang === "en" ? "Change date" : "Changer de date"}
-                    </Button>
-                  </section>
-                ) : <>
                 {slots.length > 0 && isSignature && (
                   <SmartRecommendationBanner
                     message="Plages classées par pertinence"
@@ -661,7 +666,6 @@ export default function PublicBookingPage() {
                     onSelect={handleSelectSlot}
                   />
                 </div>
-                </>}
               </motion.div>
             )}
 
@@ -845,7 +849,7 @@ export default function PublicBookingPage() {
         />
 
         {/* Clara bubble (Signature only) */}
-        {isSignature && step !== "confirmed" && !(simpleTimes && step === "slots") && (
+        {isSignature && step !== "confirmed" && !(simpleTimes && step === "date") && (
           <AlexBookingBubble contextHint={alexHints[step]} />
         )}
       </div>

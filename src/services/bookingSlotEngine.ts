@@ -99,28 +99,61 @@ export interface ExternalBusyWindow {
 
 export const ISR_BOOKING_ID = "0abadcb7-3524-4db0-92ff-a73db8a443be";
 
-// Pick from real availability only. Keep the first screen useful across the day.
-export function paintingTimes<T extends { start: Date }>(candidates: T[]): T[] {
-  const available = new Map<number, T>();
+// Route results already favour the smallest extra trip. Never fabricate a start.
+export function paintingTimes<T extends {start: Date; end?: Date}>(candidates: T[], routed = false): T[] {
+  const days = new Map<string, T[]>();
   for (const slot of candidates) {
-    const {hour, minute} = zonedParts(slot.start);
-    if (minute === 0 || minute === 30) available.set(hour * 60 + minute, slot);
+    const {minute} = zonedParts(slot.start);
+    if (minute !== 0 && minute !== 30) continue;
+    const key = zonedDayKey(slot.start);
+    if (!days.has(key)) days.set(key, []);
+    days.get(key)!.push(slot);
   }
-  const times = Array.from(available.keys()).sort((a,b) => a-b);
-  if (times.length <= 3) return times.map(t => available.get(t)!);
-  const selected = new Set<number>();
-  for (const target of [660, 780, 1020]) {
-    const choices = times.filter(t => !selected.has(t));
-    const spaced = choices.filter(t => Array.from(selected).every(s => Math.abs(t-s) >= 90));
-    const pool = spaced.length ? spaced : choices;
-    const whole = pool.filter(t => t % 60 === 0);
-    selected.add((whole.length ? whole : pool).reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b));
+  const chosen = new Set<T>();
+  const first: T[] = [], more: T[] = [];
+  for (const list of days.values()) {
+    const whole = list.filter(s => zonedParts(s.start).minute === 0);
+    const options = whole.length ? whole : list;
+    if (!routed) {
+      const preferred = (s:T) => Number([11,13,15,17].includes(zonedParts(s.start).hour));
+      options.sort((a,b) => preferred(b)-preferred(a));
+    }
+    const best = options[0];
+    chosen.add(best);
+    first.push(best);
+    const other = options.find(s => (zonedParts(s.start).hour < 12) !== (zonedParts(best.start).hour < 12)
+      && (s.start < best.start ? (s.end ?? s.start) <= best.start : (best.end ?? best.start) <= s.start));
+    if (other) { chosen.add(other); more.push(other); }
   }
-  return [...Array.from(selected).sort((a,b) => a-b), ...times.filter(t => !selected.has(t))]
-    .map(t => available.get(t)!);
+  if (routed) return candidates.filter(s => chosen.has(s));
+  const byDate = (a:T,b:T) => +a.start - +b.start;
+  first.sort(byDate);
+  more.sort(byDate);
+  const ordered:T[] = [];
+  for (let i=0;i<first.length;i+=3) {
+    const group = first.slice(i,i+3);
+    ordered.push(...group, ...more.filter(s => group.some(g => zonedDayKey(g.start) === zonedDayKey(s.start))));
+  }
+  return ordered;
+}
+
+export async function paintingRouteOptions(input: SlotEngineInput, slots: SlotCandidate[]) {
+  const address = input.paintingAddress?.trim(), city = input.visitCity?.trim();
+  const candidates = slots.filter(s => [0,30].includes(zonedParts(s.start).minute));
+  if (!address || !city || !candidates.length) return paintingTimes(candidates);
+  const byTime = new Map(candidates.map(s => [+s.start,s]));
+  const {data,error} = await supabase.functions.invoke("booking-route-options",{body:{
+    id:input.contractorId,typeId:input.appointmentTypeId,address,city,starts:[...byTime.keys()]
+  }});
+  if (data?.unavailable === true && !error) return paintingTimes(candidates);
+  if (error || !Array.isArray(data?.starts)) throw new Error("route_check_unavailable");
+  const ranked = Array.from(new Set<number>(data.starts)).map(n=>byTime.get(n)).filter((s):s is SlotCandidate => !!s);
+  return paintingTimes(ranked,true);
 }
 
 export interface SlotEngineInput {
+  paintingAddress?: string;
+  paintingStart?: number;
   paintingDay?: boolean;
   contractorId: string;
   appointmentTypeId: string;
@@ -384,10 +417,15 @@ export async function computeSmartSlots(input: SlotEngineInput): Promise<SlotEng
     } catch { /* Unknown sector: only days with no visits can be used. */ }
     input = {...input, compatibleDays:days, blockedDays:blocked};
   }
-  return computeSlotsFromData(
+  const result = computeSlotsFromData(
     { availability, blackouts, existingBookings: constraints.bookings, allTypes, externalBusy, rules: constraints.rules },
     input,
   );
+  if (input.paintingDay && input.contractorId !== ISR_BOOKING_ID) {
+    const slots = await paintingRouteOptions(input, result.slots);
+    return {...result, slots, recommendedSlot: slots[0] ?? null};
+  }
+  return result;
 }
 
 /**
@@ -547,11 +585,15 @@ export function computeSlotsFromData(
     return { slots: rawSlots, recommendedSlot: null, alternativeTypes: [] };
   }
 
-  if (input.paintingDay && !single && zonedDayKey(input.dateFrom) === zonedDayKey(input.dateTo)) {
-    const day = zonedDayKey(input.dateFrom);
-    const visits = existingBookings.filter(b => zonedDayKey(new Date(b.scheduled_start)) === day).length;
-    const slots = visits >= appointmentType.max_daily_count ? [] :
-      paintingTimes(rawSlots.filter(s => zonedDayKey(s.start) === day));
+  if (input.paintingDay && !single) {
+    const counts = new Map<string, number>();
+    for (const visit of existingBookings) {
+      const key = zonedDayKey(new Date(visit.scheduled_start));
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const slots = rawSlots.filter(slot =>
+      (input.paintingStart === undefined || +slot.start === input.paintingStart) &&
+      (counts.get(zonedDayKey(slot.start)) ?? 0) < appointmentType.max_daily_count);
     return { slots, recommendedSlot: slots[0] ?? null, alternativeTypes: [] };
   }
 
