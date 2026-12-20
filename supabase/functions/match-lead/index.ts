@@ -459,7 +459,7 @@ Deno.serve(async (req) => {
     let leadLocation: HomeownerLocation = { city: typedLead.city ?? null };
     if (atticPreview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
       try {
-        const res = await placesSearchTextRaw(`${preview.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
+        const res = await placesSearchTextRaw(`${preview!.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
         const hit = pickAddressHit(placesToHits(res.places));
         leadLocation.point = hit?.point ?? null; leadLocation.areas = hit?.areas ?? null;
       } catch { /* Fail closed for radius and uncertain exclusions, exactly like existing matching. */ }

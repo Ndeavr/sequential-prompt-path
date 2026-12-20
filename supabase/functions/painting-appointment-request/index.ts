@@ -35,12 +35,12 @@ Deno.serve(async (req) => {
     const source = isTest ? "painting_sms_qa" : "chatgpt_ads";
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     async function ownerFollowup(reason: string) {
-      const id = await dailyPaintingRequestId(user.id, "owner:" + JSON.stringify([postal, address, phone, email, description, preferred]));
+      const id = await dailyPaintingRequestId(user!.id, "owner:" + JSON.stringify([postal, address, phone, email, description, preferred]));
       const title = (isTest ? "TEST — " : "") + "Peinture à rappeler — " + reason;
       const details = [name, phone, email, address, city, rawPostal, description, needsTimeReview ? "Horaire à convenir" : new Date(timestamp).toISOString()].filter(Boolean).join("\n");
       const { error } = await admin.from("admin_notifications").insert({
         id, type: "painting_owner_followup", severity: "warning", title, body: details,
-        payload_json: { source, is_test: isTest, contact_permission: true, user_id: user.id, reason }
+        payload_json: { source, is_test: isTest, contact_permission: true, user_id: user!.id, reason }
       });
       if (error && error.code !== "23505") return json({error:"not_saved"},500);
       const key = Deno.env.get("RESEND_API_KEY"), to = Deno.env.get("ADMIN_NOTIFY_EMAIL")?.trim();

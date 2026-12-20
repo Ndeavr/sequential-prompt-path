@@ -1,4 +1,5 @@
 import { streamResponse } from 'npm:@lovable.dev/ai-gateway@0.1.19';
+import type {} from './ai-gateway/models.d.ts';
 import { emptyGrowthFacts, growthQuestion, validateGrowthFacts } from './growthObjective.ts';
 
 export async function handleGrowthTurn(raw: string) {
@@ -22,7 +23,8 @@ export async function handleGrowthTurn(raw: string) {
   let text = '';
   for await (const event of stream) {
     if (event.type === 'response.output_text.delta') text += event.delta;
-    if (event.type === 'response.failed' || event.type === 'response.incomplete' || event.type === 'error') throw new Error('extraction_failed');
+    // The SDK itself throws on failed and error frames; only an incomplete response reaches here.
+    if (event.type === 'response.incomplete') throw new Error('extraction_failed');
   }
   const extracted = validateGrowthFacts(JSON.parse(text));
   if (!extracted) throw new Error('invalid_extraction');
