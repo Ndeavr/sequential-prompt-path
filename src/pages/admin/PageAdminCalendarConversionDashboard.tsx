@@ -1,3 +1,4 @@
+import EstimateRules from "@/components/booking/EstimateRules";
 /**
  * PageAdminCalendarConversionDashboard — admin analytics.
  */
@@ -67,6 +68,7 @@ export default function PageAdminCalendarConversionDashboard() {
           <h1 className="text-2xl font-bold text-foreground mb-1">Calendar Conversion</h1>
           <p className="text-sm text-muted-foreground mb-6">Performance du module de connexion calendrier.</p>
 
+          <EstimateRules/>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat icon={Users} label="Connexions totales" value={counts?.total_connections ?? "—"} />
             <Stat icon={Calendar} label="Google connectés" value={counts?.google_connected ?? "—"} />
