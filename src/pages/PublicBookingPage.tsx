@@ -93,6 +93,7 @@ export default function PublicBookingPage() {
   const [typesLoaded, setTypesLoaded] = useState(false);
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [selectedType, setSelectedType] = useState<AppointmentType | null>(null);
+  const simpleTimes = slug === "la-boite-a-outils" && selectedType?.slug === "soumission-gratuite";
   const paintingEstimate = slug === "la-boite-a-outils" && typeSlug === "soumission-gratuite" && selectedType?.slug === typeSlug && selectedType.is_free;
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [slots, setSlots] = useState<SlotCandidate[]>([]);
@@ -232,8 +233,9 @@ export default function PublicBookingPage() {
     computeSmartSlots({
       contractorId: contractor.id,
       appointmentTypeId: selectedType.id,
-      dateFrom: from,
-      dateTo: to,
+      paintingDay: simpleTimes,
+      dateFrom: simpleTimes ? zonedWallTime(from.getFullYear(),from.getMonth()+1,from.getDate(),0,0) : from,
+      dateTo: simpleTimes ? zonedWallTime(to.getFullYear(),to.getMonth()+1,to.getDate(),23,59) : to,
     })
       .then((result) => {
         if (!active) return;
@@ -243,7 +245,7 @@ export default function PublicBookingPage() {
       .catch(() => { if (active) toast.error("Erreur de chargement des plages"); })
       .finally(() => { if (active) setIsLoadingSlots(false); });
     return () => { active = false; };
-  }, [selectedDate, selectedType, contractor, singleVisit]);
+  }, [selectedDate, selectedType, contractor, singleVisit, simpleTimes]);
 
   const handleSelectType = (type: AppointmentType) => {
     setSelectedType(type);
@@ -400,8 +402,8 @@ export default function PublicBookingPage() {
   // Alex context hint per step
   const alexHints: Partial<Record<BookingStep, string>> = {
     types: "Vous hésitez entre les types? Je peux vous aider à choisir le bon rendez-vous.",
-    date: "Les dates les plus proches offrent souvent la meilleure disponibilité.",
-    slots: singleVisit ? "Le créneau tient compte des marges prévues pour le déplacement et la visite." : "Les plages recommandées optimisent le déplacement de l'entrepreneur.",
+    date: simpleTimes ? "Choisissez une date." : "Les dates les plus proches offrent souvent la meilleure disponibilité.",
+    slots: simpleTimes ? "Choisissez une heure." : singleVisit ? "Le créneau tient compte des marges prévues pour le déplacement et la visite." : "Les plages recommandées optimisent le déplacement de l'entrepreneur.",
     info: "Vos informations restent confidentielles et servent uniquement à préparer la visite.",
   };
 
@@ -503,7 +505,7 @@ export default function PublicBookingPage() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
-                {isSignature && typesLoaded && types.length > 0 && (
+                {slug !== "la-boite-a-outils" && isSignature && typesLoaded && types.length > 0 && (
                   <SmartRecommendationBanner
                     message="Voici les meilleures options pour votre situation"
                     subMessage="Les plages affichées tiennent compte des disponibilités réelles"
@@ -620,6 +622,31 @@ export default function PublicBookingPage() {
             {/* Step: Slots */}
             {step === "slots" && (
               <motion.div key="slots" {...stepAnimation} className="space-y-4">
+                {simpleTimes ? (
+                  <section className="space-y-4 rounded-2xl border bg-card p-4">
+                    <h2 className="text-lg font-semibold capitalize">
+                      {selectedDate?.toLocaleDateString(lang === "en" ? "en-CA" : "fr-CA", { weekday:"long", day:"numeric", month:"long" })}
+                    </h2>
+                    {slots.length === 0 && <p>{lang === "en" ? "No times available." : "Aucune heure disponible."}</p>}
+                    <div className="grid gap-3">
+                      {slots.slice(pageStart,pageStart+3).sort((a,b) => +a.start - +b.start).map(slot => (
+                        <Button key={slot.start.toISOString()} variant="outline" className="h-14 rounded-xl text-lg"
+                          onClick={() => handleSelectSlot(slot)}>
+                          {slot.start.toLocaleTimeString(lang === "en" ? "en-CA" : "fr-CA", {timeZone:"America/Toronto", hour:"2-digit",minute:"2-digit"})}
+                        </Button>
+                      ))}
+                    </div>
+                    {pageStart+3 < slots.length && <Button className="w-full" variant="secondary" onClick={() => setPageStart(pageStart+3)}>
+                      {lang === "en" ? "More times" : "Autres heures"}
+                    </Button>}
+                    {pageStart > 0 && <Button className="w-full" variant="ghost" onClick={() => setPageStart(pageStart-3)}>
+                      {lang === "en" ? "Previous times" : "Heures précédentes"}
+                    </Button>}
+                    <Button className="w-full" variant="link" onClick={chooseDate}>
+                      {lang === "en" ? "Change date" : "Changer de date"}
+                    </Button>
+                  </section>
+                ) : <>
                 {slots.length > 0 && isSignature && (
                   <SmartRecommendationBanner
                     message="Plages classées par pertinence"
@@ -634,6 +661,7 @@ export default function PublicBookingPage() {
                     onSelect={handleSelectSlot}
                   />
                 </div>
+                </>}
               </motion.div>
             )}
 
@@ -817,7 +845,7 @@ export default function PublicBookingPage() {
         />
 
         {/* Clara bubble (Signature only) */}
-        {isSignature && step !== "confirmed" && (
+        {isSignature && step !== "confirmed" && !(simpleTimes && step === "slots") && (
           <AlexBookingBubble contextHint={alexHints[step]} />
         )}
       </div>
