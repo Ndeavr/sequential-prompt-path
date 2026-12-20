@@ -1,3 +1,4 @@
+import { prepareReceipt } from "@/lib/directPaintingReceipt";
 import { hasConsent } from "@/lib/cookieConsent";
 import { isPaintingAdLanding } from "@/lib/paintingCampaign";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -300,12 +301,16 @@ export default function PublicBookingPage() {
       }
       const isPaid = !selectedType.is_free && selectedType.price_amount > 0;
 
-      const { data, error } = await supabase
+      // Public INSERT is allowed but returning the row would require private SELECT access.
+      const directId = paintingEstimate && !isPaid ? crypto.randomUUID() : null;
+      const proof = directId ? await prepareReceipt(directId, session?.user.id ?? "guest") : undefined;
+      const insertion = supabase
         .from("smart_bookings")
         .insert({
           contractor_id: contractor.id,
           appointment_type_id: selectedType.id,
           source: "public_page",
+          ...(directId ? { id: directId, ...proof?.fields } : {}),
           client_name: clientName.trim(),
           client_email: clientEmail.trim() || null,
           client_phone: clientPhone.trim() || null,
@@ -319,11 +324,13 @@ export default function PublicBookingPage() {
           travel_minutes_before: selectedType.travel_padding_minutes,
           status: isPaid ? "pending_payment" : "pending",
           urgency_level: "normal",
-        })
-        .select("id")
-        .single();
-
+        });
+      const { data, error } = directId
+        ? { data: { id: directId }, error: (await insertion).error }
+        : await insertion.select("id").single();
       if (error) throw error;
+      if (!data) throw new Error("booking_missing");
+      proof?.saved();
 
       if (isPaid) {
         const { data: checkoutData, error: checkoutError } = await supabase.functions.invoke(
