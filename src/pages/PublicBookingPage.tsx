@@ -84,7 +84,10 @@ export default function PublicBookingPage() {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuthSession();
-  const { lang } = useLanguage();
+  const { lang: preferredLang } = useLanguage();
+  const adQuery = new URLSearchParams(window.location.search);
+  const lang = slug === "la-boite-a-outils" && isPaintingAdLanding(adQuery) && adQuery.get("lang") === "fr"
+    ? "fr" : preferredLang;
   const received = lang === "en" ? "Request received" : "Demande reçue";
   const atticBooking = readAtticBooking(slug, session?.user.id, lang);
 
