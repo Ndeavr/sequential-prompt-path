@@ -185,8 +185,8 @@ export default function PaintingAppointmentRequest() {
               onInput={e => e.currentTarget.setCustomValidity("")} pattern=".*\S.*" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
           </> : <>
             <p>{city}</p>
-            <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
-            <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
+            <Label htmlFor="paint-rooms" className={!description.trim() ? "text-blue-700 dark:text-blue-300" : undefined}>{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
+            <Textarea id="paint-rooms" className={!description.trim() ? "border-blue-600 caret-blue-700 dark:border-blue-400 dark:caret-blue-300" : undefined} required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
             <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
           </>}
           <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
