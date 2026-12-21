@@ -45,13 +45,15 @@ describe("UNPRO painting campaign", () => {
 
 
 describe("saved request conversion", () => {
-  it("measures a real persisted request whatever the internal SMS status", async () => {
+  it("requires provider acceptance for a measurable SMS request", async () => {
     vi.resetModules();
     const { savedPaintingRequestId, measurePaintingRequest } = await import("@/lib/paintingCampaign");
     const id = "11111111-2222-4333-8444-555555555555";
-    const success = { request_id: id, status: "pending", ad_measurable: true, notification: "provider_accepted" };
+    const success = { request_id: id, status: "pending", ad_measurable: true, is_test: false, notification: "provider_accepted", provider_status: "queued" };
     expect(savedPaintingRequestId(success)).toBe(id);
-    expect(savedPaintingRequestId({ ...success, notification: "not_sent" })).toBe(id);
+    expect(savedPaintingRequestId({ ...success, notification: "not_sent" })).toBeNull();
+    expect(savedPaintingRequestId({ ...success, provider_status: "failed" })).toBeNull();
+    expect(savedPaintingRequestId({ ...success, duplicate: true })).toBeNull();
     expect(savedPaintingRequestId({ ...success, status: "failed" })).toBeNull();
     localStorage.removeItem("unpro:painting:measured:v1");
     const q = vi.fn();

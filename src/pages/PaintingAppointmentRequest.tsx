@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { supabase } from "@/integrations/supabase/client";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
-import { isPaintingAdLanding, measurePaintingRequest, paintingAttribution, paintingReturnQuery, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
+import { measurePaintingCall, isPaintingAdLanding, measurePaintingRequest, paintingAttribution, paintingReturnQuery, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -137,7 +137,7 @@ export default function PaintingAppointmentRequest() {
       } });
       if (invokeError || !data?.request_id || data?.status !== "pending") throw new Error(invokeError ? "http_error" : "unexpected_response");
       window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: data.route === "unpro" ? "saved_unpro" : "saved_contractor", paid, lang: en ? "en" : "fr" });
-      // lead_created = the request is really saved, whichever follow-up route; QA requests and repeats never count.
+      // Count only a provider-accepted SMS from a measurable request.
       if (paid) measurePaintingRequest(data, hasConsent("marketing"));
       if (data.is_test === false && !data.duplicate) await saveAddress();
       if (data.route === "unpro") { setResult("owner"); return; }
@@ -149,11 +149,16 @@ export default function PaintingAppointmentRequest() {
       setError(t("La demande n’a pas pu être enregistrée. Vérifiez les informations et réessayez.", "The request could not be saved. Please check your details and try again."));
     } finally { locked.current = false; setBusy(false); }
   }
-  return <main className="min-h-screen bg-background px-4 py-10">
+  return <main onClickCapture={event => measurePaintingCall(event.target, paid && hasConsent("marketing"))} className="min-h-screen bg-background px-4 py-10">
     {!result && step < 2 && <PaintingHumanHelp en={en} />}
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
+      {!result && (
+        <a href="sms:+14503286776" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+          {t("Par texto (450) 328-6776", "Text (450) 328-6776")}
+        </a>
+      )}
       {!result && step === 2 && <p>{t("Si La Boîte à Outils ne peut pas prendre votre projet, UNPRO fera le suivi.", "If La Boîte à Outils cannot take your project, UNPRO will follow up.")}</p>}
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
         <h2 className="font-semibold">{result === "owner" ? t("Demande reçue par UNPRO", "UNPRO received your request") : result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
@@ -186,7 +191,7 @@ export default function PaintingAppointmentRequest() {
           </> : <>
             <p>{city}</p>
             <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
-            <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
+            <Textarea id="paint-rooms" autoFocus className="border-2 border-blue-600 caret-blue-700 focus-visible:ring-blue-600" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
             <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
           </>}
           <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
@@ -206,6 +211,7 @@ export default function PaintingAppointmentRequest() {
           <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
           <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
           <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
+          <p className="text-sm">{t("Indiquez votre courriel et votre code postal pour faciliter la transmission au peintre. Si une information manque, UNPRO vous rappellera.", "Add your email and postal code to help route the request to the painter. If details are missing, UNPRO will call you back.")}</p>
           <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>{ setPostal(e.target.value); setError(""); }} onBlur={e=>setPostal(formatPostal(e.target.value))} maxLength={120}/></div>
           {address.trim() && <label className="flex gap-2"><input type="checkbox" checked={confirmed===addressKey} required
             onChange={e=>setConfirmed(e.target.checked ? addressKey : "")}/>
