@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 /**
  * ContractorBookingDemo — Interactive homepage animation.
  * Alex analyzes → recommends Isolation Solution Royal → user picks a slot → booked.
@@ -407,7 +408,7 @@ function AnalyzingChecks() {
             animate={{ scale: 1 }}
             transition={{ delay: i * 0.25 + 0.15, type: "spring", stiffness: 400 }}
             className="inline-flex items-center justify-center w-5 h-5 rounded-full"
-            style={{ background: "#16A34A", color: "white" }}
+            style={{ background: "var(--clara-success)", color: "white" }}
           >
             <CheckCircle2 size={13} />
           </motion.span>
@@ -520,7 +521,7 @@ function SlotPicker({
     <div
       className="p-3 rounded-2xl"
       style={{
-        background: "rgba(255,255,255,0.85)",
+        background: "var(--clara-paper)",
         border: "1px solid rgba(11,18,32,0.08)",
       }}
     >
@@ -536,8 +537,8 @@ function SlotPicker({
               onClick={() => setActiveDate(d.key)}
               className="px-2.5 h-8 rounded-full text-[11.5px] font-semibold transition-colors"
               style={{
-                background: isActive ? "#2563FF" : "rgba(11,18,32,0.05)",
-                color: isActive ? "white" : "#0B1220",
+                background: isActive ? "var(--clara-mint)" : "var(--clara-slot)",
+                color: "var(--clara-ink)",
               }}
             >
               {d.label}
@@ -554,8 +555,8 @@ function SlotPicker({
               onClick={() => onSlotClick(activeDate, slot)}
               className="h-9 rounded-lg text-[12px] font-semibold transition-all"
               style={{
-                background: isSelected ? "#2563FF" : "rgba(11,18,32,0.05)",
-                color: isSelected ? "white" : "#0B1220",
+                background: isSelected ? "var(--clara-mint)" : "var(--clara-slot)",
+                color: "var(--clara-ink)",
                 boxShadow: isSelected ? "0 6px 14px -6px rgba(37,99,255,0.6)" : "none",
               }}
             >
@@ -575,7 +576,7 @@ function BookingProgress({ selected }: { selected: { dateKey: string; slot: stri
     <div
       className="p-3 rounded-2xl flex items-center gap-3"
       style={{
-        background: "rgba(255,255,255,0.85)",
+        background: "var(--clara-paper)",
         border: "1px solid rgba(11,18,32,0.08)",
       }}
     >
@@ -611,7 +612,7 @@ function ConfirmationCard({ selected }: { selected: { dateKey: string; slot: str
     <div
       className="p-4 rounded-2xl text-center"
       style={{
-        background: "rgba(255,255,255,0.92)",
+        background: "var(--clara-paper)",
         border: "1px solid rgba(22,163,74,0.20)",
         boxShadow: "0 14px 32px -18px rgba(22,163,74,0.35)",
       }}
@@ -621,7 +622,7 @@ function ConfirmationCard({ selected }: { selected: { dateKey: string; slot: str
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 220, damping: 14 }}
         className="mx-auto w-14 h-14 rounded-full flex items-center justify-center"
-        style={{ background: "#16A34A" }}
+        style={{ background: "var(--clara-success)" }}
       >
         <CheckCircle2 size={30} color="white" strokeWidth={2.5} />
       </motion.div>
