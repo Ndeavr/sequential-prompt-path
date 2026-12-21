@@ -1,8 +1,9 @@
 /**
  * agent-activation-reply
  * Triggered after an inbound SMS reply is ingested. Classifies intent via
- * Lovable AI, picks a plan, creates a Stripe checkout, and sends the link
- * back to the lead via SMS (with email fallback).
+ * Lovable AI and replies with the canonical standard activation recap
+ * (entry_activation_350: 350 $ + taxes once, 12 months, no appointment by
+ * default). It never picks a monthly plan and never creates a Stripe session.
  *
  * Body: { reply_id: string }
  */
@@ -13,14 +14,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-import { recommendPlan, type CanonicalPlanCode } from "../_shared/planRecommendation.ts";
-
-type PlanCode = CanonicalPlanCode;
-
-/** Canonical, monotonic. See _shared/planRecommendation.ts. */
-function pickPlan(aippScore: number | null | undefined): PlanCode {
-  return recommendPlan({ visibilityScore: aippScore ?? null }).plan;
-}
+import {
+  STANDARD_ACTIVATION_OFFER, standardActivationSms, standardActivationUrl,
+} from "../_shared/contractorCheckoutIntent.ts";
 
 async function classifyIntent(reply: string): Promise<{ intent: string; confidence: number }> {
   const key = Deno.env.get("LOVABLE_API_KEY");
@@ -87,21 +83,9 @@ Deno.serve(async (req) => {
       .eq("id", reply.lead_id).maybeSingle();
     if (!lead) return new Response(JSON.stringify({ error: "lead missing" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    const plan = pickPlan(lead.ai_visibility_score);
-
-    // Build Stripe checkout
-    const checkoutRes = await sb.functions.invoke("create-contractor-checkout", {
-      body: { plan_code: plan },
-    });
-    const checkoutUrl = (checkoutRes.data as any)?.url as string | undefined;
-    if (!checkoutUrl) {
-      await sb.from("activation_sessions").insert({
-        lead_id: lead.id, reply_id: replyId, intent, intent_confidence: confidence,
-        recommended_plan: plan, status: "checkout_failed",
-        metadata: { checkout_error: (checkoutRes.error as any)?.message ?? "no url" },
-      });
-      return new Response(JSON.stringify({ error: "checkout failed" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    // Activation standard uniquement : récapitulatif canonique, aucun forfait par défaut.
+    const plan = STANDARD_ACTIVATION_OFFER;
+    const checkoutUrl = standardActivationUrl("https://unpro.ca");
 
     const { data: session } = await sb.from("activation_sessions").insert({
       lead_id: lead.id, reply_id: replyId, intent, intent_confidence: confidence,
@@ -110,8 +94,7 @@ Deno.serve(async (req) => {
 
     // Send the link via SMS
     const phone = reply.from_address || lead.mobile_phone || lead.phone;
-    const greeting = lead.first_name ? `${lead.first_name}, ` : "";
-    const msg = `${greeting}voici votre lien sécurisé pour activer UNPRO (plan ${plan}) : ${checkoutUrl}\n— Clara d'UNPRO`;
+    const msg = standardActivationSms(lead.first_name, checkoutUrl);
 
     let providerId: string | undefined;
     if (phone) {

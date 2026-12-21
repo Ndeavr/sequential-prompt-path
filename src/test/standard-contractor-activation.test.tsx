@@ -140,3 +140,84 @@ describe("Activation entrepreneur standard — panneau conseiller", () => {
     expect(src).toContain("act.appointments");
   });
 });
+
+import {
+  isStandardActivationMetadata, signedSessionPlanCode, standardActivationSms,
+} from "../../supabase/functions/_shared/contractorCheckoutIntent";
+import { decideContractorNext } from "@/services/alexCopilotEngine";
+import StandardActivationCard from "@/components/entrepreneur/StandardActivationCard";
+
+describe("Activation standard — vérifications serveur sur session signée", () => {
+  it("une activation 350 $ ne reçoit jamais « pro » par défaut", () => {
+    for (const md of [
+      { offer: "entry_activation_350" },
+      { presence_tier: "launch_12m", entry_tax_contract: "qc-exclusive-v1" },
+      { presence_tier: "founder_120m" },
+      { offer: "entry_activation_350", plan_code: "pro" },
+    ]) {
+      expect(isStandardActivationMetadata(md)).toBe(true);
+      expect(signedSessionPlanCode(md, "pro", "premium")).toBe("entry_activation_350");
+    }
+  });
+  it("les autres flux gardent leur forfait signé puis leur repli", () => {
+    expect(signedSessionPlanCode({ plan_code: "croissance_v2" }, "pro")).toBe("croissance_v2");
+    expect(signedSessionPlanCode({}, "pro", null, "premium")).toBe("premium");
+    expect(signedSessionPlanCode(null, "pro")).toBe("pro");
+    expect(isStandardActivationMetadata({ plan_code: "pro_v2" })).toBe(false);
+  });
+  it("les fonctions de confirmation utilisent cette règle", () => {
+    for (const f of ["activate-contractor-plan", "outbound-checkout-verify"]) {
+      const src = readFileSync(`supabase/functions/${f}/index.ts`, "utf8");
+      expect(src).toContain("signedSessionPlanCode(session.metadata");
+      expect(src).not.toMatch(/metadata\?\.plan_code[^\n]*"pro"/);
+    }
+  });
+});
+
+describe("Activation standard — SMS de réponse", () => {
+  it("même récapitulatif 350 $, aucun forfait ni rendez-vous promis", () => {
+    const url = "https://unpro.ca/entrepreneurs/activation-350?from=activation_350&activate=1";
+    const sms = standardActivationSms("Marie", url);
+    expect(sms.startsWith("Marie, voici")).toBe(true);
+    expect(sms).toContain("350 $ + taxes, paiement unique, 12 mois");
+    expect(sms).toContain("Aucun rendez-vous inclus par défaut");
+    expect(sms).toContain(url);
+    expect(sms).not.toMatch(/plan |\/mois/);
+    expect(standardActivationSms(null, url).startsWith("Voici votre lien")).toBe(true);
+    const src = readFileSync("supabase/functions/agent-activation-reply/index.ts", "utf8");
+    for (const banned of ["pickPlan", "create-contractor-checkout", "recommendPlan"]) expect(src).not.toContain(banned);
+  });
+});
+
+describe("Activation standard — conversation, cartes et écrans", () => {
+  it("Clara propose l'activation 350 $ après l'objectif, sans forfait mensuel", () => {
+    const d = decideContractorNext(
+      { mode: "contractor_onboarding", contractorIdentity: { businessName: "Test inc." }, aippPreview: { score: 50, topGap: "x" }, objective: "Recevoir plus de rendez-vous" } as never,
+      "Recevoir plus de rendez-vous",
+    );
+    expect(d.alexText).toContain("350 $ + taxes");
+    expect(d.alexText).toContain("402,41 $");
+    expect(d.alexText).toContain("Aucun rendez-vous inclus par défaut");
+    expect(d.alexText).not.toMatch(/\/mois|plan Pro|plan Premium/);
+    expect(d.quickReplies?.map((q) => q.action.kind)).toEqual(["open_standard_activation", "open_appointment_options", "send"]);
+    expect((d.sessionPatch as { recommendedPlan?: string }).recommendedPlan).toBeUndefined();
+  });
+  it("carte standard : même récapitulatif, option rendez-vous distincte", () => {
+    localStorage.setItem("unpro-lang", "fr");
+    render(<LanguageProvider><MemoryRouter><StandardActivationCard /></MemoryRouter></LanguageProvider>);
+    const cta = screen.getByTestId("standard-activation-cta") as HTMLAnchorElement;
+    expect(cta.getAttribute("href")).toBe("/entrepreneurs/activation-350?from=activation_350&activate=1");
+    expect(screen.getByTestId("standard-activation-appointments").textContent).toContain("Aucun rendez-vous inclus par défaut");
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it("aucun point d'entrée ne retombe sur un forfait par défaut", () => {
+    const read = (p: string) => readFileSync(p, "utf8");
+    expect(read("src/pages/entrepreneur/activation/ScreenPlan.tsx")).not.toContain('|| "pro_v2"');
+    expect(read("src/pages/entrepreneur/activation/ScreenPayment.tsx")).not.toContain('state.selected_plan || "pro_v2"');
+    expect(read("src/pages/entrepreneur/PageOnboardingPayment.tsx")).not.toContain('|| "pro_v2"');
+    expect(read("src/pages/PageHomeAlexConversationalLite.tsx")).not.toContain('planCode || "pro"');
+    expect(read("src/features/alex/visual/AlexActionRenderer.tsx")).not.toContain('|| "premium"');
+    expect(read("src/pages/entrepreneur/EntrepreneurVoiceSalesPage.tsx")).not.toContain('|| "pro"}`');
+    expect(read("src/hooks/useAlexConversationLite.ts")).not.toContain("activer votre plan Pro");
+  });
+});

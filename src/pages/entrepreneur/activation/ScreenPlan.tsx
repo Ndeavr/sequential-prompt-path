@@ -33,7 +33,7 @@ const PLANS = PUBLIC_CONTRACTOR_PLANS.map((p) => ({
 export default function ScreenPlan() {
   const navigate = useNavigate();
   const { state, updateFunnel } = useActivationFunnel();
-  const [selectedPlan, setSelectedPlan] = useState(state.selected_plan || "pro_v2");
+  const [selectedPlan, setSelectedPlan] = useState(state.selected_plan && state.selected_plan !== "founder" ? state.selected_plan : "");
   const [showWhy, setShowWhy] = useState(false);
   const founder = useFounderSlots();
   useHesitationRescue({ screenKey: "plan" });
@@ -44,6 +44,8 @@ export default function ScreenPlan() {
   };
 
   const handleContinue = () => {
+    // Aucun forfait choisi : activation standard 350 $, jamais un forfait par défaut.
+    if (!selectedPlan) { void handleActivateFounder(); return; }
     updateFunnel({ selected_plan: selectedPlan, billing_cycle: "monthly" });
     navigate("/entrepreneur/activer/paiement");
   };
@@ -206,13 +208,13 @@ export default function ScreenPlan() {
           className="w-full h-14 text-base font-semibold rounded-xl hidden sm:flex"
           onClick={handleContinue}
         >
-          Activer ce plan
+          {selectedPlan ? "Activer ce plan" : "Activer mon profil — 350 $ + taxes"}
           <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
       </div>
 
       <StickyMobileCTA
-        label="Activer ce plan"
+        label={selectedPlan ? "Activer ce plan" : "Activer mon profil — 350 $ + taxes"}
         onClick={handleContinue}
         icon={<ArrowRight className="w-5 h-5 mr-2" />}
       />

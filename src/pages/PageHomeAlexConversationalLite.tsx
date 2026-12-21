@@ -62,6 +62,7 @@ import { MOCK_SLOTS, type MockContractor, type MockSlot } from "@/components/ale
 import { toast } from "sonner";
 import { useContractorMode } from "@/hooks/useContractorMode";
 import PanelContractorAdvisorAlex from "@/components/PanelContractorAdvisorAlex";
+import StandardActivationCard from "@/components/entrepreneur/StandardActivationCard";
 
 export default function PageHomeAlexConversationalLite() {
   const [params] = useSearchParams();
@@ -440,11 +441,13 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
           />
         );
       case "stripe_payment_inline":
+        // Sans forfait explicitement choisi : activation standard 350 $, jamais « Pro » par défaut.
+        if (cardData?.explicitPlanChoice !== true || !cardData?.planCode || typeof cardData?.price !== "number") return <StandardActivationCard />;
         return (
           <PanelAlexStripePaymentInline
-            planCode={cardData?.planCode || "pro"}
-            planName={cardData?.planName || "Pro"}
-            price={cardData?.price || 349}
+            planCode={cardData.planCode}
+            planName={cardData?.planName || cardData.planCode}
+            price={cardData.price}
             interval={cardData?.interval || "monthly"}
             onSuccess={() => sendMessage("Paiement confirmé!")}
             onError={(msg) => sendMessage(`Erreur de paiement: ${msg}`)}

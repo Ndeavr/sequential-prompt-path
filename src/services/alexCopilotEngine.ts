@@ -14,6 +14,7 @@
  */
 
 import { CONTRACTOR_PLANS, getContractorPlan, type ContractorPlanSlug } from "@/config/contractorPlans";
+import { STANDARD_ACTIVATION_COPY } from "@/lib/contractor/standardActivationCopy";
 
 export type AlexIntent =
   | "paint"
@@ -61,7 +62,9 @@ export type QuickReplyAction =
   | { kind: "save_project" }
   | { kind: "start_contractor_onboarding" }
   | { kind: "checkout_plan"; planCode: ContractorPlanSlug }
-  | { kind: "show_all_plans" };
+  | { kind: "show_all_plans" }
+  | { kind: "open_standard_activation" }
+  | { kind: "open_appointment_options" };
 
 export interface QuickReply {
   id: string;
@@ -569,18 +572,21 @@ Votre objectif principal est quoi ?`,
     };
   }
 
-  // STAGE: objective just collected → recommend plan
+  // STAGE: objective just collected → standard activation (never a default monthly plan)
   if (session.aippPreview && (session.objective || userText.trim().length > 0)) {
     const objective = session.objective || userText;
-    const planSlug = recommendPlanFromObjective(objective);
-    const plan = getContractorPlan(planSlug)!;
+    const act = STANDARD_ACTIVATION_COPY.fr;
     return {
-      alexText: `Pour « ${objective} », je recommande le plan ${plan.name} à ${plan.monthlyPrice} $/mois.
+      alexText: `Pour « ${objective} », le point de départ est l'activation de votre profil : ${act.price}, paiement unique, profil + 12 mois de Présence IA UNPRO. ${act.total}
 
-${plan.description}
+${act.appointments}
 
-Voulez-vous activer votre fiche maintenant ?`,
-      quickReplies: planRecommendationChips(planSlug),
+Voulez-vous activer votre profil maintenant ?`,
+      quickReplies: [
+        { id: "qr-act-standard", label: act.cta, action: { kind: "open_standard_activation" } },
+        { id: "qr-more-appts", label: act.more, action: { kind: "open_appointment_options" } },
+        { id: "qr-cont-fiche", label: "Continuer ma fiche", action: { kind: "send", text: "Je veux continuer ma fiche pour l'instant." } },
+      ],
       nextBestAction: "open_contractor_checkout",
       showMemoryLine: true,
       showProfilePrompt: false,
@@ -589,7 +595,6 @@ Voulez-vous activer votre fiche maintenant ?`,
         intent: "contractor",
         contractorStage: "plan_recommended",
         objective,
-        recommendedPlan: planSlug,
       },
     };
   }

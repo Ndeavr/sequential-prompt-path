@@ -36,9 +36,10 @@ export default function ScreenPayment() {
   useHesitationRescue({ screenKey: "payment" });
 
   // ENTRY PACK PATH: canonical 350 $ one-time activation (the 1 $ / 7-day trial is retired).
-  const isFounder = (state.selected_plan || "").toLowerCase() === "founder";
+  // Aucun forfait explicitement choisi = activation standard, jamais un forfait par défaut.
+  const isFounder = !state.selected_plan || state.selected_plan.toLowerCase() === "founder";
 
-  const plan = PLAN_DETAILS[state.selected_plan || "pro_v2"] || PLAN_DETAILS["pro_v2"];
+  const plan = PLAN_DETAILS[state.selected_plan as string] ?? PLAN_DETAILS["pro_v2"] /* affichage seulement; sans forfait, isFounder */;
   const billingCycle = state.billing_cycle === "monthly" ? "monthly" : "yearly";
   const isAnnual = !isFounder && billingCycle === "yearly";
   const price = isFounder ? ENTRY_OFFER.priceDollars : isAnnual ? plan.yearly : plan.monthly;
@@ -60,7 +61,7 @@ export default function ScreenPayment() {
     }
     setProcessing(true);
     try {
-      const planCode = state.selected_plan || "pro_v2";
+      const planCode = state.selected_plan;
       const { data, error } = await supabase.functions.invoke("create-stripe-checkout-session", {
         body: {
           plan_code: planCode,

@@ -139,8 +139,8 @@ function detectAnalysisIntent(text: string): IntentMatch | null {
   if (lower.startsWith("inscription:")) {
     return {
       intent: "stripe_payment_inline",
-        response: "Merci! Votre profil est prêt. Procédons au paiement pour activer votre plan Pro.",
-        data: { planCode: "pro", planName: "Pro", price: CONTRACTOR_PLAN_PRICES.pro, interval: "monthly" },
+        response: "Merci! Votre profil est prêt. Voici l'activation de votre profil; le récapitulatif s'affiche avant tout paiement.",
+        data: {},
     };
   }
 
@@ -428,7 +428,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
         const recommended = plans.find((p) => p.code === planCode) || plans.find((p) => p.code === "pro") || plans[0];
         emitSafe(
           "alex",
-          `Je recommande ${recommended?.name ?? "Pro"}. Vous gardez le momentum: fiche, score, visibilité et rendez-vous qualifiés. Voulez-vous activer maintenant?`,
+          "Le point de départ est l'activation de votre profil : 350 $ + taxes, paiement unique, 12 mois, sans rendez-vous inclus par défaut. Les forfaits de rendez-vous ci-dessous restent une option distincte. Voulez-vous activer votre profil maintenant?",
           "plan_comparison" as InlineCardType,
           { plans, recommendedCode: recommended?.code ?? planCode },
         );
@@ -439,12 +439,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
       if (stage === "plan_offer" || /activer|payer|checkout|commencer/i.test(text)) {
         const planCode = mem.get().recommended_plan || recommendPlanCodeForObjective(text);
         mem.update({ recommended_plan: planCode, plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
-        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {
-          planCode,
-          planName: planCode.charAt(0).toUpperCase() + planCode.slice(1),
-          price: contractorPlanPrice(planCode),
-          interval: "monthly",
-        });
+        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {});
         setIsThinking(false);
         return;
       }
@@ -719,9 +714,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     }
 
     if (intent === "contractor_payment_checkout") {
-      emitSafe("alex", "Procédons au paiement. Entrez vos informations de carte ci-dessous.", "stripe_payment_inline" as InlineCardType, {
-        planCode: "pro", planName: "Pro", price: CONTRACTOR_PLAN_PRICES.pro, interval: "monthly",
-      });
+      emitSafe("alex", "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, {});
       setIsThinking(false);
       return;
     }

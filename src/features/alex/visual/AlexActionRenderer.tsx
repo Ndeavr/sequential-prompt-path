@@ -10,6 +10,7 @@ import ContractorGrowthDashboard from "../contractor/ContractorGrowthDashboard";
 import PlanRecommendationTable from "../contractor/PlanRecommendationTable";
 import GrowthPathTable from "../contractor/GrowthPathTable";
 import CheckoutPanel from "../contractor/CheckoutPanel";
+import StandardActivationCard from "@/components/entrepreneur/StandardActivationCard";
 
 export default function AlexActionRenderer() {
   const actions = useAlexVisualStore((s) => s.actions);
@@ -45,7 +46,9 @@ export default function AlexActionRenderer() {
           return <GrowthPathTable key={a.id} />;
         }
         if (a.type === "contractor_checkout") {
-          return <CheckoutPanel key={a.id} actionId={a.id} plan_code={a.payload?.plan_code || "premium"} />;
+          // Sans forfait explicite : activation standard 350 $, jamais « premium » par défaut.
+          if (!a.payload?.plan_code) return <StandardActivationCard key={a.id} />;
+          return <CheckoutPanel key={a.id} actionId={a.id} plan_code={a.payload.plan_code} />;
         }
         return null;
       })}

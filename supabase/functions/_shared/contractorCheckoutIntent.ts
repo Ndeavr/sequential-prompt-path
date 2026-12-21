@@ -59,3 +59,32 @@ export function standardActivationOffer() {
     included_appointments: 0,
   };
 }
+
+/** Métadonnées d'une session Stripe signée qui attestent l'activation standard. */
+export function isStandardActivationMetadata(md: Record<string, unknown> | null | undefined): boolean {
+  if (!md) return false;
+  return md.offer === STANDARD_ACTIVATION_OFFER || md.plan_code === STANDARD_ACTIVATION_OFFER
+    || (typeof md.presence_tier === "string" && md.presence_tier !== "")
+    || (typeof md.entry_tax_contract === "string" && md.entry_tax_contract !== "");
+}
+
+/**
+ * Code de forfait à consigner pour une session payée. Une activation 350 $ ne
+ * reçoit jamais un forfait par défaut; les autres flux gardent leur repli.
+ */
+export function signedSessionPlanCode(
+  md: Record<string, unknown> | null | undefined,
+  fallback: string,
+  ...others: Array<string | null | undefined>
+): string {
+  if (isStandardActivationMetadata(md)) return STANDARD_ACTIVATION_OFFER;
+  const own = typeof md?.plan_code === "string" && md.plan_code ? md.plan_code : null;
+  return own ?? others.find((x) => typeof x === "string" && x) ?? fallback;
+}
+
+/** SMS de réponse : même récapitulatif 350 $, droits énoncés avant paiement. */
+export function standardActivationSms(firstName: string | null | undefined, url: string): string {
+  const o = PRESENCE_OFFERS.launch_12m;
+  const name = (firstName ?? "").trim();
+  return `${name ? `${name}, voici` : "Voici"} votre lien pour activer votre profil UNPRO : ${o.subtotal / 100} $ + taxes, paiement unique, ${o.months} mois. Aucun rendez-vous inclus par défaut. ${url}\n— Clara d'UNPRO`;
+}

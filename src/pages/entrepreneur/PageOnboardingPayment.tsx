@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { buildActivation350Links } from "@/lib/activation350Links";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,8 @@ export default function PageOnboardingPayment() {
     return () => { cancelled = true; };
   }, [quoteId, toast]);
 
-  const planCode = (quote?.recommended_plan as string) || planParam || "pro_v2";
+  // Aucun forfait par défaut : sans devis ni forfait choisi, activation standard 350 $.
+  const planCode = (quote?.recommended_plan as string) || planParam || "";
   const planObj = CONTRACTOR_PLANS.find((p) => p.slug === planCode);
   const planName = planObj?.name || planCode;
   // Quotes store CENTS; the static catalog stores DOLLARS. Never mix.
@@ -50,6 +52,7 @@ export default function PageOnboardingPayment() {
   const currentPrice = monthlyPrice;
 
   const handleCheckout = async () => {
+    if (!planCode) return;
     setIsLoading(true);
     try {
       // Use canonical checkout function so personalized quote price is honored.
@@ -89,6 +92,7 @@ export default function PageOnboardingPayment() {
     }
   };
 
+  if (!quoteId && !planParam) return <Navigate to={buildActivation350Links(searchParams).activate} replace />;
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 max-w-lg mx-auto space-y-6">
