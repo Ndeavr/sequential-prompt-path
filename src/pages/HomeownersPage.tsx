@@ -134,7 +134,7 @@ export default function HomeownersPage() {
     } catch {
       // Text chat must remain available even without browser audio.
     }
-    navigate("/alex/voice");
+    navigate("/conversation?from=homeowner_mic");
   }, [navigate]);
 
   // Only show neighbor count after user has typed a real address (min 10 chars)
