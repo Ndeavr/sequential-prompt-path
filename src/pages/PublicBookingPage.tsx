@@ -457,6 +457,38 @@ export default function PublicBookingPage() {
     : originalDisplay;
   const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
   const googleMapsUrl = validatedGoogleMapsUrl(contractor.google_business_url);
+  const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
+    <div className="grid grid-cols-3 gap-2">
+      {slots.slice(pageStart, pageStart + 3).map(slot => {
+        const locale = lang === "en" ? "en-CA" : "fr-CA";
+        const timeZone = "America/Toronto";
+        const start = slot.start;
+        const time = start.toLocaleTimeString(locale, {
+          timeZone, hour: "numeric", minute: "2-digit",
+        }).replace(/ h 00$/, " h").replace(":00", "");
+        return (
+          <button key={start.toISOString()} type="button"
+            aria-label={start.toLocaleString(locale, { timeZone, dateStyle: "full", timeStyle: "short" })}
+            className="group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-primary/30 bg-background px-1 pb-1 pt-3 shadow-sm hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition motion-safe:active:scale-95"
+            onClick={() => handleSelectSlot(slot)}>
+            <span className="text-xs font-semibold capitalize text-muted-foreground">
+              {start.toLocaleDateString(locale, { timeZone, weekday: "short" })}
+            </span>
+            <span className="text-2xl font-bold leading-none tabular-nums">
+              {start.toLocaleDateString(locale, { timeZone, day: "numeric" })}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {start.toLocaleDateString(locale, { timeZone, month: "short" })}
+            </span>
+            <strong className="mt-1 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground group-hover:bg-primary/90 sm:text-base">
+              {time}
+            </strong>
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+
   const showGoogleReviews = ["isolation-solution-royal", "la-boite-a-outils"].includes(contractor.slug ?? "")
     && hasReviews && !!googleMapsUrl;
 
@@ -596,37 +628,7 @@ export default function PublicBookingPage() {
 
                 {simpleTimes ? (
                   <section className="grid gap-3 rounded-2xl border bg-card p-4">
-                    {!isLoadingSlots && slots.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
-                        {slots.slice(pageStart, pageStart + 3).map(slot => {
-                          const locale = lang === "en" ? "en-CA" : "fr-CA";
-                          const timeZone = "America/Toronto";
-                          const start = slot.start;
-                          const time = start.toLocaleTimeString(locale, {
-                            timeZone, hour: "numeric", minute: "2-digit",
-                          }).replace(/ h 00$/, " h").replace(":00", "");
-                          return (
-                            <button key={start.toISOString()} type="button"
-                              aria-label={start.toLocaleString(locale, { timeZone, dateStyle: "full", timeStyle: "short" })}
-                              className="group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-primary/30 bg-background px-1 pb-1 pt-3 shadow-sm hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition motion-safe:active:scale-95"
-                              onClick={() => handleSelectSlot(slot)}>
-                              <span className="text-xs font-semibold capitalize text-muted-foreground">
-                                {start.toLocaleDateString(locale, { timeZone, weekday: "short" })}
-                              </span>
-                              <span className="text-2xl font-bold leading-none tabular-nums">
-                                {start.toLocaleDateString(locale, { timeZone, day: "numeric" })}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {start.toLocaleDateString(locale, { timeZone, month: "short" })}
-                              </span>
-                              <strong className="mt-1 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground group-hover:bg-primary/90 sm:text-base">
-                                {time}
-                              </strong>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                    {dayCards}
                     {!isLoadingSlots && !slots.length && <p role="status">{routeError
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
@@ -663,13 +665,7 @@ export default function PublicBookingPage() {
                         : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
                         : <>
                           <p>{pageStart ? "Autres dates disponibles" : "Prochaines dates disponibles"}</p>
-                          <div className="grid gap-3">
-                            {slots.slice(pageStart,pageStart+3).map(slot=>(
-                              <Button key={slot.start.toISOString()} variant="outline"
-                                className="h-auto py-4 whitespace-normal text-left"
-                                onClick={()=>handleSelectSlot(slot)}>{slot.label}</Button>
-                            ))}
-                          </div>
+                          {dayCards}
                           <p className="text-sm text-muted-foreground">Heure du Québec · Inspection de 60 minutes</p>
                           {pageStart+3<slots.length && <Button className="w-full" onClick={()=>setPageStart(pageStart+3)}>Choisir une autre date</Button>}
                           {pageStart>0 && <Button variant="ghost" onClick={()=>setPageStart(pageStart-3)}>Dates précédentes</Button>}
