@@ -93,12 +93,23 @@ export function measurePaintingAppointment(result: unknown, allowed: boolean): b
   }
 }
 
-// lead_created = a real request saved by the server (any follow-up route), never a QA or administrator request.
+// A tel: activation is an intent only. Do not send a phone number or count a lead.
+export function measurePaintingCall(target: EventTarget | null, allowed: boolean) {
+  if (!allowed || !(target instanceof Element) || !target.closest('a[href^="tel:"]')) return;
+  try {
+    syncPaintingPixelConsent(true);
+    (window as PixelWindow).oaiq?.("measure", "custom", { type: "custom" }, { custom_event_name: "phone_help_call" });
+  } catch { /* Dialing must remain possible even if the SDK is blocked. */ }
+}
+
+// A saved request alone does not prove that an SMS was accepted.
 // It does not depend on the internal SMS: the request exists even when the notice is still pending.
 export function savedPaintingRequestId(result: unknown): string | null {
   if (!result || typeof result !== "object") return null;
   const v = result as Record<string, unknown>;
-  return v.is_test !== true && v.ad_measurable === true && v.status === "pending" && typeof v.request_id === "string" &&
+  if (v.notification !== "provider_accepted" || v.duplicate === true ||
+      !["accepted", "queued", "sending", "sent", "delivered"].includes(String(v.provider_status).toLowerCase())) return null;
+  return v.is_test === false && v.ad_measurable === true && v.status === "pending" && typeof v.request_id === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.request_id) ? v.request_id : null;
 }
 const MEASURED_KEY = "unpro:painting:measured:v1";
