@@ -73,7 +73,8 @@ export default function PageContractorAIGrowth() {
 
   const handleCheckout = async (slug: ContractorPlanSlug) => {
     setCheckoutLoading(slug);
-    const result = await getContractorCheckoutUrl(slug);
+    // Forfait affiché avec son prix et choisi par l'entrepreneur : jamais un défaut.
+    const result = await getContractorCheckoutUrl(slug, { explicitPlanChoice: true, source: "contractor_ai_growth" });
     if (result.url) {
       window.location.href = result.url;
       return;

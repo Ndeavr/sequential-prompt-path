@@ -10,7 +10,10 @@
  *   - Never restart onboarding if a contractor profile exists → recall memory
  *   - Never expose legacy plans (Essentiel etc.) — only Recrue/Pro/Premium/Élite/Signature
  *   - One input only: site / RBQ / NEQ / phone / business name → instant AIPP scan
- *   - No long questionnaire: chips for objectives, instant plan recommendation
+ *   - No long questionnaire: chips for objectives
+ *   - Standard activation only (350 $ + taxes once, 12 months, no appointment by
+ *     default) through the canonical recap; appointment plans stay a separate,
+ *     explicitly chosen option — never a default monthly plan
  *
  * Acts as Alex's autonomous Growth Advisor + AIPP Engine + Closer.
  */
@@ -30,7 +33,10 @@ import { useContractorProfile } from "@/hooks/useContractor";
 import { useContractorAIPPComputed } from "@/hooks/useAIPPScore";
 import { supabase } from "@/integrations/supabase/client";
 import { CONTRACTOR_PLANS, getContractorPlan, type ContractorPlanSlug } from "@/config/contractorPlans";
-import { runContractorEnrichment, getContractorCheckoutUrl } from "@/services/alexContractorOnboardingService";
+import { runContractorEnrichment, getStandardActivationUrl } from "@/services/alexContractorOnboardingService";
+import { STANDARD_ACTIVATION_COPY } from "@/lib/contractor/standardActivationCopy";
+import { buildActivation350Links } from "@/lib/activation350Links";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import { toast } from "sonner";
 import { contractorPlanLink } from "@/lib/routing/contractorPlanRoute";
 
@@ -66,13 +72,6 @@ function buildQuickWins(score: number): QuickWin[] {
   return all.slice(0, count);
 }
 
-function recommendPlan(score: number, objective: Objective | null): ContractorPlanSlug {
-  if (objective) return OBJECTIVES.find((o) => o.key === objective)!.recommendedPlan;
-  if (score < 50) return "pro";
-  if (score < 70) return "premium";
-  if (score < 85) return "elite";
-  return "signature";
-}
 
 export interface PanelContractorAdvisorAlexProps {
   /** Where this panel is rendered — affects copy + density */
@@ -115,11 +114,8 @@ export default function PanelContractorAdvisorAlex({
   const businessName =
     previewIdentity?.businessName ?? profile?.business_name ?? "votre entreprise";
 
-  const recommended = useMemo<ContractorPlanSlug>(() => {
-    return recommendPlan(displayedScore ?? 50, objective);
-  }, [displayedScore, objective]);
-
-  const recommendedPlan = getContractorPlan(recommended)!;
+  const { lang } = useLanguage();
+  const act = STANDARD_ACTIVATION_COPY[lang === "en" ? "en" : "fr"];
   const quickWins = useMemo(() => buildQuickWins(displayedScore ?? 50), [displayedScore]);
 
   // ---- Actions ----------------------------------------------------------
@@ -164,24 +160,11 @@ export default function PanelContractorAdvisorAlex({
     }
   }
 
-  async function handleActivatePlan() {
+  function handleActivatePlan() {
+    // Activation standard : récapitulatif canonique 350 $ (auth, taxes, promos et
+    // webhook y sont gérés par le serveur). Aucun forfait mensuel par défaut.
     setCheckingOut(true);
-    try {
-      const result = await getContractorCheckoutUrl(recommended);
-      if (result.requiresAuth) {
-        const { buildCheckoutUrl } = await import("@/lib/checkoutUrl");
-        const next = buildCheckoutUrl({ plan: recommended });
-        navigate(`/auth?next=${encodeURIComponent(next)}`);
-        return;
-      }
-      if (result.url) {
-        window.location.href = result.url;
-        return;
-      }
-      toast.error(result.error || "Impossible de lancer le paiement.");
-    } finally {
-      setCheckingOut(false);
-    }
+    navigate(getStandardActivationUrl());
   }
 
   // ---- Render -----------------------------------------------------------
@@ -344,59 +327,38 @@ export default function PanelContractorAdvisorAlex({
         </motion.div>
       )}
 
-      {/* Recommended plan — uses CONTRACTOR_PLANS only (no legacy) */}
+      {/* Activation standard — offre canonique, droits affichés avant paiement */}
       {!scanning && displayedScore != null && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
+          data-testid="advisor-standard-activation"
           className="rounded-2xl p-5 shadow-lg border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card"
         >
-          <div className="flex items-start justify-between gap-4 mb-3">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-primary mb-1 flex items-center gap-1">
-                <Award className="w-3 h-3" /> Plan recommandé
-              </p>
-              <h3 className="text-xl font-bold text-foreground">
-                {recommendedPlan.name}{" "}
-                <span className="text-base font-medium text-muted-foreground">
-                  · {recommendedPlan.monthlyPrice} $/mois
-                </span>
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                {recommendedPlan.subtitle}
-              </p>
-            </div>
-          </div>
-          <ul className="space-y-1.5 mb-4">
-            {recommendedPlan.features.slice(0, 4).map((f, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                {f}
-              </li>
-            ))}
-          </ul>
+          <p className="text-xs uppercase tracking-wide text-primary mb-1 flex items-center gap-1">
+            <Award className="w-3 h-3" /> {act.eyebrow}
+          </p>
+          <h3 className="text-xl font-bold text-foreground">{act.title}</h3>
+          <p className="mt-1 text-2xl font-semibold text-foreground">{act.price}</p>
+          <p className="text-sm text-muted-foreground">{act.priceNote}</p>
+          <p className="mt-2 text-sm text-foreground">{act.total}</p>
+          <p className="mt-2 mb-4 text-sm text-foreground" data-testid="advisor-appointments-disclosure">{act.appointments}</p>
           <div className="flex flex-col sm:flex-row gap-2">
-            <Button
-              onClick={handleActivatePlan}
-              disabled={checkingOut}
-              className="flex-1 gap-2"
-              size="lg"
-            >
+            <Button onClick={handleActivatePlan} disabled={checkingOut} className="flex-1 gap-2 min-h-11" size="lg">
               {checkingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-              Activer {recommendedPlan.name}
+              {act.cta}
               <ArrowRight className="w-4 h-4" />
             </Button>
             <Button
               variant="outline"
               size="lg"
-              onClick={() => navigate(contractorPlanLink({ objective: "upgrade", from: "clara_advisor" }))}
+              className="min-h-11"
+              onClick={() => navigate(buildActivation350Links(new URLSearchParams()).more)}
             >
-              Voir comparaison
+              {act.more}
             </Button>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-3">
-            Plans actuels : Recrue 149 $ · Pro 349 $ · Premium 599 $ · Élite 999 $ · Signature 1799 $
-          </p>
+          <p className="text-xs text-muted-foreground mt-3">{act.recap}</p>
         </motion.div>
       )}
 
