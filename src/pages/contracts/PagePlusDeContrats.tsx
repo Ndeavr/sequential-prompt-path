@@ -11,6 +11,7 @@ import SeoHead from "@/seo/components/SeoHead";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import { buildContractorEntryUrl } from "@/config/contractorFunnel";
 import PioneerOffer from "@/features/gold/PioneerOffer";
+import { localContractGuidesFor } from "@/data/localContracts";
 import "../entrepreneur/thermopompes.css";
 import "./plusDeContrats.css";
 
@@ -126,6 +127,13 @@ export default function PagePlusDeContrats({ lang = "fr" }: { lang?: Lang }) {
             <article className="pdc-card"><h3>{c.pubT}</h3><ul>{c.pub.map(t => <li key={t}>— {t}</li>)}</ul></article>
             <article className="pdc-card is-clara"><h3>{c.claT}</h3><ul>{c.cla.map(t => <li key={t}>✓ {t}</li>)}</ul></article>
           </div>
+        </section>
+
+        <section className="utp-wrap utp-section" aria-labelledby="pdc-guides">
+          <h2 id="pdc-guides">{fr ? "Vous cherchez des contrats maintenant? Guides par métier et territoire" : "Need jobs now? Guides by trade and area"}</h2>
+          <nav className="pdc-guides" aria-labelledby="pdc-guides">
+            {localContractGuidesFor(lang).map(guide => <Link key={guide.path} to={guide.path}>{guide.navLabel} <ArrowRight size={16} aria-hidden /></Link>)}
+          </nav>
         </section>
 
         <section className="utp-wrap utp-section">

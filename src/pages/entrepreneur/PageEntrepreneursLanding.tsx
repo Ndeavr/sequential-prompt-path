@@ -1,3 +1,4 @@
+import { localContractGuidesFor } from "@/data/localContracts";
 import { Link, useLocation } from "react-router-dom";
 import { contractorProfileEntryPath } from "@/lib/contractorProfileEntry";
 import { campaignLink } from "@/lib/contractorCampaignLinks";
@@ -71,6 +72,10 @@ const PageEntrepreneursLanding = () => {
             <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/achat-de-leads" : "/en/alternatives/buying-leads"}>{fr ? "Trouver des contrats sans acheter de leads" : "Get jobs without buying leads"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/representant-commercial" : "/en/alternatives/sales-rep"}>{fr ? "Prise de rendez-vous sans représentant" : "Appointment setting without a sales rep"}</Link></Button>
           </div>
+          <h3 className="mt-8 text-lg font-semibold">{fr ? "Guides locaux : trouver des contrats maintenant" : "Local guides: find jobs now"}</h3>
+          <nav aria-label={fr ? "Guides locaux" : "Local guides"} className="mt-2 flex flex-wrap gap-x-5">
+            {localContractGuidesFor(fr ? "fr" : "en").map(guide => <Link key={guide.path} to={guide.path} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{guide.navLabel}</Link>)}
+          </nav>
         </section>
         <section className="mx-auto max-w-4xl px-5 pb-10" aria-labelledby="commission-faq">
           <h2 id="commission-faq" className="text-2xl font-semibold">{fr ? "Questions fréquentes" : "Frequently asked questions"}</h2>

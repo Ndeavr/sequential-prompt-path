@@ -14,6 +14,8 @@ import { GROWTH_SEO, growthSeoSnapshot } from "../src/data/growthSeo";
 import { PREVISIONS_PATHS, renderPrevisionsSnapshot } from "../src/features/previsions/lib/seo";
 import { AD_ALTERNATIVES } from "../src/data/adAlternatives";
 import { renderAdAlternativeSnapshot } from "../src/lib/adAlternativesSeo";
+import { LOCAL_CONTRACT_GUIDES } from "../src/data/localContracts";
+import { renderLocalContractSnapshot } from "../src/lib/localContractsSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8");
@@ -41,6 +43,16 @@ for (const page of AD_ALTERNATIVES) {
   const dir = join(root, page.path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), html, 'utf8');
   process.stdout.write(`[alternatives-seo] ${page.path} generated\n`);
+}
+
+for (const guide of LOCAL_CONTRACT_GUIDES) {
+  const html = renderLocalContractSnapshot(index, guide);
+  if (!html.includes(`rel="canonical" href="https://unpro.ca${guide.path}"`) || !html.includes(`href="https://unpro.ca${guide.alternate}"`) || !html.includes('"@type":"Article"') || !guide.plan.every(step => html.includes(step.slice(0, 20)))) {
+    throw new Error(`Invalid local contracts snapshot: ${guide.path}`);
+  }
+  const dir = join(root, guide.path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html, 'utf8');
+  process.stdout.write(`[local-contracts-seo] ${guide.path} generated\n`);
 }
 
 function escapeHtml(value: string): string {

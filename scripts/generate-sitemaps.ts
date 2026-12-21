@@ -18,6 +18,7 @@
  * error is reported. The index lists only sub-sitemaps that contain URLs.
  */
 import { existsSync, readFileSync, writeFileSync } from "fs";
+import { LOCAL_CONTRACT_GUIDES } from "../src/data/localContracts";
 import { resolve } from "path";
 import { EDITORIAL_REVISIONS, editorialModifiedDate } from "../src/seo/editorialDates";
 import { ATTIC_ROUTES } from "../src/data/atticGuides";
@@ -95,6 +96,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/calendrier-intelligent", changefreq: "monthly", priority: "0.8" },
   { path: "/plus-de-contrats", changefreq: "monthly", priority: "0.7" },
   { path: "/en/more-contracts", changefreq: "monthly", priority: "0.7" },
+  ...LOCAL_CONTRACT_GUIDES.map(guide => ({ path: guide.path, changefreq: "monthly", priority: guide.lang === "fr" ? "0.6" : "0.5" })),
   { path: "/croissance", changefreq: "monthly", priority: "0.7" },
   { path: "/en/croissance", changefreq: "monthly", priority: "0.7" },
   { path: "/alternatives/google-ads", changefreq: "monthly", priority: "0.7" },

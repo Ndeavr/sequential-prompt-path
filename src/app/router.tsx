@@ -924,6 +924,7 @@ const PageAffiliateCompanyWorkspace = lazyWithRetry(() => import("@/pages/affili
 const PageAffiliateAssignment = lazyWithRetry(() => import("@/pages/admin/affiliate/PageAffiliateAssignment"));
 const PageAffiliateAttribution = lazyWithRetry(() => import("@/pages/admin/affiliate/PageAffiliateAttribution"));
 const PagePlusDeContrats = lazyWithRetry(() => import("@/pages/contracts/PagePlusDeContrats"));
+const PageLocalContracts = lazyWithRetry(() => import("@/pages/contracts/PageLocalContracts"));
 const PageRepresentantsConstruction = lazyWithRetry(() => import("@/pages/careers/PageRepresentantsConstruction"));
 const PageAffiliesPublic = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliesPublic"));
 const PageAffiliateOnboarding = lazyWithRetry(() => import("@/pages/affiliate/PageAffiliateOnboarding"));
@@ -1348,6 +1349,7 @@ export const AppRouter = () => (
         <Route path="/en/soundproofing" element={<Suspense fallback={<LazyFallback />}><PageSoundproofingPillar lang="en" /></Suspense>} />
         <Route path="/plus-de-contrats" element={<Suspense fallback={<LazyFallback />}><PagePlusDeContrats /></Suspense>} />
         <Route path="/en/more-contracts" element={<Suspense fallback={<LazyFallback />}><PagePlusDeContrats lang="en" /></Suspense>} />
+        {["/plus-de-contrats/:trade/:area", "/en/more-contracts/:trade/:area"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageLocalContracts /></Suspense>} />)}
         <Route path="/carrieres/representants-construction" element={<Suspense fallback={<LazyFallback />}><PageRepresentantsConstruction /></Suspense>} />
         <Route path="/en/careers/construction-sales-representatives" element={<Suspense fallback={<LazyFallback />}><PageRepresentantsConstruction lang="en" /></Suspense>} />
         <Route path="/commission" element={<Suspense fallback={<LazyFallback />}><PageCommissionPartnership /></Suspense>} />

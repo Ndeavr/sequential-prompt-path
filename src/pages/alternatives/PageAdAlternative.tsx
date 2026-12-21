@@ -10,6 +10,7 @@ import AdCostCalculator from '@/features/adAlternatives/AdCostCalculator';
 import { AD_ALTERNATIVES_SIGNATURE, AD_ALTERNATIVES_TRADEMARK, findAdAlternative, namesAdPlatform, relatedAdAlternatives, type AdAlternativeSection } from '@/data/adAlternatives';
 import { trackAdAlternative } from '@/features/adAlternatives/track';
 import { adAlternativeHreflang, adAlternativeJsonLd } from '@/lib/adAlternativesSeo';
+import { localContractGuidesFor } from '@/data/localContracts';
 import NotFound from '@/pages/NotFound';
 
 const Clara = lazy(() => import('@/components/home-light/ClaraConversationBox'));
@@ -141,6 +142,12 @@ export default function PageAdAlternative() {
             {relatedAdAlternatives(page).map(other => <Link key={other.path} to={other.path} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{other.navLabel}</Link>)}
             <Link to={fr ? '/croissance' : '/en/croissance'} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{fr ? 'Calculer mes besoins en rendez-vous' : 'Calculate my appointment needs'}</Link>
           </nav>
+          {page.channel === 'lead-buying' && (
+            <nav aria-label={fr ? 'Guides locaux' : 'Local guides'} className="mt-10 flex flex-col gap-1 text-base">
+              <h2 className="text-xl font-semibold">{fr ? 'Trouver des contrats par métier et territoire' : 'Find jobs by trade and area'}</h2>
+              {localContractGuidesFor(lang).map(guide => <Link key={guide.path} to={guide.path} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{guide.navLabel}</Link>)}
+            </nav>
+          )}
           {namesAdPlatform(page) && <p className="mt-10 text-sm text-muted-foreground">{AD_ALTERNATIVES_TRADEMARK[lang]}</p>}
         </article>
       </main>

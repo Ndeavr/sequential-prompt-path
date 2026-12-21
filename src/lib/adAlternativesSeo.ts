@@ -4,6 +4,7 @@
  * always describe the same article.
  */
 import { AD_ALTERNATIVES_PUBLISHED, AD_ALTERNATIVES_SIGNATURE, AD_ALTERNATIVES_TRADEMARK, namesAdPlatform, relatedAdAlternatives, type AdAlternativePage } from '../data/adAlternatives';
+import { localContractGuidesFor } from '../data/localContracts';
 
 const BASE = 'https://unpro.ca';
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -57,6 +58,7 @@ export function renderAdAlternativeSnapshot(index: string, page: AdAlternativePa
     `<section><h2>${esc(page.faqTitle)}</h2>${page.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>`,
     `<p><strong>${esc(AD_ALTERNATIVES_SIGNATURE[page.lang])}</strong></p>`,
     `<nav>${relatedAdAlternatives(page).map(other => `<a href="${other.path}">${esc(other.navLabel)}</a>`).join(' ')} <a href="${page.alternate}" hreflang="${fr ? 'en-CA' : 'fr-CA'}">${fr ? 'Read this guide in English' : 'Lire ce guide en français'}</a> <a href="/entrepreneurs">${fr ? 'Espace entrepreneurs' : 'Contractor space'}</a></nav>`,
+    page.channel === 'lead-buying' ? `<nav>${localContractGuidesFor(page.lang).map(guide => `<a href="${guide.path}">${esc(guide.navLabel)}</a>`).join(' ')}</nav>` : '',
     namesAdPlatform(page) ? `<p><small>${esc(AD_ALTERNATIVES_TRADEMARK[page.lang])}</small></p>` : '',
   ].join('');
   return html.replace('<div id="root"></div>', `<div id="root"><main><article>${body}</article></main></div>`);
