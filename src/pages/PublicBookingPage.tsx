@@ -460,7 +460,7 @@ export default function PublicBookingPage() {
   const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
     <div className="grid grid-cols-3 gap-2">
       {slots.slice(pageStart, pageStart + 3).map(slot => {
-        const locale = lang === "en" ? "en-CA" : "fr-CA";
+        const locale = (singleVisit ? adQuery.get("lang") ?? "fr" : lang) === "en" ? "en-CA" : "fr-CA";
         const timeZone = "America/Toronto";
         const start = slot.start;
         const time = start.toLocaleTimeString(locale, {
