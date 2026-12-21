@@ -3,6 +3,7 @@
  * Branchée à la page d'activation 350 $ existante (checkout + webhook signé
  * existants). Ne montre jamais un compte payé : seul le webhook confirme.
  */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
@@ -25,6 +26,7 @@ export default function PortfolioUpgradeCard({ fr, contractorId, onContinueFree 
     <section className="rounded-[28px] border border-border bg-card p-5" aria-labelledby="upgrade-title">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />{L("Facultatif", "Optional")}</p>
       <h2 id="upgrade-title" className="mt-2 text-lg font-semibold text-foreground">{L("Allez plus loin : présence IA UNPRO — 350 $ + taxes", "Go further: UNPRO AI presence — $350 + taxes")}</h2>
+      <ActivationDailyPrice lang={L("fr", "en")} className="mt-3 text-foreground" />
       <ul className="mt-3 space-y-1.5 text-sm text-foreground">
         <li>{L("• Profil professionnel complet sur UNPRO", "• Complete professional profile on UNPRO")}</li>
         <li>{L("• 12 mois de présence IA UNPRO", "• 12 months of UNPRO AI presence")}</li>

@@ -1,6 +1,7 @@
 import { buildActivation350Links } from "@/lib/activation350Links";
 import { getStoredAttribution } from "@/hooks/useReferralAttribution";
 import { OFFER_350 } from "@/lib/copy/offer350";
+import { activationDailyCopy } from "@/lib/copy/activationDaily";
 import { PIONEER_COPY } from '@/lib/pricing/pioneer2026';
 
 /** Bounded commercial answers, not a replacement for Clara's general conversation. */
@@ -19,7 +20,7 @@ export function activationCloseAnswer(text: string, lang: 'fr' | 'en' = 'fr'): s
   if (/\b(chatgpt|intelligence artificielle|ia|google)\b/.test(value))
     return "UNPRO structure votre profil, vos services et votre territoire pour sa présence IA pendant 12 mois. Aucun classement ni apparition dans ChatGPT ou Google n’est garanti.";
   if (/\b(trop cher|prix|combien|cout|cher|350|commencer|activer|interesse|allons-y|pret)\b/.test(value) || /^(oui|ok|d'accord)[.! ]*$/.test(value))
-    return `${OFFER_350.alexBeforeCalculation} Si la TPS et la TVQ s’appliquent, le total est de 402,41 $. Vous investissez dans votre profil, pas dans des clics ou des leads partagés. Prêt à activer votre profil pour 350 $ + taxes?`;
+    return `${activationDailyCopy("fr").clara} ${OFFER_350.alexBeforeCalculation} Si la TPS et la TVQ s’appliquent, le total est de 402,41 $. Vous investissez dans votre profil, pas dans des clics ou des leads partagés. Prêt à activer votre profil pour 350 $ + taxes?`;
   return null;
 }
 

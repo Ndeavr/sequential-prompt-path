@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { STANDARD_ACTIVATION_COPY } from "@/lib/contractor/standardActivationCopy";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { buildActivation350Links } from "@/lib/activation350Links";
 
 export default function StandardActivationCard() {
@@ -15,6 +16,7 @@ export default function StandardActivationCard() {
   return (
     <div data-testid="standard-activation-card" className="rounded-2xl border border-primary/40 bg-card p-4 space-y-2 text-foreground">
       <p className="text-xs uppercase tracking-wide text-primary font-semibold">{act.eyebrow}</p>
+      <ActivationDailyPrice lang={lang} />
       <p className="text-lg font-semibold">{act.title}</p>
       <p className="text-2xl font-semibold">{act.price}</p>
       <p className="text-sm text-muted-foreground">{act.priceNote}</p>

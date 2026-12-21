@@ -7,6 +7,7 @@
  *  - ou une demande de précision quand la catégorie n'est pas reconnue.
  * Aucun chiffre inventé, aucun faux bouton, aucun cul-de-sac.
  */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, Check, Loader2, RefreshCw, Sparkles } from "lucide-react";
@@ -113,9 +114,10 @@ export default function OfferDecisionCard({
       <Card className="border-border/60">
         <CardContent className="p-6 space-y-4">
           <div>
+            <ActivationDailyPrice lang="fr" className="mb-3 text-foreground" />
             <h2 className="text-lg font-semibold text-foreground">Activation Express — 350 $</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              350 $ + taxes par année, sans renouvellement automatique.
+              350 $ + taxes, paiement unique pour 12 mois, sans renouvellement automatique.
               {decision.reason === "city_full" && city
                 ? ` Les 10 places de lancement à ${city} sont comblées.`
                 : ""}

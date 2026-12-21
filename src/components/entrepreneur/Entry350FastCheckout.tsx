@@ -21,6 +21,7 @@ import GoldPanel from "@/features/gold/GoldPanel";
 import PioneerOffer from "@/features/gold/PioneerOffer";
 import { useGoldAvailability } from '@/features/gold/useGold';
 import { useLanguage } from '@/components/ui/LanguageToggle';
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { GUARANTEE_COPY, GUARANTEE_OFFER_CODE, isGuaranteeOfferParam } from "../../../supabase/functions/_shared/contractGuarantee";
 
 const COPY = ENTRY_350.checkout;
@@ -245,6 +246,7 @@ export default function Entry350FastCheckout({ query }: { query: URLSearchParams
       <ul className="mt-3 space-y-1.5 text-sm" data-testid="entry-350-benefits">
         {(guarantee ? GUARANTEE_COPY.details : founder ? COPY.benefits.map(b => b.replace("12 mois", "120 mois")) : COPY.benefits).map(b => <li key={b} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{b}</li>)}
       </ul>
+      {!founder && promo.state !== "valid" && <ActivationDailyPrice lang={lang} className="mt-4" />}
       <p className="mt-3 text-2xl font-semibold" data-testid="entry-350-price">{founder ? PRESENCE_FOUNDER.price : guarantee ? "350 $ + taxes · 12 mois" : COPY.price}</p>
       <p className="mt-1 text-xs font-semibold text-muted-foreground" data-testid="entry-350-payment-label">{ENTRY_350.paymentLabel}</p>
       {proposalToken && <div className="mt-3 text-sm" role={proposalContext.error ? "alert" : "status"}>{proposalContext.error ?? (proposalContext.proposal ? `Proposition attribuée à ${proposalContext.proposal.company_name} — confirmez le nom ci-dessous.` : "Vérification de la proposition…")}</div>}

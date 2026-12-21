@@ -17,6 +17,7 @@ import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import ClaraConversationBox from "@/components/home-light/ClaraConversationBox";
 import { GUARANTEE_COPY, isGuaranteeOfferParam } from "../../../supabase/functions/_shared/contractGuarantee";
 import Entry350FastCheckout from "@/components/entrepreneur/Entry350FastCheckout";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { ClaraWorkPanel } from "@/components/entrepreneur/ClaraContractorWorkspace";
 import UnproLogo from "@/components/brand/UnproLogo";
 import AuditVideoBlock from "@/components/audit-ia/AuditVideoBlock";
@@ -86,9 +87,9 @@ export default function PageActivation350() {
         </p>
 
         <div className="mt-5 rounded-[28px] border border-border bg-card p-5" data-testid="activation-350-offer">
+          <ActivationDailyPrice lang="fr" size="hero" headingAs="h2" className="mb-4" />
           <p className="text-lg font-semibold">Profil AIPP + 12 mois de présence IA sur UNPRO</p>
           <p className="mt-1 text-3xl font-semibold">350 $ <span className="text-base font-normal text-muted-foreground">+ taxes · paiement unique · 12 mois</span></p>
-          <p className="mt-1 text-sm text-muted-foreground" data-testid="activation-350-monthly-equivalent">L’équivalent de 29,17 $ par mois pendant un an — 350 $ + taxes, payable en un versement.</p>
           <ul className="mt-4 space-y-2 text-sm">
             {["Profil entreprise UNPRO complet", "12 mois de présence sur UNPRO", "Vos préférences : mandats voulus, exclusions et territoires desservis", "Couvre 12 mois, aucun renouvellement automatique"].map((x) => (
               <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{x}</li>

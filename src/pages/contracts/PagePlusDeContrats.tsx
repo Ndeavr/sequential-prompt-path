@@ -3,6 +3,7 @@
  * Le CTA réutilise l'entrée entrepreneur canonique (attribution conservée,
  * source=facebook_public_requests); prix et RDV viennent du parcours existant.
  */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Pause, Play } from "lucide-react";
@@ -138,7 +139,7 @@ export default function PagePlusDeContrats({ lang = "fr" }: { lang?: Lang }) {
 
         <section className="utp-wrap utp-section">
           <div className="utp-offer">
-            <div><h2>{c.offerT}</h2><p>{c.offer}</p><p>{c.rdv}</p></div>
+            <div><ActivationDailyPrice lang={lang} className="mb-4" /><h2>{c.offerT}</h2><p>{c.offer}</p><p>{c.rdv}</p></div>
             <div className="utp-price"><strong>{c.price}</strong><small>{c.priceSub}</small><div className="utp-actions"><Cta position="offer" /></div></div>
           </div>
           <p className="utp-fine pdc-fine">{c.fine}</p>

@@ -14,12 +14,15 @@ import SectionPainV2 from "@/components/entrepreneur-landing/v2/SectionPainV2";
 import SectionSolutionV2 from "@/components/entrepreneur-landing/v2/SectionSolutionV2";
 import SectionHowItWorksV2 from "@/components/entrepreneur-landing/v2/SectionHowItWorksV2";
 import PioneerOffer from "@/features/gold/PioneerOffer";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
+import { activationDailyCopy } from "@/lib/copy/activationDaily";
 
 
 const PageEntrepreneursLanding = () => {
   const { search } = useLocation();
   const { lang } = useLanguage();
   const fr = lang === "fr";
+  const daily = activationDailyCopy(lang);
   const trackCta = useCallback((ctaKey: string, section: string) => {
     supabase
       .from("entrepreneur_cta_events")
@@ -37,12 +40,18 @@ const PageEntrepreneursLanding = () => {
         <title>{fr ? "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? | UNPRO" : "Your next customers already use ChatGPT. What about your business? | UNPRO"}</title>
         <meta
           name="description"
-          content={fr ? "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs, directement dans ton agenda." : "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments, directly in your calendar."}
+          content={`${fr ? "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs, directement dans ton agenda." : "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments, directly in your calendar."} ${daily.seo}`}
         />
         <link rel="canonical" href="https://unpro.ca/entrepreneurs" />
       </Helmet>
 
       <div className="alex-immersive min-h-screen bg-background text-foreground">
+        <section className="mx-auto max-w-4xl px-5 pt-8" aria-label={daily.headline} data-testid="entrepreneurs-activation-top">
+          <div className="rounded-[28px] border border-primary/30 bg-card p-5 text-card-foreground sm:p-7">
+            <ActivationDailyPrice lang={lang} size="hero" />
+            <Button asChild className="mt-5 h-auto min-h-12 whitespace-normal"><Link to={contractorProfileEntryPath(search, lang)} onClick={() => trackCta("activation_daily_top", "top")}>{fr ? "Préparer mon profil UNPRO" : "Prepare my UNPRO profile"}</Link></Button>
+          </div>
+        </section>
         <HeroV2 onTrackCta={trackCta} />
         <SectionHowItWorksV2 />
         <SectionSolutionV2 />
@@ -79,6 +88,10 @@ const PageEntrepreneursLanding = () => {
         </section>
         <section className="mx-auto max-w-4xl px-5 pb-10" aria-labelledby="commission-faq">
           <h2 id="commission-faq" className="text-2xl font-semibold">{fr ? "Questions fréquentes" : "Frequently asked questions"}</h2>
+          <details className="mt-4 rounded-2xl border border-border bg-card px-5 py-4" data-testid="entrepreneurs-activation-faq">
+            <summary className="cursor-pointer text-base font-semibold">{daily.faqQuestion}</summary>
+            <p className="mt-3 text-base text-muted-foreground">{daily.faqAnswer}</p>
+          </details>
           <details className="mt-4 rounded-2xl border border-border bg-card px-5 py-4">
             <summary className="cursor-pointer text-base font-semibold">{fr ? "Est-ce qu’UNPRO fonctionne aussi à commission?" : "Does UNPRO also work on commission?"}</summary>
             <p className="mt-3 text-base text-muted-foreground">{fr ? "Oui. UNPRO peut fonctionner à 100 % à commission selon une entente personnalisée. Le taux fixe ou variable, le territoire, l’exclusivité éventuelle et les modalités sont convenus par écrit avant tout engagement. Prenez rendez-vous pour discuter de la formule adaptée à votre entreprise." : "Yes. UNPRO can work on a 100% commission basis under a custom agreement. The fixed or variable rate, the territory, any exclusivity and the terms are agreed in writing before any commitment. Book an appointment to discuss the right formula for your business."}</p>

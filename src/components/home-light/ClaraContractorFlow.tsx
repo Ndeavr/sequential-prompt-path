@@ -30,6 +30,8 @@ import {
   type ClaraProvenance,
 } from "@/services/clara/claraContractorQualification";
 import { OFFER_350 } from "@/lib/copy/offer350";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
+import { activationDailyCopy } from "@/lib/copy/activationDaily";
 import { Button } from "@/components/ui/button";
 import { prepareClaraPricingDraft } from "@/services/clara/claraNextStep";
 import { activationCloseAnswer, claraActivationLinks } from "@/services/clara/claraActivationClose";
@@ -395,8 +397,8 @@ const ClaraContractorFlow = forwardRef<ClaraContractorFlowHandle, Props>(functio
     setStep("proposal");
     void trackFunnelStep("plan_presented", { offer: "entry_activation_350", metadata: { surface: "home_clara_chat" } });
     await say(lang === "en"
-      ? "UNPRO activation costs $350 plus applicable taxes, one time. It includes your business profile and 12 months of UNPRO AI presence, with no appointments included by default. Ready to activate?"
-      : `${OFFER_350.alexBeforeCalculation} Prêt à activer votre profil pour 350 $ + taxes?`);
+      ? activationDailyCopy("en").clara + " UNPRO activation costs $350 plus applicable taxes, one time. It includes your business profile and 12 months of UNPRO AI presence, with no appointments included by default. Ready to activate?"
+      : `${activationDailyCopy("fr").clara} ${OFFER_350.alexBeforeCalculation} Prêt à activer votre profil pour 350 $ + taxes?`);
   }, [say]);
 
   const openActivation = async (more = false) => {
@@ -647,7 +649,8 @@ function ProposalCard({ known, opening, onActivate, onMore }: {
       </ul>
       <p className="home-clara-card-title">{lang === "en" ? "Business profile + 12 months of UNPRO AI presence" : OFFER_350.card.title}</p>
       <p className="home-clara-card-meta">{tx("Vos services, vos spécialités et votre territoire, présentés clairement sur UNPRO pendant 12 mois. Pas un achat de clics ni de leads partagés.")}</p>
-      <p className="home-clara-card-price">{OFFER_350.price_label} <small>{tx("+ taxes · par année")}</small></p>
+      <ActivationDailyPrice lang={lang} className="my-2" />
+      <p className="home-clara-card-price">{lang === "en" ? "$350" : OFFER_350.price_label} <small>{lang === "en" ? "+ tax · one-time payment · 12 months" : "+ taxes · paiement unique · 12 mois"}</small></p>
       <p className="home-clara-card-meta">{tx("Aucun rendez-vous inclus. Aucune apparition garantie dans ChatGPT. Le paiement ne remplace pas la vérification des licences requises.")}</p>
       <Button type="button" size="lg" className="home-clara-card-primary h-auto min-h-11 w-full whitespace-normal py-3" disabled={opening} onClick={onActivate}>{opening ? tx("Préparation de votre activation…") : (lang === "en" ? "Activate my profile — $350 + tax" : OFFER_350.ctaActivate)}</Button>
       <Button type="button" variant="link" className="h-auto min-h-11 w-full whitespace-normal" disabled={opening} onClick={onMore}>{tx("Je veux aussi des rendez-vous exclusifs")}</Button>

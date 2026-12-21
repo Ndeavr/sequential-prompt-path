@@ -1,5 +1,5 @@
 /**
- * UNPRO — Présence IA 350 $ + taxes par année (profil + 12 mois) pour un nouvel entrepreneur.
+ * UNPRO — Présence IA 350 $ + taxes, paiement unique (profil + 12 mois) pour un nouvel entrepreneur.
  * Le montant et la garantie sont fixés côté serveur ; la page n'envoie aucun prix.
  * L'activation n'a lieu qu'après confirmation du paiement par le webhook Stripe.
  */
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { redirectToCheckout } from "@/lib/redirectToCheckout";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import { ENTRY_350 } from "@/lib/copy/offer350";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { toast } from "sonner";
 import { CallUnproLink } from "@/components/contact/CallUnproLink";
 import { Presence350ValueCard } from "@/components/entrepreneur/Presence350ValueCard";
@@ -110,6 +111,7 @@ export function EntryActivation350Card(p: Props) {
 
   return (
     <div data-testid="entry-350-card" className="w-full rounded-[28px] border border-amber-400/30 bg-white/[0.05] backdrop-blur-xl p-5 sm:p-6 mb-5">
+      <ActivationDailyPrice lang="fr" className="mb-4 text-white" />
       <p className="text-xs uppercase tracking-wider text-amber-300">{ENTRY_350.eyebrow}</p>
       <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">{ENTRY_350.title.replace("350 $", "350\u00a0$")}</h2>
       <ul className="mt-4 space-y-2 text-sm text-white/85">

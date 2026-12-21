@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react";
 import { ENTRY_350 } from "@/lib/copy/offer350";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 
 interface Props {
   onActivate: () => void;
@@ -30,6 +31,7 @@ export function Presence350ValueCard({ onActivate, onDecline, loading, error, th
       <p className={`mt-3 text-sm leading-relaxed ${muted}`} data-testid="presence-fallback-body">{copy.body}</p>
 
       <div className={`mt-5 rounded-2xl p-4 ${dark ? "bg-white/5" : "bg-primary/5"}`}>
+        <ActivationDailyPrice lang="fr" className="mb-3" />
         <p className="text-2xl font-bold tracking-tight">{copy.price}</p>
         <p className="mt-1 text-sm font-semibold">{copy.scope}</p>
         <p className={`mt-2 text-xs leading-relaxed ${muted}`}>{copy.payment}</p>
