@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { motion, useInView, AnimatePresence } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import { motion, useInView } from "framer-motion";
 import MainLayout from "@/layouts/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { useRef } from "react";
 import AlexLauncherHero from "@/components/alex/AlexLauncherHero";
 import UnproLogo from "@/components/brand/UnproLogo";
 
-import AlexConversationShell from "@/components/alex/AlexConversationShell";
+import { audioEngine } from "@/services/audioEngineUNPRO";
 
 /* ═══ Animation helpers ═══ */
 const fadeUp = {
@@ -126,17 +126,16 @@ export default function HomeownersPage() {
   const { isAuthenticated } = useAuth();
   const [address, setAddress] = useState("");
   const [neighborCount, setNeighborCount] = useState(0);
-  const [alexOpen, setAlexOpen] = useState(false);
-  const [alexActivating, setAlexActivating] = useState(false);
-
+  const navigate = useNavigate();
   const handleAlexLaunch = useCallback(() => {
-    setAlexActivating(true);
-    // Small delay for visual feedback before opening
-    setTimeout(() => {
-      setAlexActivating(false);
-      setAlexOpen(true);
-    }, 150);
-  }, []);
+    // Unlock during the tap, before lazy loading the voice and text screen.
+    try {
+      void Promise.resolve(audioEngine.unlock()).catch(() => {});
+    } catch {
+      // Text chat must remain available even without browser audio.
+    }
+    navigate("/conversation?from=homeowner_mic");
+  }, [navigate]);
 
   // Only show neighbor count after user has typed a real address (min 10 chars)
   useEffect(() => {
@@ -282,20 +281,10 @@ export default function HomeownersPage() {
           <div className="max-w-xl mx-auto">
             <AlexLauncherHero
               onLaunch={handleAlexLaunch}
-              isActivating={alexActivating}
             />
           </div>
         </section>
 
-        {/* Clara Conversation Overlay */}
-        <AnimatePresence>
-          {alexOpen && (
-            <AlexConversationShell
-              onClose={() => setAlexOpen(false)}
-              entrypoint="homeowner_hero"
-            />
-          )}
-        </AnimatePresence>
 
         {/* ═══════════════════════════════════════
             SECTION 2 — COMMENT ÇA FONCTIONNE

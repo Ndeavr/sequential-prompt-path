@@ -125,7 +125,9 @@ export default function PageHomeAlexConversationalLite() {
     },
     onError: (err) => {
       setVoiceConnecting(false);
-      toast.error("Erreur de connexion vocale");
+      toast.error(err instanceof DOMException && err.name === "NotAllowedError"
+        ? "Autorisez le micro dans le navigateur ou écrivez votre message à Clara."
+        : "Connexion vocale indisponible. Écrivez à Clara ou réessayez avec le micro.");
       console.error("[Voice]", err);
     },
   });
@@ -266,17 +268,17 @@ export default function PageHomeAlexConversationalLite() {
     }
   }, [voiceActive, voice]);
 
-  // Auto-start voice on /alex/voice
+  const homeownerMic = searchParams.get("from") === "homeowner_mic";
   const autoStartedRef = useRef(false);
   useEffect(() => {
-    if (location.pathname === "/alex/voice" && !autoStartedRef.current && !voiceActive) {
+    if ((homeownerMic || location.pathname === "/alex/voice") && !autoStartedRef.current && !voiceActive) {
       autoStartedRef.current = true;
       setTimeout(() => {
         setVoiceConnecting(true);
         voice.start();
       }, 500);
     }
-  }, [location.pathname, voiceActive, voice]);
+  }, [homeownerMic, location.pathname, voiceActive, voice]);
 
   const handleSlotSelect = useCallback((slot: MockSlot) => {
     setSelectedSlotId(slot.id);
@@ -387,7 +389,7 @@ export default function PageHomeAlexConversationalLite() {
     : undefined;
 
   // Contractor mode short-circuit: skip homeowner shell, mount Advisor only.
-  if (!modeLoading && isContractorMode) {
+  if (!homeownerMic && !modeLoading && isContractorMode) {
     return (
       <LayoutAlexCinematicShell>
         <div className="px-4 pt-6 pb-12">
