@@ -64,11 +64,15 @@ export function isSignatureTestName(name: unknown): boolean {
 export function signatureAdminLink(id: string, isTest = false): string {
   return "https://unpro.ca/admin/appointments?signature=" + id + (isTest ? "&simulation=1" : "");
 }
+// Single link of the request SMS: the signed-in company (or an administrator) sees the visit, confirms it, then adds it to a calendar.
+export function signatureProLink(id: string, isTest = false): string {
+  return "https://unpro.ca/rdv/entrepreneur?visite=" + id + (isTest ? "&simulation=1" : "");
+}
 export function signatureBookingSms(id: string, startIso: string, isTest = false): string {
   const when = new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(new Date(startIso)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .,:-]/g, " ").replace(/\s+/g, " ").trim();
   return "UNPRO" + (isTest ? " TEST" : "") + " - Visite Signature en attente, La Boite a Outils, " + when +
-    ". Voir et confirmer : " + signatureAdminLink(id, isTest);
+    ". Voir et confirmer : " + signatureProLink(id, isTest);
 }
 export type SlotWindow = { start: string | null; end: string | null };
 // True when two half-open windows overlap. Unreadable dates count as overlapping (fail closed).

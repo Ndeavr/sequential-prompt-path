@@ -140,34 +140,48 @@ Deno.serve(async (req) => {
         start: new Date(visit.scheduled_start).toISOString(), end: new Date(visit.scheduled_end).toISOString(), timezone: "America/Toronto",
         uid: await signatureCalendarUid(link.booking_id), issued_at: new Date(link.created_at).toISOString() });
     }
-    if (body?.action === "booking_notice" || body?.action === "signature_confirm") {
+    if (body?.action === "booking_notice" || body?.action === "signature_confirm" || body?.action === "signature_pro_view") {
       // Signature booking of La Boîte à Outils (free estimate) only. The recipient is never taken from the request.
-      const confirming = body.action === "signature_confirm";
+      // signature_pro_view (read-only) and signature_confirm are open to an administrator or the account that owns the company.
+      const confirming = body.action === "signature_confirm", viewing = body.action === "signature_pro_view";
+      const secured = confirming || viewing;
       if (typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) return json({ error: "invalid_request" }, 400);
       const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      let actorId = "";
-      if (confirming) {
+      let actorId = "", isAdmin = false;
+      if (secured) {
         const { data: { user: actor }, error } = await client.auth.getUser();
-        if (error || !actor) return json({ error: "authentication_required" }, 401);
+        if (error || !actor?.id) return json({ error: "authentication_required" }, 401);
         const roles = await db.from("user_roles").select("role").eq("user_id", actor.id).eq("role", "admin").limit(1);
-        if (roles.error || roles.data?.length !== 1) return json({ error: "admin_required" }, 403);
-        if (body.confirm !== true) return json({ error: "confirmation_required" }, 400);
+        if (roles.error) return json({ error: "not_authorized" }, 403);
+        isAdmin = roles.data?.length === 1;
+        if (confirming && body.confirm !== true) return json({ error: "confirmation_required" }, 400);
         actorId = actor.id;
       }
-      const none = () => confirming ? json({ error: "not_found" }, 404) : json({ notification: "not_applicable" });
+      // A signed-in account that is neither admin nor owner gets the same answer whether or not the visit exists.
+      const none = () => !secured ? json({ notification: "not_applicable" }) : isAdmin ? json({ error: "not_found" }, 404) : json({ error: "not_authorized" }, 403);
       const { data: bk, error: bkError } = await db.from("smart_bookings")
-        .select("id,contractor_id,appointment_type_id,source,status,client_name,client_phone,client_language,scheduled_start,scheduled_end,created_at,cancelled_at").eq("id", body.id).maybeSingle();
+        .select("id,contractor_id,appointment_type_id,source,status,client_name,client_phone,client_language,scheduled_start,scheduled_end,created_at,confirmed_at,cancelled_at").eq("id", body.id).maybeSingle();
       if (bkError) return json({ error: "request_failed" }, 500);
       if (!bk) return none();
       const [company, visit] = await Promise.all([
-        db.from("contractors").select("id").eq("id", bk.contractor_id).eq("slug", "la-boite-a-outils").maybeSingle(),
+        db.from("contractors").select("id,user_id").eq("id", bk.contractor_id).eq("slug", "la-boite-a-outils").maybeSingle(),
         db.from("booking_appointment_types").select("id").eq("id", bk.appointment_type_id).eq("contractor_id", bk.contractor_id).eq("slug", "soumission-gratuite").maybeSingle(),
       ]);
       if (company.error || visit.error) return json({ error: "request_failed" }, 500);
       if (!company.data || !visit.data) return none();
+      if (secured && !isAdmin && (!company.data.user_id || company.data.user_id !== actorId)) return json({ error: "not_authorized" }, 403);
       const isTest = isSignatureTestName(bk.client_name);
       const start = Date.parse(bk.scheduled_start ?? ""), end = Date.parse(bk.scheduled_end ?? ""), created = Date.parse(bk.created_at ?? "");
       const open = bk.status === "pending" && !bk.cancelled_at && start > Date.now() && end > start;
+      if (viewing) {
+        // Read-only state for the confirmation page: no client name, phone, email or address.
+        const state = bk.cancelled_at || /cancel|declin|archiv/i.test(String(bk.status)) ? "cancelled"
+          : ["confirmed", "scheduled"].includes(String(bk.status)) ? "confirmed" : bk.status === "pending" ? (open ? "pending" : "passed") : "other";
+        const stamp = Date.parse(bk.confirmed_at ?? bk.created_at ?? "");
+        return json({ status: state, can_confirm: open, is_test: isTest, company: SIGNATURE_COMPANY, service: "interior_painting_estimate",
+          start: Number.isFinite(start) ? new Date(start).toISOString() : null, end: Number.isFinite(end) ? new Date(end).toISOString() : null, timezone: "America/Toronto",
+          uid: await signatureCalendarUid(bk.id), issued_at: new Date(Number.isFinite(stamp) ? stamp : 0).toISOString() });
+      }
       if (!confirming) {
         // New public bookings only: nothing older than a day is ever announced.
         if (!open || bk.source !== "public_page" || !(created > Date.now() - 86400000)) return json({ notification: "not_applicable" });
@@ -208,8 +222,8 @@ Deno.serve(async (req) => {
       const told = clientSms.status === "provider_accepted";
       try { await db.from("admin_notifications").insert({ type: "signature_booking_confirmed", severity: told ? "info" : "warning",
         title: told ? "Visite Signature confirmée" : "Visite Signature confirmée — texto client non envoyé",
-        body: "Confirmée par un administrateur. Texto client : " + clientSms.status + " (" + clientSms.detail + "). Réf. " + bk.id.slice(0, 8),
-        payload_json: { booking_id: bk.id, confirmed_by: actorId, client_sms: clientSms } }); } catch { /* the confirmation itself is saved */ }
+        body: "Confirmée par " + (isAdmin ? "un administrateur" : "l'entrepreneur") + ". Texto client : " + clientSms.status + " (" + clientSms.detail + "). Réf. " + bk.id.slice(0, 8),
+        payload_json: { booking_id: bk.id, confirmed_by: actorId, confirmed_as: isAdmin ? "admin" : "owner", client_sms: clientSms } }); } catch { /* the confirmation itself is saved */ }
       return json({ booking_id: bk.id, status: "confirmed", simulated: false, is_test: false, client_sms: clientSms });
     }
     const { data: { user }, error: authError } = await client.auth.getUser();

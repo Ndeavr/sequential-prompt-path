@@ -4,10 +4,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { CalendarCheck2, CalendarPlus } from "lucide-react";
+import { CalendarCheck2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { buildSignatureIcs, readSignatureLinkToken, signatureGoogleCalendarUrl, type SignatureVisit } from "@/lib/signatureLink";
+import { formatSignatureVisit, readSignatureLinkToken, type SignatureVisit } from "@/lib/signatureLink";
+import SignatureCalendarButton from "@/components/signature/SignatureCalendarButton";
 
 type Visit = SignatureVisit & { timezone: string };
 const COPY = {
@@ -34,7 +35,6 @@ type Reason = keyof typeof COPY["fr"]["errors"];
 
 export default function PageSignatureAppointmentLink() {
   const kind = "confirmation" as const;
-  const [choices, setChoices] = useState(false);
   const [visit, setVisit] = useState<Visit | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -44,7 +44,7 @@ export default function PageSignatureAppointmentLink() {
 
   useEffect(() => {
     let active = true;
-    setVisit(null); setReason(null); setChoices(false);
+    setVisit(null); setReason(null);
     const token = readSignatureLinkToken(kind);
     if (!token) { setReason("invalid"); return; }
     (async () => {
@@ -60,14 +60,7 @@ export default function PageSignatureAppointmentLink() {
     return () => { active = false; };
   }, [kind, attempt]);
 
-  const when = useMemo(() => {
-    if (!visit) return null;
-    const locale = lang === "en" ? "en-CA" : "fr-CA", timeZone = "America/Toronto";
-    const hour = (iso: string) => new Date(iso).toLocaleTimeString(locale, { timeZone, hour: "numeric", minute: "2-digit" });
-    return { date: new Date(visit.start).toLocaleDateString(locale, { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-      time: hour(visit.start) + " – " + hour(visit.end) };
-  }, [visit, lang]);
-  const icsHref = visit && visit.uid ? "data:text/calendar;charset=utf-8," + encodeURIComponent(buildSignatureIcs(visit)) : "";
+  const when = useMemo(() => visit ? formatSignatureVisit(visit.start, visit.end, lang) : null, [visit, lang]);
 
   return (
     <main lang={lang} className="min-h-screen bg-background text-foreground flex items-start justify-center px-4 py-10">
@@ -92,18 +85,7 @@ export default function PageSignatureAppointmentLink() {
               <div><dt className="text-sm text-muted-foreground">{t.company}</dt><dd className="font-medium">{visit.company}</dd></div>
               <div><dt className="text-sm text-muted-foreground">{t.service}</dt><dd className="font-medium">{t.serviceName}</dd></div>
             </dl>
-            {icsHref && (
-              <div className="mt-6 space-y-3">
-                <Button type="button" className="min-h-12 w-full bg-blue-600 text-base font-semibold text-white hover:bg-blue-700" aria-expanded={choices}
-                  aria-controls="signature-calendar-choices" onClick={() => setChoices(open => !open)}>
-                  <CalendarPlus className="mr-2 h-5 w-5" aria-hidden="true" />{t.add}
-                </Button>
-                {choices && <div id="signature-calendar-choices" className="space-y-3">
-                <Button asChild variant="outline" className="min-h-12 w-full"><a href={signatureGoogleCalendarUrl(visit)} target="_blank" rel="noopener noreferrer">{t.google}</a></Button>
-                <Button asChild variant="outline" className="min-h-12 w-full"><a href={icsHref} download="rendez-vous-unpro.ics">{t.ics}</a></Button>
-                </div>}
-              </div>
-            )}
+            <SignatureCalendarButton visit={visit} lang={lang} />
             <p className="mt-6 text-sm text-muted-foreground">{t.note}</p>
           </>
         )}

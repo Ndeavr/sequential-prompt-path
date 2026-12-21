@@ -247,6 +247,7 @@ const PageActivationStart = lazyWithRetry(() => import("@/pages/checkout/PageAct
 const SolicitationActivationPage = lazyWithRetry(() => import("@/pages/SolicitationActivationPage"));
 const PageShortLinkRedirect = lazyWithRetry(() => import("@/pages/invitation/PageShortLinkRedirect"));
 const PageSignatureAppointmentLink = lazyWithRetry(() => import("@/pages/PageSignatureAppointmentLink"));
+const PageSignatureProAppointment = lazyWithRetry(() => import("@/pages/PageSignatureProAppointment"));
 const PageAppointmentAction = lazyWithRetry(() => import("@/pages/invitation/PageAppointmentAction"));
 const PageUnproActivate = lazyWithRetry(() => import("@/pages/activation/PageUnproActivate"));
 const PageAuditTokenRedirect = lazyWithRetry(() => import("@/pages/activation/PageAuditTokenRedirect"));
@@ -1257,6 +1258,7 @@ export const AppRouter = () => (
         {/* SMS → 350 $ activation outreach tunnel — public routes */}
         <Route path="/r/:token" element={<Suspense fallback={<LazyFallback />}><PageShortLinkRedirect /></Suspense>} />
         <Route path="/rdv/confirmation" element={<Suspense fallback={<LazyFallback />}><PageSignatureAppointmentLink /></Suspense>} />
+        <Route path="/rdv/entrepreneur" element={<ProtectedRoute anyRole><Suspense fallback={<LazyFallback />}><PageSignatureProAppointment /></Suspense></ProtectedRoute>} />
         <Route path="/rdv/:token" element={<Suspense fallback={<LazyFallback />}><PageAppointmentAction /></Suspense>} />
         <Route path="/unpro/activate/:token" element={<Suspense fallback={<LazyFallback />}><PageUnproActivate /></Suspense>} />
         {/* First-touch SMS → personalized free AI score (curiosity, no pricing) */}

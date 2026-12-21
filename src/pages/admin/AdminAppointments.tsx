@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { SignatureAgenda } from "@/components/signature/SignatureProConfirmation";
 import AdminLayout from "@/layouts/AdminLayout";
 import { PageHeader, LoadingState, EmptyState } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +53,7 @@ const CONFIRM_ERRORS: Record<string, string> = {
   slot_unavailable: "Ce créneau n'est plus disponible. Rien n'a été modifié.",
   availability_unverified: "Disponibilité impossible à vérifier. Rien n'a été modifié.",
   admin_required: "Action réservée aux administrateurs.",
+  not_authorized: "Action réservée aux administrateurs.",
   authentication_required: "Reconnectez-vous pour confirmer.",
 };
 
@@ -66,6 +68,7 @@ function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: bool
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [simulated, setSimulated] = useState(false);
   const confirm = async () => {
     setBusy(true);
     try {
@@ -77,6 +80,7 @@ function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: bool
         try { code = (await (error as { context?: Response }).context?.json())?.error ?? ""; } catch { /* generic message below */ }
         setMessage({ ok: false, text: CONFIRM_ERRORS[code] ?? "Confirmation impossible. Rien n'a été modifié." });
       } else if (data?.simulated) {
+        setSimulated(true);
         setMessage({ ok: true, text: "Simulation réussie : la visite serait confirmée. Rien n'a été modifié et personne n'a été contacté." });
       } else if (data?.status === "confirmed") {
         const sms = data.client_sms as { status?: string; detail?: string } | undefined;
@@ -92,6 +96,7 @@ function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: bool
   return (
     <div className="mt-2 space-y-2">
       {message && <p role={message.ok ? "status" : "alert"} className="text-sm">{message.text}</p>}
+      {simulated && <div className="max-w-md"><SignatureAgenda bookingId={id} simulated /></div>}
       {!asking ? (
         <Button type="button" size="sm" className="min-h-11" onClick={() => { setMessage(null); setAsking(true); }}>
           {simulate ? "Confirmer la visite (simulation)" : "Confirmer la visite"}
@@ -172,6 +177,7 @@ function SignatureQueue({ includeTests }: { includeTests: boolean }) {
       {rows && rows.length > 100 && <p>Affichage limité aux 100 premiers créneaux.</p>}
       {linkedGone && <p role="status" className="text-sm">La réservation du lien n'est plus en attente.</p>}
       {linkedGone && <ClientSmsStatus id={linked} />}
+      {linkedGone && <div className="max-w-md"><SignatureAgenda bookingId={linked} /></div>}
       <ul className="divide-y">
         {visible?.map(row => (
           <li key={row.id} className={"break-words py-3" + (row.id === linked ? " rounded-lg border border-primary px-3" : "")}>

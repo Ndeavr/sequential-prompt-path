@@ -197,14 +197,15 @@ Deno.test("Signature booking: one internal SMS with the admin link, no client de
   assertEquals([a.data.notification, b.data.notification].sort(), ["provider_accepted", "unconfirmed"], "concurrent calls share one send");
   assertEquals((await call({ action: "booking_notice", id })).data.notification, "provider_accepted");
   assertEquals(twilioBodies.length, 1);
-  assert(twilioBodies[0].includes("https://unpro.ca/admin/appointments?signature=" + id) && !twilioBodies[0].includes("simulation"));
+  assert(twilioBodies[0].includes("https://unpro.ca/rdv/entrepreneur?visite=" + id) && !twilioBodies[0].includes("simulation"));
+  assertEquals(twilioBodies[0].match(/https?:\/\//g)?.length, 1, "a single link");
   assert(!/514|555|0142|Client|R.el/.test(twilioBodies[0].replace(id, "")), "no client details");
   assertEquals(smsRows().every(r => r.normalized_phone !== "+15145550000"), true);
   // Test booking: flagged, link in simulation.
   seed({ client_name: "Joe Test" });
   const t = await call({ action: "booking_notice", id });
   assertEquals([t.data.is_test, t.data.notification], [true, "provider_accepted"]);
-  assert(twilioBodies[0].startsWith("UNPRO TEST") && twilioBodies[0].endsWith("?signature=" + id + "&simulation=1"));
+  assert(twilioBodies[0].startsWith("UNPRO TEST") && twilioBodies[0].endsWith("?visite=" + id + "&simulation=1"));
   // Not pending, too old, other company: nothing leaves.
   for (const extra of [{ status: "confirmed" }, { created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { contractor_id: "14141414-1414-4414-8414-141414141414" }]) {
     seed(extra);
@@ -342,6 +343,77 @@ Deno.test("Client confirmation: one SMS to the client's own number after the rea
     const note = (store.admin_notifications ?? []).find(n => n.type === "signature_booking_confirmed")!;
     assertEquals([note.severity, (note.payload_json as Row).client_sms], ["warning", r.data.client_sms], name);
   }
+  assertEquals(foreignCalls, []);
+  signatureCompany = null;
+});
+
+Deno.test("Entrepreneur link: owner or admin only, read-only view, reopened link stays confirmed, one client SMS, simulation never writes", opts, async () => {
+  const id = "c7c7c7c7-c7c7-4c7c-8c7c-c7c7c7c7c7c7", cid = "12121212-1212-4212-8212-121212121212", tid = "13131313-1313-4313-8313-131313131313";
+  const owner = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1", stranger = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", boss = "d3d3d3d3-d3d3-4d3d-8d3d-d3d3d3d3d3d3";
+  const start = new Date(Date.now() + 86400000).toISOString(), end = new Date(Date.now() + 86400000 + 5400000).toISOString();
+  const seed = (extra: Row = {}) => {
+    reset(user(owner));
+    store.user_roles = [{ user_id: owner, role: "contractor" }, { user_id: stranger, role: "contractor" }, { user_id: boss, role: "admin" }];
+    store.booking_appointment_types = [{ id: tid, contractor_id: cid, slug: "soumission-gratuite" }];
+    store.smart_bookings = [{ id, contractor_id: cid, appointment_type_id: tid, source: "public_page", status: "pending", client_name: "Client Réel", client_phone: "514-555-0142",
+      client_email: "client@example.test", client_address: "1 rue Synthétique", scheduled_start: start, scheduled_end: end, created_at: new Date().toISOString(), confirmed_at: null, cancelled_at: null, ...extra }];
+  };
+  signatureCompany = { id: cid, slug: "la-boite-a-outils", user_id: owner };
+  const row = () => store.smart_bookings.find(r => r.id === id)!;
+  const view = () => call({ action: "signature_pro_view", id });
+  // Another signed-in contractor learns nothing, for an existing visit or an unknown one, and cannot confirm.
+  seed(); currentUser = user(stranger);
+  const missing = "c8c8c8c8-c8c8-4c8c-8c8c-c8c8c8c8c8c8";
+  for (const r of [await view(), await call({ action: "signature_pro_view", id: missing }), await call({ action: "signature_confirm", id, confirm: true })]) {
+    assertEquals([r.status, r.data], [403, { error: "not_authorized" }]);
+  }
+  assertEquals(row().status, "pending");
+  // No session: refused before any read.
+  currentUser = {};
+  assertEquals((await view()).status, 401);
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 401);
+  // Owner: the view never mutates and never carries client details.
+  currentUser = user(owner);
+  const before = JSON.stringify(store.smart_bookings);
+  const v = await view();
+  assertEquals([v.status, v.data.status, v.data.can_confirm, v.data.is_test, v.data.start, v.data.end, v.data.company], [200, "pending", true, false, start, end, "La Boîte à Outils"]);
+  assert(/^rdv-[0-9a-f]{32}@unpro\.ca$/.test(v.data.uid) && !v.data.uid.includes(id.slice(0, 8)));
+  assert(!/Client|514|555|example|Synth/.test(JSON.stringify(v.data)) && !JSON.stringify(v.data).includes(id), "no client details, no raw id");
+  assertEquals(JSON.stringify(store.smart_bookings), before);
+  assertEquals((await call({ action: "signature_confirm", id })).status, 400, "explicit confirmation required");
+  // Owner simulation: nothing changes, nobody is contacted.
+  const sim = await call({ action: "signature_confirm", id, confirm: true, simulate: true });
+  assertEquals([sim.data.simulated, row().status, twilioBodies.length, (store.signature_booking_confirmations ?? []).length], [true, "pending", 0, 0]);
+  // Conflicts are still rechecked for the owner.
+  store.booking_blackouts = [{ contractor_id: cid, start_at: start, end_at: end }];
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).data.reason, "blackout");
+  store.booking_blackouts = [];
+  // Real confirmation by the owner (two taps at once): one transition, one client SMS.
+  const both = await Promise.all([call({ action: "signature_confirm", id, confirm: true }), call({ action: "signature_confirm", id, confirm: true })]);
+  assertEquals(both.map(r => r.status).sort(), [200, 409]);
+  assertEquals([row().status, twilioBodies.length, store.signature_booking_confirmations.length], ["confirmed", 1, 1]);
+  assert(twilioBodies[0].includes("https://unpro.ca/rdv/confirmation#") && !twilioBodies[0].includes("rdv/entrepreneur"));
+  assertEquals((store.admin_notifications.find(n => n.type === "signature_booking_confirmed")!.payload_json as Row).confirmed_as, "owner");
+  // The same link reopened: still the confirmed visit, same calendar UID, no new send.
+  const again = await view();
+  assertEquals([again.data.status, again.data.can_confirm, again.data.uid, again.data.start, again.data.end], ["confirmed", false, v.data.uid, start, end]);
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 409);
+  assertEquals(twilioBodies.length, 1);
+  // Admin sees the same visit through the same link.
+  currentUser = user(boss);
+  assertEquals((await view()).data.status, "confirmed");
+  assertEquals((await call({ action: "signature_pro_view", id: missing })).status, 404);
+  // Cancelled: shown as cancelled, never confirmable.
+  seed({ status: "cancelled", cancelled_at: new Date().toISOString() });
+  const gone = await view();
+  assertEquals([gone.data.status, gone.data.can_confirm], ["cancelled", false]);
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 409);
+  // Joe Test: flagged, confirm always simulated, never written, never contacted.
+  seed({ client_name: "Joe Test" });
+  const t = await view();
+  assertEquals([t.data.status, t.data.is_test, t.data.can_confirm], ["pending", true, true]);
+  const tc = await call({ action: "signature_confirm", id, confirm: true });
+  assertEquals([tc.data.simulated, row().status, twilioBodies.length, (await view()).data.status], [true, "pending", 0, "pending"]);
   assertEquals(foreignCalls, []);
   signatureCompany = null;
 });

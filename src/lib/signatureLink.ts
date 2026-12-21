@@ -19,11 +19,12 @@ export function readSignatureLinkToken(kind: SignatureLinkKind): string | null {
   try { const t = window.sessionStorage.getItem(key(kind)); return valid(t) ? t : null; } catch { return null; }
 }
 
-export type SignatureVisit = { start: string; end: string; uid: string; issued_at: string; company: string; language: "fr" | "en" };
+// `test` marks a simulated visit: the calendar entry is labelled TEST and nothing is ever created on a server.
+export type SignatureVisit = { start: string; end: string; uid: string; issued_at: string; company: string; language: "fr" | "en"; test?: boolean };
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 const esc = (v: string) => v.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-export function signatureVisitTitle(v: Pick<SignatureVisit, "company" | "language">): string {
-  return v.language === "en" ? "Free estimate, interior painting — " + v.company : "Soumission gratuite, peinture intérieure — " + v.company;
+export function signatureVisitTitle(v: Pick<SignatureVisit, "company" | "language" | "test">): string {
+  return (v.test ? "TEST — " : "") + (v.language === "en" ? "Free estimate, interior painting — " + v.company : "Soumission gratuite, peinture intérieure — " + v.company);
 }
 const details = (lang: "fr" | "en") => lang === "en" ? "Appointment confirmed through UNPRO." : "Rendez-vous confirmé avec UNPRO.";
 // RFC 5545 event: real start/end in UTC, stable UID, no personal data. Works with Apple Calendar and Outlook.
@@ -35,4 +36,10 @@ export function buildSignatureIcs(v: SignatureVisit): string {
 export function signatureGoogleCalendarUrl(v: SignatureVisit): string {
   const q = new URLSearchParams({ action: "TEMPLATE", text: signatureVisitTitle(v), dates: stamp(v.start) + "/" + stamp(v.end), ctz: "America/Toronto", details: details(v.language) });
   return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+// Date and real start–end hours in Québec time, whatever the device's time zone.
+export function formatSignatureVisit(start: string, end: string, lang: "fr" | "en"): { date: string; time: string } {
+  const locale = lang === "en" ? "en-CA" : "fr-CA", timeZone = "America/Toronto";
+  const hour = (iso: string) => new Date(iso).toLocaleTimeString(locale, { timeZone, hour: "numeric", minute: "2-digit" });
+  return { date: new Date(start).toLocaleDateString(locale, { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" }), time: hour(start) + " – " + hour(end) };
 }
