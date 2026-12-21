@@ -5,6 +5,7 @@
 import { Shield, ExternalLink } from "lucide-react";
 
 interface SignatureFooterProps {
+  english?: boolean;
   companyName: string;
   phone?: string;
   phoneDisplay?: string;
@@ -15,6 +16,7 @@ interface SignatureFooterProps {
 }
 
 export function SignatureFooter({
+  english,
   companyName,
   phone,
   phoneDisplay,
@@ -79,9 +81,9 @@ export function SignatureFooter({
         </div>
 
         {variant === "page" && (
-          <p className="text-center text-caption text-muted-foreground/60 leading-relaxed">
-            Votre agenda ne devrait pas juste accepter des rendez-vous. Il devrait choisir les meilleurs.
-          </p>
+          <a href="/entrepreneurs" className="block py-3 text-center text-sm font-medium text-primary underline underline-offset-4">
+            {english ? "Want to fill your calendar too? Discover UNPRO for contractors" : "Vous aimeriez vous aussi remplir votre agenda ? Découvrez UNPRO pour les entrepreneurs"}
+          </a>
         )}
       </div>
     </footer>

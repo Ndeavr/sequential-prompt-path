@@ -1,3 +1,4 @@
+import paintingPhoto from "@/assets/trades/painting.jpg";
 import { PUBLIC_PHONE } from "@/config/publicContact";
 import { prepareReceipt } from "@/lib/directPaintingReceipt";
 import { hasConsent } from "@/lib/cookieConsent";
@@ -42,6 +43,14 @@ import {
   type SlotCandidate,
   type AvailabilitySlot,
 } from "@/services/bookingSlotEngine";
+
+function overlapsPaintingHoliday(slot: SlotCandidate) {
+  // Quebec is on EST throughout these four dates. Intervals are half-open.
+  return ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].some(day => {
+    const midnight = Date.parse(day + "T00:00:00-05:00");
+    return +slot.start < midnight + 86400000 && +slot.end > midnight;
+  });
+}
 
 type BookingStep = "types" | "date" | "slots" | "info" | "photos" | "summary" | "confirmed";
 
@@ -219,7 +228,7 @@ export default function PublicBookingPage() {
     computeSmartSlots({
       contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, paintingAddress:routeAddress,
       dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
-    }).then(result=>{if(active) setSlots(result.slots);})
+    }).then(result=>{if(active) setSlots(contractor.slug === "la-boite-a-outils" ? result.slots.filter(s => !overlapsPaintingHoliday(s)) : result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
@@ -245,7 +254,7 @@ export default function PublicBookingPage() {
     })
       .then((result) => {
         if (!active) return;
-        setSlots(result.slots);
+        setSlots(contractor.slug === "la-boite-a-outils" ? result.slots.filter(s => !overlapsPaintingHoliday(s)) : result.slots);
         setStep("slots");
       })
       .catch(() => { if (active) toast.error("Erreur de chargement des plages"); })
@@ -287,6 +296,11 @@ export default function PublicBookingPage() {
 
   const handleConfirm = async () => {
     if (!contractor || !selectedType || !selectedSlot) return;
+    if (contractor.slug === "la-boite-a-outils" && overlapsPaintingHoliday(selectedSlot)) {
+      chooseDate();
+      toast.error(lang === "en" ? "Please choose another date." : "Veuillez choisir une autre date.");
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -493,6 +507,10 @@ export default function PublicBookingPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
+              {contractor.slug === "la-boite-a-outils" && step === "types" && (
+                <img src={paintingPhoto} alt={lang === "en" ? "Interior painting" : "Travaux de peinture intérieure"}
+                  className="mb-3 h-28 w-full rounded-2xl object-cover sm:h-40" />
+              )}
               <BookingHeroCard
                 companyName={display.name ?? contractor.business_name}
                 specialty={display.specialty ?? undefined}
@@ -842,7 +860,7 @@ export default function PublicBookingPage() {
         </div>
 
         {/* Signature Footer */}
-        <SignatureFooter
+        <SignatureFooter english={lang === "en"}
           companyName={display.name ?? contractor.business_name}
           phone={display.phone ?? undefined}
           phoneDisplay={display.phoneDisplay ?? undefined}
