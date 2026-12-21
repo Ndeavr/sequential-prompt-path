@@ -61,6 +61,17 @@ export type SendSmsInput = {
    * a prospect's `phone_type` value. `to` MUST already be E.164 formatted.
    */
   bypass_guard?: boolean;
+  /**
+   * Transactional customer notice (own booking, number supplied by the customer). Honoured only for a
+   * transactional message type; see smsGuard: opt-out, suppression and explicit non-mobile still refuse.
+   */
+  customer_transactional?: boolean;
+  /**
+   * The text carries private links: the journal keeps `log_preview` (or nothing) instead of the text,
+   * and the provider's echo of the text is dropped from stored responses.
+   */
+  private_body?: boolean;
+  log_preview?: string;
 };
 
 export type SendSmsResult = {
@@ -341,9 +352,10 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
         lead_id: input.lead_id ?? null,
         prospect_id: input.prospect_id ?? null,
         strict_admin_override: input.strict_admin_override === true,
+        customer_transactional: input.customer_transactional === true && isTransactionalMessageType(input.message_type),
       });
   const body_hash = await hashBody(input.body);
-  const message_preview = input.body.slice(0, 160);
+  const message_preview = input.private_body === true ? (input.log_preview ?? null) : input.body.slice(0, 160);
 
 
   // Insert audit row up-front so we always have a trace.
@@ -451,6 +463,7 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
   }
 
   const tw = await twResp.json().catch(() => ({}));
+  if (input.private_body === true && tw && typeof tw === "object") delete (tw as Record<string, unknown>).body;
   if (!twResp.ok) {
     await supabase.from("sms_events_v2").update({
       status: "failed",

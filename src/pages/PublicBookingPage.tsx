@@ -340,6 +340,7 @@ export default function PublicBookingPage() {
           client_name: clientName.trim(),
           client_email: clientEmail.trim() || null,
           client_phone: clientPhone.trim() || null,
+          client_language: lang === "en" ? "en" : "fr",
           address_line1: address.trim() || null,
           city: city.trim() || null,
           requested_notes: notes.trim() || null,

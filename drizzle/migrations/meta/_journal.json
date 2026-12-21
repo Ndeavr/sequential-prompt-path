@@ -505,6 +505,13 @@
       "when": 1797784783422,
       "tag": "0071_pay_it_forward_private_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797866501506,
+      "tag": "0072_signature_booking_client_confirmations",
+      "breakpoints": true
     }
   ]
 }

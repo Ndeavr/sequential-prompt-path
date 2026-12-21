@@ -89536,6 +89536,57 @@ export type Database = {
           },
         ]
       }
+      signature_booking_confirmations: {
+        Row: {
+          booking_id: string
+          calendar_token_hash: string
+          created_at: string
+          expires_at: string
+          language: string
+          slot_end: string
+          slot_start: string
+          sms_detail: string | null
+          sms_status: string
+          updated_at: string
+          view_token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          calendar_token_hash: string
+          created_at?: string
+          expires_at: string
+          language?: string
+          slot_end: string
+          slot_start: string
+          sms_detail?: string | null
+          sms_status?: string
+          updated_at?: string
+          view_token_hash: string
+        }
+        Update: {
+          booking_id?: string
+          calendar_token_hash?: string
+          created_at?: string
+          expires_at?: string
+          language?: string
+          slot_end?: string
+          slot_start?: string
+          sms_detail?: string | null
+          sms_status?: string
+          updated_at?: string
+          view_token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_booking_confirmations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "smart_bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signature_partners: {
         Row: {
           address: string | null
@@ -90324,6 +90375,7 @@ export type Database = {
           cancelled_at: string | null
           city: string | null
           client_email: string | null
+          client_language: string | null
           client_name: string
           client_phone: string | null
           close_probability: number | null
@@ -90373,6 +90425,7 @@ export type Database = {
           cancelled_at?: string | null
           city?: string | null
           client_email?: string | null
+          client_language?: string | null
           client_name: string
           client_phone?: string | null
           close_probability?: number | null
@@ -90421,6 +90474,7 @@ export type Database = {
           cancelled_at?: string | null
           city?: string | null
           client_email?: string | null
+          client_language?: string | null
           client_name?: string
           client_phone?: string | null
           close_probability?: number | null

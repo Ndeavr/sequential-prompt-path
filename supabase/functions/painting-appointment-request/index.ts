@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sendSms } from "../_shared/twilioSend.ts";
-import { isSignatureTestName, signatureBookingSms, windowsOverlap, cleanAttribution, cleanText, dailyPaintingRequestId, exactPaintingContractor, normalizeCallbackPhone, paintingInternalSms, paintingRequestSms, paintingSmsDecision, validPaintingPostal } from "../_shared/paintingRequest.ts";
+import { sha256Hex, signatureCalendarUid, signatureClientSms, signatureToken, validSignatureToken, SIGNATURE_COMPANY, isSignatureTestName, signatureBookingSms, windowsOverlap, cleanAttribution, cleanText, dailyPaintingRequestId, exactPaintingContractor, normalizeCallbackPhone, paintingInternalSms, paintingRequestSms, paintingSmsDecision, validPaintingPostal } from "../_shared/paintingRequest.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -36,6 +36,39 @@ async function internalSms(admin: any, ownerId: string, template: string, reques
     return result.twilio_sid ? { notification: "provider_accepted", provider_status: result.status || "accepted" }
       : { notification: "not_sent", provider_status: String(result.error_code || result.status || "failed").slice(0, 60) };
   } catch { return { notification: "unconfirmed", provider_status: "exception" }; }
+}
+// Client confirmation after a real pending→confirmed transition. One claim per booking (primary key), the customer's own
+// number only (never the admin number), tokens stored as hashes. Never throws: an SMS failure leaves the visit confirmed.
+type ClientBooking = { id: string; contractor_id: string; client_phone: string | null; client_language: string | null; scheduled_start: string; scheduled_end: string };
+// deno-lint-ignore no-explicit-any
+async function clientConfirmationSms(db: any, bk: ClientBooking): Promise<{ status: string; detail: string }> {
+  let claimed = false;
+  const settle = async (status: string, detail: string) => {
+    if (claimed) { try { await db.from("signature_booking_confirmations").update({ sms_status: status, sms_detail: detail, updated_at: new Date().toISOString() }).eq("booking_id", bk.id); } catch { /* reported below */ } }
+    return { status, detail };
+  };
+  try {
+    const lang = bk.client_language === "en" ? "en" : "fr";
+    const view = signatureToken(), calendar = signatureToken();
+    const { error: claimError } = await db.from("signature_booking_confirmations").insert({
+      booking_id: bk.id, view_token_hash: await sha256Hex(view), calendar_token_hash: await sha256Hex(calendar),
+      slot_start: bk.scheduled_start, slot_end: bk.scheduled_end, language: lang, sms_status: "pending",
+      expires_at: new Date(Date.parse(bk.scheduled_end) + 86400000).toISOString(),
+    });
+    if (claimError) return { status: "not_sent", detail: claimError.code === "23505" ? "already_claimed" : "claim_failed" };
+    claimed = true;
+    const to = normalizeCallbackPhone(bk.client_phone);
+    if (!to) return await settle("not_sent", "no_client_phone");
+    const { data: admins, error: adminError } = await db.from("system_settings").select("value").eq("key", "painting_request_sms_to").maybeSingle();
+    if (adminError) return await settle("not_sent", "recipient_unverified");
+    if (typeof admins?.value === "string" && normalizeCallbackPhone(admins.value) === to) return await settle("not_sent", "admin_number_refused");
+    const result = await sendSms({ to, body: signatureClientSms(bk.scheduled_start, lang, view, calendar), message_type: "transactional",
+      template_key: "signature_booking_confirmed_client", contractor_id: bk.contractor_id, customer_transactional: true, private_body: true,
+      log_preview: "Confirmation de rendez-vous Signature (" + lang + ") — liens privés masqués",
+      metadata: { booking_id: bk.id, source: "signature_confirm", language: lang, route: "signature_client" } });
+    return result.twilio_sid ? await settle("provider_accepted", String(result.status || "accepted").slice(0, 60))
+      : await settle("not_sent", String(result.error_code || result.status || "failed").slice(0, 60));
+  } catch { return await settle("unconfirmed", "exception"); }
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -84,6 +117,28 @@ Deno.serve(async (req) => {
       if (company.error || !company.data || company.data.user_id === account || visit.error || !visit.data) return skip();
       return json({ booking_id: body.id, status: "confirmed", ad_measurable: true });
     }
+    if (body?.action === "signature_link") {
+      // Read-only, for the holder of a private link. The token is never logged; only its hash is compared.
+      const refuse = (reason: string) => json({ valid: false, reason });
+      const kind = body.kind === "calendar" ? "calendar" : body.kind === "confirmation" ? "confirmation" : "";
+      if (!kind || !validSignatureToken(body.token)) return refuse("invalid");
+      const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: link, error: linkError } = await db.from("signature_booking_confirmations")
+        .select("booking_id,slot_start,slot_end,expires_at,language,created_at")
+        .eq(kind === "calendar" ? "calendar_token_hash" : "view_token_hash", await sha256Hex(body.token)).maybeSingle();
+      if (linkError) return json({ error: "request_failed" }, 500);
+      if (!link) return refuse("invalid");
+      if (!(Date.parse(link.expires_at) > Date.now())) return refuse("expired");
+      const { data: visit, error: visitError } = await db.from("smart_bookings").select("status,scheduled_start,scheduled_end,cancelled_at").eq("id", link.booking_id).maybeSingle();
+      if (visitError) return json({ error: "request_failed" }, 500);
+      if (!visit) return refuse("invalid");
+      if (visit.cancelled_at || /cancel|declin|archiv/i.test(String(visit.status))) return refuse("cancelled");
+      if (visit.status !== "confirmed") return refuse("invalid");
+      if (Date.parse(visit.scheduled_start) !== Date.parse(link.slot_start) || Date.parse(visit.scheduled_end) !== Date.parse(link.slot_end)) return refuse("changed");
+      return json({ valid: true, kind, status: "confirmed", company: SIGNATURE_COMPANY, service: "interior_painting_estimate", language: link.language,
+        start: new Date(visit.scheduled_start).toISOString(), end: new Date(visit.scheduled_end).toISOString(), timezone: "America/Toronto",
+        ...(kind === "calendar" ? { uid: await signatureCalendarUid(link.booking_id), issued_at: new Date(link.created_at).toISOString() } : {}) });
+    }
     if (body?.action === "booking_notice" || body?.action === "signature_confirm") {
       // Signature booking of La Boîte à Outils (free estimate) only. The recipient is never taken from the request.
       const confirming = body.action === "signature_confirm";
@@ -100,7 +155,7 @@ Deno.serve(async (req) => {
       }
       const none = () => confirming ? json({ error: "not_found" }, 404) : json({ notification: "not_applicable" });
       const { data: bk, error: bkError } = await db.from("smart_bookings")
-        .select("id,contractor_id,appointment_type_id,source,status,client_name,scheduled_start,scheduled_end,created_at,cancelled_at").eq("id", body.id).maybeSingle();
+        .select("id,contractor_id,appointment_type_id,source,status,client_name,client_phone,client_language,scheduled_start,scheduled_end,created_at,cancelled_at").eq("id", body.id).maybeSingle();
       if (bkError) return json({ error: "request_failed" }, 500);
       if (!bk) return none();
       const [company, visit] = await Promise.all([
@@ -147,9 +202,14 @@ Deno.serve(async (req) => {
         .eq("id", bk.id).eq("status", "pending").is("cancelled_at", null).select("id");
       if (upd.error) return json({ error: "request_failed" }, 500);
       if (!upd.data?.length) return json({ error: "not_pending" }, 409);
-      try { await db.from("admin_notifications").insert({ type: "signature_booking_confirmed", severity: "info", title: "Visite Signature confirmée",
-        body: "Confirmée par un administrateur. Réf. " + bk.id.slice(0, 8), payload_json: { booking_id: bk.id, confirmed_by: actorId } }); } catch { /* the confirmation itself is saved */ }
-      return json({ booking_id: bk.id, status: "confirmed", simulated: false, is_test: false });
+      // Only this caller won the pending→confirmed transition: the customer is told once, here.
+      const clientSms = await clientConfirmationSms(db, bk);
+      const told = clientSms.status === "provider_accepted";
+      try { await db.from("admin_notifications").insert({ type: "signature_booking_confirmed", severity: told ? "info" : "warning",
+        title: told ? "Visite Signature confirmée" : "Visite Signature confirmée — texto client non envoyé",
+        body: "Confirmée par un administrateur. Texto client : " + clientSms.status + " (" + clientSms.detail + "). Réf. " + bk.id.slice(0, 8),
+        payload_json: { booking_id: bk.id, confirmed_by: actorId, client_sms: clientSms } }); } catch { /* the confirmation itself is saved */ }
+      return json({ booking_id: bk.id, status: "confirmed", simulated: false, is_test: false, client_sms: clientSms });
     }
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user || !(user.email_confirmed_at || user.phone_confirmed_at)) return json({ error: "verified_account_required" }, 401);

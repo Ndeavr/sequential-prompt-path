@@ -8,13 +8,14 @@ const store: Record<string, Row[]> = {};
 let twilioMode: "accept" | "refuse" | "network" = "accept";
 let twilioBodies: string[] = [];
 let foreignCalls: string[] = [];
+let lookupMode: "mobile" | "ca_restricted" | "landline" = "mobile";
 let currentUser: Row = {};
 let signatureCompany: Row | null = null;
 const reset = (user: Row) => {
   for (const k of Object.keys(store)) delete store[k];
   store.system_settings = [{ key: "painting_request_sms_to", value: "+15145550199" }];
   store.phone_carrier_cache = [];
-  twilioMode = "accept"; twilioBodies = []; foreignCalls = []; currentUser = user;
+  twilioMode = "accept"; twilioBodies = []; foreignCalls = []; currentUser = user; lookupMode = "mobile";
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -28,7 +29,9 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
     if (twilioMode === "refuse") return reply({ code: 21610, message: "synthetic refusal" }, 400);
     return reply({ sid: "SM" + crypto.randomUUID().replaceAll("-", ""), status: "queued" }, 201);
   }
-  if (url.hostname === "lookups.twilio.com") return reply({ valid: true, line_type_intelligence: { type: "mobile", carrier_name: "synthetic" } });
+  if (url.hostname === "lookups.twilio.com") return reply(lookupMode === "ca_restricted"
+    ? { valid: true, country_code: "CA", line_type_intelligence: { type: null, error_code: 60601 } }
+    : { valid: true, country_code: "CA", line_type_intelligence: { type: lookupMode, carrier_name: "synthetic" } });
   if (url.origin !== BASE) { foreignCalls.push(url.hostname); return reply({}, 500); }
   if (url.pathname === "/auth/v1/user") return reply(currentUser);
   if (url.pathname.startsWith("/rest/v1/rpc/")) return reply(url.pathname.endsWith("is_phone_suppressed") ? false : null);
@@ -53,6 +56,7 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
   if (req.method === "POST") {
     const row = { ...(await req.json()) } as Row;
     if (row.id && rows.some(r => r.id === row.id)) return reply({ code: "23505", message: "duplicate key" }, 409);
+    if (table === "signature_booking_confirmations" && rows.some(r => r.booking_id === row.booking_id)) return reply({ code: "23505", message: "duplicate key" }, 409);
     row.id ??= crypto.randomUUID(); row.created_at ??= new Date().toISOString();
     rows.push(row);
     return object ? reply(row, 201) : reply([row], 201);
@@ -244,7 +248,101 @@ Deno.test("Signature confirmation: admin only, explicit confirmation, rechecked 
   const ok = await call({ action: "signature_confirm", id, confirm: true });
   assertEquals([ok.status, ok.data.status, status()], [200, "confirmed", "confirmed"]);
   assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 409, "second confirmation refused");
-  assertEquals(twilioBodies, [], "confirming contacts nobody");
+  assertEquals(twilioBodies, [], "without a client phone nobody is contacted");
+  assertEquals(foreignCalls, []);
+  signatureCompany = null;
+});
+
+Deno.test("Client confirmation: one SMS to the client's own number after the real transition, private links, read-only pages", opts, async () => {
+  const id = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1", cid = "12121212-1212-4212-8212-121212121212", tid = "13131313-1313-4313-8313-131313131313", me = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
+  const start = "2099-07-14T17:00:00.000Z", end = "2099-07-14T18:30:00.000Z"; // 13 h à Montréal (heure avancée)
+  const seed = (extra: Row = {}) => {
+    reset(user(me));
+    store.user_roles = [{ user_id: me, role: "admin" }];
+    store.booking_appointment_types = [{ id: tid, contractor_id: cid, slug: "soumission-gratuite" }];
+    store.smart_bookings = [{ id, contractor_id: cid, appointment_type_id: tid, source: "public_page", status: "pending", client_name: "Client Réel", client_phone: "(514) 555-0142",
+      client_language: null, scheduled_start: start, scheduled_end: end, created_at: new Date().toISOString(), cancelled_at: null, ...extra }];
+  };
+  const confirm = (extra: Row = {}) => call({ action: "signature_confirm", id, confirm: true, ...extra });
+  const booking = () => store.smart_bookings.find(r => r.id === id)!;
+  const rec = () => (store.signature_booking_confirmations ?? [])[0];
+  const tokens = (text: string) => [text.match(/rdv\/confirmation#([\w-]{20})/)![1], text.match(/rdv\/agenda#([\w-]{20})/)![1]];
+  signatureCompany = { id: cid, slug: "la-boite-a-outils" };
+
+  // Simulation and the Joe Test booking: no claim, no SMS, no change.
+  seed();
+  await confirm({ simulate: true });
+  seed({ client_name: "Joe Test" });
+  await confirm();
+  assertEquals([twilioBodies.length, store.signature_booking_confirmations, booking().status], [0, undefined, "pending"]);
+
+  // Real confirmation, concurrent double click, Canadian number whose line type cannot be classified.
+  seed(); lookupMode = "ca_restricted";
+  const [a, b] = await Promise.all([confirm(), confirm()]);
+  assertEquals([a.status, b.status].sort(), [200, 409], "one caller wins the transition");
+  const won = a.status === 200 ? a : b;
+  assertEquals([won.data.status, won.data.client_sms.status, booking().status], ["confirmed", "provider_accepted", "confirmed"]);
+  assertEquals((await confirm()).status, 409);
+  assertEquals(twilioBodies.length, 1, "exactly one client SMS");
+  const text = twilioBodies[0];
+  assert(text.startsWith("UNPRO — Votre rendez-vous avec La Boîte à Outils est confirmé pour le mardi 14 juillet à 13 h. Voir ma confirmation sur UNPRO : https://unpro.ca/rdv/confirmation#"), text.slice(0, 120));
+  assert(/ Ajouter à mon agenda : https:\/\/unpro\.ca\/rdv\/agenda#[\w-]{20}$/.test(text));
+  assert(!text.includes(id) && !/Client|R.el|514|0142/.test(text), "no personal data or raw id");
+  const [view, cal] = tokens(text);
+  assert(view !== cal);
+  const sms = smsRows().filter(r => r.template_key === "signature_booking_confirmed_client");
+  assertEquals([sms.length, sms[0].normalized_phone, sms[0].message_type], [1, "+15145550142", "transactional"]);
+  // Tokens are nowhere in clear in what the server stores.
+  const stored = JSON.stringify(store);
+  assert(!stored.includes(view) && !stored.includes(cal), "tokens never journaled in clear");
+  assertEquals([rec().sms_status, rec().language], ["provider_accepted", "fr"]);
+
+  // Links: each token opens only its own page; the page data holds no personal data and no booking id.
+  const link = (kind: string, token: string) => call({ action: "signature_link", kind, token });
+  const v = (await link("confirmation", view)).data, c = (await link("calendar", cal)).data;
+  assertEquals([v.valid, v.status, v.company, v.start, v.end, v.timezone, v.uid], [true, "confirmed", "La Boîte à Outils", start, end, "America/Toronto", undefined]);
+  assertEquals([c.valid, c.start, c.end], [true, start, end]);
+  assert(/^rdv-[0-9a-f]{32}@unpro\.ca$/.test(c.uid) && c.uid === (await link("calendar", cal)).data.uid, "stable UID");
+  assert(!/Client|514|0142/.test(JSON.stringify([v, c])) && !JSON.stringify([v, c]).includes(id));
+  assertEquals((await link("calendar", view)).data, { valid: false, reason: "invalid" });
+  assertEquals((await link("confirmation", "x".repeat(20))).data.reason, "invalid");
+  assertEquals((await link("confirmation", "short")).data.reason, "invalid");
+  const snapshot = JSON.stringify(store.smart_bookings);
+  await link("confirmation", view);
+  assertEquals(JSON.stringify(store.smart_bookings), snapshot, "reading a link changes nothing");
+  // Slot moved, cancelled, expired.
+  booking().scheduled_start = "2099-07-14T18:00:00.000Z";
+  assertEquals((await link("confirmation", view)).data.reason, "changed");
+  booking().scheduled_start = start; booking().status = "cancelled";
+  assertEquals((await link("calendar", cal)).data.reason, "cancelled");
+  booking().status = "confirmed"; rec().expires_at = new Date(Date.now() - 1000).toISOString();
+  assertEquals((await link("confirmation", view)).data.reason, "expired");
+
+  // English when known.
+  seed({ client_language: "en" });
+  await confirm();
+  assert(twilioBodies[0].startsWith("UNPRO — Your appointment with La Boîte à Outils is confirmed for Tuesday, July 14 at 1:00 p.m. View my confirmation on UNPRO: https://unpro.ca/rdv/confirmation#"), twilioBodies[0].slice(0, 130));
+  assert(twilioBodies[0].includes(" Add to my calendar: https://unpro.ca/rdv/agenda#"));
+
+  // SMS failures never undo the confirmation; the admin gets an explicit status.
+  const cases: [string, () => void, string, string | RegExp][] = [
+    ["provider refusal", () => { twilioMode = "refuse"; }, "not_sent", "21610"],
+    ["network failure", () => { twilioMode = "network"; }, "not_sent", /./],
+    ["opted out", () => { store.sms_opt_outs = [{ normalized_phone: "+15145550142" }]; }, "not_sent", "opted_out"],
+    ["landline", () => { lookupMode = "landline"; }, "not_sent", "not_mobile"],
+    ["no phone", () => { booking().client_phone = null; }, "not_sent", "no_client_phone"],
+    ["admin number never used as client", () => { booking().client_phone = "514-555-0199"; }, "not_sent", "admin_number_refused"],
+  ];
+  for (const [name, arrange, status, detail] of cases) {
+    seed(); arrange();
+    const r = await confirm();
+    assertEquals([r.status, r.data.status, booking().status, r.data.client_sms.status], [200, "confirmed", "confirmed", status], name);
+    assert(typeof detail === "string" ? r.data.client_sms.detail === detail : detail.test(r.data.client_sms.detail), name + ": " + r.data.client_sms.detail);
+    assertEquals(rec().sms_status, status, name);
+    assert(smsRows().every(x => x.normalized_phone !== "+15145550199" || x.status !== "sending"), "never sent to the admin number");
+    const note = (store.admin_notifications ?? []).find(n => n.type === "signature_booking_confirmed")!;
+    assertEquals([note.severity, (note.payload_json as Row).client_sms], ["warning", r.data.client_sms], name);
+  }
   assertEquals(foreignCalls, []);
   signatureCompany = null;
 });

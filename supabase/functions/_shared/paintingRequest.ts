@@ -77,3 +77,39 @@ export function windowsOverlap(a: SlotWindow, b: SlotWindow): boolean {
   if (![as, ae, bs, be].every(Number.isFinite)) return true;
   return as < be && bs < ae;
 }
+
+// Client confirmation of a Signature booking: two private links whose tokens are stored only as hashes.
+export const SIGNATURE_COMPANY = "La Boîte à Outils";
+export function signatureToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(15));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+}
+export const validSignatureToken = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{20}$/.test(v);
+export async function sha256Hex(value: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, "0")).join("");
+}
+// Stable calendar UID that never exposes the booking id.
+export async function signatureCalendarUid(bookingId: string): Promise<string> {
+  return "rdv-" + (await sha256Hex("signature-calendar-uid:" + bookingId)).slice(0, 32) + "@unpro.ca";
+}
+export function signatureWhen(startIso: string, lang: "fr" | "en"): string {
+  const d = new Date(startIso), tz = "America/Toronto";
+  if (lang === "en") {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, weekday: "long", month: "long", day: "numeric" }).format(d) + " at " +
+      new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace("AM", "a.m.").replace("PM", "p.m.");
+  }
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const hour = Number(parts.find(p => p.type === "hour")?.value), minute = parts.find(p => p.type === "minute")?.value ?? "00";
+  return new Intl.DateTimeFormat("fr-CA", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(d) +
+    " à " + hour + " h" + (minute === "00" ? "" : " " + minute);
+}
+export const signatureViewLink = (token: string) => "https://unpro.ca/rdv/confirmation#" + token;
+export const signatureCalendarLink = (token: string) => "https://unpro.ca/rdv/agenda#" + token;
+export function signatureClientSms(startIso: string, lang: "fr" | "en", viewToken: string, calendarToken: string): string {
+  return lang === "en"
+    ? "UNPRO — Your appointment with " + SIGNATURE_COMPANY + " is confirmed for " + signatureWhen(startIso, "en").replace(/\.$/, "") +
+      ". View my confirmation on UNPRO: " + signatureViewLink(viewToken) + " Add to my calendar: " + signatureCalendarLink(calendarToken)
+    : "UNPRO — Votre rendez-vous avec " + SIGNATURE_COMPANY + " est confirmé pour le " + signatureWhen(startIso, "fr") +
+      ". Voir ma confirmation sur UNPRO : " + signatureViewLink(viewToken) + " Ajouter à mon agenda : " + signatureCalendarLink(calendarToken);
+}

@@ -55,6 +55,11 @@ const CONFIRM_ERRORS: Record<string, string> = {
   authentication_required: "Reconnectez-vous pour confirmer.",
 };
 
+const CLIENT_SMS_REASONS: Record<string, string> = {
+  no_client_phone: "aucun téléphone valide au dossier", opted_out: "le client a demandé de ne plus recevoir de textos", blocked: "numéro bloqué ou supprimé",
+  not_mobile: "le numéro n'est pas un cellulaire", already_claimed: "un texto a déjà été traité pour cette visite", admin_number_refused: "le numéro au dossier est celui de l'administration",
+  exception: "résultat inconnu, à vérifier au journal des textos",
+};
 // Linked from the internal SMS. Opening the link never changes anything: the visit is confirmed
 // only after an explicit confirmation, sent as a POST the server re-validates.
 function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: boolean; onDone: () => void }) {
@@ -74,7 +79,10 @@ function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: bool
       } else if (data?.simulated) {
         setMessage({ ok: true, text: "Simulation réussie : la visite serait confirmée. Rien n'a été modifié et personne n'a été contacté." });
       } else if (data?.status === "confirmed") {
-        setMessage({ ok: true, text: "Visite confirmée." });
+        const sms = data.client_sms as { status?: string; detail?: string } | undefined;
+        const told = sms?.status === "provider_accepted";
+        setMessage({ ok: told, text: "Visite confirmée. " + (told ? "Texto de confirmation envoyé au client."
+          : "Texto client non envoyé : " + (CLIENT_SMS_REASONS[sms?.detail ?? ""] ?? "échec chez le fournisseur") + ". Avisez le client autrement.") });
         onDone();
       } else setMessage({ ok: false, text: "Confirmation impossible. Rien n'a été modifié." });
     } catch {
@@ -97,6 +105,23 @@ function SignatureConfirm({ id, simulate, onDone }: { id: string; simulate: bool
       )}
     </div>
   );
+}
+
+// Outcome of the single client confirmation SMS, read from the server's own record (admins only).
+function ClientSmsStatus({ id }: { id: string }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    let active = true;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    void supabase.from("signature_booking_confirmations").select("sms_status,sms_detail").eq("booking_id", id).maybeSingle().then(({ data, error }) => {
+      if (!active || error || !data) return;
+      setText(data.sms_status === "provider_accepted" ? "Texto de confirmation envoyé au client."
+        : data.sms_status === "pending" ? "Texto client : résultat inconnu, à vérifier au journal des textos."
+        : "Texto client non envoyé : " + (CLIENT_SMS_REASONS[data.sms_detail ?? ""] ?? "échec chez le fournisseur") + ". Avisez le client autrement.");
+    });
+    return () => { active = false; };
+  }, [id]);
+  return text ? <p role="status" className="text-sm font-medium" data-testid="signature-client-sms">{text}</p> : null;
 }
 
 // Read Signature at its source. Its IDs must never enter the appointments mutation.
@@ -146,6 +171,7 @@ function SignatureQueue({ includeTests }: { includeTests: boolean }) {
       {hidden && <p className="text-sm">Test masqué. Activez les archives de test pour le voir.</p>}
       {rows && rows.length > 100 && <p>Affichage limité aux 100 premiers créneaux.</p>}
       {linkedGone && <p role="status" className="text-sm">La réservation du lien n'est plus en attente.</p>}
+      {linkedGone && <ClientSmsStatus id={linked} />}
       <ul className="divide-y">
         {visible?.map(row => (
           <li key={row.id} className={"break-words py-3" + (row.id === linked ? " rounded-lg border border-primary px-3" : "")}>
