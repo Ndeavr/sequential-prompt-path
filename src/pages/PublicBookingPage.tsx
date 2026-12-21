@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -302,7 +303,7 @@ export default function PublicBookingPage() {
         <meta name="description" content={`Prenez rendez-vous avec ${contractor.business_name}. Réservation intelligente et rapide.`} />
       </Helmet>
 
-      <div className="min-h-screen bg-background pb-20 md:pb-0">
+      <div className={`min-h-screen pb-20 md:pb-0 ${["date", "slots", "confirmed"].includes(step) ? "clara-night" : "bg-background"}`}>
         {/* Header */}
         <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/40">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
@@ -418,7 +419,7 @@ export default function PublicBookingPage() {
                   />
                 )}
 
-                <div className="rounded-xl border border-border/60 bg-card p-4">
+                <div className="clara-paper p-4">
                   <DateSelector
                     selectedDate={selectedDate}
                     onSelect={(d) => setSelectedDate(d)}
@@ -432,7 +433,7 @@ export default function PublicBookingPage() {
                   <motion.div
                     animate={{ opacity: [0.4, 1, 0.4] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
-                    className="text-center py-6 text-meta text-muted-foreground"
+                    className="text-center py-6 text-meta text-white"
                   >
                     Calcul des disponibilités...
                   </motion.div>
@@ -450,7 +451,7 @@ export default function PublicBookingPage() {
                   />
                 )}
 
-                <div className="rounded-xl border border-border/60 bg-card p-4">
+                <div className="clara-paper p-4">
                   <RankedTimeSlotGrid
                     slots={slots}
                     selectedSlot={selectedSlot}
