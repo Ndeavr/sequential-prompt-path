@@ -9,6 +9,7 @@ let twilioMode: "accept" | "refuse" | "network" = "accept";
 let twilioBodies: string[] = [];
 let foreignCalls: string[] = [];
 let currentUser: Row = {};
+let signatureCompany: Row | null = null;
 const reset = (user: Row) => {
   for (const k of Object.keys(store)) delete store[k];
   store.system_settings = [{ key: "painting_request_sms_to", value: "+15145550199" }];
@@ -41,7 +42,11 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
     return String(r[k]) === want;
   });
   if (req.method === "GET") {
-    if (table === "contractors") return reply([]);
+    if (table === "contractors") {
+      const hit = signatureCompany && [signatureCompany].filter(match);
+      if (!signatureCompany || !hit) return reply([]);
+      return object ? (hit.length === 1 ? reply(hit[0]) : reply({ code: "PGRST116" }, 406)) : reply(hit);
+    }
     const found = rows.filter(match);
     return object ? (found.length === 1 ? reply(found[0]) : reply({ code: "PGRST116" }, 406)) : reply(found);
   }
@@ -52,7 +57,7 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
     rows.push(row);
     return object ? reply(row, 201) : reply([row], 201);
   }
-  if (req.method === "PATCH") { const patch = await req.json(); rows.filter(match).forEach(r => Object.assign(r, patch)); return reply([]); }
+  if (req.method === "PATCH") { const patch = await req.json(); const hit = rows.filter(match); hit.forEach(r => Object.assign(r, patch)); return reply(hit); }
   return reply([]);
 };
 
@@ -172,4 +177,74 @@ Deno.test("an administrator's real request still notifies internally but is neve
   store.user_roles = [{ user_id: "88888888-8888-4888-8888-888888888888", role: "homeowner" }, { user_id: id, role: "admin" }];
   assertEquals((await call(request)).data.ad_measurable, true);
   assertEquals(foreignCalls, []);
+});
+
+Deno.test("Signature booking: one internal SMS with the admin link, no client details, never to a caller-supplied number", opts, async () => {
+  const id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", cid = "12121212-1212-4212-8212-121212121212", tid = "13131313-1313-4313-8313-131313131313";
+  const seed = (extra: Row = {}) => {
+    reset(user("90909090-9090-4909-8909-909090909090"));
+    store.booking_appointment_types = [{ id: tid, contractor_id: cid, slug: "soumission-gratuite" }];
+    store.smart_bookings = [{ id, contractor_id: cid, appointment_type_id: tid, source: "public_page", status: "pending", client_name: "Client Réel", client_phone: "514-555-0142",
+      scheduled_start: new Date(Date.now() + 86400000).toISOString(), scheduled_end: new Date(Date.now() + 86400000 + 5400000).toISOString(), created_at: new Date(Date.now() - 300000).toISOString(), cancelled_at: null, ...extra }];
+  };
+  signatureCompany = { id: cid, slug: "la-boite-a-outils" };
+  seed();
+  const [a, b] = await Promise.all([call({ action: "booking_notice", id, to: "+15145550000", phone: "+15145550000" }), call({ action: "booking_notice", id })]);
+  assertEquals([a.data.notification, b.data.notification].sort(), ["provider_accepted", "unconfirmed"], "concurrent calls share one send");
+  assertEquals((await call({ action: "booking_notice", id })).data.notification, "provider_accepted");
+  assertEquals(twilioBodies.length, 1);
+  assert(twilioBodies[0].includes("https://unpro.ca/admin/appointments?signature=" + id) && !twilioBodies[0].includes("simulation"));
+  assert(!/514|555|0142|Client|R.el/.test(twilioBodies[0].replace(id, "")), "no client details");
+  assertEquals(smsRows().every(r => r.normalized_phone !== "+15145550000"), true);
+  // Test booking: flagged, link in simulation.
+  seed({ client_name: "Joe Test" });
+  const t = await call({ action: "booking_notice", id });
+  assertEquals([t.data.is_test, t.data.notification], [true, "provider_accepted"]);
+  assert(twilioBodies[0].startsWith("UNPRO TEST") && twilioBodies[0].endsWith("?signature=" + id + "&simulation=1"));
+  // Not pending, too old, other company: nothing leaves.
+  for (const extra of [{ status: "confirmed" }, { created_at: new Date(Date.now() - 2 * 86400000).toISOString() }, { contractor_id: "14141414-1414-4414-8414-141414141414" }]) {
+    seed(extra);
+    assertEquals((await call({ action: "booking_notice", id })).data.notification, "not_applicable");
+    assertEquals(twilioBodies.length, 0);
+  }
+  assertEquals(foreignCalls, []);
+});
+
+Deno.test("Signature confirmation: admin only, explicit confirmation, rechecked state and availability, simulation never writes", opts, async () => {
+  const id = "ffffffff-ffff-4fff-8fff-ffffffffffff", cid = "12121212-1212-4212-8212-121212121212", tid = "13131313-1313-4313-8313-131313131313", me = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
+  const start = new Date(Date.now() + 86400000).toISOString(), end = new Date(Date.now() + 86400000 + 5400000).toISOString();
+  const seed = (extra: Row = {}, isAdmin = true) => {
+    reset(user(me));
+    store.user_roles = isAdmin ? [{ user_id: me, role: "admin" }] : [{ user_id: me, role: "contractor" }];
+    store.booking_appointment_types = [{ id: tid, contractor_id: cid, slug: "soumission-gratuite" }];
+    store.smart_bookings = [{ id, contractor_id: cid, appointment_type_id: tid, source: "public_page", status: "pending", client_name: "Client Réel",
+      scheduled_start: start, scheduled_end: end, created_at: new Date().toISOString(), cancelled_at: null, ...extra }];
+  };
+  signatureCompany = { id: cid, slug: "la-boite-a-outils" };
+  const status = () => store.smart_bookings.find(r => r.id === id)!.status;
+  seed({}, false);
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 403);
+  seed();
+  assertEquals((await call({ action: "signature_confirm", id })).status, 400, "explicit confirmation required");
+  const sim = await call({ action: "signature_confirm", id, confirm: true, simulate: true });
+  assertEquals([sim.status, sim.data.simulated, sim.data.would_confirm, status()], [200, true, true, "pending"]);
+  seed({ client_name: "Joe Test" });
+  const test = await call({ action: "signature_confirm", id, confirm: true });
+  assertEquals([test.data.simulated, status()], [true, "pending"], "a test booking is never changed");
+  seed();
+  store.booking_blackouts = [{ contractor_id: cid, start_at: start, end_at: end }];
+  const blocked = await call({ action: "signature_confirm", id, confirm: true });
+  assertEquals([blocked.status, blocked.data.reason, status()], [409, "blackout", "pending"]);
+  seed();
+  store.smart_bookings.push({ id: "b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1", contractor_id: cid, status: "confirmed", scheduled_start: start, scheduled_end: end });
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).data.reason, "booking");
+  seed({ status: "cancelled" });
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 409);
+  seed();
+  const ok = await call({ action: "signature_confirm", id, confirm: true });
+  assertEquals([ok.status, ok.data.status, status()], [200, "confirmed", "confirmed"]);
+  assertEquals((await call({ action: "signature_confirm", id, confirm: true })).status, 409, "second confirmation refused");
+  assertEquals(twilioBodies, [], "confirming contacts nobody");
+  assertEquals(foreignCalls, []);
+  signatureCompany = null;
 });

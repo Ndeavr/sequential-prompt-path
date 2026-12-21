@@ -56,3 +56,24 @@ export function cleanAttribution(input: unknown): Record<string, string> {
   }
   return out;
 }
+// Signature booking (La Boîte à Outils free estimate): internal notice with the admin review link only.
+// No client name, phone, email or address ever enters the text.
+export function isSignatureTestName(name: unknown): boolean {
+  return typeof name === "string" && /^joe test$/i.test(name.trim());
+}
+export function signatureAdminLink(id: string, isTest = false): string {
+  return "https://unpro.ca/admin/appointments?signature=" + id + (isTest ? "&simulation=1" : "");
+}
+export function signatureBookingSms(id: string, startIso: string, isTest = false): string {
+  const when = new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date(startIso)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .,:-]/g, " ").replace(/\s+/g, " ").trim();
+  return "UNPRO" + (isTest ? " TEST" : "") + " - Visite Signature en attente, La Boite a Outils, " + when +
+    ". Voir et confirmer : " + signatureAdminLink(id, isTest);
+}
+export type SlotWindow = { start: string | null; end: string | null };
+// True when two half-open windows overlap. Unreadable dates count as overlapping (fail closed).
+export function windowsOverlap(a: SlotWindow, b: SlotWindow): boolean {
+  const [as, ae, bs, be] = [a.start, a.end, b.start, b.end].map(v => Date.parse(v ?? ""));
+  if (![as, ae, bs, be].every(Number.isFinite)) return true;
+  return as < be && bs < ae;
+}

@@ -1,9 +1,42 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sendSms } from "../_shared/twilioSend.ts";
-import { cleanAttribution, cleanText, dailyPaintingRequestId, exactPaintingContractor, normalizeCallbackPhone, paintingInternalSms, paintingRequestSms, paintingSmsDecision, validPaintingPostal } from "../_shared/paintingRequest.ts";
+import { isSignatureTestName, signatureBookingSms, windowsOverlap, cleanAttribution, cleanText, dailyPaintingRequestId, exactPaintingContractor, normalizeCallbackPhone, paintingInternalSms, paintingRequestSms, paintingSmsDecision, validPaintingPostal } from "../_shared/paintingRequest.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+// Internal SMS for a saved request. Never throws; never resends once the provider accepted or the outcome is unknown.
+type SmsOpts = { retry: boolean; createdAt?: string | null; contractorId?: string; source: string; isTest: boolean; route: string };
+// deno-lint-ignore no-explicit-any
+async function internalSms(admin: any, ownerId: string, template: string, requestId: string, text: string, opts: SmsOpts) {
+  try {
+    const { data: recipient, error: recipientError } = await admin.from("system_settings").select("value").eq("key", "painting_request_sms_to").maybeSingle();
+    const to = !recipientError && typeof recipient?.value === "string" ? recipient.value.trim() : "";
+    if (!/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(to)) return { notification: "not_sent", provider_status: "recipient_not_configured" };
+    const { data: prior, error: priorError } = await admin.from("sms_events_v2").select("status,twilio_sid,error_code")
+      .eq("template_key", template).eq("metadata->>painting_request_id", requestId).limit(20);
+    const created = Date.parse(opts.createdAt ?? "");
+    const decision = paintingSmsDecision(priorError ? null : (prior ?? []), { retry: opts.retry, ageMs: Number.isFinite(created) ? Date.now() - created : 0 });
+    if (!decision.send) return { notification: decision.notification, provider_status: decision.provider_status };
+    const attempt = (prior ?? []).length + 1;
+    if (opts.retry || attempt > 1) {
+      // Atomic claim: concurrent resubmissions cannot both take the same attempt.
+      const claim = await dailyPaintingRequestId(ownerId, "sms-attempt:" + requestId + ":" + attempt, new Date(0));
+      const { error: claimError } = await admin.from("admin_notifications").insert({
+        id: claim, type: "painting_request_sms_retry", severity: "info", title: "Demande peinture — reprise du SMS interne",
+        body: "Tentative " + attempt + " pour la demande " + requestId.slice(0, 8) + ".",
+        payload_json: { request_id: requestId, attempt, is_test: opts.isTest },
+      });
+      if (claimError) return { notification: "unconfirmed", provider_status: claimError.code === "23505" ? "retry_already_claimed" : "retry_claim_failed" };
+    }
+    // The privately configured admin recipient is a Canadian number whose line type the provider cannot classify.
+    // The override applies only when that number is on the server allowlist; opt-out and suppression checks still run.
+    const result = await sendSms({ to, body: text, message_type: "transactional", template_key: template, attempt_number: attempt, strict_admin_override: true,
+      ...(opts.contractorId ? { contractor_id: opts.contractorId } : {}),
+      metadata: { painting_request_id: requestId, source: opts.source, is_test: opts.isTest, route: opts.route } });
+    return result.twilio_sid ? { notification: "provider_accepted", provider_status: result.status || "accepted" }
+      : { notification: "not_sent", provider_status: String(result.error_code || result.status || "failed").slice(0, 60) };
+  } catch { return { notification: "unconfirmed", provider_status: "exception" }; }
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -51,6 +84,73 @@ Deno.serve(async (req) => {
       if (company.error || !company.data || company.data.user_id === account || visit.error || !visit.data) return skip();
       return json({ booking_id: body.id, status: "confirmed", ad_measurable: true });
     }
+    if (body?.action === "booking_notice" || body?.action === "signature_confirm") {
+      // Signature booking of La Boîte à Outils (free estimate) only. The recipient is never taken from the request.
+      const confirming = body.action === "signature_confirm";
+      if (typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) return json({ error: "invalid_request" }, 400);
+      const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      let actorId = "";
+      if (confirming) {
+        const { data: { user: actor }, error } = await client.auth.getUser();
+        if (error || !actor) return json({ error: "authentication_required" }, 401);
+        const roles = await db.from("user_roles").select("role").eq("user_id", actor.id).eq("role", "admin").limit(1);
+        if (roles.error || roles.data?.length !== 1) return json({ error: "admin_required" }, 403);
+        if (body.confirm !== true) return json({ error: "confirmation_required" }, 400);
+        actorId = actor.id;
+      }
+      const none = () => confirming ? json({ error: "not_found" }, 404) : json({ notification: "not_applicable" });
+      const { data: bk, error: bkError } = await db.from("smart_bookings")
+        .select("id,contractor_id,appointment_type_id,source,status,client_name,scheduled_start,scheduled_end,created_at,cancelled_at").eq("id", body.id).maybeSingle();
+      if (bkError) return json({ error: "request_failed" }, 500);
+      if (!bk) return none();
+      const [company, visit] = await Promise.all([
+        db.from("contractors").select("id").eq("id", bk.contractor_id).eq("slug", "la-boite-a-outils").maybeSingle(),
+        db.from("booking_appointment_types").select("id").eq("id", bk.appointment_type_id).eq("contractor_id", bk.contractor_id).eq("slug", "soumission-gratuite").maybeSingle(),
+      ]);
+      if (company.error || visit.error) return json({ error: "request_failed" }, 500);
+      if (!company.data || !visit.data) return none();
+      const isTest = isSignatureTestName(bk.client_name);
+      const start = Date.parse(bk.scheduled_start ?? ""), end = Date.parse(bk.scheduled_end ?? ""), created = Date.parse(bk.created_at ?? "");
+      const open = bk.status === "pending" && !bk.cancelled_at && start > Date.now() && end > start;
+      if (!confirming) {
+        // New public bookings only: nothing older than a day is ever announced.
+        if (!open || bk.source !== "public_page" || !(created > Date.now() - 86400000)) return json({ notification: "not_applicable" });
+        const claim = await dailyPaintingRequestId("signature-booking", "notice:" + bk.id, new Date(0));
+        const { error: claimError } = await db.from("admin_notifications").insert({
+          id: claim, type: "signature_booking_pending", severity: "info", title: (isTest ? "TEST — " : "") + "Visite Signature en attente",
+          body: "La Boîte à Outils — visite à confirmer. Réf. " + bk.id.slice(0, 8), payload_json: { booking_id: bk.id, is_test: isTest },
+        });
+        if (claimError && claimError.code !== "23505") return json({ notification: "not_sent", provider_status: "claim_failed" });
+        // A repeated call waits on the first claim, never on the age of the booking.
+        const claimedAt = claimError ? (await db.from("admin_notifications").select("created_at").eq("id", claim).maybeSingle()).data?.created_at ?? null : bk.created_at;
+        const sms = await internalSms(db, "signature-booking", "painting_booking_pending", bk.id, signatureBookingSms(bk.id, bk.scheduled_start, isTest),
+          { retry: !!claimError, createdAt: claimedAt, contractorId: bk.contractor_id, source: "signature_booking", isTest, route: "signature" });
+        return json({ booking_id: bk.id, status: "pending", is_test: isTest, duplicate: !!claimError, ...sms });
+      }
+      if (!open) return json({ error: bk.status !== "pending" || bk.cancelled_at ? "not_pending" : "slot_passed", status: bk.status }, 409);
+      const slot = { start: bk.scheduled_start, end: bk.scheduled_end };
+      const [others, blackouts, busy] = await Promise.all([
+        db.from("smart_bookings").select("id,status,scheduled_start,scheduled_end").eq("contractor_id", bk.contractor_id).neq("id", bk.id)
+          .in("status", ["confirmed", "scheduled"]).lt("scheduled_start", bk.scheduled_end).gt("scheduled_end", bk.scheduled_start).limit(50),
+        db.from("booking_blackouts").select("start_at,end_at").eq("contractor_id", bk.contractor_id).lt("start_at", bk.scheduled_end).gt("end_at", bk.scheduled_start).limit(50),
+        db.rpc("contractor_busy_windows", { p_contractor_id: bk.contractor_id, p_from: bk.scheduled_start, p_to: bk.scheduled_end }),
+      ]);
+      if (others.error || blackouts.error || busy.error) return json({ error: "availability_unverified" }, 503);
+      type R = Record<string, string | null>;
+      const reason = ((others.data ?? []) as R[]).some(r => r.id !== bk.id && ["confirmed", "scheduled"].includes(String(r.status)) && windowsOverlap(slot, { start: r.scheduled_start, end: r.scheduled_end })) ? "booking"
+        : ((blackouts.data ?? []) as R[]).some(r => windowsOverlap(slot, { start: r.start_at, end: r.end_at })) ? "blackout"
+        : ((busy.data ?? []) as R[]).some(r => windowsOverlap(slot, { start: r.starts_at, end: r.ends_at })) ? "calendar" : "";
+      if (reason) return json({ error: "slot_unavailable", reason }, 409);
+      // A test booking is never changed, whatever the caller asks.
+      if (body.simulate === true || isTest) return json({ booking_id: bk.id, status: "pending", simulated: true, would_confirm: true, is_test: isTest });
+      const upd = await db.from("smart_bookings").update({ status: "confirmed", confirmed_at: new Date().toISOString() })
+        .eq("id", bk.id).eq("status", "pending").is("cancelled_at", null).select("id");
+      if (upd.error) return json({ error: "request_failed" }, 500);
+      if (!upd.data?.length) return json({ error: "not_pending" }, 409);
+      try { await db.from("admin_notifications").insert({ type: "signature_booking_confirmed", severity: "info", title: "Visite Signature confirmée",
+        body: "Confirmée par un administrateur. Réf. " + bk.id.slice(0, 8), payload_json: { booking_id: bk.id, confirmed_by: actorId } }); } catch { /* the confirmation itself is saved */ }
+      return json({ booking_id: bk.id, status: "confirmed", simulated: false, is_test: false });
+    }
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user || !(user.email_confirmed_at || user.phone_confirmed_at)) return json({ error: "verified_account_required" }, 401);
 
@@ -61,35 +161,7 @@ Deno.serve(async (req) => {
     const { data: adminRole, error: roleError } = await admin.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").limit(1);
     const adMeasurable = !roleError && !(adminRole ?? []).length && user.app_metadata?.e2e_test !== true;
     const template = "painting_appointment_request";
-    // Internal SMS for a saved request. Never throws; never resends once the provider accepted or the outcome is unknown.
-    async function notifySms(requestId: string, text: string, opts: { retry: boolean; createdAt?: string | null; contractorId?: string; source: string; isTest: boolean; route: string }) {
-      try {
-        const { data: recipient, error: recipientError } = await admin.from("system_settings").select("value").eq("key", "painting_request_sms_to").maybeSingle();
-        const to = !recipientError && typeof recipient?.value === "string" ? recipient.value.trim() : "";
-        if (!/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(to)) return { notification: "not_sent", provider_status: "recipient_not_configured" };
-        const { data: prior, error: priorError } = await admin.from("sms_events_v2").select("status,twilio_sid,error_code")
-          .eq("template_key", template).eq("metadata->>painting_request_id", requestId).limit(20);
-        const created = Date.parse(opts.createdAt ?? "");
-        const decision = paintingSmsDecision(priorError ? null : (prior ?? []), { retry: opts.retry, ageMs: Number.isFinite(created) ? Date.now() - created : 0 });
-        if (!decision.send) return { notification: decision.notification, provider_status: decision.provider_status };
-        const attempt = (prior ?? []).length + 1;
-        if (opts.retry || attempt > 1) {
-          // Atomic claim: concurrent resubmissions cannot both take the same attempt.
-          const claim = await dailyPaintingRequestId(user!.id, "sms-attempt:" + requestId + ":" + attempt, new Date(0));
-          const { error: claimError } = await admin.from("admin_notifications").insert({
-            id: claim, type: "painting_request_sms_retry", severity: "info", title: "Demande peinture — reprise du SMS interne",
-            body: "Tentative " + attempt + " pour la demande " + requestId.slice(0, 8) + ".",
-            payload_json: { request_id: requestId, attempt, is_test: opts.isTest },
-          });
-          if (claimError) return { notification: "unconfirmed", provider_status: claimError.code === "23505" ? "retry_already_claimed" : "retry_claim_failed" };
-        }
-        const result = await sendSms({ to, body: text, message_type: "transactional", template_key: template, attempt_number: attempt,
-          ...(opts.contractorId ? { contractor_id: opts.contractorId } : {}),
-          metadata: { painting_request_id: requestId, source: opts.source, is_test: opts.isTest, route: opts.route } });
-        return result.twilio_sid ? { notification: "provider_accepted", provider_status: result.status || "accepted" }
-          : { notification: "not_sent", provider_status: String(result.error_code || result.status || "failed").slice(0, 60) };
-      } catch { return { notification: "unconfirmed", provider_status: "exception" }; }
-    }
+    const notifySms = (requestId: string, text: string, opts: SmsOpts) => internalSms(admin, user.id, template, requestId, text, opts);
     // Clara (Réno-Bulles) campaign path: the saved request is the caller's own painting lead.
     if (typeof body.lead_id === "string") {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.lead_id)) return json({ error: "invalid_request" }, 400);

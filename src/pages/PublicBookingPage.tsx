@@ -385,6 +385,8 @@ export default function PublicBookingPage() {
       setStep("confirmed");
       toast.success(paintingEstimate ? received : "Rendez-vous confirmé!");
       if (paintingEstimate && data.id) {
+        // Internal notice only: the server picks the recipient and sends at most once per booking.
+        void supabase.functions.invoke("painting-appointment-request", { body: { action: "booking_notice", id: data.id } }).catch(() => undefined);
         try {
           if (hasConsent("analytics")) window.__lovableEvents?.track?.("project.painting_step", {
             flow: "quick", step: "booking_pending", paid: isPaintingAdLanding(new URLSearchParams(window.location.search)), lang
