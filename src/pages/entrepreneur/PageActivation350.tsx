@@ -7,6 +7,7 @@
  * create-checkout-session entry_activation_350 → webhook signé).
  * Le code ?ref est conservé dans l'URL à chaque étape et résolu côté serveur.
  */
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -73,7 +74,7 @@ export default function PageActivation350() {
     <main className="home-light activation-clara-page min-h-screen bg-background pb-28 text-foreground sm:pb-10">
       <Helmet>
         <title>Profil UNPRO — Présence IA 350 $ + taxes, paiement unique | UNPRO</title>
-        <meta name="description" content="Le profil AIPP est un profil professionnel structuré qui aide les outils IA à comprendre votre entreprise. 12 mois de présence IA sur UNPRO, 350 $ + taxes, paiement unique." />
+        <meta name="description" content={`Le profil AIPP est un profil professionnel structuré qui aide les outils IA à comprendre votre entreprise. 12 mois de présence IA sur UNPRO, 350 $ + taxes, paiement unique. ${ACTIVATION_DAILY_COPY.fr.seo}`} />
         <meta name="robots" content="noindex" />
       </Helmet>
 

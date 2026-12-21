@@ -1,5 +1,6 @@
 // Send a prospect SMS (variant A/B/C) via Twilio connector.
 // Admin only. Builds copy from the exact templates in the brief.
+import { ACTIVATION_DAILY_COPY } from "../_shared/activationDaily.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -20,7 +21,7 @@ UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qu
 
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
   }
@@ -33,7 +34,7 @@ Les bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l�
 
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
   }
@@ -43,7 +44,7 @@ UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qu
 
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
 }

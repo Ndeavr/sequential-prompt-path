@@ -1,3 +1,4 @@
+import { ACTIVATION_DAILY_COPY } from "./activationDaily.ts";
 // Link-preview variants for tracked outreach URLs (SMS/email/social).
 // Static pages public/p/<slug>.html carry the OG tags in the initial HTML
 // (readable without JS) and forward humans to /r/<id> via JS, so preview bots
@@ -11,7 +12,7 @@ export const SITE = "https://unpro.ca";
 export type PreviewVariant = { slug: string; lang: "fr" | "en"; title: string; description: string; cta: string; audience: "b2b" | "homeowner" | "neutral" };
 
 export const PREVIEW_VARIANTS: Record<string, PreviewVariant> = {
-  "activation": { slug: "activation", lang: "fr", audience: "b2b", title: "Votre expertise mérite les bons clients", description: "Activez votre profil UNPRO : 12 mois de présence IA UNPRO, 350 $ + taxes, paiement unique.", cta: "Voir mon activation" },
+  "activation": { slug: "activation", lang: "fr", audience: "b2b", title: "Votre expertise mérite les bons clients", description: ACTIVATION_DAILY_COPY.fr.seo, cta: "Voir mon activation" },
   "equipes-ventes": { slug: "equipes-ventes", lang: "fr", audience: "b2b", title: "Des rendez-vous adaptés à votre équipe", description: "Qualification progressive selon la capacité réelle de votre équipe de vente.", cta: "Voir la proposition" },
   "sales-teams-en": { slug: "sales-teams-en", lang: "en", audience: "b2b", title: "Appointments that fit your team", description: "Progressive qualification matched to your sales team's real capacity.", cta: "See the proposal" },
   "thermopompes": { slug: "thermopompes", lang: "fr", audience: "b2b", title: "Plus de projets de thermopompes centrales", description: "Pour les entrepreneurs qui ont déclaré installer des thermopompes centrales.", cta: "Voir l'offre" },

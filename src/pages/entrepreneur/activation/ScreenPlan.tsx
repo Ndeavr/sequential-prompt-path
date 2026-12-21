@@ -3,6 +3,7 @@
  * When Founder slots remain: single Founder card (offre d'entrée 350 $, paiement unique).
  * Otherwise: legacy 3-plan grid.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -211,6 +212,7 @@ export default function ScreenPlan() {
           {selectedPlan ? "Activer ce plan" : "Activer mon profil — 350 $ + taxes"}
           <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
+        {!selectedPlan && <ActivationDailyInline lang="fr" className="mt-2 text-center" />}
       </div>
 
       <StickyMobileCTA

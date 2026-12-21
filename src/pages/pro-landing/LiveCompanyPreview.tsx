@@ -1,3 +1,4 @@
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useSearchParams } from "react-router-dom";
@@ -54,7 +55,7 @@ export default function LiveCompanyPreview({ slug }: { slug: string }) {
           </div>
         </section>
         <section><p role="status" className="text-blue-800 font-semibold">{step===4?"Votre aperçu est prêt":"Création de votre aperçu… "+(step+1)+"/5"}</p><progress className="w-full mt-3" max={4} value={step}/>
-        {step===4 && <div className="mt-6 space-y-4"><h2 className="text-3xl font-bold">Activez votre présence sur UNPRO IA.</h2><div className="grid grid-cols-2 gap-3"><div className="bg-white rounded-xl p-4"><strong className="text-2xl">50 $</strong><p>par mois</p></div><div className="bg-white rounded-xl p-4"><strong className="text-2xl">500 $</strong><p>par année</p></div></div><div className="bg-blue-800 text-white rounded-2xl p-6"><p className="uppercase text-sm tracking-wide">Tarif fondateur</p><p className="text-5xl font-bold mt-2">350 $</p><p className="mt-2">12 mois · Économisez 150 $ sur le tarif annuel.</p><Link to={activationUrl} className="mt-5 block rounded-xl bg-white text-blue-900 text-center font-bold p-4">Activer mon profil — 350 $ + taxes</Link><p className="mt-3 text-xs">Avant taxes. Conditions et disponibilité confirmées avant paiement. Rendez-vous non inclus.</p></div></div>}
+        {step===4 && <div className="mt-6 space-y-4"><h2 className="text-3xl font-bold">Activez votre présence sur UNPRO IA.</h2><div className="grid grid-cols-2 gap-3"><div className="bg-white rounded-xl p-4"><strong className="text-2xl">50 $</strong><p>par mois</p></div><div className="bg-white rounded-xl p-4"><strong className="text-2xl">500 $</strong><p>par année</p></div></div><div className="bg-blue-800 text-white rounded-2xl p-6"><p className="uppercase text-sm tracking-wide">Tarif fondateur</p><p className="text-5xl font-bold mt-2">350 $</p><p className="mt-2">12 mois · Économisez 150 $ sur le tarif annuel.</p><Link to={activationUrl} className="mt-5 block rounded-xl bg-white text-blue-900 text-center font-bold p-4">Activer mon profil — 350 $ + taxes</Link><ActivationDailyInline lang="fr" className="mt-3 text-white" /><p className="mt-3 text-xs">Avant taxes. Conditions et disponibilité confirmées avant paiement. Rendez-vous non inclus.</p></div></div>}
         </section>
       </div>}
     </div>

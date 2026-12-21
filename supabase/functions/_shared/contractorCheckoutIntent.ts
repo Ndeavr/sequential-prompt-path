@@ -9,6 +9,7 @@
  * Un forfait récurrent n'est jamais un défaut : il exige un choix explicite
  * (`explicit_plan_choice: true`). Pur : importable par Deno et Vite.
  */
+import { ACTIVATION_DAILY_CENTS } from "./activationDaily.ts";
 import { PRESENCE_OFFERS } from "./presenceOffers.ts";
 
 export const STANDARD_ACTIVATION_OFFER = "entry_activation_350" as const;
@@ -86,5 +87,5 @@ export function signedSessionPlanCode(
 export function standardActivationSms(firstName: string | null | undefined, url: string): string {
   const o = PRESENCE_OFFERS.launch_12m;
   const name = (firstName ?? "").trim();
-  return `${name ? `${name}, voici` : "Voici"} votre lien pour activer votre profil UNPRO : ${o.subtotal / 100} $ + taxes, paiement unique, ${o.months} mois. Aucun rendez-vous inclus par défaut. ${url}\n— Clara d'UNPRO`;
+  return `${name ? `${name}, voici` : "Voici"} votre lien pour activer votre profil UNPRO : ${o.subtotal / 100} $ + taxes, paiement unique, ${o.months} mois, soit l'équivalent arrondi de 0,${ACTIVATION_DAILY_CENTS} $ par jour (jamais facturé au jour). Aucun rendez-vous inclus par défaut. ${url}\n— Clara d'UNPRO`;
 }

@@ -4,6 +4,7 @@
  * Sits above the role-aware SmartFooter on every public page (via MainLayout).
  */
 
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import { Link } from "react-router-dom";
 import { INTELLIGENCE_HUB_CATEGORIES } from "@/data/intelligenceHubCategories";
 
@@ -28,7 +29,7 @@ const HOMEOWNER_INTELLIGENCE = [
 ];
 
 const CONTRACTOR_GROWTH = [
-  { label: "Activer mon profil",                  to: "/pro/activate" },
+  { label: "Activer mon profil",                  to: "/pro/activate", note: ACTIVATION_DAILY_COPY.fr.short },
   { label: "Pourquoi être recommandé par l'IA",   to: "/pourquoi-unpro" },
   { label: "Comment fonctionne le score AIPP",    to: "/aipp-score" },
   { label: "Rendez-vous exclusifs",               to: "/entrepreneurs" },
@@ -67,6 +68,7 @@ function Column({ title, items }: { title: string; items: { label: string; to: s
             >
               {it.label}
             </Link>
+            {"note" in it && it.note ? <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground" data-testid="footer-activation-note">{it.note as string}</span> : null}
           </li>
         ))}
       </ul>

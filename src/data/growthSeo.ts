@@ -1,6 +1,7 @@
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 export const GROWTH_SEO = {
-  fr: { path: '/croissance', title: 'Objectif 2027 — Calculez la croissance de votre entreprise | UNPRO', description: 'Calculez vos contrats supplémentaires, vos rendez-vous nécessaires et votre cadence mensuelle avec Clara. Préparez votre profil UNPRO à partir de 350 $ + taxes.', heading: 'Jusqu’où voulez-vous faire grandir votre entreprise?', subtitle: 'Calculez votre progression en 30 secondes.' },
-  en: { path: '/en/croissance', title: '2027 Goal — Calculate your business growth | UNPRO', description: 'Calculate additional contracts, required appointments and your monthly pace with Clara. Prepare your UNPRO profile from $350 + tax.', heading: 'How far do you want to grow your business?', subtitle: 'Calculate your progression in 30 seconds.' },
+  fr: { path: '/croissance', title: 'Objectif 2027 — Calculez la croissance de votre entreprise | UNPRO', description: 'Calculez vos contrats supplémentaires, vos rendez-vous nécessaires et votre cadence mensuelle avec Clara. ' + ACTIVATION_DAILY_COPY.fr.seo, heading: 'Jusqu’où voulez-vous faire grandir votre entreprise?', subtitle: 'Calculez votre progression en 30 secondes.' },
+  en: { path: '/en/croissance', title: '2027 Goal — Calculate your business growth | UNPRO', description: 'Calculate additional contracts, required appointments and your monthly pace with Clara. ' + ACTIVATION_DAILY_COPY.en.seo, heading: 'How far do you want to grow your business?', subtitle: 'Calculate your progression in 30 seconds.' },
 };
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export function growthSeoSnapshot(index: string, lang: 'fr' | 'en') {

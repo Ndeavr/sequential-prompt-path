@@ -21,7 +21,7 @@ describe("MMS vocal", () => {
   });
   it("script et corps", () => {
     expect(voiceScript(null).startsWith("Salut! Ici Yanick d'un pro point cé-a.")).toBe(true);
-    expect(mmsBody("https://unpro.ca/x")).toContain("350 $ : https://unpro.ca/x");
+    expect(mmsBody("https://unpro.ca/x")).toContain("paiement unique de 350 $ plus taxes pour 12 mois. https://unpro.ca/x");
     expect(mmsBody("l")).toContain("STOP");
   });
   it("fail-closed : STOP, CASL, gate, cap, pays, sender, média", () => {

@@ -3,6 +3,7 @@
  * Never show unverified scarcity or use the retired untaxed pipeline checkout.
  * The base CAD350/12-month profile does not include guaranteed appointments.
  */
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MessageCircle, ShieldCheck } from "lucide-react";
@@ -44,7 +45,7 @@ export default function SectionFinalCTAFounder(_props: Props) {
           </h2>
           <p className="text-sm text-muted-foreground">
             Identifiez votre entreprise et découvrez son analyse. Offre de base :
-            350 $ CA + taxes applicables par année, pour 12 mois.
+            350 $ CA + taxes applicables, paiement unique pour 12 mois, soit {ACTIVATION_DAILY_COPY.fr.daily} en équivalent arrondi sur 365 jours, jamais facturé au jour.
             Aucun rendez-vous inclus ou garanti dans l'offre de base.
           </p>
         </motion.div>

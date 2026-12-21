@@ -1,6 +1,7 @@
 /**
  * SectionEntrepreneurCTA — Dark sharp glass banner.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { motion } from "framer-motion";
 import { HardHat, ArrowRight, Zap, BarChart3 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -39,6 +40,7 @@ export default function SectionEntrepreneurCTA() {
               >
                 Activer mon profil <ArrowRight className="h-4 w-4" />
               </Link>
+              <ActivationDailyInline lang="fr" className="basis-full" />
             </div>
           </div>
         </motion.div>

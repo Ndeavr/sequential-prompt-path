@@ -7,6 +7,7 @@
  * contractors.public_status (vérification) déterminent l'affichage.
  * Aucun score ni délai de rendez-vous inventé.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
@@ -123,6 +124,7 @@ export default function PageClaimWelcome() {
                     <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} aria-hidden /> {c.refresh}
                   </Button>
                   <Link to="/entrepreneurs/activation-350"><Button size="lg" className="w-full">{c.activate}</Button></Link>
+                  <ActivationDailyInline lang={lang} />
                 </>
               ) : (
                 <Link to="/pro">

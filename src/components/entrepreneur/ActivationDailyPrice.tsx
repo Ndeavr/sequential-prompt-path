@@ -27,3 +27,8 @@ export default function ActivationDailyPrice({ lang, size = "card", headingAs: H
     </div>
   );
 }
+
+/** Condition courte à placer sous un bouton ou un lien « Activer mon profil ». */
+export function ActivationDailyInline({ lang, className }: { lang?: string | null; className?: string }) {
+  return <p data-testid="activation-daily-inline" lang={lang === "en" ? "en" : "fr"} className={cn("text-xs leading-snug opacity-80", className)}>{activationDailyCopy(lang).inline}</p>;
+}

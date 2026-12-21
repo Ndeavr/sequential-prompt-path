@@ -3,6 +3,7 @@
  * Elegant, animated, keyboard-accessible mega menus.
  */
 
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -92,7 +93,7 @@ const megaMenus: Record<string, MegaMenuConfig> = {
       {
         title: "Développer mon entreprise", titleEn: "Grow My Business",
         items: [
-          { to: "/entrepreneurs/creer-mon-profil", label: "Activer mon profil", labelEn: "Activate My Profile", icon: User },
+          { to: "/entrepreneurs/creer-mon-profil", label: "Activer mon profil", labelEn: "Activate My Profile", icon: User, description: ACTIVATION_DAILY_COPY.fr.short, descriptionEn: ACTIVATION_DAILY_COPY.en.short },
           { to: "/entrepreneurs/pages-ia", label: "Pages IA / SEO", labelEn: "AI / SEO Pages", icon: Globe, badge: "PRO" },
           { to: "/entrepreneurs/score-aipp", label: "Score AIPP", icon: Star },
           { to: "/pro/reviews", label: "Avis clients", labelEn: "Client Reviews", icon: MessageSquare },

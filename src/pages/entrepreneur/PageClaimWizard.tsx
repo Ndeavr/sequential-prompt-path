@@ -9,6 +9,7 @@
  *    exact ; aucun nom n'est déduit de l'URL ; sinon 404 honnête.
  * Aucun paiement sur cette page. L'ancien checkout de réclamation est retiré.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect, useMemo } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -195,6 +196,7 @@ export default function PageClaimWizard() {
                 <Link to="/entrepreneurs/activation-350" onClick={() => trackClick("entry_350")} className="block">
                   <Button size="lg" variant="outline" className="w-full">{t.activateCta}</Button>
                 </Link>
+                <ActivationDailyInline lang={t.activateCta.startsWith("See") ? "en" : "fr"} />
               </section>
             ) : (
               <section className="space-y-3 rounded-2xl border border-border bg-card p-6" data-testid="claim-already-attached">

@@ -4,6 +4,7 @@
  * Les anciens forfaits mensuels restent servis à leurs clients historiques ailleurs;
  * ils ne sont plus présentés ici. Montants indicatifs : le serveur fixe le prix réel.
  */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +22,7 @@ export default function SectionPlansPreviewV2({ onTrackCta }: Props) {
         <h2 className="mb-2 text-center font-display text-2xl font-bold text-foreground sm:text-3xl">Votre Présence IA UNPRO</h2>
         <p className="mb-6 text-center text-sm text-muted-foreground">{ENTRY_350.paymentLabel}</p>
         <div className="rounded-xl border border-primary/50 bg-card p-4">
+          <ActivationDailyPrice lang="fr" className="mb-3 text-foreground" />
           <p className="font-display text-lg font-bold text-foreground">Présence IA — Lancement</p>
           <p className="text-sm text-muted-foreground">Profil entrepreneur + 12 mois de Présence IA sur UNPRO</p>
           <p className="mt-2 font-display text-2xl font-extrabold text-foreground">350 $ <span className="text-sm font-normal text-muted-foreground">+ taxes · 12 mois</span></p>

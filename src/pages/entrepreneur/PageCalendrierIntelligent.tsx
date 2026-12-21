@@ -3,6 +3,7 @@
  * The interactive part is a LOCAL illustrative simulation: no network, no booking, no calendar write.
  * Real capabilities linked: /calendar/connect (Google busy-time sharing, Apple send-only subscription).
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -234,6 +235,7 @@ export default function PageCalendrierIntelligent() {
               <h2 className="my-4 text-[30px] font-bold leading-tight tracking-[-.04em] md:text-[40px]">{t.oH}</h2>
               <div className="text-[55px] font-bold leading-tight tracking-[-.05em] md:text-[64px]">350 $ <small className="text-base font-normal tracking-normal" style={{ color: "var(--muted)" }}>{lang === "fr" ? "+ taxes" : "+ tax"}</small></div>
               <p>{t.oSub}</p>
+              <ActivationDailyInline lang={lang} className="mt-2" />
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link className="cta" to={activationHref} data-testid="uci-cta-activation">{t.ctaAct} ↗</Link>
                 {isContractor && <Link className="ghost" to={calendarHref} data-testid="uci-cta-calendar">{t.ctaCal}</Link>}

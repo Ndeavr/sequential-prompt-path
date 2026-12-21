@@ -11,6 +11,11 @@
  */
 
 import { AI_ERA_OUTREACH_COPY } from "./masterOutreachCopy.ts";
+import { ACTIVATION_DAILY_COPY } from "./activationDaily.ts";
+
+/** Présentation « par jour » de l'activation, identique au site. */
+const DAILY = ACTIVATION_DAILY_COPY.fr;
+export const OFFER_DAILY_LINE = `${DAILY.headline} : ${DAILY.daily}. ${DAILY.payment} ${DAILY.note}`;
 
 const AI_ERA = AI_ERA_OUTREACH_COPY.fr;
 
@@ -69,7 +74,7 @@ export function escapeOfferHtml(value: string): string {
 
 /** Plain text mirrors the base offer; a separate server quote remains separate. */
 export function emailText(businessName: string, link: string): string {
-  return `Bonjour ${nm(businessName, 80)},\n\n${AI_ERA.hook}\n${AI_ERA.mechanism}\n${AI_ERA.outcome} ${AI_ERA.welcome}\n\n${OFFER.headline}.\n${OFFER.payment_note}\n${OFFER.disclaimer}\n\n${OFFER.cta} : ${link}\n\nClara d'UNPRO`;
+  return `Bonjour ${nm(businessName, 80)},\n\n${AI_ERA.hook}\n${AI_ERA.mechanism}\n${AI_ERA.outcome} ${AI_ERA.welcome}\n\n${OFFER_DAILY_LINE}\n\n${OFFER.headline}.\n${OFFER.payment_note}\n${OFFER.disclaimer}\n\n${OFFER.cta} : ${link}\n\nClara d'UNPRO`;
 }
 
 export function emailHtml(businessName: string, link: string): string {
@@ -86,6 +91,7 @@ export function emailHtml(businessName: string, link: string): string {
             <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px 0;color:#111;">${AI_ERA.hook}</h1>
             <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">Bonjour ${name},</p>
             <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">${AI_ERA.mechanism} ${AI_ERA.outcome} ${AI_ERA.welcome}</p>
+            <p style="font-size:16px;line-height:1.4;margin:0 0 16px 0;"><strong>${DAILY.headline}</strong><br /><strong style="font-size:28px;line-height:1.2;">${DAILY.daily}</strong><br /><strong>${DAILY.payment}</strong><br /><span style="font-size:13px;color:#444;">${DAILY.note}</span></p>
             <p style="font-size:16px;line-height:1.55;margin:0 0 16px 0;">${OFFER.headline}. ${OFFER.payment_note}</p>
             <p style="font-size:14px;line-height:1.55;margin:0 0 24px 0;color:#444;">Aucun rendez-vous n'est inclus par défaut ni garanti. Des rendez-vous ne sont offerts que par une entente distincte, au prix confirmé avant tout paiement.</p>
             <p style="margin:0 0 24px 0;">

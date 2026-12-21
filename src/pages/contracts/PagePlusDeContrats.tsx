@@ -3,6 +3,7 @@
  * Le CTA réutilise l'entrée entrepreneur canonique (attribution conservée,
  * source=facebook_public_requests); prix et RDV viennent du parcours existant.
  */
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -24,7 +25,7 @@ export const PDC_SOURCE = "facebook_public_requests";
 const C = {
   fr: {
     title: "Plus de contrats, moins de soumissions perdues | UNPRO",
-    description: "Un seul projet attire des dizaines d’entrepreneurs dans les groupes publics. Avec Clara, les clients compatibles viennent à vous. Profil + 12 mois de présence IA : 350 $ + taxes.",
+    description: "Un seul projet attire des dizaines d’entrepreneurs dans les groupes publics. Avec Clara, les clients compatibles viennent à vous. Profil + 12 mois de présence IA. " + ACTIVATION_DAILY_COPY.fr.seo,
     other: "English", illus: "Illustration fictive", group: "Rénovation résidentielle",
     post: "Bonjour! On cherche quelqu’un pour refaire notre salle de bain au complet. Des recommandations?",
     comments: ["Je peux passer cette semaine!", "Envoyez-moi un message privé 👍", "On fait ça depuis 15 ans, MP", "Disponible pour une soumission", "Je vous texte mon numéro", "Regardez notre page!", "Moi aussi je suis dispo", "Prix compétitifs, écrivez-moi"],
@@ -41,7 +42,7 @@ const C = {
   },
   en: {
     title: "More contracts, fewer lost quotes | UNPRO",
-    description: "One project draws dozens of contractors in public groups. With Clara, compatible clients come to you. Profile + 12 months of AI presence: $350 + taxes.",
+    description: "One project draws dozens of contractors in public groups. With Clara, compatible clients come to you. Profile + 12 months of AI presence. " + ACTIVATION_DAILY_COPY.en.seo,
     other: "Français", illus: "Fictional illustration", group: "Home renovation",
     post: "Hi! We’re looking for someone to redo our whole bathroom. Any recommendations?",
     comments: ["I can come by this week!", "Send me a DM 👍", "15 years doing this, DM me", "Available for a quote", "Texting you my number", "Check out our page!", "Me too, available", "Competitive prices, message me"],
