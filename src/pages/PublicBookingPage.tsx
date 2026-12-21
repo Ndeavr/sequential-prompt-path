@@ -1,6 +1,7 @@
+import { PUBLIC_PHONE } from "@/config/publicContact";
 import { prepareReceipt } from "@/lib/directPaintingReceipt";
 import { hasConsent } from "@/lib/cookieConsent";
-import { isPaintingAdLanding } from "@/lib/paintingCampaign";
+import { measurePaintingCall, isPaintingAdLanding } from "@/lib/paintingCampaign";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -430,7 +431,10 @@ export default function PublicBookingPage() {
   }
 
   const currentStepIndex = PROGRESS_STEPS.indexOf(step);
-  const display = requestedContractorDisplay(contractor);
+  const originalDisplay = requestedContractorDisplay(contractor);
+  const display = contractor.slug === "la-boite-a-outils"
+    ? { ...originalDisplay, phone: PUBLIC_PHONE.e164, phoneDisplay: PUBLIC_PHONE.display }
+    : originalDisplay;
   const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
   const googleMapsUrl = validatedGoogleMapsUrl(contractor.google_business_url);
   const showGoogleReviews = ["isolation-solution-royal", "la-boite-a-outils"].includes(contractor.slug ?? "")
@@ -443,7 +447,9 @@ export default function PublicBookingPage() {
         <meta name="description" content={`Prenez rendez-vous avec ${contractor.business_name}. Réservation intelligente et rapide.`} />
       </Helmet>
 
-      <div className="min-h-screen bg-background pb-20 md:pb-0">
+      <div className="min-h-screen bg-background pb-20 md:pb-0"
+        onClickCapture={event => measurePaintingCall(event.target,
+          slug === "la-boite-a-outils" && isPaintingAdLanding(new URLSearchParams(window.location.search)) && hasConsent("marketing"))}>
         {/* Header */}
         <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/40">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
@@ -623,8 +629,8 @@ export default function PublicBookingPage() {
                           {pageStart+3<slots.length && <Button className="w-full" onClick={()=>setPageStart(pageStart+3)}>Choisir une autre date</Button>}
                           {pageStart>0 && <Button variant="ghost" onClick={()=>setPageStart(pageStart-3)}>Dates précédentes</Button>}
                         </>)}
-                      {!isLoadingSlots && (routeError || !slots.length) && contractor.phone &&
-                        <a className="block underline" href={`tel:${contractor.phone}`}>Appeler pour prendre rendez-vous</a>}
+                      {!isLoadingSlots && (routeError || !slots.length) && display.phone &&
+                        <a className="block underline" href={`tel:${display.phone}`}>Appeler pour prendre rendez-vous</a>}
                     </>}
                   </section>
                 ) : (
