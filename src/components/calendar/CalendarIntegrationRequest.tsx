@@ -93,7 +93,7 @@ export default function CalendarIntegrationRequest({ surface = "calendar_hub" }:
   return (
     <div className="space-y-3 rounded-xl border border-border/50 bg-background/50 p-4">
       {step === "closed" && (
-        <Button variant="outline" className="w-full h-11" onClick={() => setStep("software")}>
+        <Button variant="outline" className="w-full h-auto min-h-11" onClick={() => setStep("software")}>
           Mon agenda est dans un CRM ou une autre plateforme
         </Button>
       )}
