@@ -1,10 +1,11 @@
+import "@/clara-calendar.css";
 /**
  * Floating Alex help bubble for booking pages.
  * Appears as a small pulsing orb that expands on tap.
  */
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, X, Sparkles } from "lucide-react";
+import { X, Sparkles } from "lucide-react";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 
 interface AlexBookingBubbleProps {
@@ -50,13 +51,14 @@ export function AlexBookingBubble({ contextHint }: AlexBookingBubbleProps) {
 
       <motion.button
         onClick={() => setOpen(!open)}
-        className="w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center"
+        aria-label="Clara" aria-expanded={open}
+        className="clara-orb w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         animate={open ? {} : { boxShadow: ["0 0 0 0 hsl(var(--primary) / 0.3)", "0 0 0 8px hsl(var(--primary) / 0)", "0 0 0 0 hsl(var(--primary) / 0.3)"] }}
         transition={open ? {} : { duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
       >
-        {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+        {open ? <X className="w-5 h-5" /> : <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M9 8v5m14-5v5M8 19q8 10 16 0"/></svg>}
       </motion.button>
     </div>
   );

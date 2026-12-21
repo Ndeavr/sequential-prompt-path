@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 import { useState } from "react";
 import { Check, Sparkles, Zap, Clock, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -100,9 +101,10 @@ export function RankedTimeSlotGrid({ slots, selectedSlot, onSelect }: RankedTime
               return (
                 <button
                   key={i}
+                  aria-pressed={isSelected}
                   onClick={() => onSelect(slot)}
                   className={cn(
-                    "relative rounded-xl border p-3 text-left transition-all duration-150",
+                    "clara-slot relative rounded-xl border p-3 text-left transition-all duration-150",
                     "hover:border-primary/40 hover:shadow-sm",
                     isSelected
                       ? "border-primary bg-primary/5 ring-2 ring-primary/20"

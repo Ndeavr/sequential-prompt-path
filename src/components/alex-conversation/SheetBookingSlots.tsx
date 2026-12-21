@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Calendar, Check, ArrowRight } from "lucide-react";
@@ -18,7 +19,7 @@ export default function SheetBookingSlots({ open, onClose, contractor, slots, on
 
   return (
     <Sheet open={open} onOpenChange={v => !v && onClose()}>
-      <SheetContent side="bottom" className="rounded-t-2xl max-h-[70vh] bg-card border-border/60">
+      <SheetContent side="bottom" className="clara-paper rounded-t-2xl max-h-[70vh] bg-card border-border/60">
         <SheetHeader className="pb-3">
           <SheetTitle className="text-base font-display flex items-center gap-2">
             <Calendar className="w-4 h-4 text-primary" />
@@ -33,7 +34,8 @@ export default function SheetBookingSlots({ open, onClose, contractor, slots, on
               <button
                 key={slot.id}
                 onClick={() => setSelected(slot.id)}
-                className={`w-full text-left text-sm py-3 px-4 rounded-xl border transition-all flex items-center justify-between ${
+                aria-pressed={selected === slot.id}
+                className={`clara-slot w-full text-left text-sm py-3 px-4 rounded-xl border transition-all flex items-center justify-between ${
                   selected === slot.id
                     ? "border-primary bg-primary/10 text-primary font-semibold"
                     : "border-border/60 text-foreground hover:bg-muted/30"
@@ -48,7 +50,7 @@ export default function SheetBookingSlots({ open, onClose, contractor, slots, on
         {selectedSlot && (
           <button
             onClick={() => onConfirm(selectedSlot)}
-            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5 mb-4"
+            className="clara-submit w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5 mb-4"
           >
             Confirmer le rendez-vous <ArrowRight className="w-4 h-4" />
           </button>

@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 import { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -106,10 +107,11 @@ export function DateSelector({
           return (
             <button
               key={i}
+              aria-pressed={selected}
               disabled={!available}
               onClick={() => available && onSelect(day)}
               className={cn(
-                "relative aspect-square rounded-xl flex items-center justify-center text-body transition-all",
+                "clara-day relative aspect-square rounded-xl flex items-center justify-center text-body transition-all",
                 available
                   ? "hover:bg-primary/10 cursor-pointer"
                   : "opacity-30 cursor-not-allowed",

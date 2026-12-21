@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 /**
  * PanelAlexBookingScheduler — Inline slot picker in chat.
  */
@@ -28,8 +29,8 @@ export default function PanelAlexBookingScheduler({ data, onConfirm }: Props) {
     const slot = data.slots.find(s => s.id === selectedId);
     return (
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="rounded-2xl border border-green-500/20 bg-green-500/5 p-4 text-center">
-        <Check className="h-6 w-6 text-green-500 mx-auto mb-2" />
+        className="clara-paper bg-green-500/5 p-4 text-center">
+        <Check className="clara-check h-16 w-16 p-3 mx-auto mb-2" />
         <p className="text-sm font-medium text-foreground">Rendez-vous confirmé</p>
         <p className="text-xs text-muted-foreground mt-1">{data.contractorName} · {slot?.label}</p>
       </motion.div>
@@ -38,7 +39,7 @@ export default function PanelAlexBookingScheduler({ data, onConfirm }: Props) {
 
   return (
     <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-      className="rounded-2xl border border-border/50 bg-card/80 backdrop-blur-sm p-4 space-y-3">
+      className="clara-paper bg-card/80 backdrop-blur-sm p-4 space-y-3">
       <div className="flex items-center gap-2">
         <Calendar className="h-4 w-4 text-primary" />
         <h4 className="text-sm font-semibold text-foreground">
@@ -51,7 +52,8 @@ export default function PanelAlexBookingScheduler({ data, onConfirm }: Props) {
           <button
             key={slot.id}
             onClick={() => setSelectedId(slot.id)}
-            className={`rounded-xl border p-2.5 text-left transition-all ${
+            aria-pressed={selectedId === slot.id}
+            className={`clara-slot rounded-xl border p-2.5 text-left transition-all ${
               selectedId === slot.id
                 ? "border-primary bg-primary/5 ring-1 ring-primary/20"
                 : "border-border/50 bg-background/50 hover:border-primary/30"
@@ -68,7 +70,7 @@ export default function PanelAlexBookingScheduler({ data, onConfirm }: Props) {
       <Button
         onClick={handleConfirm}
         disabled={!selectedId}
-        className="w-full h-9 text-sm"
+        className="clara-submit w-full h-9 text-sm"
         size="sm"
       >
         Confirmer le rendez-vous

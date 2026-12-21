@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 /**
  * Mobile sticky summary bar that appears at the bottom
  * once the user has selected enough booking details.
@@ -51,7 +52,7 @@ export function BookingStickySummary({
                   {timeLabel && <span>· {timeLabel}</span>}
                 </div>
               </div>
-              <Button size="sm" className="gap-1 flex-shrink-0" onClick={onContinue}>
+              <Button size="sm" className="clara-submit gap-1 flex-shrink-0" onClick={onContinue}>
                 {ctaLabel}
                 <ArrowRight className="w-3.5 h-3.5" />
               </Button>
