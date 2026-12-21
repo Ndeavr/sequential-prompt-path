@@ -1,3 +1,4 @@
+import "@/clara-calendar.css";
 import { CheckCircle2, Calendar, Clock, MapPin, Phone, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -28,7 +29,7 @@ export function BookingConfirmationCard({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="rounded-2xl border border-success/20 bg-gradient-to-b from-success/5 to-card overflow-hidden"
+      className="clara-paper overflow-hidden"
     >
       {/* Success header */}
       <div className="p-6 text-center">
@@ -36,9 +37,9 @@ export function BookingConfirmationCard({
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-          className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4"
+          className="w-16 h-16 clara-check flex items-center justify-center mx-auto mb-4"
         >
-          <CheckCircle2 className="w-8 h-8 text-success" />
+          <CheckCircle2 className="w-8 h-8 text-white" />
         </motion.div>
 
         <h2 className="text-section text-foreground">Rendez-vous confirmé!</h2>
@@ -62,7 +63,7 @@ export function BookingConfirmationCard({
 
           <div className="flex items-center gap-3">
             <Clock className="w-4 h-4 text-muted-foreground" />
-            <span className="text-body text-foreground">{time}</span>
+            <span className="text-lg font-bold text-[#00695e]">{time}</span>
           </div>
 
           {address && (
