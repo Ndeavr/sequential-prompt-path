@@ -596,16 +596,37 @@ export default function PublicBookingPage() {
 
                 {simpleTimes ? (
                   <section className="grid gap-3 rounded-2xl border bg-card p-4">
-                    {!isLoadingSlots && slots.slice(pageStart,pageStart+3).map(slot => (
-                      <Button key={slot.start.toISOString()} variant="outline"
-                        className="min-h-16 h-auto justify-between gap-2 rounded-xl px-3 py-3 text-left whitespace-normal"
-                        onClick={() => handleSelectSlot(slot)}>
-                        <span className="first-letter:uppercase">{slot.start.toLocaleDateString(lang === "en" ? "en-CA" : "fr-CA",
-                          {timeZone:"America/Toronto",weekday:"long",day:"numeric",month:"long"})}</span>
-                        <strong className="shrink-0 text-lg">{slot.start.toLocaleTimeString(lang === "en" ? "en-CA" : "fr-CA",
-                          {timeZone:"America/Toronto",hour:"2-digit",minute:"2-digit"}).replace(/ h 00$/, " h")}</strong>
-                      </Button>
-                    ))}
+                    {!isLoadingSlots && slots.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {slots.slice(pageStart, pageStart + 3).map(slot => {
+                          const locale = lang === "en" ? "en-CA" : "fr-CA";
+                          const timeZone = "America/Toronto";
+                          const start = slot.start;
+                          const time = start.toLocaleTimeString(locale, {
+                            timeZone, hour: "numeric", minute: "2-digit",
+                          }).replace(/ h 00$/, " h").replace(":00", "");
+                          return (
+                            <button key={start.toISOString()} type="button"
+                              aria-label={start.toLocaleString(locale, { timeZone, dateStyle: "full", timeStyle: "short" })}
+                              className="group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-primary/30 bg-background px-1 pb-1 pt-3 shadow-sm hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition motion-safe:active:scale-95"
+                              onClick={() => handleSelectSlot(slot)}>
+                              <span className="text-xs font-semibold capitalize text-muted-foreground">
+                                {start.toLocaleDateString(locale, { timeZone, weekday: "short" })}
+                              </span>
+                              <span className="text-2xl font-bold leading-none tabular-nums">
+                                {start.toLocaleDateString(locale, { timeZone, day: "numeric" })}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {start.toLocaleDateString(locale, { timeZone, month: "short" })}
+                              </span>
+                              <strong className="mt-1 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground group-hover:bg-primary/90 sm:text-base">
+                                {time}
+                              </strong>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     {!isLoadingSlots && !slots.length && <p role="status">{routeError
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
