@@ -15,14 +15,16 @@ async function load() {
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); delete (window as unknown as { oaiq?: unknown }).oaiq; });
 
 describe("ChatGPT pixel conversions for the painting campaign", () => {
-  it("lead_created fires for a real saved request on any follow-up route, even while the internal SMS is pending", async () => {
+  it("lead_created requires an accepted SMS on the follow-up route", async () => {
     const { mod, measures } = await load();
-    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", route: "unpro", is_test: false, ad_measurable: true, notification: "not_sent" }, true)).toBe(true);
+    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", route: "unpro", is_test: false, ad_measurable: true, notification: "not_sent" }, true)).toBe(false);
+    expect(measures()).toEqual([]);
+    expect(mod.measurePaintingRequest({ request_id: ID, status: "pending", route: "unpro", is_test: false, ad_measurable: true, notification: "provider_accepted", provider_status: "sent" }, true)).toBe(true);
     expect(measures()).toEqual([["measure", "lead_created", { type: "customer_action" }, { event_id: "painting-request:" + ID }]]);
   });
   it("lead_created is deduplicated across resubmissions and reloads", async () => {
     const first = await load();
-    const saved = { request_id: ID, status: "pending", is_test: false, ad_measurable: true };
+    const saved = { request_id: ID, status: "pending", is_test: false, ad_measurable: true, notification: "provider_accepted", provider_status: "queued" };
     expect(first.mod.measurePaintingRequest(saved, true)).toBe(true);
     expect(first.mod.measurePaintingRequest({ ...saved, duplicate: true }, true)).toBe(false);
     const reloaded = await load();
