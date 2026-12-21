@@ -1,0 +1,55 @@
+:root {
+  --clara-paper: #eff9ff;
+  --clara-ink: #091932;
+  --clara-mint: #55ebd6;
+  --clara-slot: #deebfa;
+  --clara-success: #00a894;
+}
+.clara-night {
+  background: radial-gradient(1px 1px at 18px 28px,#ffffff55,transparent) 0 0/89px 113px,
+    radial-gradient(ellipse at top right,#302969,transparent 65%),linear-gradient(#09152e,#102e56,#061127);
+}
+.clara-paper {
+  --foreground: 218 69% 12%;
+  --muted-foreground: 215 26% 35%;
+  --primary: 218 69% 12%;
+  --primary-foreground: 0 0% 100%;
+  --card: 202 100% 97%;
+  --muted: 211 74% 93%;
+  color: var(--clara-ink);
+  background: var(--clara-paper) !important;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 32px #0516341a;
+}
+button.clara-slot, button.clara-submit {
+  min-height: 44px;
+  background: var(--clara-slot);
+  color: var(--clara-ink);
+  border-radius: 1.1rem;
+  border-color: transparent;
+}
+button.clara-submit { background: var(--clara-ink); color: white }
+button.clara-slot[aria-pressed=true],button.clara-day[aria-pressed=true],
+.clara-paper button[aria-selected=true]:not(.day-range-middle) {
+  color: var(--clara-ink);
+  background: var(--clara-mint);
+  font-weight: 700;
+}
+button.clara-day,.clara-paper button[aria-selected=true] { border-radius: 50% }
+button.clara-slot:focus-visible,button.clara-day:focus-visible { outline: 2px solid #3659ce; outline-offset: 2px }
+button.clara-orb {
+  background: radial-gradient(circle at 27% 15%,white,transparent 13%),radial-gradient(circle,#263194,#4859e7 63%,#bbdfff);
+  outline: 1px solid var(--clara-mint);
+  outline-offset: 3px;
+}
+.clara-check {
+  background: var(--clara-success);
+  color: white;
+  border-radius: 50%;
+  box-shadow: -54px -16px 0 -29px #9582eb, 53px -22px 0 -29px #ffca72, -31px -38px 0 -29px var(--clara-mint);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .clara-check { animation: clara-arrive .42s ease-out }
+  button.clara-slot:active { transform: scale(.97) }
+}
+@keyframes clara-arrive { from { opacity: 0; transform: scale(.7) } 75% { transform: scale(1.06) } }
