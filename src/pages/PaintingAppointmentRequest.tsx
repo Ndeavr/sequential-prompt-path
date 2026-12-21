@@ -154,6 +154,11 @@ export default function PaintingAppointmentRequest() {
     <section className="mx-auto max-w-lg space-y-5">
       <div className="flex justify-between items-center"><span className="font-semibold">UNPRO · Clara</span><Button type="button" variant="outline" size="sm" onClick={() => setEn(!en)}>{en ? "FR" : "EN"}</Button></div>
       <h1 className="text-2xl font-bold">{t("Peinture intérieure", "Interior painting")}</h1>
+      {!result && (
+        <a href="sms:+14503286776" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+          {t("Par texto (450) 328-6776", "Text (450) 328-6776")}
+        </a>
+      )}
       {!result && step === 2 && <p>{t("Si La Boîte à Outils ne peut pas prendre votre projet, UNPRO fera le suivi.", "If La Boîte à Outils cannot take your project, UNPRO will follow up.")}</p>}
       {result ? <div className="rounded-xl border p-5 space-y-2" role="status">
         <h2 className="font-semibold">{result === "owner" ? t("Demande reçue par UNPRO", "UNPRO received your request") : result === "sent" ? t("Demande transmise", "Request sent") : t("Demande enregistrée", "Request saved")}</h2>
@@ -186,7 +191,7 @@ export default function PaintingAppointmentRequest() {
           </> : <>
             <p>{city}</p>
             <Label htmlFor="paint-rooms">{t("Quelles pièces souhaitez-vous faire peindre?", "Which rooms would you like painted?")}</Label>
-            <Textarea id="paint-rooms" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
+            <Textarea id="paint-rooms" autoFocus className="border-2 border-blue-600 caret-blue-700 focus-visible:ring-blue-600" required maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} />
             <Button type="button" variant="outline" onClick={() => setStep(0)}>{t("Retour", "Back")}</Button>
           </>}
           <Button type="submit" className="w-full min-h-11 rounded-full" disabled={step === 1 && !description.trim()}>{t("Continuer", "Continue")}</Button>
