@@ -1,13 +1,13 @@
 /**
- * /rdv/confirmation and /rdv/agenda — read-only pages opened from the client's confirmation SMS.
- * Nothing is changed by opening them: the state is read with a POST the server validates.
+ * /rdv/confirmation — read-only page opened from the single link of the client's confirmation SMS.
+ * The calendar choices (Google, .ics) sit right under the visit details. Nothing is changed by opening it: the state is read with a POST the server validates.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { CalendarCheck2 } from "lucide-react";
+import { CalendarCheck2, CalendarPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { buildSignatureIcs, readSignatureLinkToken, signatureGoogleCalendarUrl, type SignatureLinkKind, type SignatureVisit } from "@/lib/signatureLink";
+import { buildSignatureIcs, readSignatureLinkToken, signatureGoogleCalendarUrl, type SignatureVisit } from "@/lib/signatureLink";
 
 type Visit = SignatureVisit & { timezone: string };
 const COPY = {
@@ -32,7 +32,9 @@ const COPY = {
 } as const;
 type Reason = keyof typeof COPY["fr"]["errors"];
 
-export default function PageSignatureAppointmentLink({ kind }: { kind: SignatureLinkKind }) {
+export default function PageSignatureAppointmentLink() {
+  const kind = "confirmation" as const;
+  const [choices, setChoices] = useState(false);
   const [visit, setVisit] = useState<Visit | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -42,7 +44,7 @@ export default function PageSignatureAppointmentLink({ kind }: { kind: Signature
 
   useEffect(() => {
     let active = true;
-    setVisit(null); setReason(null);
+    setVisit(null); setReason(null); setChoices(false);
     const token = readSignatureLinkToken(kind);
     if (!token) { setReason("invalid"); return; }
     (async () => {
@@ -65,7 +67,7 @@ export default function PageSignatureAppointmentLink({ kind }: { kind: Signature
     return { date: new Date(visit.start).toLocaleDateString(locale, { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" }),
       time: hour(visit.start) + " – " + hour(visit.end) };
   }, [visit, lang]);
-  const icsHref = visit && kind === "calendar" && visit.uid ? "data:text/calendar;charset=utf-8," + encodeURIComponent(buildSignatureIcs(visit)) : "";
+  const icsHref = visit && visit.uid ? "data:text/calendar;charset=utf-8," + encodeURIComponent(buildSignatureIcs(visit)) : "";
 
   return (
     <main lang={lang} className="min-h-screen bg-background text-foreground flex items-start justify-center px-4 py-10">
@@ -92,9 +94,14 @@ export default function PageSignatureAppointmentLink({ kind }: { kind: Signature
             </dl>
             {icsHref && (
               <div className="mt-6 space-y-3">
-                <h2 className="text-lg font-semibold">{t.add}</h2>
-                <Button asChild className="min-h-12 w-full"><a href={signatureGoogleCalendarUrl(visit)} target="_blank" rel="noopener noreferrer">{t.google}</a></Button>
+                <Button type="button" className="min-h-12 w-full bg-blue-600 text-base font-semibold text-white hover:bg-blue-700" aria-expanded={choices}
+                  aria-controls="signature-calendar-choices" onClick={() => setChoices(open => !open)}>
+                  <CalendarPlus className="mr-2 h-5 w-5" aria-hidden="true" />{t.add}
+                </Button>
+                {choices && <div id="signature-calendar-choices" className="space-y-3">
+                <Button asChild variant="outline" className="min-h-12 w-full"><a href={signatureGoogleCalendarUrl(visit)} target="_blank" rel="noopener noreferrer">{t.google}</a></Button>
                 <Button asChild variant="outline" className="min-h-12 w-full"><a href={icsHref} download="rendez-vous-unpro.ics">{t.ics}</a></Button>
+                </div>}
               </div>
             )}
             <p className="mt-6 text-sm text-muted-foreground">{t.note}</p>

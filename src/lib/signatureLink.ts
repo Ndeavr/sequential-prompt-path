@@ -1,8 +1,8 @@
-// Private client links for a confirmed Signature visit (/rdv/confirmation#token, /rdv/agenda#token).
+// Private client links for a confirmed Signature visit (/rdv/confirmation#token).
 // The token travels in the URL fragment only: it is moved to tab memory and removed from the address
 // before any page tracking starts, so it never reaches server logs, analytics or referrers.
-export type SignatureLinkKind = "confirmation" | "calendar";
-const PATHS: Record<string, SignatureLinkKind> = { "/rdv/confirmation": "confirmation", "/rdv/agenda": "calendar" };
+export type SignatureLinkKind = "confirmation";
+const PATHS: Record<string, SignatureLinkKind> = { "/rdv/confirmation": "confirmation" };
 const key = (kind: SignatureLinkKind) => "unpro_rdv_link_" + kind;
 const valid = (v: string | null): v is string => !!v && /^[A-Za-z0-9_-]{20}$/.test(v);
 

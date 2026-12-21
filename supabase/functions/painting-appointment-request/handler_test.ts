@@ -266,7 +266,7 @@ Deno.test("Client confirmation: one SMS to the client's own number after the rea
   const confirm = (extra: Row = {}) => call({ action: "signature_confirm", id, confirm: true, ...extra });
   const booking = () => store.smart_bookings.find(r => r.id === id)!;
   const rec = () => (store.signature_booking_confirmations ?? [])[0];
-  const tokens = (text: string) => [text.match(/rdv\/confirmation#([\w-]{20})/)![1], text.match(/rdv\/agenda#([\w-]{20})/)![1]];
+  const tokenOf = (text: string) => text.match(/rdv\/confirmation#([\w-]{20})$/)![1];
   signatureCompany = { id: cid, slug: "la-boite-a-outils" };
 
   // Simulation and the Joe Test booking: no claim, no SMS, no change.
@@ -285,24 +285,23 @@ Deno.test("Client confirmation: one SMS to the client's own number after the rea
   assertEquals((await confirm()).status, 409);
   assertEquals(twilioBodies.length, 1, "exactly one client SMS");
   const text = twilioBodies[0];
-  assert(text.startsWith("UNPRO — Votre rendez-vous avec La Boîte à Outils est confirmé pour le mardi 14 juillet à 13 h. Voir ma confirmation sur UNPRO : https://unpro.ca/rdv/confirmation#"), text.slice(0, 120));
-  assert(/ Ajouter à mon agenda : https:\/\/unpro\.ca\/rdv\/agenda#[\w-]{20}$/.test(text));
+  assert(text.startsWith("UNPRO — Votre rendez-vous avec La Boîte à Outils est confirmé pour le mardi 14 juillet à 13 h. Voir mon rendez-vous : https://unpro.ca/rdv/confirmation#"), text.slice(0, 120));
+  assertEquals([(text.match(/https:\/\//g) ?? []).length, /agenda|calendar/i.test(text)], [1, false], "one link, no calendar link");
   assert(!text.includes(id) && !/Client|R.el|514|0142/.test(text), "no personal data or raw id");
-  const [view, cal] = tokens(text);
-  assert(view !== cal);
+  const view = tokenOf(text);
   const sms = smsRows().filter(r => r.template_key === "signature_booking_confirmed_client");
   assertEquals([sms.length, sms[0].normalized_phone, sms[0].message_type], [1, "+15145550142", "transactional"]);
   // Tokens are nowhere in clear in what the server stores.
   const stored = JSON.stringify(store);
-  assert(!stored.includes(view) && !stored.includes(cal), "tokens never journaled in clear");
+  assert(!stored.includes(view), "token never journaled in clear");
   assertEquals([rec().sms_status, rec().language], ["provider_accepted", "fr"]);
 
   // Links: each token opens only its own page; the page data holds no personal data and no booking id.
   const link = (kind: string, token: string) => call({ action: "signature_link", kind, token });
-  const v = (await link("confirmation", view)).data, c = (await link("calendar", cal)).data;
-  assertEquals([v.valid, v.status, v.company, v.start, v.end, v.timezone, v.uid], [true, "confirmed", "La Boîte à Outils", start, end, "America/Toronto", undefined]);
+  const v = (await link("confirmation", view)).data, c = (await link("confirmation", view)).data;
+  assertEquals([v.valid, v.status, v.company, v.start, v.end, v.timezone], [true, "confirmed", "La Boîte à Outils", start, end, "America/Toronto"]);
   assertEquals([c.valid, c.start, c.end], [true, start, end]);
-  assert(/^rdv-[0-9a-f]{32}@unpro\.ca$/.test(c.uid) && c.uid === (await link("calendar", cal)).data.uid, "stable UID");
+  assert(/^rdv-[0-9a-f]{32}@unpro\.ca$/.test(c.uid) && c.uid === v.uid, "stable UID");
   assert(!/Client|514|0142/.test(JSON.stringify([v, c])) && !JSON.stringify([v, c]).includes(id));
   assertEquals((await link("calendar", view)).data, { valid: false, reason: "invalid" });
   assertEquals((await link("confirmation", "x".repeat(20))).data.reason, "invalid");
@@ -314,15 +313,15 @@ Deno.test("Client confirmation: one SMS to the client's own number after the rea
   booking().scheduled_start = "2099-07-14T18:00:00.000Z";
   assertEquals((await link("confirmation", view)).data.reason, "changed");
   booking().scheduled_start = start; booking().status = "cancelled";
-  assertEquals((await link("calendar", cal)).data.reason, "cancelled");
+  assertEquals((await link("confirmation", view)).data.reason, "cancelled");
   booking().status = "confirmed"; rec().expires_at = new Date(Date.now() - 1000).toISOString();
   assertEquals((await link("confirmation", view)).data.reason, "expired");
 
   // English when known.
   seed({ client_language: "en" });
   await confirm();
-  assert(twilioBodies[0].startsWith("UNPRO — Your appointment with La Boîte à Outils is confirmed for Tuesday, July 14 at 1:00 p.m. View my confirmation on UNPRO: https://unpro.ca/rdv/confirmation#"), twilioBodies[0].slice(0, 130));
-  assert(twilioBodies[0].includes(" Add to my calendar: https://unpro.ca/rdv/agenda#"));
+  assert(twilioBodies[0].startsWith("UNPRO — Your appointment with La Boîte à Outils is confirmed for Tuesday, July 14 at 1:00 p.m. View my appointment: https://unpro.ca/rdv/confirmation#"), twilioBodies[0].slice(0, 130));
+  assert(/^[^#]*#[\w-]{20}$/.test(twilioBodies[0]) && !/calendar|agenda/i.test(twilioBodies[0]), "one link in English too");
 
   // SMS failures never undo the confirmation; the admin gets an explicit status.
   const cases: [string, () => void, string, string | RegExp][] = [

@@ -105,11 +105,10 @@ export function signatureWhen(startIso: string, lang: "fr" | "en"): string {
     " à " + hour + " h" + (minute === "00" ? "" : " " + minute);
 }
 export const signatureViewLink = (token: string) => "https://unpro.ca/rdv/confirmation#" + token;
-export const signatureCalendarLink = (token: string) => "https://unpro.ca/rdv/agenda#" + token;
-export function signatureClientSms(startIso: string, lang: "fr" | "en", viewToken: string, calendarToken: string): string {
+export function signatureClientSms(startIso: string, lang: "fr" | "en", viewToken: string): string {
   return lang === "en"
     ? "UNPRO — Your appointment with " + SIGNATURE_COMPANY + " is confirmed for " + signatureWhen(startIso, "en").replace(/\.$/, "") +
-      ". View my confirmation on UNPRO: " + signatureViewLink(viewToken) + " Add to my calendar: " + signatureCalendarLink(calendarToken)
+      ". View my appointment: " + signatureViewLink(viewToken)
     : "UNPRO — Votre rendez-vous avec " + SIGNATURE_COMPANY + " est confirmé pour le " + signatureWhen(startIso, "fr") +
-      ". Voir ma confirmation sur UNPRO : " + signatureViewLink(viewToken) + " Ajouter à mon agenda : " + signatureCalendarLink(calendarToken);
+      ". Voir mon rendez-vous : " + signatureViewLink(viewToken);
 }

@@ -49,9 +49,10 @@ async function clientConfirmationSms(db: any, bk: ClientBooking): Promise<{ stat
   };
   try {
     const lang = bk.client_language === "en" ? "en" : "fr";
-    const view = signatureToken(), calendar = signatureToken();
+    const view = signatureToken();
+    // Single client link. The legacy calendar_token_hash column gets the hash of a random value that is never issued.
     const { error: claimError } = await db.from("signature_booking_confirmations").insert({
-      booking_id: bk.id, view_token_hash: await sha256Hex(view), calendar_token_hash: await sha256Hex(calendar),
+      booking_id: bk.id, view_token_hash: await sha256Hex(view), calendar_token_hash: await sha256Hex(signatureToken()),
       slot_start: bk.scheduled_start, slot_end: bk.scheduled_end, language: lang, sms_status: "pending",
       expires_at: new Date(Date.parse(bk.scheduled_end) + 86400000).toISOString(),
     });
@@ -62,9 +63,9 @@ async function clientConfirmationSms(db: any, bk: ClientBooking): Promise<{ stat
     const { data: admins, error: adminError } = await db.from("system_settings").select("value").eq("key", "painting_request_sms_to").maybeSingle();
     if (adminError) return await settle("not_sent", "recipient_unverified");
     if (typeof admins?.value === "string" && normalizeCallbackPhone(admins.value) === to) return await settle("not_sent", "admin_number_refused");
-    const result = await sendSms({ to, body: signatureClientSms(bk.scheduled_start, lang, view, calendar), message_type: "transactional",
+    const result = await sendSms({ to, body: signatureClientSms(bk.scheduled_start, lang, view), message_type: "transactional",
       template_key: "signature_booking_confirmed_client", contractor_id: bk.contractor_id, customer_transactional: true, private_body: true,
-      log_preview: "Confirmation de rendez-vous Signature (" + lang + ") — liens privés masqués",
+      log_preview: "Confirmation de rendez-vous Signature (" + lang + ") — lien privé masqué",
       metadata: { booking_id: bk.id, source: "signature_confirm", language: lang, route: "signature_client" } });
     return result.twilio_sid ? await settle("provider_accepted", String(result.status || "accepted").slice(0, 60))
       : await settle("not_sent", String(result.error_code || result.status || "failed").slice(0, 60));
@@ -120,12 +121,12 @@ Deno.serve(async (req) => {
     if (body?.action === "signature_link") {
       // Read-only, for the holder of a private link. The token is never logged; only its hash is compared.
       const refuse = (reason: string) => json({ valid: false, reason });
-      const kind = body.kind === "calendar" ? "calendar" : body.kind === "confirmation" ? "confirmation" : "";
+      const kind = body.kind === "confirmation" ? "confirmation" : "";
       if (!kind || !validSignatureToken(body.token)) return refuse("invalid");
       const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const { data: link, error: linkError } = await db.from("signature_booking_confirmations")
         .select("booking_id,slot_start,slot_end,expires_at,language,created_at")
-        .eq(kind === "calendar" ? "calendar_token_hash" : "view_token_hash", await sha256Hex(body.token)).maybeSingle();
+        .eq("view_token_hash", await sha256Hex(body.token)).maybeSingle();
       if (linkError) return json({ error: "request_failed" }, 500);
       if (!link) return refuse("invalid");
       if (!(Date.parse(link.expires_at) > Date.now())) return refuse("expired");
@@ -137,7 +138,7 @@ Deno.serve(async (req) => {
       if (Date.parse(visit.scheduled_start) !== Date.parse(link.slot_start) || Date.parse(visit.scheduled_end) !== Date.parse(link.slot_end)) return refuse("changed");
       return json({ valid: true, kind, status: "confirmed", company: SIGNATURE_COMPANY, service: "interior_painting_estimate", language: link.language,
         start: new Date(visit.scheduled_start).toISOString(), end: new Date(visit.scheduled_end).toISOString(), timezone: "America/Toronto",
-        ...(kind === "calendar" ? { uid: await signatureCalendarUid(link.booking_id), issued_at: new Date(link.created_at).toISOString() } : {}) });
+        uid: await signatureCalendarUid(link.booking_id), issued_at: new Date(link.created_at).toISOString() });
     }
     if (body?.action === "booking_notice" || body?.action === "signature_confirm") {
       // Signature booking of La Boîte à Outils (free estimate) only. The recipient is never taken from the request.
