@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 
 interface Props {
@@ -56,19 +55,6 @@ export default function ModalAuthGateResultats({ open, fileCount, onAuthSuccess 
     if (data.session) onAuthSuccess();
   };
 
-  const handleGoogle = async () => {
-    setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      setLoading(false);
-      toast.error("Connexion Google indisponible");
-      return;
-    }
-    if (result.redirected) return;
-    onAuthSuccess();
-  };
 
   return (
     <motion.div
@@ -100,16 +86,6 @@ export default function ModalAuthGateResultats({ open, fileCount, onAuthSuccess 
           <p className="text-xs text-foreground">
             Sauvegardez votre analyse dans votre Passeport Maison et recevez le rapport complet.
           </p>
-        </div>
-
-        <Button onClick={handleGoogle} disabled={loading} variant="outline" className="w-full rounded-xl">
-          Continuer avec Google
-        </Button>
-
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <div className="flex-1 h-px bg-border" />
-          ou
-          <div className="flex-1 h-px bg-border" />
         </div>
 
         <Tabs defaultValue="login" className="w-full">

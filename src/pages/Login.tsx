@@ -1,15 +1,12 @@
 /**
  * UNPRO — Login Page (No Password)
- * Primary: Google + Apple OAuth
- * Secondary: Phone OTP
+ * Phone OTP
  */
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { motion } from "framer-motion";
-import OAuthButtons from "@/components/auth/OAuthButtons";
-import AuthDivider from "@/components/auth/AuthDivider";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import { consumeAuthIntent, getDefaultRedirectForRole } from "@/services/auth/authIntentService";
 import { consumeNavigationContext, getResumePath } from "@/services/navigation/journeyService";
@@ -94,12 +91,8 @@ const Login = () => {
               </div>
             )}
 
-            {/* OAuth buttons - primary */}
-            <OAuthButtons />
 
-            <AuthDivider text="ou connectez-vous par téléphone" />
-
-            {/* Phone OTP - secondary */}
+            {/* Phone OTP */}
             {showPhone ? (
               <PhoneOtpForm onSuccess={handlePhoneSuccess} />
             ) : (

@@ -42,13 +42,6 @@ export default function ModalInlineAuth({ onClose, onSuccess }: Props) {
     }
   };
 
-  const handleGoogle = async () => {
-    const { lovable } = await import("@/integrations/lovable/index");
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error || result.redirected) return;
-  };
 
   return (
     <motion.div
@@ -75,21 +68,6 @@ export default function ModalInlineAuth({ onClose, onSuccess }: Props) {
         <p className="text-sm text-muted-foreground mb-5">
           {mode === "signup" ? "Ça prend 10 secondes. Accédez à Clara et trouvez votre professionnel." : "Content de vous revoir."}
         </p>
-
-        <Button
-          variant="outline"
-          className="w-full mb-4 h-11"
-          onClick={handleGoogle}
-        >
-          <img src="https://www.google.com/favicon.ico" className="h-4 w-4 mr-2" alt="" />
-          Continuer avec Google
-        </Button>
-
-        <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4">
-          <div className="flex-1 h-px bg-border" />
-          <span>ou par courriel</span>
-          <div className="flex-1 h-px bg-border" />
-        </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="relative">

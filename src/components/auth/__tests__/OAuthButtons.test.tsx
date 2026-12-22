@@ -1,76 +1,29 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
-const { signInWithOAuth, toastError, captureCurrentRouteAsIntent } = vi.hoisted(() => ({
-  signInWithOAuth: vi.fn(),
-  toastError: vi.fn(),
-  captureCurrentRouteAsIntent: vi.fn(),
-}));
-
-vi.mock("@/integrations/lovable/index", () => ({
-  lovable: { auth: { signInWithOAuth } },
-}));
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
+vi.mock("@/hooks/useAuthReturn", () => ({ useAuthReturn: () => ({ redirected: false, showFallback: false, goNow: vi.fn() }) }));
+vi.mock("@/services/auth/roleIntent", () => ({ readRoleIntent: () => null }));
+vi.mock("@/lib/forms/launchNotification", () => ({ readFreeProfilePrefill: () => null }));
 vi.mock("@/services/auth/trackAuthEvent", () => ({ trackAuthEvent: vi.fn() }));
-vi.mock("@/services/auth/authDebugBus", () => ({ authDebug: { set: vi.fn(), error: vi.fn() } }));
-vi.mock("@/lib/analytics/logFunnelEvent", () => ({ logFunnelEvent: vi.fn(async () => undefined) }));
-vi.mock("@/services/auth/authIntentService", () => ({
-  captureCurrentRouteAsIntent,
-  peekAuthIntent: () => ({ returnPath: "/entrepreneurs/profil", timestamp: Date.now() }),
-}));
+vi.mock("../AuthCardUnpro", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock("../PhoneOtpForm", () => ({ default: () => <div>Phone sign-in form</div> }));
+vi.mock("../LoginMagicLinkForm", () => ({ default: () => <div>Email sign-in form</div> }));
+import LoginPageUnpro from "@/pages/LoginPageUnpro";
+afterEach(cleanup);
 
-import OAuthButtons from "../OAuthButtons";
-import GoogleSignInButton from "../GoogleSignInButton";
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.clearAllMocks();
-  signInWithOAuth.mockReset();
-});
-afterEach(() => {
-  cleanup();
-  vi.clearAllTimers();
-  vi.useRealTimers();
-});
-
-describe.each([
-  ["auth overlay", OAuthButtons],
-  ["standalone Google button", GoogleSignInButton],
-] as const)("%s OAuth recovery", (_name, Component) => {
-  it("releases the button when sign-in completes without page navigation", async () => {
-    signInWithOAuth.mockResolvedValue({ redirected: false });
-    render(<Component />);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continuer avec Google" })); });
-    expect(screen.getByRole("button", { name: "Continuer avec Google" })).toBeEnabled();
-    expect(signInWithOAuth).toHaveBeenCalledWith("google", { redirect_uri: window.location.origin });
-    expect(captureCurrentRouteAsIntent).not.toHaveBeenCalled();
-    expect(toastError).not.toHaveBeenCalled();
+describe("Sign-in without Google", () => {
+  it("keeps phone sign-in available", () => {
+    render(<MemoryRouter><LoginPageUnpro /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: /google/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Recevoir un code par SMS" }));
+    expect(screen.getByText("Phone sign-in form")).toBeInTheDocument();
   });
-
-  it("keeps the watchdog when a WebView does not follow the provider redirect", async () => {
-    signInWithOAuth.mockResolvedValue({ redirected: true });
-    render(<Component />);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continuer avec Google" })); });
-    expect(screen.getByRole("button", { name: "Connexion…" })).toBeDisabled();
-    act(() => { vi.advanceTimersByTime(8000); });
-    expect(screen.getByRole("button", { name: "Continuer avec Google" })).toBeEnabled();
-    expect(signInWithOAuth).toHaveBeenCalledTimes(1);
-    expect(toastError).not.toHaveBeenCalled();
-  });
-
-  it("shows a provider failure and leaves another attempt available", async () => {
-    signInWithOAuth.mockResolvedValue({ error: new Error("Provider unavailable") });
-    render(<Component />);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continuer avec Google" })); });
-    expect(toastError).toHaveBeenCalledWith("Provider unavailable");
-    expect(screen.getByRole("button", { name: "Continuer avec Google" })).toBeEnabled();
-  });
-
-  it("contains a rejected provider request and leaves another attempt available", async () => {
-    signInWithOAuth.mockRejectedValue(new Error("Network unavailable"));
-    render(<Component />);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continuer avec Google" })); });
-    expect(toastError).toHaveBeenCalledWith("Network unavailable");
-    expect(screen.getByRole("button", { name: "Continuer avec Google" })).toBeEnabled();
+  it("keeps email sign-in and return navigation available", () => {
+    render(<MemoryRouter><LoginPageUnpro /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Continuer par courriel" }));
+    expect(screen.getByText("Email sign-in form")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "← Retour aux choix de connexion" }));
+    expect(screen.getByRole("button", { name: "Recevoir un code par SMS" })).toBeInTheDocument();
   });
 });
