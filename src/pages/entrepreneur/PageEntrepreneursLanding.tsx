@@ -10,13 +10,8 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { buildCommissionClaraLink } from "@/lib/commissionPartnershipIntake";
 import HeroV2 from "@/components/entrepreneur-landing/v2/HeroV2";
-import SectionPainV2 from "@/components/entrepreneur-landing/v2/SectionPainV2";
-import SectionSolutionV2 from "@/components/entrepreneur-landing/v2/SectionSolutionV2";
-import SectionHowItWorksV2 from "@/components/entrepreneur-landing/v2/SectionHowItWorksV2";
-import PioneerOffer from "@/features/gold/PioneerOffer";
-import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
-import { activationDailyCopy } from "@/lib/copy/activationDaily";
 
+import { activationDailyCopy } from "@/lib/copy/activationDaily";
 
 const PageEntrepreneursLanding = () => {
   const { search } = useLocation();
@@ -37,49 +32,71 @@ const PageEntrepreneursLanding = () => {
   return (
     <>
       <Helmet>
-        <title>{fr ? "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? | UNPRO" : "Your next customers already use ChatGPT. What about your business? | UNPRO"}</title>
+        <title>{fr ? "Entrepreneurs | Présence IA UNPRO pour un an — 350 $" : "Contractors | One year of UNPRO AI presence — $350 CAD"}</title>
         <meta
           name="description"
-          content={`${fr ? "UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs, directement dans ton agenda." : "UNPRO helps your business get discovered in the age of AI. Clara qualifies customer needs and books exclusive appointments, directly in your calendar."} ${daily.seo}`}
+          content={fr ? "Votre fiche IA UNPRO et votre agenda connecté pour un an. Paiement unique de 350 $ plus taxes. Plans de rendez-vous garantis en option." : "Get an AI-ready UNPRO profile and connected calendar for one year. One payment of $350 CAD plus tax. Guaranteed appointment plans sold separately."}
         />
         <link rel="canonical" href="https://unpro.ca/entrepreneurs" />
       </Helmet>
 
       <div className="alex-immersive min-h-screen bg-background text-foreground">
-        <section className="mx-auto max-w-4xl px-5 pt-8" aria-label={daily.headline} data-testid="entrepreneurs-activation-top">
-          <div className="rounded-[28px] border border-primary/30 bg-card p-5 text-card-foreground sm:p-7">
-            <ActivationDailyPrice lang={lang} size="hero" />
-            <Button asChild className="mt-5 h-auto min-h-12 whitespace-normal"><Link to={contractorProfileEntryPath(search, lang)} onClick={() => trackCta("activation_daily_top", "top")}>{fr ? "Préparer mon profil UNPRO" : "Prepare my UNPRO profile"}</Link></Button>
-          </div>
-        </section>
-        <HeroV2 onTrackCta={trackCta} />
-        <SectionHowItWorksV2 />
-        <SectionSolutionV2 />
-        <SectionPainV2 />
-        <section className="mx-auto max-w-4xl px-5 py-10">
-          <h2 className="text-2xl font-semibold">{fr ? "Ce que votre inscription vous apporte" : "What your registration provides"}</h2>
-          <p className="mt-3 text-base text-muted-foreground">{fr ? "Votre profil entreprise UNPRO et 12 mois de Présence IA sur UNPRO. Vos services, spécialités et territoire sont présentés aux propriétaires dont le projet correspond, licence vérifiée lorsque requise." : "Your UNPRO business profile and 12 months of AI presence on UNPRO. Your services, specialties and service area are presented to homeowners whose project fits, with licences verified where required."}</p>
-          <p className="mt-3 text-base font-semibold">{fr ? "350 $ + taxes, paiement unique pour 12 mois." : "$350 + taxes, one-time payment for 12 months."}</p>
-          <div className="mt-5"><PioneerOffer /></div>
-          <p className="mt-3 text-base text-muted-foreground">{fr ? "Autre possibilité : partenariat à commission — sur entente personnalisée, convenue par écrit. Rien n’est payé en ligne pour cette formule." : "Another option: commission partnership — under a custom agreement, set in writing. Nothing is paid online for this option."}</p>
-          <p className="mt-3 text-base text-muted-foreground">{fr ? "Vous voulez des rendez-vous? Ils s’ajoutent selon un devis distinct, avec prix et volume affichés avant le paiement." : "Want appointments? They are added through a separate quote, with price and volume shown before payment."}</p>
+        <HeroV2 onTrackCta={trackCta}>
+          <section className="mx-auto mt-6 max-w-lg rounded-3xl border border-primary/30 bg-card p-5 text-card-foreground" data-testid="entrepreneurs-activation-top">
+            <h2 className="text-lg font-semibold">{fr ? "Une année complète de présence IA" : "A full year of AI presence on UNPRO"}</h2>
+            <p className="my-2 text-6xl font-bold tracking-tight">{fr ? "350 $" : "$350"}</p>
+            <p className="text-xl font-semibold">{fr ? "Paiement unique pour un an" : "One payment for one year"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{fr ? "Environ 96 ¢ par jour, plus taxes." : "About 96¢ a day, plus tax (CAD)."}</p>
+            <Button asChild className="mt-5 h-auto min-h-12 w-full whitespace-normal px-3 py-3"><Link to={contractorProfileEntryPath(search, lang)} onClick={() => trackCta("activation_daily_top", "top")}>{fr ? "Activer ma présence IA — 350 $" : "Activate my AI presence — $350"}</Link></Button>
+            <p className="mt-3 text-sm">{fr ? "Aucun renouvellement automatique. Plans de rendez-vous garantis vendus séparément." : "No automatic renewal. Guaranteed appointment plans sold separately."}</p>
+          </section>
+        </HeroV2>
+        <section className="mx-auto max-w-4xl px-5 pb-10">
+          <h2 className="text-2xl font-bold">{fr ? "Ce qui est inclus" : "What’s included"}</h2>
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+            {(fr ? [
+              ["Votre fiche professionnelle intelligente", "Présentez vos spécialités, votre territoire et vos réalisations. Les données structurées JSON-LD aident les moteurs de recherche et de réponse à comprendre votre fiche (SEO et AEO)."],
+              ["Votre présence dans Réno-Bulles", "Clara peut vous recommander aux propriétaires dont le projet correspond à vos services et à votre territoire."],
+              ["Votre agenda connecté", "Clara propose des rendez-vous selon vos disponibilités, vos préférences et vos temps de déplacement. Vous gardez le contrôle de votre horaire."],
+              ["Votre vitrine évolutive", "Ajoutez des photos, des vidéos, de nouveaux services et vos dernières réalisations tout au long de l’année."],
+              ["Accès prioritaire aux plans de rendez-vous garantis", "Confiez-nous une partie de votre prospection grâce à un plan adapté à vos objectifs, à votre capacité et à votre territoire."]
+            ] : [
+              ["Your AI-ready business profile", "Showcase your specialties, service area and work. Structured JSON-LD data helps search and answer engines understand your profile (SEO and AEO)."],
+              ["Matching through Réno-Bulles", "Clara can recommend your business to homeowners whose projects match your services and location."],
+              ["Your connected calendar", "Clara suggests appointments based on your availability, preferences and travel time. You stay in control of your schedule."],
+              ["A portfolio that grows with you", "Add photos, videos, new services and completed projects throughout the year."],
+              ["Priority access to guaranteed appointment plans", "Let us handle part of your prospecting with a plan tailored to your goals, capacity and service area."]
+            ]).map(([title, body]) => (
+              <div key={title} className="rounded-2xl border border-primary/20 p-5 last:sm:col-span-2">
+                <dt className="text-lg font-semibold">{title}</dt>
+                <dd className="mt-2 leading-relaxed text-muted-foreground">{body}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="my-4 text-sm">{fr ? "L’activation de 350 $ ne garantit aucun nombre de rendez-vous. Les plans sont vendus séparément. Vous connaissez le tarif, le nombre de rendez-vous garantis et les conditions avant tout engagement." : "The $350 activation does not guarantee any appointments. Plans are sold separately. You’ll see the price, guaranteed appointment count and terms before you commit."}</p>
+          <h2 className="mt-8 text-2xl font-bold">{fr ? "Et si votre prochain rendez-vous se réservait pendant que vous êtes sur un chantier?" : "What if your next appointment came in while you were on the job?"}</h2>
+          <p className="my-4">{fr ? "Cinq, dix ou vingt nouveaux clients à rencontrer par mois? Des plages à combler près de chez vous ou des vacances à prévoir? Clara s’adapte à votre horaire. Nos plans sur mesure de rendez-vous exclusifs et garantis vous aident à réduire le temps consacré à la prospection." : "Looking to meet five, ten or twenty new customers a month? Filling gaps close to home or planning a vacation? Clara adapts to your schedule. Our custom plans for guaranteed, exclusive appointments help you spend less time prospecting."}</p>
+          <Button asChild className="h-auto min-h-12 max-w-full whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Découvrir les plans sur mesure" : "Explore custom plans"}</Link></Button>
+          <h2 className="mt-10 text-2xl font-bold">{fr ? "Vous préférez une formule 100 % à commission?" : "Prefer a commission-only partnership?"}</h2>
+          <p className="my-4">{fr ? "Votre succès devient le nôtre. Selon votre admissibilité, nous pouvons convenir par écrit d’un partenariat basé sur les contrats que vous décrochez, adapté à votre secteur et à votre territoire." : "When you succeed, so do we. Eligible businesses can arrange a written partnership based on the contracts they win, tailored to their trade and service area."}</p>
+          <a className="inline-block py-3 font-semibold underline" href="tel:+14503286776">{fr ? "Parler à un conseiller" : "Talk to an advisor"} · 450-328-6776</a>
           <p className="mt-3 text-base text-muted-foreground">{fr ? "Professions réglementées : inscription et demande d’information sous examen. Aucune recommandation rémunérée avant autorisation et vérification appropriées." : "Regulated professions: registration and information requests subject to review. No paid recommendation before appropriate authorization and verification."}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild className="h-auto min-h-12 whitespace-normal"><Link to={contractorProfileEntryPath(search, lang)}>{fr ? "Préparer mon profil UNPRO" : "Prepare my UNPRO profile"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={FREE_PORTFOLIO_PATH} onClick={() => trackCta("free_portfolio", "registration")}>{fr ? "Publiez vos réalisations gratuitement" : "Publish your projects for free"}</Link></Button>
+            <Button asChild className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={contractorProfileEntryPath(search, lang)}>{fr ? "Activer ma présence IA — 350 $" : "Activate my AI presence — $350"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={FREE_PORTFOLIO_PATH} onClick={() => trackCta("free_portfolio", "registration")}>{fr ? "Publiez vos réalisations gratuitement" : "Publish your projects for free"}</Link></Button>
 
           </div>
         </section>
         <section className="mx-auto max-w-4xl px-5 pb-10">
           <h2 className="text-2xl font-semibold">{fr ? "Développer votre clientèle au Québec" : "Grow your client base in Quebec"}</h2>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/plus-de-contrats" : "/en/more-contracts"}>{fr ? "Trouver plus de contrats" : "Find more contracts"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Calculer mes besoins en rendez-vous" : "Calculate my appointment needs"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/google-ads" : "/en/alternatives/google-ads"}>{fr ? "Alternative à Google Ads" : "Google Ads alternative"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/meta-ads" : "/en/alternatives/meta-ads"}>{fr ? "Alternative à Meta Ads" : "Meta Ads alternative"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/agence-marketing" : "/en/alternatives/marketing-agency"}>{fr ? "Trouver des clients sans agence" : "Get clients without an agency"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/achat-de-leads" : "/en/alternatives/buying-leads"}>{fr ? "Trouver des contrats sans acheter de leads" : "Get jobs without buying leads"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><Link to={fr ? "/alternatives/representant-commercial" : "/en/alternatives/sales-rep"}>{fr ? "Prise de rendez-vous sans représentant" : "Appointment setting without a sales rep"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/plus-de-contrats" : "/en/more-contracts"}>{fr ? "Trouver plus de contrats" : "Find more contracts"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Calculer mes besoins en rendez-vous" : "Calculate my appointment needs"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/google-ads" : "/en/alternatives/google-ads"}>{fr ? "Alternative à Google Ads" : "Google Ads alternative"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/meta-ads" : "/en/alternatives/meta-ads"}>{fr ? "Alternative à Meta Ads" : "Meta Ads alternative"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/agence-marketing" : "/en/alternatives/marketing-agency"}>{fr ? "Trouver des clients sans agence" : "Get clients without an agency"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/achat-de-leads" : "/en/alternatives/buying-leads"}>{fr ? "Trouver des contrats sans acheter de leads" : "Get jobs without buying leads"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/representant-commercial" : "/en/alternatives/sales-rep"}>{fr ? "Prise de rendez-vous sans représentant" : "Appointment setting without a sales rep"}</Link></Button>
           </div>
           <h3 className="mt-8 text-lg font-semibold">{fr ? "Guides locaux : trouver des contrats maintenant" : "Local guides: find jobs now"}</h3>
           <nav aria-label={fr ? "Guides locaux" : "Local guides"} className="mt-2 flex flex-wrap gap-x-5">
@@ -95,7 +112,7 @@ const PageEntrepreneursLanding = () => {
           <details className="mt-4 rounded-2xl border border-border bg-card px-5 py-4">
             <summary className="cursor-pointer text-base font-semibold">{fr ? "Est-ce qu’UNPRO fonctionne aussi à commission?" : "Does UNPRO also work on commission?"}</summary>
             <p className="mt-3 text-base text-muted-foreground">{fr ? "Oui. UNPRO peut fonctionner à 100 % à commission selon une entente personnalisée. Le taux fixe ou variable, le territoire, l’exclusivité éventuelle et les modalités sont convenus par écrit avant tout engagement. Prenez rendez-vous pour discuter de la formule adaptée à votre entreprise." : "Yes. UNPRO can work on a 100% commission basis under a custom agreement. The fixed or variable rate, the territory, any exclusivity and the terms are agreed in writing before any commitment. Book an appointment to discuss the right formula for your business."}</p>
-            <Button asChild variant="outline" className="mt-4 h-auto min-h-12 whitespace-normal"><Link to={buildCommissionClaraLink(fr)} onClick={() => trackCta("commission_partnership", "faq")}>{fr ? "Prendre rendez-vous pour en discuter" : "Book an appointment to discuss it"}</Link></Button>
+            <Button asChild variant="outline" className="mt-4 h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={buildCommissionClaraLink(fr)} onClick={() => trackCta("commission_partnership", "faq")}>{fr ? "Prendre rendez-vous pour en discuter" : "Book an appointment to discuss it"}</Link></Button>
             <Link to={fr ? "/commission" : "/en/commission"} className="mt-3 block text-sm font-semibold text-primary underline underline-offset-4">{fr ? "En savoir plus sur la formule 100 % à la commission" : "Learn more about the 100% commission formula"}</Link>
           </details>
         </section>
