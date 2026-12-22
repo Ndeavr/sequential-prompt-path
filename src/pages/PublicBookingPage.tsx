@@ -1,3 +1,4 @@
+import { bookingContact, bookingGreeting } from "@/lib/bookingContact";
 import paintingPhoto from "@/assets/trades/painting.jpg";
 import { PUBLIC_PHONE } from "@/config/publicContact";
 import { prepareReceipt } from "@/lib/directPaintingReceipt";
@@ -90,6 +91,11 @@ const STEP_LABELS: Record<BookingStep, string> = {
 const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos", "summary"];
 
 export default function PublicBookingPage() {
+  const { session } = useAuthSession();
+  return <BookingForAccount key={session?.user.id ?? "guest"} />;
+}
+
+function BookingForAccount() {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuthSession();
@@ -117,7 +123,13 @@ export default function PublicBookingPage() {
   const [photos, setPhotos] = useState<File[]>([]);
 
   // Form fields
-  const [clientName, setClientName] = useState("");
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [title, setTitle] = useState("");
+  const [editEmail, setEditEmail] = useState(false);
+  const [savedEmail, setSavedEmail] = useState("");
+  const clientName = [first.trim(), last.trim()].filter(Boolean).join(" ");
+  const edited = useRef(new Set<string>());
   const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [address, setAddress] = useState(atticBooking?.address ?? "");
@@ -133,6 +145,29 @@ export default function PublicBookingPage() {
     setCity(previous => previous || resumed.city);
     setNotes(previous => previous || resumed.notes);
   }, [slug, session?.user.id, lang]);
+
+  useEffect(() => {
+    const user = session?.user;
+    if (!user || authLoading) return;
+    let active = true;
+    const fill = (p: Parameters<typeof bookingContact>[0]) => {
+      if (!active) return;
+      const contact = bookingContact(p, user.email_confirmed_at ? user.email : undefined,
+        user.phone_confirmed_at ? user.phone : undefined);
+      if (!edited.current.has("first")) setFirst(contact.first);
+      if (!edited.current.has("last")) setLast(contact.last);
+      if (!edited.current.has("phone")) setClientPhone(contact.phone);
+      if (!edited.current.has("email")) {
+        setClientEmail(contact.email);
+        setSavedEmail(contact.email);
+      }
+      if (!edited.current.has("title")) setTitle(contact.salutation);
+    };
+    fill({});
+    supabase.from("profiles").select("first_name,last_name,full_name,salutation,email,phone")
+      .eq("user_id", user.id).maybeSingle().then(({data}) => { if (data) fill(data); });
+    return () => { active = false; };
+  }, [session?.user.id, authLoading]);
 
   // Réno-Bulles hands off an owned property ID, never an address in the URL.
   useEffect(() => {
@@ -185,9 +220,11 @@ export default function PublicBookingPage() {
       setTypes(t);
       setTypesLoaded(true);
 
-      const a = await fetchAvailability(c.id);
-      setAvailability(a);
-
+      if (!typeSlug && c.slug === "la-boite-a-outils" && t.length === 1 &&
+          t[0].slug === "soumission-gratuite" && t[0].is_free) {
+        setSelectedType(t[0]);
+        setStep("date");
+      }
       if (typeSlug) {
         const match = t.find((tp) => tp.slug === typeSlug);
         if (match) {
@@ -195,6 +232,8 @@ export default function PublicBookingPage() {
           setStep("date");
         }
       }
+      const a = await fetchAvailability(c.id);
+      setAvailability(a);
     })();
   }, [slug, typeSlug]);
 
@@ -274,8 +313,8 @@ export default function PublicBookingPage() {
 
   const handleInfoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName.trim()) {
-      toast.error("Veuillez entrer votre nom");
+    if (!first.trim() || !last.trim()) {
+      toast.error("Veuillez entrer votre prénom et votre nom");
       return;
     }
     if (!clientPhone.trim() && !clientEmail.trim()) {
@@ -415,7 +454,8 @@ export default function PublicBookingPage() {
     if (step === "date" && singleVisit && routeCity) chooseDate();
     else if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
-    else if (step === "info") setStep(singleVisit || simpleTimes ? "date" : "slots");
+    else if (step === "info" && simpleTimes) chooseDate();
+    else if (step === "info") setStep(singleVisit ? "date" : "slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
       if (selectedType?.requires_photos || isSignature) setStep("photos");
@@ -450,7 +490,9 @@ export default function PublicBookingPage() {
     );
   }
 
-  const currentStepIndex = PROGRESS_STEPS.indexOf(step);
+  const calendarFirst = simpleTimes && types.length === 1;
+  const steps = calendarFirst ? PROGRESS_STEPS.filter(s => s !== "types" && s !== "slots") : PROGRESS_STEPS;
+  const currentStepIndex = steps.indexOf(step as (typeof steps)[number]);
   const originalDisplay = requestedContractorDisplay(contractor);
   const display = contractor.slug === "la-boite-a-outils"
     ? { ...originalDisplay, phone: PUBLIC_PHONE.e164, phoneDisplay: PUBLIC_PHONE.display }
@@ -505,7 +547,7 @@ export default function PublicBookingPage() {
         {/* Header */}
         <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/40">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-            {step !== "types" && step !== "confirmed" && (
+            {step !== "types" && step !== "confirmed" && !(calendarFirst && step === "date") && (
               <Button variant="ghost" size="icon" className="w-8 h-8" onClick={goBack}>
                 <ArrowLeft className="w-4 h-4" />
               </Button>
@@ -516,7 +558,7 @@ export default function PublicBookingPage() {
 
             {/* Progress bar */}
             <div className="ml-auto flex gap-1.5">
-              {PROGRESS_STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <motion.div
                   key={s}
                   className="h-1.5 rounded-full transition-all"
@@ -542,9 +584,12 @@ export default function PublicBookingPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
-              {contractor.slug === "la-boite-a-outils" && step === "types" && (
+              {contractor.slug === "la-boite-a-outils" && (step === "types" || step === "date") && (
                 <img src={paintingPhoto} alt={lang === "en" ? "Interior painting" : "Travaux de peinture intérieure"}
                   className="mb-3 h-28 w-full rounded-2xl object-cover sm:h-40" />
+              )}
+              {session?.user && (step === "date" || step === "info") && (
+                <p className="mb-3 text-center text-lg font-semibold break-words">{bookingGreeting(title,first,last,lang === "en")}</p>
               )}
               <BookingHeroCard
                 companyName={display.name ?? contractor.business_name}
@@ -567,8 +612,36 @@ export default function PublicBookingPage() {
                   {Number(contractor.rating).toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · {Number(contractor.review_count).toLocaleString("fr-CA")} avis Google
                 </a>
               )}
+              {simpleTimes && step === "date" && dayCards && (
+                <Button type="button" className="w-full min-h-12 my-2 rounded-xl" onClick={() => {
+                  const target = document.getElementById("booking-times");
+                  target?.scrollIntoView({block:"center"});
+                  target?.querySelector("button")?.focus({preventScroll:true});
+                }}>{lang === "en" ? "Choose my appointment" : "Choisir mon rendez-vous"}</Button>
+              )}
               <TrustStrip />
             </motion.div>
+          )}
+
+          {selectedType && selectedSlot && (step === "info" || step === "photos" || step === "summary") && (
+            <section className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3" aria-label={lang === "en" ? "Selected appointment" : "Rendez-vous choisi"}>
+              <p className="text-sm text-muted-foreground">{lang === "en" ? "Appointment type" : "Type de rendez-vous"}</p>
+              <p className="font-semibold break-words">
+                {simpleTimes && lang === "en" ? "Free estimate" : selectedType.title} · {selectedType.duration_minutes} min
+              </p>
+              <p className="mt-1">{selectedSlot.start.toLocaleString(lang === "en" ? "en-CA" : "fr-CA", {
+                timeZone: "America/Toronto",dateStyle: "full",timeStyle: "short"
+              })}</p>
+              <button className="min-h-11 font-medium text-primary underline underline-offset-4 disabled:opacity-50"
+                type="button" disabled={isSubmitting} onClick={() => {
+                  const savedCity = routeCity;
+                  chooseDate();
+                  if (singleVisit) setRouteCity(savedCity);
+                  window.requestAnimationFrame(() => window.scrollTo({top:0,behavior:"auto"}));
+                }}>
+                {lang === "en" ? "Choose another date" : "Choisir une autre date"}
+              </button>
+            </section>
           )}
 
           <AnimatePresence mode="wait">
@@ -627,14 +700,14 @@ export default function PublicBookingPage() {
                 )}
 
                 {simpleTimes ? (
-                  <section className="grid gap-3 rounded-2xl border bg-card p-4">
+                  <section id="booking-times" className="grid gap-3 rounded-2xl border bg-card p-4">
                     {dayCards}
                     {!isLoadingSlots && !slots.length && <p role="status">{routeError
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
                     {routeError && <Button onClick={() => setRefreshDates(v=>v+1)}>{lang === "en" ? "Try again" : "Réessayer"}</Button>}
-                    {pageStart+3 < slots.length && <Button variant="secondary" onClick={() => setPageStart(pageStart+3)}>
-                      {lang === "en" ? "More options" : "Autres choix"}
+                    {pageStart+3 < slots.length && <Button variant="link" className="min-h-11 underline underline-offset-4" onClick={() => setPageStart(pageStart+3)}>
+                      {lang === "en" ? "Choose another date" : "Choisir une autre date"}
                     </Button>}
                     {pageStart > 0 && <Button variant="ghost" onClick={() => setPageStart(pageStart-3)}>
                       {lang === "en" ? "Previous options" : "Choix précédents"}
@@ -727,17 +800,22 @@ export default function PublicBookingPage() {
                       Quelques détails pour préparer votre rendez-vous
                     </h3>
 
+                    <div className="space-y-2">
+                      <Label htmlFor="booking-title">Civilité (facultatif)</Label>
+                      <select className="w-full min-h-11 rounded-xl border bg-background px-3" id="booking-title" value={title}
+                        onChange={e => { edited.current.add("title"); setTitle(e.target.value); }}>
+                        <option value="">Sans civilité</option><option value="M.">M.</option><option value="Mme">Mme</option>
+                      </select>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-2">
                         <Label htmlFor="firstName">Prénom *</Label>
                         <Input
                           id="firstName"
-                          value={clientName.split(" ")[0] || ""}
-                          onChange={(e) => {
-                            const last = clientName.split(" ").slice(1).join(" ");
-                            setClientName([e.target.value, last].filter(Boolean).join(" "));
-                          }}
-                          placeholder="Marie"
+                          value={first}
+                          autoComplete="given-name"
+                          onChange={e => { edited.current.add("first"); setFirst(e.target.value); }}
+                          placeholder="Prénom"
                           required
                         />
                       </div>
@@ -745,12 +823,10 @@ export default function PublicBookingPage() {
                         <Label htmlFor="lastName">Nom *</Label>
                         <Input
                           id="lastName"
-                          value={clientName.split(" ").slice(1).join(" ") || ""}
-                          onChange={(e) => {
-                            const first = clientName.split(" ")[0] || "";
-                            setClientName([first, e.target.value].filter(Boolean).join(" "));
-                          }}
-                          placeholder="Tremblay"
+                          value={last}
+                          autoComplete="family-name"
+                          onChange={e => { edited.current.add("last"); setLast(e.target.value); }}
+                          placeholder="Nom"
                           required
                         />
                       </div>
@@ -761,21 +837,28 @@ export default function PublicBookingPage() {
                       <PhoneInput
                         id="phone"
                         value={clientPhone}
-                        onChange={setClientPhone}
+                        onChange={value => { edited.current.add("phone"); setClientPhone(value); }}
                         placeholder="(514) 555-1234"
                         showValidation
                       />
                     </div>
 
                     <div className="space-y-2">
+                      {savedEmail && !editEmail ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 break-all">{savedEmail}</span>
+                          <button className="text-primary underline min-h-11" type="button" onClick={() => setEditEmail(true)}>Modifier le courriel</button>
+                        </div>
+                      ) : <>
                       <Label htmlFor="email">Courriel</Label>
                       <EmailInput
                         id="email"
                         value={clientEmail}
-                        onChange={setClientEmail}
-                        placeholder="marie@exemple.com"
+                        onChange={value => { edited.current.add("email"); setClientEmail(value); }}
+                        placeholder="votre@courriel.com"
                         showValidation
                       />
+                      </>}
                     </div>
 
                     {selectedType?.location_mode === "client_address" && (
