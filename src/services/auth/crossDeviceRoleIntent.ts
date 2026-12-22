@@ -154,6 +154,11 @@ export function readIntentTokenFromUrl(): string | null {
   }
 }
 
+export function stashDesktopIntent(token: string | null) {
+  if (!token) return clearStashedIntentToken();
+  try { sessionStorage.setItem(TOKEN_STASH_KEY, token); } catch { /* local role intent remains available */ }
+}
+
 export function clearStashedIntentToken() {
   try { sessionStorage.removeItem(TOKEN_STASH_KEY); } catch { /* noop */ }
 }
