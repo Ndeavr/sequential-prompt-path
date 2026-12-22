@@ -149,7 +149,7 @@ export default function LoginPageUnpro() {
       {!redirected && !showFallback && mode === "email" && (
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-foreground">Connexion par courriel</h2>
-          <p className="pb-1 text-sm text-muted-foreground">{existingOnly ? "Entrez le courriel de votre compte. Aucun nouveau compte ne sera créé." : !mobile ? "Entrez ici le code que vous recevrez par courriel." : "Nous vous enverrons un lien pour créer votre compte ou vous connecter."}</p>
+          <p className="pb-1 text-sm text-muted-foreground">{existingOnly ? "Entrez le courriel de votre compte. Aucun nouveau compte ne sera créé." : "Nous vous enverrons un lien pour créer votre compte ou vous connecter."}</p>
           <LoginMagicLinkForm existingOnly={existingOnly} label="Courriel" placeholder="exemple@courriel.com" ctaLabel="Recevoir mon lien" />
           <button type="button" onClick={() => existingOnly ? window.location.replace("/login") : setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
             ← Retour aux choix de connexion
