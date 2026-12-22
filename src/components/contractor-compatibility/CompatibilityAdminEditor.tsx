@@ -20,12 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SlidersHorizontal } from "lucide-react";
 import {
-  COMPAT_SERVICES,
   STANCE_LABEL,
   TERRITORY_TIER_LABEL,
   type Stance,
   type TerritoryTier,
 } from "@/config/compatibilityExcavation";
+import { getCompatPack } from "@/config/compatibilityPacks";
 import {
   useCompatibilityAdminPatch,
   type CompatibilityAnswers,
@@ -41,9 +41,14 @@ const toDollars = (c?: number | null): string => (c == null ? "" : String(Math.r
 interface Props {
   contractorId: string;
   answers: Partial<CompatibilityAnswers> | null | undefined;
+  tradePack?: string;
+  specialty?: string | null;
+  serviceNames?: string[];
+  domainReviewRequired?: boolean;
 }
 
-export default function CompatibilityAdminEditor({ contractorId, answers }: Props) {
+export default function CompatibilityAdminEditor({ contractorId, answers, tradePack, specialty, serviceNames, domainReviewRequired }: Props) {
+  const pack = getCompatPack(tradePack, specialty, serviceNames);
   const [open, setOpen] = useState(false);
   const { patch, saving } = useCompatibilityAdminPatch(contractorId);
 
@@ -83,7 +88,7 @@ export default function CompatibilityAdminEditor({ contractorId, answers }: Prop
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" disabled={domainReviewRequired || !tradePack}>
           <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" /> Ajuster
         </Button>
       </DialogTrigger>
@@ -100,7 +105,7 @@ export default function CompatibilityAdminEditor({ contractorId, answers }: Prop
           <div className="space-y-6">
             <section className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Services</p>
-              {COMPAT_SERVICES.map((s) => {
+              {pack.services.map((s) => {
                 const cur = services?.[s.slug];
                 return (
                   <div key={s.slug} className="grid grid-cols-[1fr_auto] items-center gap-2">
