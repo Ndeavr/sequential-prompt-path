@@ -49,7 +49,7 @@ import {
   type AvailabilitySlot,
 } from "@/services/bookingSlotEngine";
 
-function overlapsPaintingHoliday(slot: SlotCandidate) {
+function overlapsYearEndClosure(slot: SlotCandidate) {
   // Quebec is on EST throughout these four dates. Intervals are half-open.
   return ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"].some(day => {
     const midnight = Date.parse(day + "T00:00:00-05:00");
@@ -314,7 +314,7 @@ function BookingForAccount() {
     computeSmartSlots({
       contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
       dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
-    }).then(result=>{if(active) setSlots(contractor.slug === "la-boite-a-outils" ? result.slots.filter(s => !overlapsPaintingHoliday(s)) : result.slots);})
+    }).then(result=>{if(active) setSlots((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) ? result.slots.filter(s => !overlapsYearEndClosure(s)) : result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
@@ -340,7 +340,7 @@ function BookingForAccount() {
     })
       .then((result) => {
         if (!active) return;
-        setSlots(contractor.slug === "la-boite-a-outils" ? result.slots.filter(s => !overlapsPaintingHoliday(s)) : result.slots);
+        setSlots((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) ? result.slots.filter(s => !overlapsYearEndClosure(s)) : result.slots);
         setStep("slots");
       })
       .catch(() => { if (active) toast.error("Erreur de chargement des plages"); })
@@ -382,7 +382,7 @@ function BookingForAccount() {
 
   const handleConfirm = async () => {
     if (!contractor || !selectedType || !selectedSlot) return;
-    if (contractor.slug === "la-boite-a-outils" && overlapsPaintingHoliday(selectedSlot)) {
+    if ((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) && overlapsYearEndClosure(selectedSlot)) {
       chooseDate();
       toast.error(lang === "en" ? "Please choose another date." : "Veuillez choisir une autre date.");
       return;
