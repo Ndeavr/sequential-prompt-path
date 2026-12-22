@@ -104,7 +104,7 @@ describe("détail transparent du plan personnalisé", () => {
 
   it("affiche le prix unitaire du métier sur la ligne des rendez-vous", () => {
     const line = buildBreakdownLines(highVolumeQuote).find((l) => l.label.includes("Rendez-vous"))!;
-    expect(line.label).toContain("88 $ chacun");
+    expect(line.label).toContain("88\u00a0$ chacun");
   });
 
   it("nomme un budget mensuel choisi au lieu d'un plafond", () => {

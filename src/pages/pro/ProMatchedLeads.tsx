@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Matched Leads Page (Contractor)
  * Shows leads distributed via the matching engine with accept/decline + booking.
@@ -24,7 +25,7 @@ const URGENCY_LABELS: Record<string, string> = {
 
 function formatCurrency(v: number | null | undefined) {
   if (v == null) return "—";
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  return cadFormatter.format(v);
 }
 
 export default function ProMatchedLeads() {

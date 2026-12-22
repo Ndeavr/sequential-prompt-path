@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Détail transparent du plan personnalisé.
  *
@@ -104,7 +105,7 @@ export function resolvePriceIdentity(quote: QuoteLike): PriceIdentity {
 }
 
 const unitLabel = (cents?: number) =>
-  typeof cents === "number" && cents > 0 ? ` à ${Math.round(cents / 100)} $ chacun` : "";
+  typeof cents === "number" && cents > 0 ? ` à ${cadFormatter.format(cents / 100)} chacun` : "";
 
 /** Lignes affichables. La somme vérifie toujours le total final. */
 export function buildBreakdownLines(quote: QuoteLike): BreakdownLine[] {
@@ -186,8 +187,8 @@ export interface CommercialContext {
 }
 
 const money = (cents: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })
-    .format(Math.round(cents / 100));
+  cadFormatter
+    .format(cents / 100);
 
 /**
  * Détail commercial : uniquement ce que l'entrepreneur comprend.

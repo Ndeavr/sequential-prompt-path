@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -73,7 +74,7 @@ export default function PanelPlanCapacityProjection({ onPlanSelected, initialVal
   }, [compute]);
 
   const formatCurrency = (v: number) =>
-    new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+    cadFormatter.format(v);
 
   return (
     <div className="space-y-4">

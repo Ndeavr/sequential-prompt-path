@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Zone Value Scoring Engine
  * Calculates ZoneValueScore and exclusivity eligibility.
@@ -58,5 +59,5 @@ export function calculateZoneValueScore(input: ZoneScoreInput): ZoneScoreResult 
 }
 
 export function formatCentsCAD(cents: number): string {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(cents / 100).replace(/\s/g, "\u00A0");
+  return cadFormatter.format(cents / 100).replace(/\s/g, "\u00A0");
 }

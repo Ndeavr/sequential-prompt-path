@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Launch War Room (admin only).
  * /admin/launch-war-room — single source of truth pour le mode lancement autonome.
@@ -17,7 +18,7 @@ import { TruthPanel } from "@/components/admin/launch/TruthPanel";
 import { AgentHealthTable } from "@/components/admin/launch/AgentHealthTable";
 
 function fmtCents(c?: number) {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format((c ?? 0) / 100);
+  return cadFormatter.format((c ?? 0) / 100);
 }
 
 function timeSince(iso?: string | null): string {

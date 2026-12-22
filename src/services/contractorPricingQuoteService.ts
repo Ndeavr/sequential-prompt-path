@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/lib/formatting";
 /**
  * UNPRO — Service: Personalized Contractor Pricing Quotes
  * Bridges Alex intake → compute-pricing-quote edge function → quote persistence.
@@ -126,24 +127,11 @@ export async function fetchPricingQuote(id: string): Promise<PricingQuote | null
 }
 
 export function formatCAD(cents: number): string {
-  const dollars = Math.round((cents ?? 0) / 100);
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(dollars);
+  return formatCurrency((cents ?? 0) / 100);
 }
 
-/** Montant au cent près (2 décimales), pour taxes et totaux dus. */
-export function formatCADCents(cents: number): string {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    .format(Math.round(cents ?? 0) / 100);
-}
+export const formatCADCents = formatCAD;
 
 export function formatCADFromDollars(dollars: number): string {
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(dollars ?? 0);
+  return formatCurrency(dollars ?? 0);
 }

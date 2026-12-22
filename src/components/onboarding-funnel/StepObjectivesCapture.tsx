@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * StepObjectivesCapture — Capture entrepreneur objectives and capacity.
  */
@@ -20,10 +21,10 @@ interface Props {
 }
 
 const PROJECT_SIZES = [
-  { value: "small", label: "Petits", desc: "< 2 000$" },
-  { value: "medium", label: "Moyens", desc: "2 000$ – 10 000$" },
-  { value: "large", label: "Gros", desc: "10 000$ – 50 000$" },
-  { value: "xlarge", label: "Très gros", desc: "50 000$+" },
+  { value: "small", label: "Petits", desc: "< 2 000 $" },
+  { value: "medium", label: "Moyens", desc: "2 000 $ – 10 000 $" },
+  { value: "large", label: "Gros", desc: "10 000 $ – 50 000 $" },
+  { value: "xlarge", label: "Très gros", desc: "50 000 $+" },
 ];
 
 export default function StepObjectivesCapture({ city, activity, onContinue }: Props) {
@@ -37,7 +38,7 @@ export default function StepObjectivesCapture({ city, activity, onContinue }: Pr
 
   const update = (patch: Partial<ObjectivesData>) => setObj((p) => ({ ...p, ...patch }));
 
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <div className="space-y-6">

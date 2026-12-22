@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { Rocket, MessageCircle, MapPin, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { GoalResults } from "@/hooks/useGoalToPlanEngine";
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export default function SectionFinalCTAGoal({ results, onActivate, onAlex, onCheckCity }: Props) {
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <section className="py-20 px-4">

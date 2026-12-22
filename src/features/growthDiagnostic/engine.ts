@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import type { DiagnosticInputs, DiagnosticResult } from "./types";
 
 const PLAN_PRICES = {
@@ -5,7 +6,7 @@ const PLAN_PRICES = {
 } as const;
 
 export const fmtMoney = (n: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(
+  cadFormatter.format(
     Math.max(0, Math.round(n)),
   );
 

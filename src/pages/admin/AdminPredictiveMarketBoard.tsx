@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — AdminPredictiveMarketBoard
  * Centre de contrôle prédictif marché
@@ -55,7 +56,7 @@ function useDynamicPricesLatest() {
 }
 
 const fmt = (v: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+  cadFormatter.format(v);
 
 export default function AdminPredictiveMarketBoard() {
   const { data: leads, isLoading: leadsLoading, error: leadsError } = useMarketBoard();

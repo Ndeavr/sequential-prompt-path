@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { TrendingDown, AlertTriangle } from "lucide-react";
 import type { GoalResults } from "@/hooks/useGoalToPlanEngine";
 
@@ -6,7 +7,7 @@ interface Props {
 }
 
 export default function SectionLostRevenue({ results }: Props) {
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <section className="py-16 px-4">

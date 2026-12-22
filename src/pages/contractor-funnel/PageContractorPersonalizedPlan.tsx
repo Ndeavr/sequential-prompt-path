@@ -696,9 +696,10 @@ export default function PageContractorPersonalizedPlan() {
                 })()}
                 <p className="text-sm text-white/85 mt-1" data-testid="plan-promise">Moins de soumissions inutiles, plus de contrats adaptés.</p>
                 <p className="text-sm text-white/70 mt-1" data-testid="plan-relevance">
-                  {entryTier
-                    ? "Pour atteindre vos objectifs, nous vous recommandons de commencer avec cette entente."
-                    : "Pour atteindre vos objectifs, nous vous recommandons cette entente de départ."}
+                  {checkoutBlocked ? "Mise à jour du forfait en attente."
+                    : included && initialTarget && included < initialTarget
+                    ? `Il manque ${initialTarget - included} RDV par mois pour couvrir votre demande.`
+                    : "Vérifiez le nombre de rendez-vous inclus et le coût mensuel avant de confirmer."}
                 </p>
                 <p className="text-sm text-white/70 mt-1">
                   {entryTier
@@ -759,7 +760,7 @@ export default function PageContractorPersonalizedPlan() {
                 ) : (<>
                 <div className="mt-6 border-t border-white/10 pt-5" data-testid="price-block">
                   <div className="flex items-baseline gap-2">
-                    <div className="text-4xl font-semibold tracking-[-0.04em]" data-testid="plan-price">{formatCADCents(quote.recommended_monthly_price)}</div>
+                    <div className="text-3xl sm:text-4xl font-semibold tracking-[-0.04em]" data-testid="plan-price">{formatCADCents(quote.recommended_monthly_price)}</div>
                     <div className="text-white/60">/ mois, avant taxes</div>
                   </div>
                   <div className="mt-3 space-y-1 text-sm text-white/75" data-testid="tax-breakdown">
@@ -804,7 +805,7 @@ export default function PageContractorPersonalizedPlan() {
                           <button
                             key={t.cents}
                             type="button"
-                            disabled={tierLoading !== null}
+                            disabled={checkoutBlocked || tierLoading !== null}
                             onClick={() => chooseTier(t.cents)}
                             className={`rounded-[18px] border px-3 py-3 text-left text-sm ${t.cents === entryTier.cents ? "border-amber-400 bg-amber-500/10" : "border-white/15 bg-white/5"}`}
                           >

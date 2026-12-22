@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import AdminLayout from "@/layouts/AdminLayout";
 import { PageHeader, LoadingState } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,7 @@ const riskBadge = (level: string) => {
   return <Badge className={map[level] || map.medium}>{level === "low" ? "Faible" : level === "medium" ? "Moyen" : "Élevé"}</Badge>;
 };
 
-const formatCurrency = (v: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(v);
+const formatCurrency = (v: number) => cadFormatter.format(v);
 
 const usePredictiveLeads = () =>
   useQuery({

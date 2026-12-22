@@ -219,7 +219,7 @@ export function goalNeeds(i: GoalInputs): GoalNeeds | null {
 export function initialAppointments(i: GoalInputs): number | null {
   if (!pos(i.capacityPerMonth)) return null;
   const n = goalNeeds({ ...i, appointmentsPerMonth: null });
-  const wanted = pos(i.appointmentsPerMonth) ? i.appointmentsPerMonth : n?.appointmentsPerMonthNeeded ?? i.capacityPerMonth;
+  const wanted = n?.appointmentsPerMonthNeeded ?? (pos(i.appointmentsPerMonth) ? i.appointmentsPerMonth : i.capacityPerMonth);
   return Math.max(1, Math.min(Math.round(wanted), i.capacityPerMonth));
 }
 

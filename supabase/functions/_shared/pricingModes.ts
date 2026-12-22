@@ -452,3 +452,10 @@ export function sanitizeBudgetFallback(raw: unknown, monthlyBudgetCents: number 
     surface: "plan_clara_budget",
   };
 }
+
+/** Only a deliberate starter selection may replace a larger automatic price. */
+export function goalAgreement(computed: number, starter: { cents: number; label: string },
+  requested?: { cents: number; label: string }) {
+  if (requested) return requested;
+  return computed > starter.cents ? { cents: computed, label: "Forfait personnalisé" } : starter;
+}

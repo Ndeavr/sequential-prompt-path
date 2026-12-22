@@ -111,3 +111,11 @@ describe("taxes du Québec au cent", () => {
   it("500 $ : TPS 25,00 $ + TVQ 49,88 $ = 574,88 $", () => expect(quebecTaxes(50000)).toEqual({ gst: 2500, qst: 4988, total: 57488 }));
   it("350 $ : TPS 17,50 $ + TVQ 34,91 $ = 402,41 $", () => expect(quebecTaxes(35000)).toEqual({ gst: 1750, qst: 3491, total: 40241 }));
 });
+
+it("replaces a stale target with the required monthly cadence, respecting capacity", () => {
+  const i = { ...base, amount: 500000, basket: 6000, conversionPct: 40, capacityPerMonth: 40, appointmentsPerMonth: 40 };
+  expect(goalNeeds(i)).toMatchObject({ contractsTotal: 84, appointmentsTotal: 210, appointmentsPerMonthNeeded: 18 });
+  expect(initialAppointments(i)).toBe(18);
+  expect(initialAppointments({ ...i, capacityPerMonth: 9 })).toBe(9);
+  expect(goalQuotePatch(i, 40).target_monthly_appointments).toBe(40);
+});

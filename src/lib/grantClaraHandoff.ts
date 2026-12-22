@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * Prépare un transfert explicite du calculateur vers la conversation Clara.
  * Ces données sont celles déclarées par l'utilisateur au moment du clic,
@@ -11,9 +12,7 @@ import {
 
 export type GrantHandoffPurpose = "project" | "cost";
 
-const dollar = (amount: number) => new Intl.NumberFormat("fr-CA", {
-  style: "currency", currency: "CAD", maximumFractionDigits: 0,
-}).format(amount);
+const dollar = (amount: number) => cadFormatter.format(amount);
 
 const described = (selected: GrantWork[]): string => selected.length
   ? selected.map(id => GRANT_WORKS.find(w => w.id === id)?.label ?? id).join(", ")

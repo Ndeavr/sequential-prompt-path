@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * /admin/kdd — KDD v1: conversion revenus vérifiée + demande non servie.
  * Read-only; admin confirmed server-side (has_role + existing RLS). See docs/kdd-v1.md.
@@ -28,7 +29,7 @@ const STAGE_LABEL: Record<string, string> = {
 };
 
 const num = (n: number, d = 0) => new Intl.NumberFormat("fr-CA", { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
-const money = (c: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(c / 100);
+const money = (c: number) => cadFormatter.format(c / 100);
 const pct = (r: number | null) => (r === null ? "inconnu" : `${num(r * 100, 1)} %`);
 const day = (iso: string | null) => (iso ? torontoDate(iso) : "—");
 

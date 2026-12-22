@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO Condos — Main Dashboard (wired to Supabase)
  */
@@ -32,7 +33,7 @@ const loi16Items = [
 ];
 
 function formatCents(cents: number): string {
-  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 0 }).format(cents / 100);
+  return cadFormatter.format(cents / 100);
 }
 
 function priorityColor(p?: string) {

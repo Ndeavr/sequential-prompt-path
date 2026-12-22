@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useState, useMemo } from "react";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import BadgeProjectSizeTier from "./BadgeProjectSizeTier";
@@ -9,7 +10,7 @@ interface Props {
   rows: MatrixRow[];
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => cadFormatter.format(n);
 const fmtPct = (n: number) => `${Math.round(n * 100)}%`;
 
 export default function TableClusterPlanProjectSizeMatrix({ rows }: Props) {

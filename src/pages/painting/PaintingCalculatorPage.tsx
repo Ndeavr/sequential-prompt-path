@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Painting Calculator Page
  * Premium cinematic dark, mobile-first, French-first (fr-CA).
@@ -82,11 +83,7 @@ const SUPPORTED_CITIES = [
 ];
 
 function fmtMoney(n: number) {
-  return new Intl.NumberFormat("fr-CA", {
-    style: "currency",
-    currency: "CAD",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return cadFormatter.format(n);
 }
 
 const DEFAULT_INPUT: CalculatorInput = {

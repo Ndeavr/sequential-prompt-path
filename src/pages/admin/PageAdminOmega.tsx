@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO Omega — Founder Dashboard V3 LIVE
  * Route: /admin/omega
@@ -69,7 +70,7 @@ type OmegaPayload = {
 
 // ─── Formatters ───────────────────────────────────────────────────
 const fmtMoney = (cents: number) =>
-  new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format((cents ?? 0) / 100);
+  cadFormatter.format((cents ?? 0) / 100);
 const fmtMoneyShort = (cents: number) => {
   const v = (cents ?? 0) / 100;
   if (v === 0) return "$0";

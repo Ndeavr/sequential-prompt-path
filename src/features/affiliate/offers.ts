@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * UNPRO — Offres affilié (logique pure).
  * Deux offres : Activation 350 $ (paiement unique, HT) et Plan personnalisé (devis serveur).
@@ -76,7 +77,7 @@ export function proposalStatusOf(p: ProposalRow | null): ProposalStatus | null {
 
 export function formatCad(cents: number | null): string {
   if (cents == null) return "À déterminer";
-  return (cents / 100).toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: cents % 100 ? 2 : 0 });
+  return cadFormatter.format((cents / 100));
 }
 
 /** Liens existants (aperçu seulement, aucun envoi). */

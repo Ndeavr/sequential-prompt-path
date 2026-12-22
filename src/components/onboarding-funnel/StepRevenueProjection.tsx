@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 /**
  * StepRevenueProjection — Revenue reality check with lost revenue estimate.
  */
@@ -45,7 +46,7 @@ export default function StepRevenueProjection({ onContinue }: Props) {
     return { won, revenue, profit, lostSubmissions, wastedCost, lostRevenue: Math.max(0, lostRevenue), lostProfit: Math.max(0, lostProfit) };
   }, [inputs]);
 
-  const fmt = (n: number) => n.toLocaleString("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fmt = (n: number) => cadFormatter.format(n);
 
   return (
     <div className="space-y-6">

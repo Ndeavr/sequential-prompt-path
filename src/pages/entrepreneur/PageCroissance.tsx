@@ -1,3 +1,4 @@
+import { cadFormatter } from "@/lib/formatting";
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -26,7 +27,7 @@ export default function PageCroissance() {
   const turn = useRef(0); const controller = useRef<AbortController | null>(null); const interacted = useRef(false);
   const voice = useGrowthVoice(lang, text => { void submit(text); }); const voiceRef = useRef(voice); voiceRef.current = voice;
   const math = growthProjection(facts);
-  const money = (v: number) => new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(v);
+  const money = (v: number) => cadFormatter.format(v);
   const number = (v: number) => new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-CA').format(v);
   const route = GROWTH_SEO[lang].path;
   async function submit(message: string) {
