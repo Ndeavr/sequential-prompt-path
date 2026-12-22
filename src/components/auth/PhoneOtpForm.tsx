@@ -1,3 +1,4 @@
+import { projectMarker } from "@/services/auth/projectResume";
 import { mobileLogin } from "./deviceDelivery";
 /**
  * UNPRO — Phone OTP Authentication (Twilio Messaging)
@@ -138,7 +139,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
     }, 8000);
 
     try {
-      const data = await callOtp("send-otp", { phone: e164, delivery: mobile ? "link" : "code" });
+      const data = await callOtp("send-otp", { phone: e164, delivery: mobile ? "link" : "code", resume: projectMarker() });
       window.clearTimeout(safety);
       if (data.fallback || data.error || data.ok !== true) {
         authDebug.error(data.code ?? "sms_unconfirmed", "sms_sending");
