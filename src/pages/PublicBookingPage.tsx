@@ -281,13 +281,12 @@ function BookingForAccount() {
   }, [slug, typeSlug, authLoading, session?.user.id]);
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
-  const [routeCity,setRouteCity] = useState("");
+  const routeCity = singleVisit ? city.trim() : "";
   const [suggestionPage, setSuggestionPage] = useState(0);
   const [showMonth, setShowMonth] = useState(false);
   const [routeError,setRouteError] = useState(false);
   const chooseDate = () => {
     setShowMonth(false);
-    setRouteCity("");
     setRouteError(false);
     setSlots([]);
     setSelectedSlot(null);
@@ -301,7 +300,7 @@ function BookingForAccount() {
   const visitCity = simpleTimes ? (routeAddress ? city.trim() : "") : routeCity;
   // Refresh only on the date screen, never on individual address keystrokes.
   useEffect(()=>{
-    if (step !== "date" || (!simpleTimes && (!singleVisit || !routeCity)) || !selectedType || !contractor) return;
+    if (step !== "date" || (!simpleTimes && !singleVisit) || !selectedType || !contractor) return;
     let active=true;
     const now=new Date();
     const {year,month,day}=zonedParts(now);
@@ -348,9 +347,24 @@ function BookingForAccount() {
     return () => { active = false; };
   }, [selectedDate, selectedType, contractor, singleVisit, simpleTimes]);
 
+  const resumeKey = "booking-time:" + slug;
+  useEffect(() => {
+    if (!session?.user || step !== "date" || !selectedType || !slots.length || isLoadingSlots) return;
+    try {
+      const raw = sessionStorage.getItem(resumeKey);
+      if (!raw) return;
+      sessionStorage.removeItem(resumeKey);
+      const saved = JSON.parse(raw);
+      if (saved.type !== selectedType.id || saved.until < Date.now()) return;
+      const slot = slots.find(s => +s.start === saved.start);
+      if (slot) { setSelectedSlot(slot); setStep("info"); }
+    } catch { /* Booking remains available without browser storage. */ }
+  }, [session?.user, step, selectedType, slots, isLoadingSlots, resumeKey]);
+
   const handleSelectType = (type: AppointmentType) => {
     setSelectedType(type);
     setStep("date");
+    if (singleVisit) requestAnimationFrame(() => document.getElementById("isr-times")?.scrollIntoView({ block: "start" }));
   };
 
   const handleSelectSlot = (slot: SlotCandidate) => {
@@ -368,6 +382,7 @@ function BookingForAccount() {
       toast.error("Veuillez entrer un téléphone ou courriel");
       return;
     }
+    if (singleVisit && city.trim().length < 2) { toast.error("Indiquez la ville de l’inspection."); return; }
     if (photos.length) { setStep("summary"); return; }
     if (selectedType?.requires_photos || isSignature) {
       setStep("photos");
@@ -392,11 +407,6 @@ function BookingForAccount() {
     try {
       const checkId=crypto.randomUUID();
       if (singleVisit || simpleTimes) {
-        if(singleVisit && city.trim()!==routeCity) {
-          toast.error("La ville a changé. Vérifiez les dates pour cette adresse.");
-          chooseDate();
-          return;
-        }
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
@@ -517,8 +527,7 @@ function BookingForAccount() {
   };
 
   const goBack = () => {
-    if (step === "date" && singleVisit && routeCity) chooseDate();
-    else if (step === "date") setStep("types");
+    if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
     else if (step === "info" && simpleTimes) chooseDate();
     else if (step === "info") setStep(singleVisit ? "date" : "slots");
@@ -693,7 +702,7 @@ function BookingForAccount() {
               </Button>
             )}
             <span className="text-meta font-medium text-muted-foreground">
-              {paintingEstimate && step === "confirmed" ? received : STEP_LABELS[step]}
+              {paintingEstimate && step === "confirmed" ? received : singleVisit && step === "types" ? (english ? "Attic inspection" : "Inspection de l’entretoit") : STEP_LABELS[step]}
             </span>
 
             {/* Progress bar */}
@@ -719,7 +728,7 @@ function BookingForAccount() {
           {/* Hero */}
           {step !== "confirmed" && (
             <motion.div
-              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
+              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : "[&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:break-words [&_h1]:text-xl [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center"}
               style={contractor.slug === "la-boite-a-outils" ? {
                 backgroundPosition: "right bottom", backgroundColor: "#04101b", backgroundRepeat: "no-repeat", backgroundSize: "100% 100%, 125% auto", textShadow: "0 1px 4px #02101c",
                 backgroundImage: `linear-gradient(rgba(5,18,39,.08) 35%,rgba(5,18,39,.18) 70%,rgba(5,18,39,.64)),url("${paintingPhoto}")`
@@ -778,10 +787,10 @@ function BookingForAccount() {
               })}</p>
               <button className="min-h-11 font-medium text-primary underline underline-offset-4 disabled:opacity-50"
                 type="button" disabled={isSubmitting} onClick={() => {
-                  const savedCity = routeCity;
+
                   chooseDate();
                   setShowMonth(Boolean(simpleTimes || singleVisit));
-                  if (singleVisit) setRouteCity(savedCity);
+
                   window.requestAnimationFrame(() => window.scrollTo({top:0,behavior:"auto"}));
                 }}>
                 {lang === "en" ? "Choose another date" : "Choisir une autre date"}
@@ -793,6 +802,14 @@ function BookingForAccount() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
+                {singleVisit && types.length === 1 && types[0].is_free && types[0].slug === "inspection-gratuite" ? (
+                  <section className="space-y-4 rounded-2xl border bg-card p-5">
+                    <h2 className="text-xl font-semibold">{english ? "Free attic inspection" : "Inspection gratuite de votre entretoit"}</h2>
+                    <p className="text-sm font-medium text-primary">{types[0].duration_minutes} min · {english ? "At your home" : "À votre domicile"}</p>
+                    <p>{english ? "Isolation Solution Royal will assess your attic insulation, explain the recommended work and prepare an estimate." : "Isolation Solution Royal évalue l’isolation de votre entretoit, vous explique les travaux recommandés et prépare une soumission."}</p>
+                    <Button className="w-full min-h-12" onClick={() => handleSelectType(types[0])}>{english ? "View available dates" : "Voir les disponibilités"}</Button>
+                  </section>
+                ) : <>
                 {slug !== "la-boite-a-outils" && isSignature && typesLoaded && types.length > 0 && (
                   <SmartRecommendationBanner
                     message="Voici les meilleures options pour votre situation"
@@ -830,6 +847,7 @@ function BookingForAccount() {
                     </motion.div>
                   ))
                 )}
+                </>}
               </motion.div>
             )}
 
@@ -854,26 +872,10 @@ function BookingForAccount() {
 
                   </section>
                 ) : singleVisit ? (
-                  <section className="rounded-xl border bg-card p-4 space-y-4">
-                    {!routeCity ? (
-                      <form className="space-y-3" onSubmit={event=>{
-                        event.preventDefault();
-                        if(city.trim().length<2) return;
-                        setCity(city.trim());
-                        setIsLoadingSlots(true);
-                        setRouteCity(city.trim());
-                      }}>
-                        <Label htmlFor="visit-city">Dans quelle ville aura lieu l’inspection?</Label>
-                        <Input id="visit-city" autoComplete="address-level2" placeholder="Ex. Saint-Sauveur"
-                          value={city} onChange={e=>setCity(e.target.value)} required maxLength={80} />
-                        {session?.user.id&&<Input aria-label="Adresse pour le trajet" placeholder="Adresse pour le trajet (facultatif)" value={address} onChange={e=>setAddress(e.target.value)} maxLength={240}/>}
-                        <Button className="w-full" disabled={city.trim().length<2}>Voir les prochaines dates</Button>
-                      </form>
-                    ) : <>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong>{routeCity}</strong>
-                        <Button variant="link" onClick={chooseDate}>Modifier la ville</Button>
-                      </div>
+                  <section id="isr-times" className="scroll-mt-16 rounded-xl border bg-card p-4 space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      {routeCity ? routeCity : english ? "Times will be checked against your city before confirmation." : "Nous vérifierons le trajet selon votre ville avant la confirmation."}
+                    </p>
                       {!isLoadingSlots && (routeError ? <p role="alert">Impossible de vérifier l’agenda. Veuillez réessayer.</p>
                         : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
                         : <>
@@ -884,7 +886,6 @@ function BookingForAccount() {
                         </>)}
                       {!isLoadingSlots && (routeError || !slots.length) && display.phone &&
                         <a className="block underline" href={`tel:${display.phone}`}>Appeler pour prendre rendez-vous</a>}
-                    </>}
                   </section>
                 ) : (
                 <div className="rounded-xl border border-border/60 bg-card p-4">
@@ -936,8 +937,17 @@ function BookingForAccount() {
                 <form onSubmit={handleInfoSubmit} className="space-y-4">
                   <div className="rounded-xl border border-border/60 bg-card p-5 space-y-4">
                     <h3 className="text-body font-semibold text-foreground">
-                      Quelques détails pour préparer votre rendez-vous
+                      {english ? "Your contact details" : "Vos coordonnées"}
                     </h3>
+                    {!session?.user && selectedSlot && selectedType && (
+                      <a className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
+                        href={"/login?returnTo=" + encodeURIComponent("/book/" + encodeURIComponent(slug ?? "") + "/" + encodeURIComponent(selectedType.slug) + window.location.search)}
+                        onClick={() => {
+                          try { sessionStorage.setItem(resumeKey, JSON.stringify({ type: selectedType.id, start: +selectedSlot.start, until: Date.now() + 1800000 })); } catch { /* optional */ }
+                        }}>
+                        {english ? "Already have an account? Sign in" : "Vous avez déjà un compte ? Se connecter"}
+                      </a>
+                    )}
 
                     <div className="space-y-2">
                       <Label htmlFor="booking-title">Civilité (facultatif)</Label>
@@ -1000,7 +1010,7 @@ function BookingForAccount() {
                       </>}
                     </div>
 
-                    {selectedType?.location_mode === "client_address" && (
+                    {(singleVisit || selectedType?.location_mode === "client_address") && (
                       <>
                         <div className="space-y-2">
                           <Label htmlFor="address">Adresse</Label>
