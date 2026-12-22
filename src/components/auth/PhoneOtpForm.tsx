@@ -55,6 +55,17 @@ function toE164(phone: string): string {
 export default function PhoneOtpForm({ onSuccess, loading: externalLoading, className = "", attribution }: PhoneOtpFormProps) {
   const attr = attribution ?? {};
   const mobile = mobileLogin();
+  const [linkReady, setLinkReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!mobile) return;
+    let active = true;
+    const timer = window.setTimeout(() => { if (active) setLinkReady(false); }, 8000);
+    void supabase.functions.invoke("send-otp", { body: { action: "delivery_capabilities" } })
+      .then(({ data, error }) => { if (active) setLinkReady(!error && data?.smsLink === true); })
+      .catch(() => { if (active) setLinkReady(false); })
+      .finally(() => window.clearTimeout(timer));
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [mobile]);
   const [step, setStep] = useState<"phone" | "code" | "link">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
@@ -91,6 +102,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
 
   const callOtp = async (fnName: "send-otp" | "verify-otp", body: Record<string, string>): Promise<{
     ok?: boolean;
+    delivery?: string;
     error?: string;
     fallback?: boolean;
     isNewUser?: boolean;
@@ -112,7 +124,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   };
 
   const handleSendOtp = async () => {
-    if (sending || cooldown > 0) return;
+    if (sending || cooldown > 0 || (mobile && !linkReady)) return;
     const e164 = toE164(phone);
     if (e164.length < 12) {
       toast.error("Numéro de téléphone invalide");
@@ -141,7 +153,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
     try {
       const data = await callOtp("send-otp", { phone: e164, delivery: mobile ? "link" : "code", resume: projectMarker() });
       window.clearTimeout(safety);
-      if (data.fallback || data.error || data.ok !== true) {
+      if (data.fallback || data.error || data.ok !== true || (mobile && data.delivery !== "link")) {
         authDebug.error(data.code ?? "sms_unconfirmed", "sms_sending");
         toast.error(data.code === "rate_limit"
           ? "Trop de demandes. Réessayez plus tard ou continuez par courriel."
@@ -279,6 +291,11 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
     toast.info("Demandez un nouveau code; votre activation est conservée.");
   };
 
+  if (mobile && linkReady !== true) {
+    return <p className="py-3 text-sm text-center" role="status">
+      {linkReady === null ? "Vérification du service SMS…" : "Le lien par SMS est temporairement indisponible. Continuez par courriel."}
+    </p>;
+  }
   const isDisabled = externalLoading || sending || verifying;
 
 
