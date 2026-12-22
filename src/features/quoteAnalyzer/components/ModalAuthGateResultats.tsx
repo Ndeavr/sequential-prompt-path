@@ -1,16 +1,16 @@
+import PasswordlessAccess from "@/components/auth/PasswordlessAccess";
 /**
  * ModalAuthGateResultats — Blocking modal requiring login or signup before showing analysis.
  */
-import { useState } from "react";
+
 import { motion } from "framer-motion";
 import { Lock, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+
+
+import { Tabs } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
-import { toast } from "sonner";
+
 
 interface Props {
   open: boolean;
@@ -19,56 +19,7 @@ interface Props {
 }
 
 export default function ModalAuthGateResultats({ open, fileCount, onAuthSuccess }: Props) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-
   if (!open) return null;
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (error) {
-      toast.error("Identifiants invalides");
-      return;
-    }
-    onAuthSuccess();
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Compte créé. Consultez votre courriel pour confirmer.");
-    // If email confirmation disabled, session is active
-    const { data } = await supabase.auth.getSession();
-    if (data.session) onAuthSuccess();
-  };
-
-  const handleGoogle = async () => {
-    setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      setLoading(false);
-      toast.error("Connexion Google indisponible");
-      return;
-    }
-    if (result.redirected) return;
-    onAuthSuccess();
-  };
 
   return (
     <motion.div
@@ -102,52 +53,7 @@ export default function ModalAuthGateResultats({ open, fileCount, onAuthSuccess 
           </p>
         </div>
 
-        <Button onClick={handleGoogle} disabled={loading} variant="outline" className="w-full rounded-xl">
-          Continuer avec Google
-        </Button>
-
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <div className="flex-1 h-px bg-border" />
-          ou
-          <div className="flex-1 h-px bg-border" />
-        </div>
-
-        <Tabs defaultValue="login" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login">Connexion</TabsTrigger>
-            <TabsTrigger value="signup">Créer un compte</TabsTrigger>
-          </TabsList>
-          <TabsContent value="login" className="space-y-3 pt-3">
-            <form onSubmit={handleLogin} className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="li-email" className="text-xs">Courriel</Label>
-                <Input id="li-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="li-pwd" className="text-xs">Mot de passe</Label>
-                <Input id="li-pwd" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <Button type="submit" disabled={loading} className="w-full rounded-xl">
-                {loading ? "Connexion…" : "Voir mon analyse"}
-              </Button>
-            </form>
-          </TabsContent>
-          <TabsContent value="signup" className="space-y-3 pt-3">
-            <form onSubmit={handleSignup} className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="su-email" className="text-xs">Courriel</Label>
-                <Input id="su-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="su-pwd" className="text-xs">Mot de passe</Label>
-                <Input id="su-pwd" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <Button type="submit" disabled={loading} className="w-full rounded-xl">
-                {loading ? "Création…" : "Créer mon compte et voir l'analyse"}
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
+        <PasswordlessAccess onSuccess={onAuthSuccess} />
       </motion.div>
     </motion.div>
   );

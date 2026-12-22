@@ -1,3 +1,4 @@
+import PasswordlessAccess from "@/components/auth/PasswordlessAccess";
 /**
  * UNPRO — Painting Calculator Page
  * Premium cinematic dark, mobile-first, French-first (fr-CA).
@@ -6,7 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Upload,
   Sparkles,
@@ -23,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -208,15 +208,6 @@ export default function PaintingCalculatorPage() {
           setInput((i) => ({ ...i, wallCondition: cond }));
         }
       }
-    }
-  }
-
-  async function handleGoogleSignIn() {
-    const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (res.error) {
-      toast.error("Connexion impossible pour le moment.");
     }
   }
 
@@ -724,18 +715,7 @@ export default function PaintingCalculatorPage() {
             <div className="space-y-5">
               {!user && !authLoading && (
                 <div className="space-y-3">
-                  <Button
-                    onClick={handleGoogleSignIn}
-                    className="w-full bg-white text-[#050816] hover:bg-white/90 h-12 rounded-2xl font-medium"
-                  >
-                    Continuer avec Google
-                  </Button>
-                  <Link
-                    to={`/login?redirect=${encodeURIComponent(window.location.pathname)}`}
-                    className="block text-center text-sm text-white/70 hover:text-white"
-                  >
-                    Créer un compte gratuit ou se connecter
-                  </Link>
+              <PasswordlessAccess />
                 </div>
               )}
 

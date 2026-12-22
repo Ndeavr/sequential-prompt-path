@@ -1,13 +1,13 @@
 /**
  * UNPRO — Login Page (Unified)
- * Google OAuth + SMS Code (primary) · Magic Link (secondary)
+
  * Post-login routing centralized via useAuthReturn (AuthReturnManager).
  */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuthReturn } from "@/hooks/useAuthReturn";
 import AuthCardUnpro from "@/components/auth/AuthCardUnpro";
-import OAuthButtons from "@/components/auth/OAuthButtons";
+
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
 import { trackAuthEvent } from "@/services/auth/trackAuthEvent";
@@ -76,7 +76,6 @@ export default function LoginPageUnpro() {
 
       {!redirected && !showFallback && mode === "main" && (
         <div className="space-y-3">
-          <OAuthButtons />
           <button
             type="button"
             onClick={() => {
