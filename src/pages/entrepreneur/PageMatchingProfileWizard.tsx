@@ -123,6 +123,8 @@ export default function PageMatchingProfileWizard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authRevision, setAuthRevision] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [chipDraft, setChipDraft] = useState("");
@@ -155,10 +157,20 @@ export default function PageMatchingProfileWizard() {
     [sessionKey],
   );
 
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setAuthRevision(value => value + 1);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   // Reprise : le profil et le droit gratuit sont chargés séparément. Une panne
   // temporaire du RPC d'adhésion ne doit jamais faire perdre les réponses.
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    setAuthRequired(false);
     void (async () => {
       try {
         const profileRequest = await invokeMatchingProfile({
@@ -168,10 +180,14 @@ export default function PageMatchingProfileWizard() {
             // celle qui vient d'être analysée, jamais une valeur de l'URL.
             audit_id: auditId,
             audit_token: auditToken,
-        });
+        }, { promptSignIn: false });
         if (cancelled) return;
 
         const response = profileRequest.data as MatchingProfileResponse | null;
+        if (response?.error === "authentication_required" || response?.error === "invalid_session") {
+          setAuthRequired(true);
+          return;
+        }
         const profile = response?.profile;
         if (simpleEntry && profile) {
           setDeclaredName(current => contractorDraftName(current, profile.business_name, null));
@@ -240,7 +256,7 @@ export default function PageMatchingProfileWizard() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionKey]);
+  }, [sessionKey, authRevision]);
 
   useEffect(() => {
     if (startedLogged.current) return;
@@ -469,7 +485,7 @@ export default function PageMatchingProfileWizard() {
           </section>
         )}
 
-        {!simpleEntry && !loading && !audit && !businessName && !cameFromFounderSignup && (
+        {!simpleEntry && !loading && !authRequired && !audit && !businessName && !cameFromFounderSignup && (
           <section className="mb-5 rounded-2xl border border-border bg-card p-4 text-[13px] text-muted-foreground">
             {fr
               ? "Aucun audit n'est rattaché à cette session. Vos réponses sont conservées, et vous pouvez lancer votre audit gratuit pour rattacher votre entreprise."
@@ -518,7 +534,16 @@ export default function PageMatchingProfileWizard() {
         )}
 
         {saveError && <p role="alert" className="mb-4 text-sm text-destructive">{saveError}</p>}
-        {loadError ? (
+        {authRequired ? (
+          <section className="rounded-xl border border-border bg-card p-4 text-sm">
+            <h1 className="font-semibold">{fr ? "Reprendre votre profil" : "Resume your profile"}</h1>
+            <p className="mt-2 text-muted-foreground">{fr ? "Connectez-vous pour retrouver votre profil et vos réponses enregistrées." : "Sign in to resume your profile and saved answers."}</p>
+            <Button className="mt-3 min-h-11" onClick={() => openAuthOverlay({
+              label: fr ? "Reprendre votre profil" : "Resume your profile",
+              returnPath: window.location.pathname + window.location.search,
+            })}>{fr ? "Se connecter pour continuer" : "Sign in to continue"}</Button>
+          </section>
+        ) : loadError ? (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
             <p className="font-semibold text-destructive">{fr ? "Votre progression n’a pas été perdue." : "Your progress has been kept."}</p>
             <p className="mt-1 text-muted-foreground">{loadError}</p>
