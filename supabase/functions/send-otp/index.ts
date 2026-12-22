@@ -138,8 +138,10 @@ serve(async (req) => {
       .eq("phone", phone).eq("code_hash", code_hash);
 
     // ── Send via Twilio (expéditeur explicite) ──
+    const suffix = typeof body.resume === "string" && /^reno(?:-(fr|en)[012][01])?$/.test(body.resume)
+      ? "?resume=" + body.resume : "";
     const smsBody = linkMode
-      ? `UNPRO : connexion https://unpro.ca/login#sms=${code} Valide 5 min. Ne partagez pas ce lien.`
+      ? `UNPRO : connexion https://unpro.ca/login${suffix}#sms=${code} Valide 5 min. Ne partagez pas ce lien.`
       : otpSms(code);
     const journal = (sid: string | null, status: string) => sb.from("sms_messages").insert({
       message_sid: sid,
