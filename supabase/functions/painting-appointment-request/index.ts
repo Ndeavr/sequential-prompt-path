@@ -282,6 +282,27 @@ Deno.serve(async (req) => {
         payload_json: { source, is_test: isTest, contact_permission: true, user_id: user!.id, reason, attribution }
       });
       if (error && error.code !== "23505") return json({error:"not_saved"},500);
+      // Every real owner-routed request must alert the UNPRO operator by SMS too.
+      // Reuse the privately configured founder destination; never accept it from the browser.
+      const ownerSmsTo = (Deno.env.get("TWILIO_CALL_FORWARD_TO") ?? "").trim();
+      if (!error && !isTest && /^\\+1[2-9]\\d{2}[2-9]\\d{6}$/.test(ownerSmsTo)) {
+        try {
+          const { data: priorSms, error: priorSmsError } = await admin.from("sms_events_v2").select("id")
+            .eq("template_key", "painting_owner_followup")
+            .eq("metadata->>painting_request_id", id)
+            .limit(1);
+          if (!priorSmsError && !(priorSms ?? []).length) {
+            await sendSms({
+              to: ownerSmsTo,
+              body: ["UNPRO — nouvelle demande peinture", reason, name, phone, city, rawPostal, description]
+                .filter(Boolean).join(" | ").slice(0, 1500),
+              message_type: "transactional",
+              template_key: "painting_owner_followup",
+              metadata: { painting_request_id: id, source, is_test: false, reason },
+            });
+          }
+        } catch { console.warn("painting_owner_sms_unconfirmed", id); }
+      }
       const key = Deno.env.get("RESEND_API_KEY"), to = Deno.env.get("ADMIN_NOTIFY_EMAIL")?.trim();
       if (!error && !isTest && key && to && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) {
         try {
