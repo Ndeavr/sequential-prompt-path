@@ -87,7 +87,7 @@ export default function PageAffiliateLogin() {
       }
       toast.success("Connexion réussie");
       const returnTo = params.get("returnTo");
-      nav(returnTo && returnTo.startsWith("/") ? returnTo : "/affiliate", { replace: true });
+      nav(returnTo && returnTo.startsWith("/") ? returnTo : "/espaces", { replace: true });
     } finally { setBusy(false); }
   }
 
@@ -98,7 +98,7 @@ export default function PageAffiliateLogin() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: `${window.location.origin}/affiliate` },
+        options: { emailRedirectTo: `${window.location.origin}/espaces` },
       });
       if (error) throw error;
       toast.success("Lien magique envoyé — vérifiez votre courriel.");

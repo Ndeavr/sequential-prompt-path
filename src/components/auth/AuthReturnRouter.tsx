@@ -201,6 +201,11 @@ export default function AuthReturnRouter() {
         return;
       }
 
+      if (isAuthSurface(here) && !outcome.applied && roleList.includes("affiliate")) {
+        if (go("/espaces")) clearAuthIntent();
+        return;
+      }
+
       // 5b) Approved partner without intent → partner dashboard
       if (isApprovedPartner) {
         console.log("[AuthReturnRouter] -> /partenaire/dashboard (approved partner)");

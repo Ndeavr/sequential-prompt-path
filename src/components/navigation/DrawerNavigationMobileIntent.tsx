@@ -42,7 +42,7 @@ export default function DrawerNavigationMobileIntent({
 
   const sections = getDrawerSections(activeRole as UserRole | "guest");
 
-  const dashboardTo = activeRole === "contractor" ? "/pro" : "/dashboard";
+  const dashboardTo = activeRole === "admin" ? "/admin" : activeRole === "contractor" ? "/pro" : "/dashboard";
   const accountTo = activeRole === "contractor" ? "/pro/account" : "/dashboard/account";
   const drawerTop = isHome
     ? "calc(66px + env(safe-area-inset-top))"
@@ -115,7 +115,7 @@ export default function DrawerNavigationMobileIntent({
               {/* Section 1 — Active persona + role switcher */}
               <div className="mb-5 space-y-3">
                 <BadgePersonaActiveNavigation />
-                <MenuRoleSwitcherUniversal onSwitch={() => {}} />
+                <MenuRoleSwitcherUniversal onSwitch={onClose} />
               </div>
 
               {/* Dashboard link */}
