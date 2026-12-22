@@ -370,8 +370,24 @@ function beginCampaign(frame){
  if(askTiming)speakContext('start',en,city);
  else void turn(frame.entry);
 }
+function restorePaintingChoices(){
+ if(location.hash!=='#address')return;
+ const marker=/^reno-(en|fr)([012])([01])$/.exec(new URLSearchParams(location.search).get('resume')||'');
+ if(!marker)return;
+ const en=marker[1]==='en';
+ window.claraCampaignEnglish=en;
+ const timing=(en?['As soon as possible','Within a month','Later']:['Dès que possible','D’ici un mois','Plus tard'])[Number(marker[2])];
+ const projectScope=(en?['The whole house','A few rooms']:['Toute la maison','Quelques pièces'])[Number(marker[3])];
+ const service=en?'Interior painting':'Peinture intérieure';
+ const facts={service,paintingLocation:en?'interior':'intérieur',timing,projectScope};
+ dialogue={facts,ready:false,history:[{role:'user',content:[service,timing,projectScope].join(' — ')}],
+  reply:en?'Choose your property':'Choisissez votre propriété',choices:[{label:en?'Sign in':'Me connecter',value:'accountLogin'}]};
+ window.bubbleView='search';
+ saveDialogue();
+}
 const start=()=>{
  window.claraCampaignEnglish=campaignFrame()?.resume?.includes('lang=en')===true;
+ restorePaintingChoices();
  wireProfileActions();
  const frame=campaignFrame();
  if(frame?.resume?.startsWith("/conversation?") && !location.hash){beginCampaign(frame);return;}
