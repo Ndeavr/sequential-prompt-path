@@ -1,3 +1,4 @@
+import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 /**
  * DesignSignupPrompt — Shown during AI generation to encourage account creation.
  * Dismissible — returns user to workspace after signup or skip.
@@ -41,7 +42,6 @@ export default function DesignSignupPrompt({ isOpen, onClose }: Props) {
     }
   };
 
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -84,6 +84,7 @@ export default function DesignSignupPrompt({ isOpen, onClose }: Props) {
 
             {!sent ? (
               <div className="space-y-3">
+            <PhoneOtpForm onSuccess={onClose} /><p className="text-center">ou par courriel</p>
                 <form onSubmit={handleSignup} className="flex gap-2">
                   <Input
                     type="email"

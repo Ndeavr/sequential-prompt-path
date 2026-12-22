@@ -1,12 +1,15 @@
 /**
  * UNPRO — Login Page (No Password)
- * Phone OTP
+
+ * Secondary: Phone OTP
  */
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
+import AuthDivider from "@/components/auth/AuthDivider";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import { consumeAuthIntent, getDefaultRedirectForRole } from "@/services/auth/authIntentService";
 import { consumeNavigationContext, getResumePath } from "@/services/navigation/journeyService";
@@ -91,8 +94,11 @@ const Login = () => {
               </div>
             )}
 
+            <LoginMagicLinkForm label="Courriel" ctaLabel="Recevoir mon lien" />
 
-            {/* Phone OTP */}
+            <AuthDivider text="ou connectez-vous par téléphone" />
+
+            {/* Phone OTP - secondary */}
             {showPhone ? (
               <PhoneOtpForm onSuccess={handlePhoneSuccess} />
             ) : (

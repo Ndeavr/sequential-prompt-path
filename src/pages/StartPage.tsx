@@ -1,6 +1,6 @@
 /**
  * UNPRO — Smart Onboarding Page (/start)
- * No-password version: Phone OTP
+
  */
 
 import { useState, useEffect } from "react";
@@ -13,8 +13,10 @@ import {
   Home, Wrench, Users, Sparkles, FileCheck, Shield,
   ArrowRight, CheckCircle2, Eye, Lock,
 } from "lucide-react";
+import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
+import AuthDivider from "@/components/auth/AuthDivider";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
-import { saveAuthIntent, consumeAuthIntent, getDefaultRedirectForRole } from "@/services/auth/authIntentService";
+import { saveAuthIntent, consumeAuthIntent } from "@/services/auth/authIntentService";
 import UnproIcon from "@/components/brand/UnproIcon";
 
 const INTENT_TYPE_MAP: Record<string, "homeowner" | "contractor" | "ambassador"> = {
@@ -211,6 +213,9 @@ export default function StartPage() {
                     </p>
                   </div>
 
+            <LoginMagicLinkForm label="Courriel" ctaLabel="Recevoir mon lien" />
+
+                  <AuthDivider text="ou par téléphone" />
 
                   {/* Phone OTP */}
                   <PhoneOtpForm onSuccess={() => {}} />

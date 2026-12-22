@@ -2,7 +2,7 @@
  * UNPRO — Signup Page (Simplified: 4 roles)
  * Step 1: Choose role (4 cards)
  * Step 1b: Choose property type (owner/property_manager only)
- * Step 2: Phone OTP
+
  */
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Home, Building, ArrowRight, ArrowLeft, Lock } from "lucide-react";
+import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
+import AuthDivider from "@/components/auth/AuthDivider";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import { consumeAuthIntent, getDefaultRedirectForRole, saveAuthIntent, peekAuthIntent } from "@/services/auth/authIntentService";
 import { saveRoleIntent } from "@/services/auth/roleIntent";
@@ -42,7 +44,7 @@ const Signup = () => {
 
   /**
    * P0: persist the selected role BEFORE any auth redirect so a contractor
-   * intent can never silently become a homeowner (OAuth, phone OTP, refresh).
+
    */
   const persistRoleIntent = (propertyTypeValue?: string) => {
     const returnPath = peekAuthIntent()?.returnPath;
@@ -140,7 +142,8 @@ const Signup = () => {
                 </motion.div>
               ) : (
                 <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-1">
-
+            <LoginMagicLinkForm label="Courriel" ctaLabel="Recevoir mon lien" />
+                  <AuthDivider text="ou par téléphone" />
                   <PhoneOtpForm onSuccess={() => {}} />
                   <div className="flex items-center justify-center gap-1.5 pt-3">
                     <Lock className="h-3 w-3 text-muted-foreground" />
