@@ -553,6 +553,12 @@ function BookingForAccount() {
   const daily = selectedDate ? byDay.get(dayKey(selectedDate)) ?? [] : [];
   const choices = (selectedDate ? daily : [...byDay.values()].slice(0,3).map(list => list[0]))
     .slice(0,3).sort((a,b) => +a.start - +b.start);
+  const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
+  const minuteOfDay = (slot: SlotCandidate) => {
+    const { hour, minute } = zonedParts(slot.start);
+    return hour * 60 + minute;
+  };
+  const timeRows = [...new Set(choices.map(minuteOfDay))].sort((a,b) => a-b);
   const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
     <div className="flex flex-col gap-2">
       {showMonth ? (
@@ -579,17 +585,28 @@ function BookingForAccount() {
             {selectedDate ? selectedDate.toLocaleDateString(locale,{dateStyle:"full"})
               : english ? "Upcoming appointments" : "Prochains rendez-vous"}
           </p>
-          {choices.map(slot => (
-            <button key={+slot.start} type="button" onClick={() => handleSelectSlot(slot)}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/30 px-3 text-left hover:bg-primary/5 active:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary">
-              <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md border-2 border-primary text-primary">{selectedSlot && +selectedSlot.start === +slot.start ? "✓" : ""}</span>
-              {!selectedDate && <span className="capitalize">{slot.start.toLocaleDateString(locale,
-                {timeZone,weekday:"short",day:"numeric",month:"short"})}</span>}
-              <strong className="ml-auto whitespace-nowrap text-primary tabular-nums">
-                {slot.start.toLocaleTimeString(locale,{timeZone,hour:"numeric",minute:"2-digit"}).replace(/ h 00$/, " h").replace(":00", "")}
-              </strong>
-            </button>
-          ))}
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleDays.length)}, minmax(0, 1fr))` }}>
+            {visibleDays.map((day, index) => (
+              <div key={day} className="grid min-w-0 gap-2 rounded-2xl border bg-primary/5 p-1 text-center"
+                style={{ gridTemplateRows: selectedDate ? undefined : `auto repeat(${timeRows.length}, 48px)` }}>
+                {!selectedDate && (
+                  <div className="py-1 text-xs capitalize">
+                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,weekday:"short"})}</span>
+                    <strong className="block text-2xl">{civil(choices[index].start).getDate()}</strong>
+                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,month:"short"})}</span>
+                  </div>
+                )}
+                {choices.filter(slot => zonedDayKey(slot.start) === day).map(slot => (
+                  <button key={+slot.start} type="button" onClick={() => handleSelectSlot(slot)}
+                    aria-label={slot.start.toLocaleString(locale,{timeZone,dateStyle:"full",timeStyle:"short"})}
+                    style={{ gridRow: timeRows.indexOf(minuteOfDay(slot)) + (selectedDate ? 1 : 2) }}
+                    className="min-h-12 rounded-xl bg-primary text-sm font-bold text-primary-foreground tabular-nums hover:bg-primary/90 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    {slot.start.toLocaleTimeString(locale,{timeZone,hour:"numeric",minute:"2-digit"}).replace(/ h 00$/, " h").replace(":00", "")}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
           <Button type="button" variant="link" className="min-h-11 underline" onClick={() => setShowMonth(true)}>
             {english ? "Choose another date" : "Choisir une autre date"}
           </Button>
