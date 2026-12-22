@@ -1,5 +1,4 @@
 import { projectMarker } from "@/services/auth/projectResume";
-import { mobileLogin } from "./deviceDelivery";
 /**
  * UNPRO — Magic Link Email Form (premium dark, mobile-first)
  *
@@ -17,7 +16,7 @@ import { toast } from "sonner";
 import { Mail, CheckCircle, Loader2 } from "lucide-react";
 import { authDebug } from "@/services/auth/authDebugBus";
 import { readRoleIntent } from "@/services/auth/roleIntent";
-import { issueRoleIntentToken, withIntentToken, stashDesktopIntent } from "@/services/auth/crossDeviceRoleIntent";
+import { issueRoleIntentToken, withIntentToken } from "@/services/auth/crossDeviceRoleIntent";
 import { clearFreeProfilePrefill, readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -39,8 +38,6 @@ export default function LoginMagicLinkForm({
 }: Props) {
   const [email, setEmail] = useState(() => existingOnly ? "" : readFreeProfilePrefill()?.email || "");
   const [loading, setLoading] = useState(false);
-  const mobile = mobileLogin();
-  const [pin, setPin] = useState("");
   const [sent, setSent] = useState(false);
   const [touched, setTouched] = useState(false);
 
@@ -72,7 +69,6 @@ export default function LoginMagicLinkForm({
       // token so the magic link works in another browser/device.
       const resume = projectMarker();
       const callback = new URL("/auth/callback", window.location.origin);
-      if (!mobile) callback.searchParams.set("delivery", "code");
       if (resume) callback.searchParams.set("resume", resume);
       const intentResult = existingOnly || resume ? { status: "none" as const } : await issueRoleIntentToken(cleaned, readRoleIntent());
       if (intentResult.status === "failed") {
@@ -95,11 +91,10 @@ export default function LoginMagicLinkForm({
       });
       window.clearTimeout(safety);
       if (error && !(existingOnly && error.code === "signup_disabled")) throw error;
-      if (!mobile) stashDesktopIntent(intentToken);
       clearFreeProfilePrefill();
       authDebug.set({ auth_step: "magic_link_sent" });
       setSent(true);
-      toast.success(!mobile ? "Vérifiez votre courriel." : existingOnly ? "Si ce compte existe, un lien vous sera envoyé." : successMessage);
+      toast.success(existingOnly ? "Si ce compte existe, un lien vous sera envoyé." : successMessage);
     } catch (err: any) {
       window.clearTimeout(safety);
       authDebug.error(err, "magic_link_submitting");
@@ -114,31 +109,14 @@ export default function LoginMagicLinkForm({
       <div className="flex flex-col items-center gap-3 py-4">
         <CheckCircle className="h-10 w-10" style={{ color: "hsl(142 70% 55%)" }} />
         <p className="text-sm text-center" style={{ color: "hsl(220 20% 90%)" }}>
-          {existingOnly ? "Si votre compte existe, vérifiez la boîte de" : mobile ? "Lien demandé pour" : "Code demandé pour"} <strong style={{ color: "white" }}>{cleaned}</strong>
+          {existingOnly ? "Si votre compte existe, vérifiez la boîte de" : "Lien demandé pour"} <strong style={{ color: "white" }}>{cleaned}</strong>
         </p>
         <p className="text-xs text-center" style={{ color: "hsl(220 14% 60%)" }}>
-          {mobile ? "Ouvrez le lien le plus récent sur ce téléphone." : "Saisissez ici le code reçu par courriel."}
+          Ouvrez le lien du dernier courriel sur cet appareil.
         </p>
-        {!mobile && <form className="w-full space-y-3" onSubmit={async event => {
-          event.preventDefault();
-          if (loading || !/^\d{6,10}$/.test(pin)) return;
-          setLoading(true);
-          try {
-            const { data, error } = await supabase.auth.verifyOtp({ email: cleaned, token: pin, type: "email" });
-            if (error || !data.session) throw Error();
-            setPin("");
-          } catch { toast.error("Code invalide ou expiré. Vérifiez le dernier courriel reçu."); }
-          finally { setLoading(false); }
-        }}>
-          <label htmlFor="email-code">Code reçu par courriel</label>
-          <input id="email-code" autoFocus inputMode="numeric" autoComplete="one-time-code" value={pin}
-            className="w-full rounded-xl p-3 text-center text-slate-950 bg-white tracking-widest"
-            onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0,10))} />
-          <Button className="w-full" disabled={loading || pin.length < 6} type="submit">Se connecter</Button>
-        </form>}
         <button
           type="button"
-          onClick={() => { setPin(""); setSent(false); setEmail(""); setTouched(false); }}
+          onClick={() => { setSent(false); setEmail(""); setTouched(false); }}
           className="text-xs underline underline-offset-2"
           style={{ color: "hsl(222 100% 75%)" }}
         >
@@ -205,7 +183,7 @@ export default function LoginMagicLinkForm({
         ) : (
           <>
             <Mail className="h-4 w-4" />
-            {mobile ? ctaLabel : "Recevoir mon code"}
+            {ctaLabel}
           </>
         )}
       </Button>
