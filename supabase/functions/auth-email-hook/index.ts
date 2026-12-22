@@ -18,9 +18,9 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
+  signup: 'Confirmez votre courriel UNPRO',
   invite: "You've been invited",
-  magiclink: 'Your login link',
+  magiclink: 'Votre lien de connexion UNPRO',
   recovery: 'Reset your password',
   email_change: 'Confirm your new email',
   reauthentication: 'Your verification code',
@@ -220,7 +220,15 @@ async function handleWebhook(req: Request): Promise<Response> {
   }
 
   // Build template props from payload.data (HookData structure)
+  let codeOnly = false
+  if (emailType === 'signup' || emailType === 'magiclink') {
+    const target = new URL(payload.data.url, SITE_URL)
+    const redirect = new URL(target.searchParams.get('redirect_to') || payload.data.redirect_to || target.href, SITE_URL)
+    codeOnly = redirect.pathname === '/auth/callback' && redirect.searchParams.get('delivery') === 'code'
+    if (codeOnly && !payload.data.token) throw new Error('missing_email_code')
+  }
   const templateProps = {
+    codeOnly,
     siteName: SITE_NAME,
     siteUrl: SITE_URL,
     recipient: payload.data.email,
@@ -281,7 +289,7 @@ async function handleWebhook(req: Request): Promise<Response> {
       body: JSON.stringify({
         from: `${FROM_NAME} <${FROM_EMAIL}>`,
         to: [payload.data.email],
-        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+        subject: codeOnly ? "Votre code de connexion UNPRO" : EMAIL_SUBJECTS[emailType] || 'Notification',
         html,
         text,
         headers: {
