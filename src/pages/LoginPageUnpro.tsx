@@ -106,6 +106,10 @@ export default function LoginPageUnpro() {
       {!redirected && !showFallback && mode === "phone" && (
         <div className="space-y-2">
           <PhoneOtpForm onSuccess={goNow} />
+          <button type="button" onClick={() => setMode("email")}
+            className="w-full min-h-12 rounded-xl border border-sky-400/60 bg-sky-400/10 px-3 py-2 text-sm font-semibold text-foreground hover:bg-sky-400/20">
+            Texto non reçu? Continuer par courriel
+          </button>
           <button type="button" onClick={() => setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
             ← Retour aux choix de connexion
           </button>
