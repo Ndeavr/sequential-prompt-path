@@ -15,7 +15,8 @@ import { Smartphone, Mail, Lock, CheckCircle2, ArrowRight, AlertTriangle } from 
 import { readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 export default function LoginPageUnpro() {
-  const [mode, setMode] = useState<"main" | "phone" | "email">(() => readFreeProfilePrefill() ? "email" : "main");
+  const existingOnly = new URLSearchParams(window.location.search).get("existing") === "1";
+  const [mode, setMode] = useState<"main" | "phone" | "email">(() => existingOnly || readFreeProfilePrefill() ? "email" : "main");
   const { destination, goNow, showFallback, redirected } = useAuthReturn({ auto: true, delayMs: 350 });
   const [searchParams] = useSearchParams();
   const authError = searchParams.get("auth_error");
@@ -27,7 +28,7 @@ export default function LoginPageUnpro() {
   const isContractor = intent?.role === "contractor";
   const business = isContractor ? (intent?.businessName ?? "").trim() : "";
   const title = "Bienvenue chez UNPRO";
-  const subtitle = isContractor
+  const subtitle = existingOnly ? "Retrouvez votre compte existant." : isContractor
     ? (business ? `Accédez à votre espace professionnel — ${business}` : "Accédez à votre espace professionnel")
     : "Créez votre compte ou connectez-vous.";
   const note = mode === "main" ? "Sans mot de passe." : undefined;
@@ -110,7 +111,7 @@ export default function LoginPageUnpro() {
             className="w-full min-h-12 rounded-xl border border-sky-400/60 bg-sky-400/10 px-3 py-2 text-sm font-semibold text-foreground hover:bg-sky-400/20">
             Texto non reçu? Continuer par courriel
           </button>
-          <button type="button" onClick={() => setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={() => existingOnly ? window.location.replace("/login") : setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
             ← Retour aux choix de connexion
           </button>
         </div>
@@ -119,9 +120,9 @@ export default function LoginPageUnpro() {
       {!redirected && !showFallback && mode === "email" && (
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-foreground">Connexion par courriel</h2>
-          <p className="pb-1 text-sm text-muted-foreground">Nous vous enverrons un lien pour créer votre compte ou vous connecter.</p>
-          <LoginMagicLinkForm label="Courriel" placeholder="exemple@courriel.com" ctaLabel="Recevoir mon lien" />
-          <button type="button" onClick={() => setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
+          <p className="pb-1 text-sm text-muted-foreground">{existingOnly ? "Entrez le courriel de votre compte. Aucun nouveau compte ne sera créé." : "Nous vous enverrons un lien pour créer votre compte ou vous connecter."}</p>
+          <LoginMagicLinkForm existingOnly={existingOnly} label="Courriel" placeholder="exemple@courriel.com" ctaLabel="Recevoir mon lien" />
+          <button type="button" onClick={() => existingOnly ? window.location.replace("/login") : setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
             ← Retour aux choix de connexion
           </button>
         </div>
