@@ -75,7 +75,7 @@ export default function PaintingAccountGate({ en, external, remember }: Props) {
       <Button className="w-full" disabled={busy} type="submit">{busy ? "…" : signup ? t("Créer et continuer","Create and continue") : t("Continuer","Continue")}</Button>
     </form>}
     <Button type="button" disabled={busy} className="w-full" variant="outline" onClick={external}>
-      {t("Google, Apple ou téléphone", "Google, Apple or phone")}
+      {t("Autres options de connexion", "Other sign-in options")}
     </Button>
   </section>;
 }
