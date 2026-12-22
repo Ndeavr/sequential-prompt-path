@@ -16,11 +16,12 @@ assert.ok(send.includes('crypto.randomUUID()'));
 assert.ok(send.includes('message_body: linkMode ?'));
 assert.ok(verify.includes('.eq("id", row.id).is("consumed_at", null)'));
 assert.ok(verify.includes('if (conflict || !claimed)'));
-const hook=read('supabase/functions/auth-email-hook/index.ts');
-const decide=new Function('payload','emailType','SITE_URL',hook.slice(hook.indexOf('  let codeOnly ='),hook.indexOf('  const templateProps ='))+';return codeOnly');
-for(const type of ['signup','magiclink']) for(const desktop of [true,false]){
- const target='https://unpro.ca/auth/callback'+(desktop?'?delivery=code':'');
- const url='https://example.invalid/verify?redirect_to='+encodeURIComponent(target);
- assert.equal(decide({data:{url,token:'example'}},type,'https://unpro.ca'),desktop);
+for (const name of ['signup','magic-link']) {
+ const template=read('supabase/functions/_shared/email-templates/'+name+'.tsx');
+ assert.ok(template.includes('href={confirmationUrl}'));
+ assert.ok(!template.includes('{token}'));
 }
+const email=read('src/components/auth/LoginMagicLinkForm.tsx');
+assert.ok(!email.includes('mobileLogin') && !email.includes('email-code'));
+assert.ok(read('src/components/auth/PhoneOtpForm.tsx').includes('delivery: mobile ? "link" : "code"'));
 console.log('Device and delivery checks passed');
