@@ -275,8 +275,7 @@ function BookingForAccount() {
           }
         }
       }
-      const a = await fetchAvailability(c.id);
-      if (active) setAvailability(a);
+
     })().catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
   }, [slug, typeSlug, authLoading, session?.user.id]);
@@ -335,6 +334,14 @@ function BookingForAccount() {
     setSelectedDate(null);
     setStep("date");
   };
+
+  useEffect(() => {
+    if (!contractor || !selectedType || step !== "date" || singleVisit || simpleTimes || (bookingAccount && !placeReady)) return;
+    let active = true;
+    fetchAvailability(contractor.id).then(rows => { if (active) setAvailability(rows); })
+      .catch(() => { if (active) setUnavailable(true); });
+    return () => { active = false; };
+  }, [contractor, selectedType, step, singleVisit, simpleTimes, bookingAccount, placeReady]);
 
   const [refreshDates, setRefreshDates] = useState(0);
   const routeAddress = (singleVisit || simpleTimes) && session?.user.id && step === "date" ? address.trim() : "";
