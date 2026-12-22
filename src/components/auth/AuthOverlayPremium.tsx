@@ -1,6 +1,6 @@
 /**
  * UNPRO — Premium Auth Overlay v2
- * Streamlined: Google + SMS primary, magic link secondary.
+
  * No role selection — role detection happens post-login.
  */
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
@@ -15,7 +15,7 @@ import {
 } from "@/hooks/useAuthOverlay";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import { trackAuthEvent } from "@/services/auth/trackAuthEvent";
-import OAuthButtons from "@/components/auth/OAuthButtons";
+
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
 import UnproIcon from "@/components/brand/UnproIcon";
@@ -199,8 +199,6 @@ export default function AuthOverlayPremium() {
               {/* Main view: Google + SMS */}
               {view === "main" && (
                 <div className="space-y-3">
-                  {/* Google */}
-                  <OAuthButtons className="auth-overlay-google" />
 
                   {/* SMS button */}
                   <Button

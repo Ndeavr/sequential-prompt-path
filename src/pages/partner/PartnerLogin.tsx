@@ -1,3 +1,4 @@
+import PasswordlessAccess from "@/components/auth/PasswordlessAccess";
 /**
  * UNPRO — Partner Login + Signup
  * Auto-signup creates auth user + partners row (status=pending).
@@ -23,7 +24,6 @@ export default function PartnerLogin() {
   const [tab, setTab] = useState<"login" | "signup">("login");
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,41 +40,26 @@ export default function PartnerLogin() {
     if (role === "partner" || role === "admin") nav(returnTo, { replace: true });
   }, [isAuthenticated, role, returnTo, nav]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Connexion réussie");
-    nav(returnTo, { replace: true });
-  };
-
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-        data: { full_name: `${firstName} ${lastName}`.trim() },
-      },
-    });
-    if (error) { setLoading(false); return toast.error(error.message); }
-
-    const userId = data.user?.id;
-    if (userId) {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) {
+      setLoading(false);
+      return toast.error("Connectez-vous avant de demander votre accès.");
+    }
+    const userId = user.id;
+    {
       const { error: pErr } = await supabase.from("partners").insert({
         user_id: userId,
-        email,
+        email: user.email || email,
         first_name: firstName,
         last_name: lastName,
         phone,
         company,
         partner_status: "pending",
       } as any);
-      if (pErr) console.error("[partner signup]", pErr);
+      if (pErr) { setLoading(false); return toast.error(pErr.message); }
     }
     setLoading(false);
     toast.success("Demande envoyée. Un administrateur va vous approuver.");
@@ -103,24 +88,22 @@ export default function PartnerLogin() {
             ))}
           </div>
 
-          {tab === "login" ? (
-            <form onSubmit={handleLogin} className="space-y-3">
-              <div><Label>Courriel</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <Button disabled={loading} className="w-full bg-amber-500 text-black hover:bg-amber-400">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Se connecter"}
-              </Button>
-            </form>
-          ) : (
+      {!isAuthenticated ? (
+        <>
+          {tab === "signup" && <p>Connectez-vous pour compléter votre demande.</p>}
+          <PasswordlessAccess onSuccess={() => setTab("signup")} />
+        </>
+      ) : tab === "login" ? (
+        <Button onClick={() => setTab("signup")}>Demander mon accès partenaire</Button>
+      ) : (
             <form onSubmit={handleSignup} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div><Label>Prénom</Label><Input required value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
                 <div><Label>Nom</Label><Input required value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
               </div>
-              <div><Label>Courriel</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div><Label>Courriel</Label><Input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></div>
               <div><Label>Téléphone</Label><PhoneInput value={phone} onChange={setPhone} placeholder="(514) 555-0101" /></div>
               <div><Label>Entreprise</Label><Input value={company} onChange={(e) => setCompany(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
               <Button disabled={loading} className="w-full bg-amber-500 text-black hover:bg-amber-400">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Demander mon accès"}
               </Button>
