@@ -138,7 +138,7 @@ function BookingForAccount() {
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [selectedType, setSelectedType] = useState<AppointmentType | null>(null);
   const simpleTimes = slug === "la-boite-a-outils" && selectedType?.slug === "soumission-gratuite";
-  const paintingEstimate = slug === "la-boite-a-outils" && typeSlug === "soumission-gratuite" && selectedType?.slug === typeSlug && selectedType.is_free;
+  const paintingEstimate = slug === "la-boite-a-outils" && selectedType?.slug === "soumission-gratuite" && selectedType.is_free;
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [slots, setSlots] = useState<SlotCandidate[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<SlotCandidate | null>(null);
@@ -262,16 +262,14 @@ function BookingForAccount() {
       setTypes(t);
       setTypesLoaded(true);
 
-      if (!typeSlug && c.slug === "la-boite-a-outils" && t.length === 1 &&
-          t[0].slug === "soumission-gratuite" && t[0].is_free) {
-        setSelectedType(t[0]);
-        setStep("date");
-      }
       if (typeSlug) {
         const match = t.find((tp) => tp.slug === typeSlug);
         if (match) {
-          setSelectedType(match);
-          setStep("date");
+          if (c.slug === "la-boite-a-outils" && match.slug === "soumission-gratuite" && match.is_free && !adQuery.has("resumeBooking")) { setStep("types"); }
+          else {
+            setSelectedType(match);
+            setStep("date");
+          }
         }
       }
       const a = await fetchAvailability(c.id);
@@ -282,6 +280,13 @@ function BookingForAccount() {
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
   const routeCity = singleVisit ? city.trim() : "";
+  const [weekday, setWeekday] = useState(() => /^[0-6]$/.test(adQuery.get("weekday") ?? "") ? adQuery.get("weekday")! : "");
+  const [timeChoice, setTimeChoice] = useState(() => /^(after17|([01]\d|2[0-3]):[03]0)$/.test(adQuery.get("time") ?? "") ? adQuery.get("time")! : "");
+  const restrictions = {
+    requestedWeekday: weekday ? Number(weekday) : undefined,
+    afterMinute: timeChoice === "after17" ? 1020 : undefined,
+    requestedMinute: timeChoice.includes(":") ? Number(timeChoice.slice(0,2))*60 + Number(timeChoice.slice(3)) : undefined,
+  };
   const [suggestionPage, setSuggestionPage] = useState(0);
   const [showMonth, setShowMonth] = useState(false);
   const [routeError,setRouteError] = useState(false);
@@ -311,13 +316,13 @@ function BookingForAccount() {
     setSelectedDate(null);
     setSelectedSlot(null);
     computeSmartSlots({
-      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, ...restrictions, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
       dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
     }).then(result=>{if(active) setSlots((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) ? result.slots.filter(s => !overlapsYearEndClosure(s)) : result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
-  },[routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
+  },[weekday,timeChoice,routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
 
   // Compute slots when date changes
   useEffect(() => {
@@ -410,7 +415,7 @@ function BookingForAccount() {
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          paintingDay:simpleTimes, dailyChoices:true, checkId, paintingStart:+selectedSlot.start,
+          ...restrictions, paintingDay:simpleTimes, dailyChoices:true, checkId, paintingStart:+selectedSlot.start,
           paintingAddress:session?.user.id ? address.trim() : undefined,
           visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
@@ -571,7 +576,8 @@ function BookingForAccount() {
     );
   }
 
-  const calendarFirst = simpleTimes && types.length === 1;
+  const paintingIntro = slug === "la-boite-a-outils" && types.length === 1 && types[0].is_free && types[0].slug === "soumission-gratuite";
+  const calendarFirst = simpleTimes && !paintingIntro && types.length === 1;
   const steps = calendarFirst ? PROGRESS_STEPS.filter(s => s !== "types" && s !== "slots") : PROGRESS_STEPS;
   const currentStepIndex = steps.indexOf(step as (typeof steps)[number]);
   const originalDisplay = requestedContractorDisplay(contractor);
@@ -598,17 +604,53 @@ function BookingForAccount() {
   const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
   const days = [...byDay.keys()].sort();
   const daily = selectedDate ? byDay.get(dayKey(selectedDate)) ?? [] : [];
-  const page = Math.min(suggestionPage, Math.max(0, Math.ceil(days.length / 3) - 1));
-  const nextCount = Math.min(3, days.length - (page + 1) * 3);
-  const canAdvance = !selectedDate && page < 2 && nextCount > 0;
-  const choices = (selectedDate ? daily : days.slice(page * 3, page * 3 + 3).map(day => byDay.get(day)![0]))
-    .slice(0,3).sort((a,b) => +a.start - +b.start);
-  const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
   const minuteOfDay = (slot: SlotCandidate) => {
     const { hour, minute } = zonedParts(slot.start);
     return hour * 60 + minute;
   };
+  const pool = days.flatMap(day => byDay.get(day)!);
+  const groups: SlotCandidate[][] = [];
+  while (groups.length < 3 && pool.length) {
+    const group: SlotCandidate[] = [];
+    while (group.length < 3 && pool.length) {
+      const differentTime = (s: SlotCandidate) => !group.some(g => minuteOfDay(g) === minuteOfDay(s));
+      const differentDay = (s: SlotCandidate) => !group.some(g => zonedDayKey(g.start) === zonedDayKey(s.start));
+      const candidates = pool.filter(s => differentDay(s) && differentTime(s));
+      const next = (weekday ? pool.find(differentTime) : candidates[0]) ??
+        pool.find(differentTime) ?? pool.find(differentDay) ?? pool[0];
+      group.push(pool.splice(pool.indexOf(next),1)[0]);
+    }
+    groups.push(group.sort((a,b) => +a.start - +b.start));
+    if (!weekday && !timeChoice) {
+      const last = zonedDayKey(group[group.length-1].start);
+      while (pool.length && zonedDayKey(pool[0].start) <= last) pool.shift();
+    }
+  }
+  const page = Math.min(suggestionPage, Math.max(0,groups.length-1));
+  const canAdvance = !selectedDate && page+1 < groups.length;
+  const choices = selectedDate ? [...daily].sort((a,b)=>+a.start- +b.start).slice(0,3) : groups[page] ?? [];
+  const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
   const timeRows = [...new Set(choices.map(minuteOfDay))].sort((a,b) => a-b);
+  const preferences = (
+    <details className="rounded-xl border bg-card px-3 text-sm">
+      <summary className="cursor-pointer py-3 font-medium text-primary">
+        {english ? "Day and time preferences" : "Mes disponibilités"}{weekday || timeChoice ? " ✓" : ""}
+      </summary>
+      <div className="grid grid-cols-2 gap-2 pb-3">
+        <select aria-label={english ? "Day" : "Jour"} className="min-h-11 min-w-0 rounded-lg border bg-background" value={weekday}
+          onChange={e=>{setWeekday(e.target.value);setShowMonth(false);}}>
+          <option value="">{english ? "Any day" : "Tous les jours"}</option>
+          {(english ? ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] : ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"]).map((label,i)=><option key={i} value={i}>{label}</option>)}
+        </select>
+        <select aria-label={english ? "Time" : "Heure"} className="min-h-11 min-w-0 rounded-lg border bg-background" value={timeChoice}
+          onChange={e=>{setTimeChoice(e.target.value);setShowMonth(false);}}>
+          <option value="">{english ? "Any time" : "Toute heure"}</option>
+          <option value="after17">{english ? "After 5 pm" : "Après 17 h"}</option>
+          {Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,"0")+":"+(i%2?"30":"00")).map(t=><option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+    </details>
+  );
   const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
     <div className="flex flex-col gap-2">
       {showMonth ? (
@@ -633,18 +675,18 @@ function BookingForAccount() {
         <>
           <p aria-live="polite" className="text-center font-semibold capitalize">
             {selectedDate ? selectedDate.toLocaleDateString(locale,{dateStyle:"full"})
-              : english ? "Upcoming appointments" : "Prochains rendez-vous"}
+              : english ? "Available times" : "Disponibilités"}
           </p>
           <div className={canAdvance ? "flex items-center -ml-2 -mr-4" : "flex items-center"}>
           <div aria-live="polite" className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleDays.length)}, minmax(0, 1fr))` }}>
-            {visibleDays.map((day, index) => (
+            {visibleDays.map((day) => (
               <div key={day} className="grid min-w-0 gap-2 rounded-2xl border bg-primary/5 p-1 text-center"
                 style={{ gridTemplateRows: selectedDate ? undefined : `auto repeat(${timeRows.length}, 48px)` }}>
                 {!selectedDate && (
                   <div className="py-1 text-xs capitalize">
-                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,weekday:"short"})}</span>
-                    <strong className="block text-2xl">{civil(choices[index].start).getDate()}</strong>
-                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,month:"short"})}</span>
+                    <span>{byDay.get(day)![0].start.toLocaleDateString(locale,{timeZone,weekday:"short"})}</span>
+                    <strong className="block text-2xl">{civil(byDay.get(day)![0].start).getDate()}</strong>
+                    <span>{byDay.get(day)![0].start.toLocaleDateString(locale,{timeZone,month:"short"})}</span>
                   </div>
                 )}
                 {choices.filter(slot => zonedDayKey(slot.start) === day).map(slot => (
@@ -702,7 +744,7 @@ function BookingForAccount() {
               </Button>
             )}
             <span className="text-meta font-medium text-muted-foreground">
-              {paintingEstimate && step === "confirmed" ? received : singleVisit && step === "types" ? (english ? "Attic inspection" : "Inspection de l’entretoit") : STEP_LABELS[step]}
+              {paintingEstimate && step === "confirmed" ? received : paintingIntro && step === "types" ? (english ? "Free consultation" : "Consultation gratuite") : singleVisit && step === "types" ? (english ? "Attic inspection" : "Inspection de l’entretoit") : STEP_LABELS[step]}
             </span>
 
             {/* Progress bar */}
@@ -802,7 +844,14 @@ function BookingForAccount() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
-                {singleVisit && types.length === 1 && types[0].is_free && types[0].slug === "inspection-gratuite" ? (
+                {paintingIntro ? (
+                  <section className="space-y-4 rounded-2xl border bg-card p-5">
+                    <h2 className="text-xl font-semibold">{english ? "Free interior painting consultation" : "Consultation gratuite en peinture intérieure"}</h2>
+                    <p className="text-sm font-medium text-primary">{types[0].duration_minutes} min · {english ? "At your home" : "À votre domicile"}</p>
+                    <p>{english ? "Show Jean-Édouard the rooms you want painted. He’ll assess the surfaces, discuss finishes and prepare an estimate." : "Montrez à Jean-Édouard les pièces à peindre. Il évaluera l’état des surfaces et discutera des finis avec vous pour préparer votre soumission."}</p>
+                    <Button className="w-full min-h-12" onClick={() => handleSelectType(types[0])}>{english ? "View available times" : "Voir les disponibilités"}</Button>
+                  </section>
+                ) : singleVisit && types.length === 1 && types[0].is_free && types[0].slug === "inspection-gratuite" ? (
                   <section className="space-y-4 rounded-2xl border bg-card p-5">
                     <h2 className="text-xl font-semibold">{english ? "Free attic inspection" : "Inspection gratuite de votre entretoit"}</h2>
                     <p className="text-sm font-medium text-primary">{types[0].duration_minutes} min · {english ? "At your home" : "À votre domicile"}</p>
@@ -862,6 +911,7 @@ function BookingForAccount() {
                   />
                 )}
 
+                {(simpleTimes || singleVisit) && preferences}
                 {simpleTimes ? (
                   <section id="booking-times" className="grid gap-3 rounded-2xl border bg-card p-4">
                     {dayCards}
@@ -941,7 +991,7 @@ function BookingForAccount() {
                     </h3>
                     {!session?.user && selectedSlot && selectedType && (
                       <a className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
-                        href={"/login?returnTo=" + encodeURIComponent("/book/" + encodeURIComponent(slug ?? "") + "/" + encodeURIComponent(selectedType.slug) + window.location.search)}
+                        href={"/login?returnTo=" + encodeURIComponent("/book/" + encodeURIComponent(slug ?? "") + "/" + encodeURIComponent(selectedType.slug) + "?" + new URLSearchParams({...Object.fromEntries(adQuery), resumeBooking:"1", weekday, time:timeChoice}).toString())}
                         onClick={() => {
                           try { sessionStorage.setItem(resumeKey, JSON.stringify({ type: selectedType.id, start: +selectedSlot.start, until: Date.now() + 1800000 })); } catch { /* optional */ }
                         }}>
