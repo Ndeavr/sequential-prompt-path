@@ -1,3 +1,4 @@
+import { projectMarker } from "@/services/auth/projectResume";
 import { mobileLogin } from "./deviceDelivery";
 /**
  * UNPRO — Magic Link Email Form (premium dark, mobile-first)
@@ -69,7 +70,11 @@ export default function LoginMagicLinkForm({
     try {
       // Cross-device: carry the public role choice in an opaque server-side
       // token so the magic link works in another browser/device.
-      const intentResult = existingOnly ? { status: "none" as const } : await issueRoleIntentToken(cleaned, readRoleIntent());
+      const resume = projectMarker();
+      const callback = new URL("/auth/callback", window.location.origin);
+      if (!mobile) callback.searchParams.set("delivery", "code");
+      if (resume) callback.searchParams.set("resume", resume);
+      const intentResult = existingOnly || resume ? { status: "none" as const } : await issueRoleIntentToken(cleaned, readRoleIntent());
       if (intentResult.status === "failed") {
         // Fail closed: never send a link that would silently lose the role.
         window.clearTimeout(safety);
@@ -84,7 +89,7 @@ export default function LoginMagicLinkForm({
         email: cleaned,
         options: {
           shouldCreateUser: !existingOnly,
-          emailRedirectTo: withIntentToken(`${window.location.origin}/auth/callback${mobile ? "" : "?delivery=code"}`, intentToken),
+          emailRedirectTo: withIntentToken(callback.href, intentToken),
           ...(prefill?.email === cleaned ? { data: { first_name: prefill.first_name } } : {}),
         },
       });
