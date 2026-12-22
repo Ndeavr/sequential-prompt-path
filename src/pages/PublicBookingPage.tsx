@@ -25,6 +25,7 @@ import { useLanguage } from "@/components/ui/LanguageToggle";
 import { readAtticBooking } from "@/services/atticProjectHandoff";
 import { requestedContractorDisplay, requestedContractorCopy, validatedGoogleMapsUrl } from "@/lib/brand/canonicalContractor";
 
+import { useHomeownerContractorCompatibility } from "@/hooks/useContractorPublicPage";
 import { BookingHeroCard } from "@/components/booking/BookingHeroCard";
 import { TrustStrip } from "@/components/booking/TrustStrip";
 import { AppointmentTypeCard } from "@/components/booking/AppointmentTypeCard";
@@ -67,7 +68,6 @@ interface ContractorInfo {
   rating: number | null;
   review_count: number | null;
   google_business_url: string | null;
-  aipp_score: number | null;
   public_status: string | null;
   admin_verified: boolean | null;
   slug: string | null;
@@ -131,6 +131,7 @@ function BookingForAccount() {
 
   const [step, setStep] = useState<BookingStep>("types");
   const [contractor, setContractor] = useState<ContractorInfo | null>(null);
+  const { data: compatibility } = useHomeownerContractorCompatibility(contractor?.slug === slug ? contractor?.id : undefined);
   const [unavailable, setUnavailable] = useState(false);
   const [types, setTypes] = useState<AppointmentType[]>([]);
   const [typesLoaded, setTypesLoaded] = useState(false);
@@ -228,7 +229,7 @@ function BookingForAccount() {
     (async () => {
       const { data: accountCard } = session?.user ? await supabase
         .from("contractors")
-        .select("id, business_name, specialty, city, logo_url, rating, review_count, google_business_url, aipp_score, public_status, admin_verified, slug, phone")
+        .select("id, business_name, specialty, city, logo_url, rating, review_count, google_business_url, public_status, admin_verified, slug, phone")
         .eq("slug", slug)
         .single() : {data:null};
       if (!active) return;
@@ -724,9 +725,13 @@ function BookingForAccount() {
                 logoUrl={contractor.logo_url ?? undefined}
                 rating={hasReviews && !showGoogleReviews ? contractor.rating : undefined}
                 reviewCount={hasReviews && !showGoogleReviews ? contractor.review_count : undefined}
-                aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
                 isVerified={contractor.admin_verified === true || contractor.public_status === "verified_active"}
               />
+              {compatibility && Number.isFinite(compatibility.score) && (
+                <p className="mt-2 text-center text-sm font-medium">
+                  {lang === "en" ? "Compatibility score" : "Score de compatibilité"} <strong className="whitespace-nowrap">{compatibility.score} %</strong>
+                </p>
+              )}
               {contractor.slug === "la-boite-a-outils" && (
                 <a className="flex min-h-11 items-center justify-center font-semibold text-primary underline"
                   href={`tel:${display.phone}`}>{display.phoneDisplay}</a>
