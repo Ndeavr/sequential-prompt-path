@@ -1,3 +1,4 @@
+import { bookingContact, bookingGreeting } from "@/lib/bookingContact";
 import paintingPhoto from "@/assets/trades/painting.jpg";
 import { PUBLIC_PHONE } from "@/config/publicContact";
 import { prepareReceipt } from "@/lib/directPaintingReceipt";
@@ -90,6 +91,11 @@ const STEP_LABELS: Record<BookingStep, string> = {
 const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos", "summary"];
 
 export default function PublicBookingPage() {
+  const { session } = useAuthSession();
+  return <BookingForAccount key={session?.user.id ?? "guest"} />;
+}
+
+function BookingForAccount() {
   const { slug, typeSlug } = useParams<{ slug: string; typeSlug?: string }>();
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuthSession();
@@ -117,7 +123,13 @@ export default function PublicBookingPage() {
   const [photos, setPhotos] = useState<File[]>([]);
 
   // Form fields
-  const [clientName, setClientName] = useState("");
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [title, setTitle] = useState("");
+  const [editEmail, setEditEmail] = useState(false);
+  const [savedEmail, setSavedEmail] = useState("");
+  const clientName = [first.trim(), last.trim()].filter(Boolean).join(" ");
+  const edited = useRef(new Set<string>());
   const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [address, setAddress] = useState(atticBooking?.address ?? "");
@@ -133,6 +145,29 @@ export default function PublicBookingPage() {
     setCity(previous => previous || resumed.city);
     setNotes(previous => previous || resumed.notes);
   }, [slug, session?.user.id, lang]);
+
+  useEffect(() => {
+    const user = session?.user;
+    if (!user || authLoading) return;
+    let active = true;
+    const fill = (p: Parameters<typeof bookingContact>[0]) => {
+      if (!active) return;
+      const contact = bookingContact(p, user.email_confirmed_at ? user.email : undefined,
+        user.phone_confirmed_at ? user.phone : undefined);
+      if (!edited.current.has("first")) setFirst(contact.first);
+      if (!edited.current.has("last")) setLast(contact.last);
+      if (!edited.current.has("phone")) setClientPhone(contact.phone);
+      if (!edited.current.has("email")) {
+        setClientEmail(contact.email);
+        setSavedEmail(contact.email);
+      }
+      if (!edited.current.has("title")) setTitle(contact.salutation);
+    };
+    fill({});
+    supabase.from("profiles").select("first_name,last_name,full_name,salutation,email,phone")
+      .eq("user_id", user.id).maybeSingle().then(({data}) => { if (data) fill(data); });
+    return () => { active = false; };
+  }, [session?.user.id, authLoading]);
 
   // Réno-Bulles hands off an owned property ID, never an address in the URL.
   useEffect(() => {
@@ -274,8 +309,8 @@ export default function PublicBookingPage() {
 
   const handleInfoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName.trim()) {
-      toast.error("Veuillez entrer votre nom");
+    if (!first.trim() || !last.trim()) {
+      toast.error("Veuillez entrer votre prénom et votre nom");
       return;
     }
     if (!clientPhone.trim() && !clientEmail.trim()) {
@@ -542,9 +577,12 @@ export default function PublicBookingPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
-              {contractor.slug === "la-boite-a-outils" && step === "types" && (
+              {contractor.slug === "la-boite-a-outils" && (step === "types" || step === "date") && (
                 <img src={paintingPhoto} alt={lang === "en" ? "Interior painting" : "Travaux de peinture intérieure"}
                   className="mb-3 h-28 w-full rounded-2xl object-cover sm:h-40" />
+              )}
+              {session?.user && (step === "date" || step === "info") && (
+                <p className="mb-3 text-center text-lg font-semibold break-words">{bookingGreeting(title,first,last,lang === "en")}</p>
               )}
               <BookingHeroCard
                 companyName={display.name ?? contractor.business_name}
@@ -566,6 +604,13 @@ export default function PublicBookingPage() {
                   <span aria-hidden="true" className="text-warning">★</span>
                   {Number(contractor.rating).toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · {Number(contractor.review_count).toLocaleString("fr-CA")} avis Google
                 </a>
+              )}
+              {simpleTimes && step === "date" && dayCards && (
+                <Button type="button" className="w-full min-h-12 my-2 rounded-xl" onClick={() => {
+                  const target = document.getElementById("booking-times");
+                  target?.scrollIntoView({block:"center"});
+                  target?.querySelector("button")?.focus({preventScroll:true});
+                }}>{lang === "en" ? "Choose my appointment" : "Choisir mon rendez-vous"}</Button>
               )}
               <TrustStrip />
             </motion.div>
@@ -627,7 +672,7 @@ export default function PublicBookingPage() {
                 )}
 
                 {simpleTimes ? (
-                  <section className="grid gap-3 rounded-2xl border bg-card p-4">
+                  <section id="booking-times" className="grid gap-3 rounded-2xl border bg-card p-4">
                     {dayCards}
                     {!isLoadingSlots && !slots.length && <p role="status">{routeError
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
@@ -727,17 +772,22 @@ export default function PublicBookingPage() {
                       Quelques détails pour préparer votre rendez-vous
                     </h3>
 
+                    <div className="space-y-2">
+                      <Label htmlFor="booking-title">Civilité (facultatif)</Label>
+                      <select className="w-full min-h-11 rounded-xl border bg-background px-3" id="booking-title" value={title}
+                        onChange={e => { edited.current.add("title"); setTitle(e.target.value); }}>
+                        <option value="">Sans civilité</option><option value="M.">M.</option><option value="Mme">Mme</option>
+                      </select>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-2">
                         <Label htmlFor="firstName">Prénom *</Label>
                         <Input
                           id="firstName"
-                          value={clientName.split(" ")[0] || ""}
-                          onChange={(e) => {
-                            const last = clientName.split(" ").slice(1).join(" ");
-                            setClientName([e.target.value, last].filter(Boolean).join(" "));
-                          }}
-                          placeholder="Marie"
+                          value={first}
+                          autoComplete="given-name"
+                          onChange={e => { edited.current.add("first"); setFirst(e.target.value); }}
+                          placeholder="Prénom"
                           required
                         />
                       </div>
@@ -745,12 +795,10 @@ export default function PublicBookingPage() {
                         <Label htmlFor="lastName">Nom *</Label>
                         <Input
                           id="lastName"
-                          value={clientName.split(" ").slice(1).join(" ") || ""}
-                          onChange={(e) => {
-                            const first = clientName.split(" ")[0] || "";
-                            setClientName([first, e.target.value].filter(Boolean).join(" "));
-                          }}
-                          placeholder="Tremblay"
+                          value={last}
+                          autoComplete="family-name"
+                          onChange={e => { edited.current.add("last"); setLast(e.target.value); }}
+                          placeholder="Nom"
                           required
                         />
                       </div>
@@ -761,21 +809,28 @@ export default function PublicBookingPage() {
                       <PhoneInput
                         id="phone"
                         value={clientPhone}
-                        onChange={setClientPhone}
+                        onChange={value => { edited.current.add("phone"); setClientPhone(value); }}
                         placeholder="(514) 555-1234"
                         showValidation
                       />
                     </div>
 
                     <div className="space-y-2">
+                      {savedEmail && !editEmail ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 break-all">{savedEmail}</span>
+                          <button className="text-primary underline min-h-11" type="button" onClick={() => setEditEmail(true)}>Modifier le courriel</button>
+                        </div>
+                      ) : <>
                       <Label htmlFor="email">Courriel</Label>
                       <EmailInput
                         id="email"
                         value={clientEmail}
-                        onChange={setClientEmail}
-                        placeholder="marie@exemple.com"
+                        onChange={value => { edited.current.add("email"); setClientEmail(value); }}
+                        placeholder="votre@courriel.com"
                         showValidation
                       />
+                      </>}
                     </div>
 
                     {selectedType?.location_mode === "client_address" && (
