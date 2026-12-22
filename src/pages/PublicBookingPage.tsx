@@ -227,30 +227,25 @@ function BookingForAccount() {
     setUnavailable(false);
     setTypesLoaded(false);
     (async () => {
-      const { data: accountCard } = session?.user ? await supabase
-        .from("contractors")
-        .select("id, business_name, specialty, city, logo_url, rating, review_count, google_business_url, public_status, admin_verified, slug, phone")
-        .eq("slug", slug)
-        .single() : {data:null};
+      // Direct links use publication and booking permissions for guests and members alike.
+      // Recommendation visibility is a separate decision made by Clara.
+      const { data } = await supabase.rpc("get_contractor_public_profile", { _slug: slug });
       if (!active) return;
-      let c = accountCard as unknown as ContractorInfo | null;
-      if (!session?.user) {
-        // Same public projection and publication checks as Réno-Bulles.
-        const { data } = await supabase.rpc("get_contractor_public_profile",{_slug:slug});
-        if (!active) return;
-        const page = data as unknown as {
-          public_page?: { is_published?: boolean };
-          contractor?: Omit<ContractorInfo,"admin_verified"> & {
-            is_published?: boolean; is_discoverable?: boolean; booking_enabled?: boolean;
-          };
-        } | null;
-        const pro = page?.contractor;
-        if (page?.public_page?.is_published === true && pro?.is_published === true &&
-            pro.is_discoverable === true && pro.booking_enabled === true && pro.id && pro.business_name &&
-            ["verified_active","published_pending_verification"].includes(pro.public_status || "")) {
-          c = { ...pro, admin_verified:null };
-        }
-      }
+      const page = data as unknown as {
+        public_page?: { is_published?: boolean };
+        contractor?: Omit<ContractorInfo, "admin_verified"> & {
+          is_published?: boolean;
+          booking_page_published?: boolean;
+          booking_enabled?: boolean;
+          is_accepting_appointments?: boolean;
+        };
+      } | null;
+      const pro = page?.contractor;
+      const c = page?.public_page?.is_published === true && pro?.is_published === true &&
+        pro.booking_page_published === true && pro.booking_enabled === true &&
+        pro.is_accepting_appointments === true && pro.id && pro.business_name &&
+        ["verified_active", "published_pending_verification"].includes(pro.public_status || "")
+        ? { ...pro, admin_verified: null } : null;
       if (!c) {
         setUnavailable(true);
         toast.error("Entrepreneur introuvable");
