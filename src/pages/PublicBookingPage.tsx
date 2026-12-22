@@ -1,3 +1,6 @@
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { frCA, enCA } from "date-fns/locale";
 import { bookingContact, bookingGreeting } from "@/lib/bookingContact";
 import paintingPhoto from "@/assets/trades/painting.jpg";
 import { PUBLIC_PHONE } from "@/config/publicContact";
@@ -37,7 +40,7 @@ import { BookingPhotoUpload } from "@/components/booking/BookingPhotoUpload";
 import { AlexBookingBubble } from "@/components/booking/AlexBookingBubble";
 import { BookingStickySummary } from "@/components/booking/BookingStickySummary";
 import {
-  computeSmartSlots, ISR_BOOKING_ID, zonedParts, zonedWallTime,
+  computeSmartSlots, ISR_BOOKING_ID, zonedDayKey, zonedParts, zonedWallTime,
   fetchAppointmentTypes,
   fetchAvailability,
   type AppointmentType,
@@ -263,10 +266,10 @@ function BookingForAccount() {
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
   const [routeCity,setRouteCity] = useState("");
-  const [pageStart,setPageStart] = useState(0);
+  const [showMonth, setShowMonth] = useState(false);
   const [routeError,setRouteError] = useState(false);
   const chooseDate = () => {
-    setPageStart(0);
+    setShowMonth(false);
     setRouteCity("");
     setRouteError(false);
     setSlots([]);
@@ -287,9 +290,10 @@ function BookingForAccount() {
     setIsLoadingSlots(true);
     setRouteError(false);
     setSlots([]);
-    setPageStart(0);
+    setSelectedDate(null);
+    setSelectedSlot(null);
     computeSmartSlots({
-      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, paintingAddress:routeAddress,
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
       dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
     }).then(result=>{if(active) setSlots(contractor.slug === "la-boite-a-outils" ? result.slots.filter(s => !overlapsPaintingHoliday(s)) : result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
@@ -377,7 +381,7 @@ function BookingForAccount() {
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          paintingDay:simpleTimes, checkId, paintingStart:+selectedSlot.start,
+          paintingDay:simpleTimes, dailyChoices:true, checkId, paintingStart:+selectedSlot.start,
           paintingAddress:session?.user.id ? address.trim() : undefined,
           visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
@@ -529,35 +533,71 @@ function BookingForAccount() {
     : originalDisplay;
   const hasReviews = Number(contractor.rating) > 0 && Number(contractor.review_count) > 0;
   const googleMapsUrl = validatedGoogleMapsUrl(contractor.google_business_url);
+  const english = (singleVisit ? adQuery.get("lang") : lang) === "en";
+  const locale = english ? "en-CA" : "fr-CA";
+  const timeZone = "America/Toronto";
+  const byDay = new Map<string, SlotCandidate[]>();
+  for (const slot of slots) {
+    const key = zonedDayKey(slot.start);
+    const list = byDay.get(key) ?? [];
+    if (!list.some(s => +s.start === +slot.start)) list.push(slot);
+    byDay.set(key, list);
+  }
+  // Calendar uses local civil dates, appointments use Quebec instants.
+  const civil = (instant: Date) => {
+    const {year, month, day} = zonedParts(instant);
+    return new Date(year, month - 1, day, 12);
+  };
+  const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
+  const days = [...byDay.keys()].sort();
+  const daily = selectedDate ? byDay.get(dayKey(selectedDate)) ?? [] : [];
+  const choices = (selectedDate ? daily : [...byDay.values()].slice(0,3).map(list => list[0]))
+    .slice(0,3).sort((a,b) => +a.start - +b.start);
   const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
-    <div className="grid grid-cols-3 gap-2">
-      {slots.slice(pageStart, pageStart + 3).map(slot => {
-        const locale = (singleVisit ? adQuery.get("lang") ?? "fr" : lang) === "en" ? "en-CA" : "fr-CA";
-        const timeZone = "America/Toronto";
-        const start = slot.start;
-        const time = start.toLocaleTimeString(locale, {
-          timeZone, hour: "numeric", minute: "2-digit",
-        }).replace(/ h 00$/, " h").replace(":00", "");
-        return (
-          <button key={start.toISOString()} type="button"
-            aria-label={start.toLocaleString(locale, { timeZone, dateStyle: "full", timeStyle: "short" })}
-            className="group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-primary/30 bg-background px-1 pb-1 pt-3 shadow-sm hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition motion-safe:active:scale-95"
-            onClick={() => handleSelectSlot(slot)}>
-            <span className="text-xs font-semibold capitalize text-muted-foreground">
-              {start.toLocaleDateString(locale, { timeZone, weekday: "short" })}
-            </span>
-            <span className="text-2xl font-bold leading-none tabular-nums">
-              {start.toLocaleDateString(locale, { timeZone, day: "numeric" })}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {start.toLocaleDateString(locale, { timeZone, month: "short" })}
-            </span>
-            <strong className="mt-1 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground group-hover:bg-primary/90 sm:text-base">
-              {time}
-            </strong>
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      {showMonth ? (
+        <>
+          <Calendar mode="single" locale={english ? enCA : frCA}
+            className="mx-auto p-0" initialFocus showOutsideDays={false}
+            fromMonth={civil(new Date())}
+            toMonth={civil(byDay.get(days[days.length-1])![0].start)}
+            defaultMonth={selectedDate ?? civil(byDay.get(days[0])![0].start)}
+            selected={selectedDate ?? undefined}
+            disabled={date => !byDay.has(dayKey(date))}
+            onSelect={date => {
+              if (!date) return;
+              setSelectedDate(date);
+              setShowMonth(false);
+            }} />
+          <Button type="button" variant="ghost" onClick={() => setShowMonth(false)}>
+            {english ? "Back to times" : "Retour aux heures"}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p aria-live="polite" className="text-center font-semibold capitalize">
+            {selectedDate ? selectedDate.toLocaleDateString(locale,{dateStyle:"full"})
+              : english ? "Upcoming appointments" : "Prochains rendez-vous"}
+          </p>
+          {choices.map(slot => (
+            <button key={+slot.start} type="button" onClick={() => handleSelectSlot(slot)}
+              className="flex min-h-14 items-center gap-3 rounded-xl border border-primary/30 px-3 text-left hover:bg-primary/5 active:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary">
+              <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md border-2 border-primary text-primary">{selectedSlot && +selectedSlot.start === +slot.start ? "✓" : ""}</span>
+              {!selectedDate && <span className="capitalize">{slot.start.toLocaleDateString(locale,
+                {timeZone,weekday:"short",day:"numeric",month:"short"})}</span>}
+              <strong className="ml-auto whitespace-nowrap text-primary tabular-nums">
+                {slot.start.toLocaleTimeString(locale,{timeZone,hour:"numeric",minute:"2-digit"}).replace(/ h 00$/, " h").replace(":00", "")}
+              </strong>
+            </button>
+          ))}
+          <Button type="button" variant="link" className="min-h-11 underline" onClick={() => setShowMonth(true)}>
+            {english ? "Choose another date" : "Choisir une autre date"}
+          </Button>
+          {selectedDate && <Button type="button" variant="ghost" onClick={() => setSelectedDate(null)}>
+            {english ? "First suggestions" : "Premières suggestions"}
+          </Button>}
+        </>
+      )}
     </div>
   ) : null;
 
@@ -609,15 +649,15 @@ function BookingForAccount() {
           {/* Hero */}
           {step !== "confirmed" && (
             <motion.div
-              className={contractor.slug === "la-boite-a-outils" ? "[&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words" : undefined}
+              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
+              style={contractor.slug === "la-boite-a-outils" ? {
+                backgroundImage: `linear-gradient(hsl(var(--background) / .74),hsl(var(--background) / .94)),url("${paintingPhoto}")`
+              } : undefined}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
             >
-              {contractor.slug === "la-boite-a-outils" && (step === "types" || step === "date") && (
-                <img src={paintingPhoto} alt={lang === "en" ? "Interior painting" : "Travaux de peinture intérieure"}
-                  className="mb-3 h-28 w-full rounded-2xl object-cover sm:h-40" />
-              )}
+
               {session?.user && (step === "date" || step === "info") && (
                 <p className="mb-3 text-center text-lg font-semibold break-words">{bookingGreeting(title,first,last,lang === "en")}</p>
               )}
@@ -666,6 +706,7 @@ function BookingForAccount() {
                 type="button" disabled={isSubmitting} onClick={() => {
                   const savedCity = routeCity;
                   chooseDate();
+                  setShowMonth(Boolean(simpleTimes || singleVisit));
                   if (singleVisit) setRouteCity(savedCity);
                   window.requestAnimationFrame(() => window.scrollTo({top:0,behavior:"auto"}));
                 }}>
@@ -736,12 +777,7 @@ function BookingForAccount() {
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
                     {routeError && <Button onClick={() => setRefreshDates(v=>v+1)}>{lang === "en" ? "Try again" : "Réessayer"}</Button>}
-                    {pageStart+3 < slots.length && <Button variant="link" className="min-h-11 underline underline-offset-4" onClick={() => setPageStart(pageStart+3)}>
-                      {lang === "en" ? "Choose another date" : "Choisir une autre date"}
-                    </Button>}
-                    {pageStart > 0 && <Button variant="ghost" onClick={() => setPageStart(pageStart-3)}>
-                      {lang === "en" ? "Previous options" : "Choix précédents"}
-                    </Button>}
+
                   </section>
                 ) : singleVisit ? (
                   <section className="rounded-xl border bg-card p-4 space-y-4">
@@ -767,11 +803,10 @@ function BookingForAccount() {
                       {!isLoadingSlots && (routeError ? <p role="alert">Impossible de vérifier l’agenda. Veuillez réessayer.</p>
                         : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
                         : <>
-                          <p>{pageStart ? "Autres dates disponibles" : "Prochaines dates disponibles"}</p>
+
                           {dayCards}
                           <p className="text-sm text-muted-foreground">Heure du Québec · Inspection de 60 minutes</p>
-                          {pageStart+3<slots.length && <Button className="w-full" onClick={()=>setPageStart(pageStart+3)}>Choisir une autre date</Button>}
-                          {pageStart>0 && <Button variant="ghost" onClick={()=>setPageStart(pageStart-3)}>Dates précédentes</Button>}
+
                         </>)}
                       {!isLoadingSlots && (routeError || !slots.length) && display.phone &&
                         <a className="block underline" href={`tel:${display.phone}`}>Appeler pour prendre rendez-vous</a>}
