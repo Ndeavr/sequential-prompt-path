@@ -1,3 +1,5 @@
+import { mobileLogin } from "@/components/auth/deviceDelivery";
+import { supabase } from "@/integrations/supabase/client";
 /**
  * UNPRO — Login Page (Unified)
  * SMS Code (primary) · Magic Link (secondary)
@@ -14,10 +16,18 @@ import { readRoleIntent } from "@/services/auth/roleIntent";
 import { Smartphone, Mail, Lock, CheckCircle2, ArrowRight, AlertTriangle } from "lucide-react";
 import { readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
+const incoming = (typeof window === "undefined" ? {} : window) as Window & { __unproSms?: string };
+let pendingSms = incoming.__unproSms;
+delete incoming.__unproSms;
+
 export default function LoginPageUnpro() {
+  const [link, setLink] = useState(pendingSms);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mobile = mobileLogin();
   const existingOnly = new URLSearchParams(window.location.search).get("existing") === "1";
   const [mode, setMode] = useState<"main" | "phone" | "email">(() => existingOnly || readFreeProfilePrefill() ? "email" : "main");
-  const { destination, goNow, showFallback, redirected } = useAuthReturn({ auto: true, delayMs: 350 });
+  const { destination, goNow, showFallback, redirected } = useAuthReturn({ auto: !link, delayMs: 350 });
   const [searchParams] = useSearchParams();
   const authError = searchParams.get("auth_error");
   const authErrorDescription = searchParams.get("auth_error_description");
@@ -33,8 +43,27 @@ export default function LoginPageUnpro() {
     : "Créez votre compte ou connectez-vous.";
   const note = mode === "main" ? "Sans mot de passe." : undefined;
 
+  if (link) return (
+    <AuthCardUnpro title="Connexion par texto" subtitle="Confirmez seulement si vous avez demandé ce lien.">
+      <button type="button" className="w-full h-12 rounded-xl bg-primary text-primary-foreground" disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const { data, error } = await supabase.functions.invoke("verify-otp", { body: { link } });
+            if (error || !data?.session?.access_token || !data.session.refresh_token) throw Error();
+            const result = await supabase.auth.setSession(data.session);
+            if (result.error || !result.data.session) throw Error();
+            sessionStorage.removeItem("unpro_phone_otp_state");
+          } catch { setFailed(true); }
+          finally { pendingSms = undefined; setLink(undefined); setBusy(false); }
+        }}>{busy ? "Connexion…" : "Se connecter"}</button>
+      <button type="button" disabled={busy} onClick={() => { pendingSms = undefined; setLink(undefined); }} className="w-full py-3">Annuler</button>
+    </AuthCardUnpro>
+  );
+
   return (
     <AuthCardUnpro title={title} subtitle={subtitle} note={note}>
+      {failed && <p role="alert">Lien inutilisable ou expiré. Demandez un nouveau lien par SMS.</p>}
       {authError && !redirected && (
         <div
           role="alert"
@@ -44,7 +73,7 @@ export default function LoginPageUnpro() {
           <div>
             <p className="font-semibold">La connexion n'a pas abouti.</p>
             <p className="mt-1 text-muted-foreground">
-              {authErrorDescription || "Le fournisseur d'identité a refusé la demande."}
+              {authError === "otp_expired" ? "Ce lien a expiré ou a déjà été utilisé. Demandez une nouvelle connexion ci-dessous." : authErrorDescription || "Le fournisseur d'identité a refusé la demande."}
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">Réf. : {authError}</p>
           </div>
@@ -87,7 +116,7 @@ export default function LoginPageUnpro() {
             className="w-full h-12 flex items-center justify-center gap-3 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:brightness-110 transition-all active:scale-[0.98]"
           >
             <Smartphone className="h-4 w-4" />
-            Recevoir un code par SMS
+            {mobile ? "Recevoir un lien par SMS" : "Recevoir un code par SMS"}
           </button>
 
           <button
@@ -120,7 +149,7 @@ export default function LoginPageUnpro() {
       {!redirected && !showFallback && mode === "email" && (
         <div className="space-y-2">
           <h2 className="text-lg font-semibold text-foreground">Connexion par courriel</h2>
-          <p className="pb-1 text-sm text-muted-foreground">{existingOnly ? "Entrez le courriel de votre compte. Aucun nouveau compte ne sera créé." : "Nous vous enverrons un lien pour créer votre compte ou vous connecter."}</p>
+          <p className="pb-1 text-sm text-muted-foreground">{existingOnly ? "Entrez le courriel de votre compte. Aucun nouveau compte ne sera créé." : !mobile ? "Entrez ici le code que vous recevrez par courriel." : "Nous vous enverrons un lien pour créer votre compte ou vous connecter."}</p>
           <LoginMagicLinkForm existingOnly={existingOnly} label="Courriel" placeholder="exemple@courriel.com" ctaLabel="Recevoir mon lien" />
           <button type="button" onClick={() => existingOnly ? window.location.replace("/login") : setMode("main")} className="w-full min-h-11 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground">
             ← Retour aux choix de connexion
