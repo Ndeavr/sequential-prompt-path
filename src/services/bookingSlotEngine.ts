@@ -101,7 +101,7 @@ export interface ExternalBusyWindow {
 export const ISR_BOOKING_ID = "0abadcb7-3524-4db0-92ff-a73db8a443be";
 
 // Route results already favour the smallest extra trip. Never fabricate a start.
-export function paintingTimes<T extends {start: Date; end?: Date}>(candidates: T[], routed = false): T[] {
+export function paintingTimes<T extends {start: Date; end?: Date}>(candidates: T[], routed = false, dailyChoices = false): T[] {
   const days = new Map<string, T[]>();
   for (const slot of candidates) {
     const {minute} = zonedParts(slot.start);
@@ -125,6 +125,17 @@ export function paintingTimes<T extends {start: Date; end?: Date}>(candidates: T
     const other = options.find(s => (zonedParts(s.start).hour < 12) !== (zonedParts(best.start).hour < 12)
       && (s.start < best.start ? (s.end ?? s.start) <= best.start : (best.end ?? best.start) <= s.start));
     if (other) { chosen.add(other); more.push(other); }
+    if (dailyChoices) {
+      const starts = new Set([+best.start]);
+      if (other) starts.add(+other.start);
+      for (const option of [...options, ...list]) {
+        if (starts.size >= 3) break;
+        if (starts.has(+option.start)) continue;
+        starts.add(+option.start);
+        chosen.add(option);
+        more.push(option);
+      }
+    }
   }
   if (routed) return candidates.filter(s => chosen.has(s));
   const byDate = (a:T,b:T) => +a.start - +b.start;
@@ -141,15 +152,15 @@ export function paintingTimes<T extends {start: Date; end?: Date}>(candidates: T
 export async function paintingRouteOptions(input: SlotEngineInput, slots: SlotCandidate[]) {
   const address = input.paintingAddress?.trim(), city = input.visitCity?.trim();
   const candidates = slots.filter(s => [0,30].includes(zonedParts(s.start).minute));
-  if (!address || !city || !candidates.length) return paintingTimes(candidates);
+  if (!address || !city || !candidates.length) return paintingTimes(candidates, false, input.dailyChoices);
   const byTime = new Map(candidates.map(s => [+s.start,s]));
   const {data,error} = await supabase.functions.invoke("booking-route-options",{body:{
     id:input.contractorId,typeId:input.appointmentTypeId,address,city,starts:[...byTime.keys()]
   }});
-  if (data?.unavailable === true && !error) return paintingTimes(candidates);
+  if (data?.unavailable === true && !error) return paintingTimes(candidates, false, input.dailyChoices);
   if (error || !Array.isArray(data?.starts)) throw new Error("route_check_unavailable");
   const ranked = Array.from(new Set<number>(data.starts)).map(n=>byTime.get(n)).filter((s):s is SlotCandidate => !!s);
-  return paintingTimes(ranked,true);
+  return paintingTimes(ranked,true,input.dailyChoices);
 }
 
 export interface SlotEngineInput {
@@ -158,6 +169,7 @@ export interface SlotEngineInput {
   paintingAddress?: string;
   paintingStart?: number;
   paintingDay?: boolean;
+  dailyChoices?: boolean;
   contractorId: string;
   appointmentTypeId: string;
   dateFrom: Date;
@@ -440,7 +452,7 @@ export async function computeSmartSlots(input: SlotEngineInput): Promise<SlotEng
     }
     const regular=result.slots.filter(s=>!requires(s));
     const ok=routeSlots.filter(s=>allowed.has(+s.start));
-    const slots=input.paintingDay?paintingTimes([...ok,...await paintingRouteOptions(input,regular)],true):
+    const slots=input.paintingDay?paintingTimes([...ok,...await paintingRouteOptions(input,regular)],true,input.dailyChoices):
       [...ok,...regular].sort((a,b)=>+a.start- +b.start);
     return {...result,slots,recommendedSlot:slots[0]??null};
   }
@@ -632,7 +644,7 @@ export function computeSlotsFromData(
     dayCount[dayKey] = (dayCount[dayKey] || 0) + 1;
     if (single) {
       const visits = existingBookings.filter(b => zonedDayKey(new Date(b.scheduled_start)) === dayKey).length;
-      return dayCount[dayKey] === 1 && visits < daily(dayKey);
+      return dayCount[dayKey] <= (input.dailyChoices ? 3 : 1) && visits < daily(dayKey);
     }
     return dayCount[dayKey] <= maxPerDay * 2;
   });
@@ -641,7 +653,7 @@ export function computeSlotsFromData(
   filteredSlots.sort((a, b) => a.start.getTime() - b.start.getTime());
 
   return {
-    slots: filteredSlots.slice(0, 50),
+    slots: single && input.dailyChoices ? filteredSlots : filteredSlots.slice(0, 50),
     recommendedSlot: rawSlots[0] ?? null,
     alternativeTypes: allTypes.filter((t) => t.id !== input.appointmentTypeId).slice(0, 3),
     fullEveningWeeks: rules.maxEveningsPerWeek === null
