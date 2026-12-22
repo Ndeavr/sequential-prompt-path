@@ -10,7 +10,7 @@ import { measurePaintingCall, isPaintingAdLanding } from "@/lib/paintingCampaign
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -287,6 +287,7 @@ function BookingForAccount() {
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
   const [routeCity,setRouteCity] = useState("");
+  const [suggestionPage, setSuggestionPage] = useState(0);
   const [showMonth, setShowMonth] = useState(false);
   const [routeError,setRouteError] = useState(false);
   const chooseDate = () => {
@@ -295,6 +296,7 @@ function BookingForAccount() {
     setRouteError(false);
     setSlots([]);
     setSelectedSlot(null);
+    setSuggestionPage(0);
     setSelectedDate(null);
     setStep("date");
   };
@@ -311,6 +313,7 @@ function BookingForAccount() {
     setIsLoadingSlots(true);
     setRouteError(false);
     setSlots([]);
+    setSuggestionPage(0);
     setSelectedDate(null);
     setSelectedSlot(null);
     computeSmartSlots({
@@ -591,7 +594,10 @@ function BookingForAccount() {
   const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
   const days = [...byDay.keys()].sort();
   const daily = selectedDate ? byDay.get(dayKey(selectedDate)) ?? [] : [];
-  const choices = (selectedDate ? daily : [...byDay.values()].slice(0,3).map(list => list[0]))
+  const page = Math.min(suggestionPage, Math.max(0, Math.ceil(days.length / 3) - 1));
+  const nextCount = Math.min(3, days.length - (page + 1) * 3);
+  const canAdvance = !selectedDate && page < 2 && nextCount > 0;
+  const choices = (selectedDate ? daily : days.slice(page * 3, page * 3 + 3).map(day => byDay.get(day)![0]))
     .slice(0,3).sort((a,b) => +a.start - +b.start);
   const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
   const minuteOfDay = (slot: SlotCandidate) => {
@@ -625,7 +631,8 @@ function BookingForAccount() {
             {selectedDate ? selectedDate.toLocaleDateString(locale,{dateStyle:"full"})
               : english ? "Upcoming appointments" : "Prochains rendez-vous"}
           </p>
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleDays.length)}, minmax(0, 1fr))` }}>
+          <div className={canAdvance ? "flex items-center -ml-2 -mr-4" : "flex items-center"}>
+          <div aria-live="polite" className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleDays.length)}, minmax(0, 1fr))` }}>
             {visibleDays.map((day, index) => (
               <div key={day} className="grid min-w-0 gap-2 rounded-2xl border bg-primary/5 p-1 text-center"
                 style={{ gridTemplateRows: selectedDate ? undefined : `auto repeat(${timeRows.length}, 48px)` }}>
@@ -647,10 +654,21 @@ function BookingForAccount() {
               </div>
             ))}
           </div>
-          <Button type="button" variant="link" className="min-h-11 underline" onClick={() => setShowMonth(true)}>
-            {english ? "Choose another date" : "Choisir une autre date"}
-          </Button>
-          {selectedDate && <Button type="button" variant="ghost" onClick={() => setSelectedDate(null)}>
+          {canAdvance && (
+            <button type="button" className="flex h-16 w-11 shrink-0 items-center justify-center rounded-xl text-primary hover:bg-primary/10 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary"
+              aria-label={english ? "Next available times" : "Disponibilités suivantes"}
+              onClick={() => setSuggestionPage(page + 1)}>
+              <ChevronRight aria-hidden="true" className="size-8" />
+            </button>
+          )}
+          </div>
+          {!canAdvance && <Button type="button" variant="link" className="min-h-11 underline" onClick={() => setShowMonth(true)}>
+            {selectedDate ? (english ? "Choose another date" : "Choisir une autre date") : (english ? "Choose a date" : "Choisir une date")}
+          </Button>}
+          {!selectedDate && page > 0 && <Button type="button" variant="ghost" onClick={() => setSuggestionPage(page - 1)}>
+            <ArrowLeft aria-hidden="true" className="mr-1 size-4" />{english ? "Previous times" : "Disponibilités précédentes"}
+          </Button>}
+          {selectedDate && <Button type="button" variant="ghost" onClick={() => { setSuggestionPage(0); setSelectedDate(null); }}>
             {english ? "First suggestions" : "Premières suggestions"}
           </Button>}
         </>
@@ -708,7 +726,8 @@ function BookingForAccount() {
             <motion.div
               className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
               style={contractor.slug === "la-boite-a-outils" ? {
-                backgroundImage: `linear-gradient(rgba(5,18,39,.73),rgba(5,18,39,.88)),url("${paintingPhoto}")`
+                backgroundPosition: "right bottom", backgroundColor: "#04101b", backgroundRepeat: "no-repeat", backgroundSize: "100% 100%, 125% auto", textShadow: "0 1px 4px #02101c",
+                backgroundImage: `linear-gradient(rgba(5,18,39,.08) 35%,rgba(5,18,39,.18) 70%,rgba(5,18,39,.64)),url("${paintingPhoto}")`
               } : undefined}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
