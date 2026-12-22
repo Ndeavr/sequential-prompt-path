@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { bookingContact, bookingGreeting } from "../src/lib/bookingContact.ts";
+const user = bookingContact({full_name:"Alex De Test",email:"old@example.invalid"},"login@example.invalid");
+assert.equal(user.first,"Alex");
+assert.equal(user.last,"De Test");
+assert.equal(user.email,"login@example.invalid");
+assert.equal(bookingContact({email:"test@phone.unpro.ca"}).email,"");
+assert.equal(bookingContact({first_name:"Anne Marie",last_name:"Test"}).first,"Anne Marie");
+assert.equal(bookingGreeting("","Alex","Test",false),"Bonjour Alex!");
+assert.equal(bookingGreeting("Mme","Anne","Test",false),"Bonjour Mme Test!");
+assert.equal(bookingGreeting("M.","Alex","Test",false),"Bonjour M. Test!");
+assert.equal(bookingGreeting("","","",false),"Bonjour!");
+console.log("Contact and greeting checks passed");
