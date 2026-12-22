@@ -64,6 +64,8 @@ export function servesCityGate(
   for (const c of areaCities) {
     const area = normCity(c);
     if (area === target) return true;
+    // A Montréal-wide territory covers LaSalle. Never expand the reverse direction.
+    if (area === "montreal" && /^(?:montreal[ ,–-]+)?la[ -]?salle(?:[ ,–-]+montreal)?$/.test(target)) return true;
     // Zone régionale déclarée : « Rive-Sud » couvre ses villes explicites.
     if (area.replace(/[\s-]+/g, "-") === "rive-sud" && RIVE_SUD_CITIES.has(target.replace(/[\s-]+/g, "-"))) return true;
   }
