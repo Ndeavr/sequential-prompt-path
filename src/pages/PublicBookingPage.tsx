@@ -220,9 +220,11 @@ function BookingForAccount() {
       setTypes(t);
       setTypesLoaded(true);
 
-      const a = await fetchAvailability(c.id);
-      setAvailability(a);
-
+      if (!typeSlug && c.slug === "la-boite-a-outils" && t.length === 1 &&
+          t[0].slug === "soumission-gratuite" && t[0].is_free) {
+        setSelectedType(t[0]);
+        setStep("date");
+      }
       if (typeSlug) {
         const match = t.find((tp) => tp.slug === typeSlug);
         if (match) {
@@ -230,6 +232,8 @@ function BookingForAccount() {
           setStep("date");
         }
       }
+      const a = await fetchAvailability(c.id);
+      setAvailability(a);
     })();
   }, [slug, typeSlug]);
 
@@ -450,7 +454,8 @@ function BookingForAccount() {
     if (step === "date" && singleVisit && routeCity) chooseDate();
     else if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
-    else if (step === "info") setStep(singleVisit || simpleTimes ? "date" : "slots");
+    else if (step === "info" && simpleTimes) chooseDate();
+    else if (step === "info") setStep(singleVisit ? "date" : "slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
       if (selectedType?.requires_photos || isSignature) setStep("photos");
@@ -485,7 +490,9 @@ function BookingForAccount() {
     );
   }
 
-  const currentStepIndex = PROGRESS_STEPS.indexOf(step);
+  const calendarFirst = simpleTimes && types.length === 1;
+  const steps = calendarFirst ? PROGRESS_STEPS.filter(s => s !== "types" && s !== "slots") : PROGRESS_STEPS;
+  const currentStepIndex = steps.indexOf(step as (typeof steps)[number]);
   const originalDisplay = requestedContractorDisplay(contractor);
   const display = contractor.slug === "la-boite-a-outils"
     ? { ...originalDisplay, phone: PUBLIC_PHONE.e164, phoneDisplay: PUBLIC_PHONE.display }
@@ -540,7 +547,7 @@ function BookingForAccount() {
         {/* Header */}
         <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/40">
           <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-            {step !== "types" && step !== "confirmed" && (
+            {step !== "types" && step !== "confirmed" && !(calendarFirst && step === "date") && (
               <Button variant="ghost" size="icon" className="w-8 h-8" onClick={goBack}>
                 <ArrowLeft className="w-4 h-4" />
               </Button>
@@ -551,7 +558,7 @@ function BookingForAccount() {
 
             {/* Progress bar */}
             <div className="ml-auto flex gap-1.5">
-              {PROGRESS_STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <motion.div
                   key={s}
                   className="h-1.5 rounded-full transition-all"
@@ -616,6 +623,27 @@ function BookingForAccount() {
             </motion.div>
           )}
 
+          {selectedType && selectedSlot && (step === "info" || step === "photos" || step === "summary") && (
+            <section className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3" aria-label={lang === "en" ? "Selected appointment" : "Rendez-vous choisi"}>
+              <p className="text-sm text-muted-foreground">{lang === "en" ? "Appointment type" : "Type de rendez-vous"}</p>
+              <p className="font-semibold break-words">
+                {simpleTimes && lang === "en" ? "Free estimate" : selectedType.title} · {selectedType.duration_minutes} min
+              </p>
+              <p className="mt-1">{selectedSlot.start.toLocaleString(lang === "en" ? "en-CA" : "fr-CA", {
+                timeZone: "America/Toronto",dateStyle: "full",timeStyle: "short"
+              })}</p>
+              <button className="min-h-11 font-medium text-primary underline underline-offset-4 disabled:opacity-50"
+                type="button" disabled={isSubmitting} onClick={() => {
+                  const savedCity = routeCity;
+                  chooseDate();
+                  if (singleVisit) setRouteCity(savedCity);
+                  window.requestAnimationFrame(() => window.scrollTo({top:0,behavior:"auto"}));
+                }}>
+                {lang === "en" ? "Choose another date" : "Choisir une autre date"}
+              </button>
+            </section>
+          )}
+
           <AnimatePresence mode="wait">
             {/* Step: Types */}
             {step === "types" && (
@@ -678,8 +706,8 @@ function BookingForAccount() {
                       ? (lang === "en" ? "Unable to load dates." : "Impossible de vérifier l’agenda.")
                       : (lang === "en" ? "No dates available." : "Aucune date disponible.")}</p>}
                     {routeError && <Button onClick={() => setRefreshDates(v=>v+1)}>{lang === "en" ? "Try again" : "Réessayer"}</Button>}
-                    {pageStart+3 < slots.length && <Button variant="secondary" onClick={() => setPageStart(pageStart+3)}>
-                      {lang === "en" ? "More options" : "Autres choix"}
+                    {pageStart+3 < slots.length && <Button variant="link" className="min-h-11 underline underline-offset-4" onClick={() => setPageStart(pageStart+3)}>
+                      {lang === "en" ? "Choose another date" : "Choisir une autre date"}
                     </Button>}
                     {pageStart > 0 && <Button variant="ghost" onClick={() => setPageStart(pageStart-3)}>
                       {lang === "en" ? "Previous options" : "Choix précédents"}
