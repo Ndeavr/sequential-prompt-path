@@ -384,7 +384,6 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
             </div>
 
             <div role="group" aria-label="Code à 6 chiffres" className="grid grid-cols-6 gap-1.5 w-full max-w-sm mx-auto" onPaste={handleCodePaste}>
-            <div className="flex justify-center gap-2" onPaste={handleCodePaste}>
               {code.map((digit, i) => (
                 <Input
                   key={i}
