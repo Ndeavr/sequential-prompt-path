@@ -36,6 +36,8 @@ export interface ClaraBookingGateInput {
   slug: string | null | undefined;
   types: AppointmentType[];
   appointmentTypeId?: string | null;
+  weekday?: number;
+  time?: string; // Local HH:mm or after17
 }
 
 const block = (reason: ClaraBookingBlock): ClaraBookingGate => ({
@@ -61,8 +63,11 @@ export function resolveClaraBookingGate(input: ClaraBookingGateInput): ClaraBook
   }
   if (!type) return block("no_bookable_type");
 
+  const prefs = new URLSearchParams();
+  if (input.weekday != null && Number.isInteger(input.weekday) && input.weekday >= 0 && input.weekday <= 6) prefs.set("weekday", String(input.weekday));
+  if (input.time && /^(after17|([01]\d|2[0-3]):[03]0)$/.test(input.time)) prefs.set("time", input.time);
   const bookingPath = input.slug && type.slug
-    ? `/book/${encodeURIComponent(input.slug)}/${encodeURIComponent(type.slug)}`
+    ? `/book/${encodeURIComponent(input.slug)}/${encodeURIComponent(type.slug)}${prefs.toString() ? "?" + prefs.toString() : ""}`
     : null;
   return { ok: true, type, bookingPath };
 }

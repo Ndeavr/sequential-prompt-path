@@ -7,6 +7,9 @@ import { PUBLIC_PHONE } from "@/config/publicContact";
 import { prepareReceipt } from "@/lib/directPaintingReceipt";
 import { hasConsent } from "@/lib/cookieConsent";
 import { measurePaintingCall, isPaintingAdLanding } from "@/lib/paintingCampaign";
+import { useProperties, useCreateProperty } from "@/hooks/useProperties";
+import { useUpdateProfile } from "@/hooks/useProfile";
+import { saveReturnPath } from "@/lib/authReturn";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -138,7 +141,7 @@ function BookingForAccount() {
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [selectedType, setSelectedType] = useState<AppointmentType | null>(null);
   const simpleTimes = slug === "la-boite-a-outils" && selectedType?.slug === "soumission-gratuite";
-  const paintingEstimate = slug === "la-boite-a-outils" && typeSlug === "soumission-gratuite" && selectedType?.slug === typeSlug && selectedType.is_free;
+  const paintingEstimate = slug === "la-boite-a-outils" && selectedType?.slug === "soumission-gratuite" && selectedType.is_free;
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [slots, setSlots] = useState<SlotCandidate[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<SlotCandidate | null>(null);
@@ -262,32 +265,68 @@ function BookingForAccount() {
       setTypes(t);
       setTypesLoaded(true);
 
-      if (!typeSlug && c.slug === "la-boite-a-outils" && t.length === 1 &&
-          t[0].slug === "soumission-gratuite" && t[0].is_free) {
-        setSelectedType(t[0]);
-        setStep("date");
-      }
       if (typeSlug) {
         const match = t.find((tp) => tp.slug === typeSlug);
         if (match) {
-          setSelectedType(match);
-          setStep("date");
+          if (c.slug === "la-boite-a-outils" && match.slug === "soumission-gratuite" && match.is_free && !adQuery.has("resumeBooking")) { setStep("types"); }
+          else {
+            setSelectedType(match);
+            setStep(c.id === ISR_BOOKING_ID || match.location_mode === "client_address" || (c.slug === "la-boite-a-outils" && match.slug === "soumission-gratuite") ? "info" : "date");
+          }
         }
       }
-      const a = await fetchAvailability(c.id);
-      if (active) setAvailability(a);
+
     })().catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
   }, [slug, typeSlug, authLoading, session?.user.id]);
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
-  const [routeCity,setRouteCity] = useState("");
+  const routeCity = singleVisit ? city.trim() : "";
+  const [weekday, setWeekday] = useState(() => /^[0-6]$/.test(adQuery.get("weekday") ?? "") ? adQuery.get("weekday")! : "");
+  const [timeChoice, setTimeChoice] = useState(() => /^(after17|([01]\d|2[0-3]):[03]0)$/.test(adQuery.get("time") ?? "") ? adQuery.get("time")! : "");
+  const restrictions = {
+    requestedWeekday: weekday ? Number(weekday) : undefined,
+    afterMinute: timeChoice === "after17" ? 1020 : undefined,
+    requestedMinute: timeChoice.includes(":") ? Number(timeChoice.slice(0,2))*60 + Number(timeChoice.slice(3)) : undefined,
+  };
   const [suggestionPage, setSuggestionPage] = useState(0);
   const [showMonth, setShowMonth] = useState(false);
+  const properties = useProperties();
+  const createProperty = useCreateProperty();
+  const updateProfile = useUpdateProfile();
+  const savedHomes = (properties.data ?? []).filter(p => p.user_id === session?.user.id && p.address?.trim() && p.city?.trim());
+  const [addressChoice, setAddressChoice] = useState("");
+  const [editContact, setEditContact] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const savedFirstHome = useRef(false);
+  const visit = singleVisit || simpleTimes || selectedType?.location_mode === "client_address";
+  const bookingAccount = visit;
+  const [confirmedPlace, setConfirmedPlace] = useState("");
+  const place = JSON.stringify([session?.user.id, contractor?.id, selectedType?.id, address.trim(), city.trim()]);
+  const placeReady = !!session?.user && !!address.trim() && city.trim().length >= 2 && confirmedPlace === place;
+  const editPlace = () => {
+    setConfirmedPlace("");
+    setSlots([]);
+    setSelectedDate(null);
+    setSelectedSlot(null);
+    setShowMonth(false);
+    setStep("info");
+  };
+  const creating = adQuery.get("bookingProfile") === "new";
+  useEffect(() => {
+    if (!bookingAccount || step !== "info" || !session?.user || addressChoice || properties.isLoading) return;
+    const home = savedHomes.find(p => p.address === address && p.city === city) ??
+      (!address.trim() ? savedHomes.find(p => p.is_active) ?? savedHomes[0] : undefined);
+    if (home) {
+      setAddress(home.address);
+      setCity(home.city ?? "");
+      setAddressChoice(home.id);
+    } else setAddressChoice("other");
+  }, [step, bookingAccount, properties.data, properties.isLoading, addressChoice, session?.user.id, address, city]);
+
   const [routeError,setRouteError] = useState(false);
   const chooseDate = () => {
     setShowMonth(false);
-    setRouteCity("");
     setRouteError(false);
     setSlots([]);
     setSelectedSlot(null);
@@ -296,12 +335,20 @@ function BookingForAccount() {
     setStep("date");
   };
 
+  useEffect(() => {
+    if (!contractor || !selectedType || step !== "date" || singleVisit || simpleTimes || (bookingAccount && !placeReady)) return;
+    let active = true;
+    fetchAvailability(contractor.id).then(rows => { if (active) setAvailability(rows); })
+      .catch(() => { if (active) setUnavailable(true); });
+    return () => { active = false; };
+  }, [contractor, selectedType, step, singleVisit, simpleTimes, bookingAccount, placeReady]);
+
   const [refreshDates, setRefreshDates] = useState(0);
   const routeAddress = (singleVisit || simpleTimes) && session?.user.id && step === "date" ? address.trim() : "";
   const visitCity = simpleTimes ? (routeAddress ? city.trim() : "") : routeCity;
   // Refresh only on the date screen, never on individual address keystrokes.
   useEffect(()=>{
-    if (step !== "date" || (!simpleTimes && (!singleVisit || !routeCity)) || !selectedType || !contractor) return;
+    if (!placeReady || step !== "date" || (!simpleTimes && !singleVisit) || !selectedType || !contractor) return;
     let active=true;
     const now=new Date();
     const {year,month,day}=zonedParts(now);
@@ -312,17 +359,17 @@ function BookingForAccount() {
     setSelectedDate(null);
     setSelectedSlot(null);
     computeSmartSlots({
-      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
+      contractorId:contractor.id,appointmentTypeId:selectedType.id,visitCity, ...restrictions, paintingDay:simpleTimes, dailyChoices:true, paintingAddress:routeAddress,
       dateFrom:now,dateTo:zonedWallTime(year,month,day+(simpleTimes && session?.user.id ? 15 : 30),23,59)
     }).then(result=>{if(active) setSlots((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) ? result.slots.filter(s => !overlapsYearEndClosure(s)) : result.slots);})
       .catch(()=>{if(active) setRouteError(true);})
       .finally(()=>{if(active) setIsLoadingSlots(false);});
     return ()=>{active=false;};
-  },[routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
+  },[placeReady,weekday,timeChoice,routeCity,singleVisit,selectedType,contractor,simpleTimes,refreshDates,step,routeAddress,visitCity,session?.user.id]);
 
   // Compute slots when date changes
   useEffect(() => {
-    if (singleVisit || simpleTimes || !selectedDate || !selectedType || !contractor) return;
+    if ((bookingAccount && !placeReady) || singleVisit || simpleTimes || !selectedDate || !selectedType || !contractor) return;
 
     let active = true;
     setIsLoadingSlots(true);
@@ -346,26 +393,69 @@ function BookingForAccount() {
       .catch(() => { if (active) toast.error("Erreur de chargement des plages"); })
       .finally(() => { if (active) setIsLoadingSlots(false); });
     return () => { active = false; };
-  }, [selectedDate, selectedType, contractor, singleVisit, simpleTimes]);
+  }, [selectedDate, selectedType, contractor, singleVisit, simpleTimes, bookingAccount, placeReady]);
 
+  const resumeKey = "booking-time:" + slug;
   const handleSelectType = (type: AppointmentType) => {
     setSelectedType(type);
-    setStep("date");
+    if (singleVisit || type.location_mode === "client_address" || (slug === "la-boite-a-outils" && type.slug === "soumission-gratuite")) editPlace();
+    else setStep("date");
   };
 
   const handleSelectSlot = (slot: SlotCandidate) => {
+    if (bookingAccount && !placeReady) { editPlace(); return; }
     setSelectedSlot(slot);
-    setStep("info");
+    setStep(bookingAccount ? "summary" : "info");
   };
 
-  const handleInfoSubmit = (e: React.FormEvent) => {
+  const beginAccount = (newProfile: boolean) => {
+    if (!selectedType || !slug) return;
+    const params = new URLSearchParams(adQuery);
+    params.set("resumeBooking","1");
+    params.set("bookingProfile",newProfile ? "new" : "existing");
+    params.set("weekday",weekday);
+    params.set("time",timeChoice);
+    const back = "/book/" + encodeURIComponent(slug) + "/" + encodeURIComponent(selectedType.slug) + "?" + params;
+    try {
+      saveReturnPath(back);
+    } catch { /* The return URL still works without session storage. */ }
+    navigate((newProfile ? "/signup?" : "/login?existing=1&") + "returnTo=" + encodeURIComponent(back));
+  };
+
+  const handleInfoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingProfile || (bookingAccount && !session?.user)) return;
+    if (bookingAccount && visit && (!address.trim() || city.trim().length < 2)) {
+      toast.error("Indiquez l’adresse et la ville de la visite.");
+      return;
+    }
     if (!first.trim() || !last.trim()) {
       toast.error("Veuillez entrer votre prénom et votre nom");
       return;
     }
     if (!clientPhone.trim() && !clientEmail.trim()) {
       toast.error("Veuillez entrer un téléphone ou courriel");
+      return;
+    }
+
+    if (bookingAccount && creating && properties.isError) { toast.error("Impossible de vérifier vos propriétés. Réessayez."); return; }
+    if (bookingAccount && creating && session?.user) {
+      setSavingProfile(true);
+      try {
+        await updateProfile.mutateAsync({ first_name:first.trim(), last_name:last.trim(), full_name:first.trim()+" "+last.trim(),
+          ...(clientPhone.trim() ? {phone:clientPhone.trim()} : {}), ...(title ? {salutation:title} : {}) });
+        if (visit && properties.data?.length === 0 && !savedFirstHome.current) {
+          await createProperty.mutateAsync({ address:address.trim(), city:city.trim(), province:"QC" });
+          savedFirstHome.current = true;
+        }
+      } catch {
+        toast.error("Impossible d’enregistrer votre profil ou votre propriété. Vos informations sont conservées sur cette page.");
+        return;
+      } finally { setSavingProfile(false); }
+    }
+    if (bookingAccount) {
+      setConfirmedPlace(place);
+      chooseDate();
       return;
     }
     if (photos.length) { setStep("summary"); return; }
@@ -381,7 +471,7 @@ function BookingForAccount() {
   };
 
   const handleConfirm = async () => {
-    if (!contractor || !selectedType || !selectedSlot) return;
+    if (!contractor || !selectedType || !selectedSlot || (bookingAccount && !placeReady)) return;
     if ((contractor.slug === "la-boite-a-outils" || contractor.id === ISR_BOOKING_ID) && overlapsYearEndClosure(selectedSlot)) {
       chooseDate();
       toast.error(lang === "en" ? "Please choose another date." : "Veuillez choisir une autre date.");
@@ -392,15 +482,10 @@ function BookingForAccount() {
     try {
       const checkId=crypto.randomUUID();
       if (singleVisit || simpleTimes) {
-        if(singleVisit && city.trim()!==routeCity) {
-          toast.error("La ville a changé. Vérifiez les dates pour cette adresse.");
-          chooseDate();
-          return;
-        }
         const {year, month, day} = zonedParts(selectedSlot.start);
         const fresh = await computeSmartSlots({
           contractorId: contractor.id, appointmentTypeId: selectedType.id,
-          paintingDay:simpleTimes, dailyChoices:true, checkId, paintingStart:+selectedSlot.start,
+          ...restrictions, paintingDay:simpleTimes, dailyChoices:true, checkId, paintingStart:+selectedSlot.start,
           paintingAddress:session?.user.id ? address.trim() : undefined,
           visitCity:simpleTimes ? city.trim() : routeCity, dateFrom: zonedWallTime(year,month,day,0,0), dateTo: zonedWallTime(year,month,day,23,59),
         });
@@ -517,8 +602,12 @@ function BookingForAccount() {
   };
 
   const goBack = () => {
-    if (step === "date" && singleVisit && routeCity) chooseDate();
-    else if (step === "date") setStep("types");
+    if (bookingAccount) {
+      if (step === "summary" || step === "slots") { chooseDate(); return; }
+      if (step === "date") { editPlace(); return; }
+      if (step === "info") { setStep("types"); return; }
+    }
+    if (step === "date") setStep("types");
     else if (step === "slots") chooseDate();
     else if (step === "info" && simpleTimes) chooseDate();
     else if (step === "info") setStep(singleVisit ? "date" : "slots");
@@ -562,8 +651,9 @@ function BookingForAccount() {
     );
   }
 
-  const calendarFirst = simpleTimes && types.length === 1;
-  const steps = calendarFirst ? PROGRESS_STEPS.filter(s => s !== "types" && s !== "slots") : PROGRESS_STEPS;
+  const paintingIntro = slug === "la-boite-a-outils" && types.length === 1 && types[0].is_free && types[0].slug === "soumission-gratuite";
+  const calendarFirst = simpleTimes && !paintingIntro && types.length === 1;
+  const steps: BookingStep[] = bookingAccount || paintingIntro ? ["types","info","date",...(!singleVisit && !simpleTimes && !paintingIntro ? ["slots" as const] : []),"summary","confirmed"] : calendarFirst ? PROGRESS_STEPS.filter(s => s !== "types" && s !== "slots") : PROGRESS_STEPS;
   const currentStepIndex = steps.indexOf(step as (typeof steps)[number]);
   const originalDisplay = requestedContractorDisplay(contractor);
   const display = contractor.slug === "la-boite-a-outils"
@@ -589,18 +679,54 @@ function BookingForAccount() {
   const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
   const days = [...byDay.keys()].sort();
   const daily = selectedDate ? byDay.get(dayKey(selectedDate)) ?? [] : [];
-  const page = Math.min(suggestionPage, Math.max(0, Math.ceil(days.length / 3) - 1));
-  const nextCount = Math.min(3, days.length - (page + 1) * 3);
-  const canAdvance = !selectedDate && page < 2 && nextCount > 0;
-  const choices = (selectedDate ? daily : days.slice(page * 3, page * 3 + 3).map(day => byDay.get(day)![0]))
-    .slice(0,3).sort((a,b) => +a.start - +b.start);
-  const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
   const minuteOfDay = (slot: SlotCandidate) => {
     const { hour, minute } = zonedParts(slot.start);
     return hour * 60 + minute;
   };
+  const pool = days.flatMap(day => byDay.get(day)!);
+  const groups: SlotCandidate[][] = [];
+  while (groups.length < 3 && pool.length) {
+    const group: SlotCandidate[] = [];
+    while (group.length < 3 && pool.length) {
+      const differentTime = (s: SlotCandidate) => !group.some(g => minuteOfDay(g) === minuteOfDay(s));
+      const differentDay = (s: SlotCandidate) => !group.some(g => zonedDayKey(g.start) === zonedDayKey(s.start));
+      const candidates = pool.filter(s => differentDay(s) && differentTime(s));
+      const next = (weekday ? pool.find(differentTime) : candidates[0]) ??
+        pool.find(differentTime) ?? pool.find(differentDay) ?? pool[0];
+      group.push(pool.splice(pool.indexOf(next),1)[0]);
+    }
+    groups.push(group.sort((a,b) => +a.start - +b.start));
+    if (!weekday && !timeChoice) {
+      const last = zonedDayKey(group[group.length-1].start);
+      while (pool.length && zonedDayKey(pool[0].start) <= last) pool.shift();
+    }
+  }
+  const page = Math.min(suggestionPage, Math.max(0,groups.length-1));
+  const canAdvance = !selectedDate && page+1 < groups.length;
+  const choices = selectedDate ? [...daily].sort((a,b)=>+a.start- +b.start).slice(0,3) : groups[page] ?? [];
+  const visibleDays = [...new Set(choices.map(slot => zonedDayKey(slot.start)))];
   const timeRows = [...new Set(choices.map(minuteOfDay))].sort((a,b) => a-b);
-  const dayCards = (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
+  const preferences = (
+    <details className="rounded-xl border bg-card px-3 text-sm">
+      <summary className="cursor-pointer py-3 font-medium text-primary">
+        {english ? "Day and time preferences" : "Mes disponibilités"}{weekday || timeChoice ? " ✓" : ""}
+      </summary>
+      <div className="grid grid-cols-2 gap-2 pb-3">
+        <select aria-label={english ? "Day" : "Jour"} className="min-h-11 min-w-0 rounded-lg border bg-background" value={weekday}
+          onChange={e=>{setWeekday(e.target.value);setShowMonth(false);}}>
+          <option value="">{english ? "Any day" : "Tous les jours"}</option>
+          {(english ? ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] : ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"]).map((label,i)=><option key={i} value={i}>{label}</option>)}
+        </select>
+        <select aria-label={english ? "Time" : "Heure"} className="min-h-11 min-w-0 rounded-lg border bg-background" value={timeChoice}
+          onChange={e=>{setTimeChoice(e.target.value);setShowMonth(false);}}>
+          <option value="">{english ? "Any time" : "Toute heure"}</option>
+          <option value="after17">{english ? "After 5 pm" : "Après 17 h"}</option>
+          {Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,"0")+":"+(i%2?"30":"00")).map(t=><option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+    </details>
+  );
+  const dayCards = placeReady && (simpleTimes || singleVisit) && step === "date" && !isLoadingSlots && slots.length > 0 ? (
     <div className="flex flex-col gap-2">
       {showMonth ? (
         <>
@@ -624,18 +750,18 @@ function BookingForAccount() {
         <>
           <p aria-live="polite" className="text-center font-semibold capitalize">
             {selectedDate ? selectedDate.toLocaleDateString(locale,{dateStyle:"full"})
-              : english ? "Upcoming appointments" : "Prochains rendez-vous"}
+              : english ? "Available times" : "Disponibilités"}
           </p>
           <div className={canAdvance ? "flex items-center -ml-2 -mr-4" : "flex items-center"}>
           <div aria-live="polite" className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleDays.length)}, minmax(0, 1fr))` }}>
-            {visibleDays.map((day, index) => (
+            {visibleDays.map((day) => (
               <div key={day} className="grid min-w-0 gap-2 rounded-2xl border bg-primary/5 p-1 text-center"
                 style={{ gridTemplateRows: selectedDate ? undefined : `auto repeat(${timeRows.length}, 48px)` }}>
                 {!selectedDate && (
                   <div className="py-1 text-xs capitalize">
-                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,weekday:"short"})}</span>
-                    <strong className="block text-2xl">{civil(choices[index].start).getDate()}</strong>
-                    <span>{choices[index].start.toLocaleDateString(locale,{timeZone,month:"short"})}</span>
+                    <span>{byDay.get(day)![0].start.toLocaleDateString(locale,{timeZone,weekday:"short"})}</span>
+                    <strong className="block text-2xl">{civil(byDay.get(day)![0].start).getDate()}</strong>
+                    <span>{byDay.get(day)![0].start.toLocaleDateString(locale,{timeZone,month:"short"})}</span>
                   </div>
                 )}
                 {choices.filter(slot => zonedDayKey(slot.start) === day).map(slot => (
@@ -693,7 +819,7 @@ function BookingForAccount() {
               </Button>
             )}
             <span className="text-meta font-medium text-muted-foreground">
-              {paintingEstimate && step === "confirmed" ? received : STEP_LABELS[step]}
+              {bookingAccount && step === "info" ? (session?.user ? (english ? "Visit address" : "Adresse de la visite") : (english ? "Your account" : "Votre compte")) : paintingEstimate && step === "confirmed" ? received : paintingIntro && step === "types" ? (english ? "Free consultation" : "Consultation gratuite") : singleVisit && step === "types" ? (english ? "Attic inspection" : "Inspection de l’entretoit") : STEP_LABELS[step]}
             </span>
 
             {/* Progress bar */}
@@ -719,7 +845,7 @@ function BookingForAccount() {
           {/* Hero */}
           {step !== "confirmed" && (
             <motion.div
-              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
+              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : "[&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:break-words [&_h1]:text-xl [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center"}
               style={contractor.slug === "la-boite-a-outils" ? {
                 backgroundPosition: "right bottom", backgroundColor: "#04101b", backgroundRepeat: "no-repeat", backgroundSize: "100% 100%, 125% auto", textShadow: "0 1px 4px #02101c",
                 backgroundImage: `linear-gradient(rgba(5,18,39,.08) 35%,rgba(5,18,39,.18) 70%,rgba(5,18,39,.64)),url("${paintingPhoto}")`
@@ -778,10 +904,10 @@ function BookingForAccount() {
               })}</p>
               <button className="min-h-11 font-medium text-primary underline underline-offset-4 disabled:opacity-50"
                 type="button" disabled={isSubmitting} onClick={() => {
-                  const savedCity = routeCity;
+
                   chooseDate();
                   setShowMonth(Boolean(simpleTimes || singleVisit));
-                  if (singleVisit) setRouteCity(savedCity);
+
                   window.requestAnimationFrame(() => window.scrollTo({top:0,behavior:"auto"}));
                 }}>
                 {lang === "en" ? "Choose another date" : "Choisir une autre date"}
@@ -793,6 +919,21 @@ function BookingForAccount() {
             {/* Step: Types */}
             {step === "types" && (
               <motion.div key="types" {...stepAnimation} className="space-y-3">
+                {paintingIntro ? (
+                  <section className="space-y-4 rounded-2xl border bg-card p-5">
+                    <h2 className="text-xl font-semibold">{english ? "Free interior painting consultation" : "Consultation gratuite en peinture intérieure"}</h2>
+                    <p className="text-sm font-medium text-primary">{types[0].duration_minutes} min · {english ? "At your home" : "À votre domicile"}</p>
+                    <p>{english ? "Show Jean-Édouard the rooms you want painted. He’ll assess the surfaces, discuss finishes and prepare an estimate." : "Montrez à Jean-Édouard les pièces à peindre. Il évaluera l’état des surfaces et discutera des finis avec vous pour préparer votre soumission."}</p>
+                    <Button className="w-full min-h-12" onClick={() => handleSelectType(types[0])}>{english ? "Continue" : "Continuer"}</Button>
+                  </section>
+                ) : singleVisit && types.length === 1 && types[0].is_free && types[0].slug === "inspection-gratuite" ? (
+                  <section className="space-y-4 rounded-2xl border bg-card p-5">
+                    <h2 className="text-xl font-semibold">{english ? "Free attic inspection" : "Inspection gratuite de votre entretoit"}</h2>
+                    <p className="text-sm font-medium text-primary">{types[0].duration_minutes} min · {english ? "At your home" : "À votre domicile"}</p>
+                    <p>{english ? "Isolation Solution Royal will assess your attic insulation, explain the recommended work and prepare an estimate." : "Isolation Solution Royal évalue l’isolation de votre entretoit, vous explique les travaux recommandés et prépare une soumission."}</p>
+                    <Button className="w-full min-h-12" onClick={() => handleSelectType(types[0])}>{english ? "Continue" : "Continuer"}</Button>
+                  </section>
+                ) : <>
                 {slug !== "la-boite-a-outils" && isSignature && typesLoaded && types.length > 0 && (
                   <SmartRecommendationBanner
                     message="Voici les meilleures options pour votre situation"
@@ -830,11 +971,12 @@ function BookingForAccount() {
                     </motion.div>
                   ))
                 )}
+                </>}
               </motion.div>
             )}
 
             {/* Step: Date */}
-            {step === "date" && selectedType && (
+            {step === "date" && selectedType && (!bookingAccount || placeReady) && (
               <motion.div key="date" {...stepAnimation} className="space-y-4">
                 {!selectedType.is_free && selectedType.price_amount > 0 && (
                   <PaidValueProposition
@@ -844,6 +986,13 @@ function BookingForAccount() {
                   />
                 )}
 
+                {bookingAccount && <div className="rounded-xl border bg-card px-4 py-2">
+                  <p className="break-words font-medium">{address}, {city}</p>
+                  <button className="min-h-11 text-sm text-primary underline" type="button" onClick={editPlace}>
+                    {english ? "Change address" : "Modifier l’adresse"}
+                  </button>
+                </div>}
+                {(simpleTimes || singleVisit) && preferences}
                 {simpleTimes ? (
                   <section id="booking-times" className="grid gap-3 rounded-2xl border bg-card p-4">
                     {dayCards}
@@ -854,26 +1003,8 @@ function BookingForAccount() {
 
                   </section>
                 ) : singleVisit ? (
-                  <section className="rounded-xl border bg-card p-4 space-y-4">
-                    {!routeCity ? (
-                      <form className="space-y-3" onSubmit={event=>{
-                        event.preventDefault();
-                        if(city.trim().length<2) return;
-                        setCity(city.trim());
-                        setIsLoadingSlots(true);
-                        setRouteCity(city.trim());
-                      }}>
-                        <Label htmlFor="visit-city">Dans quelle ville aura lieu l’inspection?</Label>
-                        <Input id="visit-city" autoComplete="address-level2" placeholder="Ex. Saint-Sauveur"
-                          value={city} onChange={e=>setCity(e.target.value)} required maxLength={80} />
-                        {session?.user.id&&<Input aria-label="Adresse pour le trajet" placeholder="Adresse pour le trajet (facultatif)" value={address} onChange={e=>setAddress(e.target.value)} maxLength={240}/>}
-                        <Button className="w-full" disabled={city.trim().length<2}>Voir les prochaines dates</Button>
-                      </form>
-                    ) : <>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong>{routeCity}</strong>
-                        <Button variant="link" onClick={chooseDate}>Modifier la ville</Button>
-                      </div>
+                  <section id="isr-times" className="scroll-mt-16 rounded-xl border bg-card p-4 space-y-4">
+
                       {!isLoadingSlots && (routeError ? <p role="alert">Impossible de vérifier l’agenda. Veuillez réessayer.</p>
                         : !slots.length ? <p>Aucune date compatible dans les 30 prochains jours.</p>
                         : <>
@@ -884,7 +1015,6 @@ function BookingForAccount() {
                         </>)}
                       {!isLoadingSlots && (routeError || !slots.length) && display.phone &&
                         <a className="block underline" href={`tel:${display.phone}`}>Appeler pour prendre rendez-vous</a>}
-                    </>}
                   </section>
                 ) : (
                 <div className="rounded-xl border border-border/60 bg-card p-4">
@@ -933,11 +1063,80 @@ function BookingForAccount() {
             {/* Step: Info */}
             {step === "info" && (
               <motion.div key="info" {...stepAnimation}>
+                {bookingAccount && !session?.user ? (
+                  <section className="rounded-2xl border bg-card p-5 text-center space-y-3">
+                    <h2 className="text-lg font-semibold">{english ? "New to UNPRO?" : "Nouveau client ?"}</h2>
+                    <Button className="w-full min-h-12" type="button" onClick={() => beginAccount(true)}>
+                      {english ? "Create my profile" : "Créer mon profil"}
+                    </Button>
+                    <p className="text-sm">{english ? "Already a client?" : "Déjà client ?"}</p>
+                    <button type="button" className="min-h-11 text-sm text-primary underline underline-offset-4" onClick={() => beginAccount(false)}>
+                      {english ? "Sign in to your account" : "Connectez-vous à votre compte"}
+                    </button>
+                  </section>
+                ) : (
                 <form onSubmit={handleInfoSubmit} className="space-y-4">
                   <div className="rounded-xl border border-border/60 bg-card p-5 space-y-4">
                     <h3 className="text-body font-semibold text-foreground">
-                      Quelques détails pour préparer votre rendez-vous
+                      {bookingAccount && visit ? (english ? "Confirm your visit address" : "Confirmez l’adresse de la visite") : (english ? "Your contact details" : "Vos coordonnées")}
                     </h3>
+                    {bookingAccount && visit && (properties.isLoading ? <p>Chargement…</p> : (
+                      <div className="space-y-2">
+                        {savedHomes.map(home => (
+                          <label key={home.id} className="flex min-h-12 items-center gap-3 rounded-xl border p-3">
+                            <input type="radio" name="visit-home" checked={addressChoice === home.id}
+                              onChange={() => { setAddressChoice(home.id); setAddress(home.address); setCity(home.city ?? ""); }} />
+                            <span className="min-w-0 break-words">{home.address}, {home.city}</span>
+                          </label>
+                        ))}
+                        {savedHomes.length > 0 && <label className="flex min-h-11 items-center gap-3 text-primary">
+                          <input type="radio" name="visit-home" checked={addressChoice === "other"}
+                            onChange={() => { setAddressChoice("other"); setAddress(""); setCity(""); }} />
+                          {english ? "Use another address" : "Choisir une autre adresse"}
+                        </label>}
+                      </div>
+                    ))}
+                    {visit && (!bookingAccount || addressChoice === "other") && (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="address">Adresse</Label>
+                          <Input
+                            id="address" required={bookingAccount} autoComplete="street-address"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="123 rue Principale"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="city">Ville</Label>
+                          <Input
+                            id="city" required={bookingAccount} autoComplete="address-level2"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            placeholder="Montréal"
+                          />
+                        </div>
+                      </>
+                    )}
+
+
+                    {bookingAccount && !creating && !editContact && !edited.current.size && first.trim() && last.trim() && (clientEmail.trim() || clientPhone.trim()) ? (
+                      <div className="break-words text-sm">
+                        <p>{first} {last}</p><p>{clientPhone}</p><p>{clientEmail}</p>
+                        <button className="min-h-11 text-primary underline" type="button" onClick={() => setEditContact(true)}>
+                          {english ? "Edit contact details" : "Modifier mes coordonnées"}
+                        </button>
+                      </div>
+                    ) : <>
+                    {!session?.user && selectedSlot && selectedType && (
+                      <a className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
+                        href={"/login?returnTo=" + encodeURIComponent("/book/" + encodeURIComponent(slug ?? "") + "/" + encodeURIComponent(selectedType.slug) + "?" + new URLSearchParams({...Object.fromEntries(adQuery), resumeBooking:"1", weekday, time:timeChoice}).toString())}
+                        onClick={() => {
+                          try { sessionStorage.setItem(resumeKey, JSON.stringify({ type: selectedType.id, start: +selectedSlot.start, until: Date.now() + 1800000 })); } catch { /* optional */ }
+                        }}>
+                        {english ? "Already have an account? Sign in" : "Vous avez déjà un compte ? Se connecter"}
+                      </a>
+                    )}
 
                     <div className="space-y-2">
                       <Label htmlFor="booking-title">Civilité (facultatif)</Label>
@@ -1000,28 +1199,7 @@ function BookingForAccount() {
                       </>}
                     </div>
 
-                    {selectedType?.location_mode === "client_address" && (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="address">Adresse</Label>
-                          <Input
-                            id="address"
-                            value={address}
-                            onChange={(e) => setAddress(e.target.value)}
-                            placeholder="123 rue Principale"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="city">Ville</Label>
-                          <Input
-                            id="city"
-                            value={city}
-                            onChange={(e) => setCity(e.target.value)}
-                            placeholder="Montréal"
-                          />
-                        </div>
-                      </>
-                    )}
+                    </>}
 
                     <div className="space-y-2">
                       <Label htmlFor="notes">Décrivez brièvement votre besoin</Label>
@@ -1052,10 +1230,10 @@ function BookingForAccount() {
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full">
-                    Continuer
+                  <Button type="submit" className="w-full min-h-12 h-auto whitespace-normal" disabled={savingProfile || (bookingAccount && properties.isLoading)}>
+                    {bookingAccount ? (english ? "Confirm address and view times" : "Confirmer l’adresse et voir les dates") : "Continuer"}
                   </Button>
-                </form>
+                </form>)}
               </motion.div>
             )}
 
@@ -1084,7 +1262,7 @@ function BookingForAccount() {
                   address={address || undefined}
                   notes={notes || undefined}
                   onConfirm={handleConfirm}
-                  onBack={() => setStep("info")}
+                  onBack={() => bookingAccount ? chooseDate() : setStep("info")}
                   isSubmitting={isSubmitting}
                 />
               </motion.div>
