@@ -170,6 +170,9 @@ export interface SlotEngineInput {
   paintingStart?: number;
   paintingDay?: boolean;
   dailyChoices?: boolean;
+  requestedWeekday?: number;
+  requestedMinute?: number;
+  afterMinute?: number;
   contractorId: string;
   appointmentTypeId: string;
   dateFrom: Date;
@@ -537,6 +540,13 @@ export function computeSlotsFromData(
 
     for (let t = dayStart.getTime(); t + duration * 60000 <= dayEnd.getTime(); t += roundingMin * 60000) {
       const slotStart = new Date(t);
+      if (input.requestedWeekday != null || input.requestedMinute != null || input.afterMinute != null) {
+        const local = zonedParts(slotStart);
+        const minute = local.hour * 60 + local.minute;
+        if (input.requestedWeekday != null && local.weekday !== input.requestedWeekday) continue;
+        if (input.requestedMinute != null && minute !== input.requestedMinute) continue;
+        if (input.afterMinute != null && minute <= input.afterMinute) continue;
+      }
       const slotEnd = new Date(t + duration * 60000);
 
       if (slotStart < input.dateFrom || slotStart > input.dateTo) continue;
