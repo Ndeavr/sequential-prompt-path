@@ -67,6 +67,7 @@ interface ContractorInfo {
   aipp_score: number | null;
   public_status: string | null;
   admin_verified: boolean | null;
+  verification_status?: string | null;
   slug: string | null;
   phone: string | null;
 }
@@ -108,6 +109,7 @@ function BookingForAccount() {
 
   const [step, setStep] = useState<BookingStep>("types");
   const [contractor, setContractor] = useState<ContractorInfo | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [types, setTypes] = useState<AppointmentType[]>([]);
   const [typesLoaded, setTypesLoaded] = useState(false);
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
@@ -197,16 +199,30 @@ function BookingForAccount() {
 
   // Load contractor + types
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || authLoading) return;
+    let active = true;
+    setUnavailable(false);
     setTypesLoaded(false);
     (async () => {
-      const { data: c } = await supabase
+      const { data: accountCard } = session?.user ? await supabase
         .from("contractors")
         .select("id, business_name, specialty, city, logo_url, rating, review_count, google_business_url, aipp_score, public_status, admin_verified, slug, phone")
         .eq("slug", slug)
-        .single();
-
+        .single() : {data:null};
+      if (!active) return;
+      let c = accountCard as unknown as ContractorInfo | null;
+      if (!session?.user) {
+        const { data: published } = await supabase.from("v_contractor_full_public")
+          .select("id,business_name,specialty,city,logo_url,rating,review_count,aipp_score,verification_status,slug")
+          .eq("is_published",true).eq("slug",slug).maybeSingle();
+        if (!active) return;
+        if (published?.id && published.business_name) {
+          c = { ...published, id:published.id, business_name:published.business_name,
+            phone:null, google_business_url:null, public_status:null, admin_verified:null };
+        }
+      }
       if (!c) {
+        setUnavailable(true);
         toast.error("Entrepreneur introuvable");
         return;
       }
@@ -214,9 +230,10 @@ function BookingForAccount() {
 
       const t = (await fetchAppointmentTypes(c.id)).map(type => ({
         ...type,
-        short_description: requestedContractorCopy(c.slug, type.short_description),
+        short_description: requestedContractorCopy(c!.slug, type.short_description),
         long_description: requestedContractorCopy(c.slug, type.long_description),
       }));
+      if (!active) return;
       setTypes(t);
       setTypesLoaded(true);
 
@@ -233,9 +250,10 @@ function BookingForAccount() {
         }
       }
       const a = await fetchAvailability(c.id);
-      setAvailability(a);
-    })();
-  }, [slug, typeSlug]);
+      if (active) setAvailability(a);
+    })().catch(() => { if (active) setUnavailable(true); });
+    return () => { active = false; };
+  }, [slug, typeSlug, authLoading, session?.user.id]);
 
   const singleVisit = contractor?.id === ISR_BOOKING_ID;
   const [routeCity,setRouteCity] = useState("");
@@ -476,6 +494,12 @@ function BookingForAccount() {
     info: "Vos informations restent confidentielles et servent uniquement à préparer la visite.",
   };
 
+  if (unavailable) return (
+    <main className="mx-auto max-w-lg space-y-4 p-6">
+      <p role="alert">Impossible de charger le calendrier pour le moment.</p>
+      <Button onClick={() => window.location.reload()}>Réessayer</Button>
+    </main>
+  );
   if (!contractor) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -599,7 +623,7 @@ function BookingForAccount() {
                 rating={hasReviews && !showGoogleReviews ? contractor.rating : undefined}
                 reviewCount={hasReviews && !showGoogleReviews ? contractor.review_count : undefined}
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
-                isVerified={contractor.admin_verified === true || contractor.public_status === "verified_active"}
+                isVerified={contractor.verification_status === "verified" || contractor.admin_verified === true || contractor.public_status === "verified_active"}
               />
               {contractor.slug === "la-boite-a-outils" && (
                 <a className="flex min-h-11 items-center justify-center font-semibold text-primary underline"
