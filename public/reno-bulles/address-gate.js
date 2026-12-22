@@ -135,18 +135,55 @@ async function openAddressGate(){
 }
 function form(body,s){
  const f=el('form',{noValidate:true});
- const field=(id,label,ac,req)=>{const i=el('input',{id,name:id,autocomplete:ac,required:req});i.style.cssText='width:100%;padding:12px;border-radius:12px;margin:4px 0 10px;color:#17191b';return [el('label',{htmlFor:id,textContent:label}),i];};
+ const field=(id,label,ac,req)=>{const i=el('input',{id,name:id,autocomplete:ac,required:req});i.style.cssText='box-sizing:border-box;width:100%;padding:12px;border-radius:12px;margin:4px 0 10px;color:#17191b';return [el('label',{htmlFor:id,textContent:label}),i];};
  const [la,a]=field('rbAddress','Adresse (numéro et rue)','street-address',true),[lc,c]=field('rbCity','Ville','address-level2',true),[lp,pc]=field('rbPostal','Code postal','postal-code',true);
  const err=el('p',{role:'alert'});const save=el('button',{type:'submit',className:'action',textContent:'Créer ma fiche propriété'});
- f.append(la,a,lc,c,lp,pc,err,save);body.replaceChildren(el('h3',{textContent:'Créez votre fiche propriété'}),f);a.focus();
+ const options=el('div',{}),notice=el('p',{role:'status'});
+ let seq=0,timer,token=crypto.randomUUID();
+ const manual='Saisie manuelle · adresse à confirmer';
+ async function places(params){
+  const r=await fetch(SB+'/functions/v1/google-places-autocomplete',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({...params,sessionToken:token,language:window.claraCampaignEnglish?'en':'fr',region:'ca'})});
+  if(!r.ok)throw Error('places');
+  return r.json();
+ }
+ function reset(){clearTimeout(timer);options.replaceChildren();notice.textContent=manual;return ++seq;}
+ c.oninput=pc.oninput=reset;
+ a.oninput=()=>{
+  const id=reset(),input=a.value.trim();
+  if(input.length<4)return;
+  timer=setTimeout(async()=>{
+   try{
+    const {predictions}=await places({input});
+    if(id!==seq||!predictions?.length)return;
+    notice.textContent='Sélectionnez votre adresse';
+    for(const p of predictions.slice(0,5)){
+     const b=el('button',{type:'button',textContent:p.description});
+     b.style.cssText='box-sizing:border-box;display:block;text-align:left;padding:12px;width:100%;white-space:normal;overflow-wrap:anywhere';
+     b.onclick=async()=>{
+      const current=reset();notice.textContent='Vérification…';
+      try{
+       const {result:d}=await places({place_id:p.place_id});
+       if(current!==seq)return;
+       token=crypto.randomUUID();
+       if(!d?.street_number||!d.street_name||!d.city||!/^q(?:c|uébec|uebec)$/i.test(d.province||''))throw Error('incomplete');
+       a.value=d.street_number+' '+d.street_name;c.value=d.city;pc.value=d.postal_code||'';
+       notice.textContent=pc.value?'Adresse trouvée · vérifiez les renseignements':'Ajoutez le code postal';
+      }catch{if(current===seq)notice.textContent=manual;}
+     };
+     options.append(b);
+    }
+   }catch{if(id===seq)notice.textContent=manual;}
+  },320);
+ };
+ f.append(la,a,options,notice,lc,c,lp,pc,err,save);body.replaceChildren(el('h3',{textContent:'Créez votre fiche propriété'}),f);a.focus();
  f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
   const addr=a.value.trim(),city=c.value.trim(),postal=pc.value.trim().toUpperCase().replace(/\s+/g,'');
   if(!/^\d+[A-Za-z]?\s+\S.{2,}/.test(addr)){err.textContent='Indiquez le numéro civique et la rue (une ville seule ne suffit pas).';return;}
   if(city.length<2){err.textContent='Indiquez la ville.';return;}
-  if(!/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(postal)){err.textContent='Code postal invalide (ex. H2Y 1H1).';return;}
+  reset();
   save.disabled=true;save.textContent='Enregistrement…';
-  const pf=postal.slice(0,3)+' '+postal.slice(3);
-  try{const rows=await rest('properties',s,{method:'POST',body:JSON.stringify({user_id:s.user.id,address:addr,city,postal_code:pf,province:'QC',full_address:addr+', '+city+', QC '+pf})});
+  const pf=/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(postal)?postal.slice(0,3)+' '+postal.slice(3):'';
+  try{const rows=await rest('properties',s,{method:'POST',body:JSON.stringify({user_id:s.user.id,address:addr,city,postal_code:pf||null,province:'QC',full_address:addr+', '+city+', QC '+pf})});
    if(!rows?.[0]?.id)throw Error('db');resume(rows[0]);}
   catch(e){if(e.message==='auth')return goLogin();save.disabled=false;save.textContent='Réessayer';err.textContent='La fiche n’a pas été enregistrée. Vos informations sont conservées : réessayez.';}
  };
