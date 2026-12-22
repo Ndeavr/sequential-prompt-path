@@ -4,7 +4,8 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { UNPRO_SUPPORTED_EVENTS, checkUnproMetadata } from "../_shared/unproStripe.ts";
+import { UNPRO_SUPPORTED_EVENTS, checkUnproMetadata, UNPRO_STRIPE_ACCOUNT_ID } from "../_shared/unproStripe.ts";
+import { classifyExpiryAudit, parseExpiryAuditIds } from "../_shared/checkoutExpiryAudit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -48,10 +49,44 @@ Deno.serve(async (req) => {
   const { data: isAdmin } = await sb.rpc("has_role", { _user_id: claims.claims.sub, _role: "admin" });
   if (!isAdmin) return json({ error: "forbidden" }, 403);
 
-  const { dry_run = true, since = DEFAULT_SINCE_ISO } = await req.json().catch(() => ({}));
-  const sinceUnix = Math.floor(new Date(since).getTime() / 1000);
-
+  const body = await req.json().catch(() => ({}));
+  const { dry_run = true, since = DEFAULT_SINCE_ISO } = body;
   const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
+  // Explicit read-only mode. It never enters the historical event replay path.
+  if (body.mode === "checkout_expiry_audit") {
+    if (body.dry_run !== true) return json({ error: "explicit_dry_run_required" }, 400);
+    const ids = parseExpiryAuditIds(body.session_ids);
+    if (!ids) return json({ error: "invalid_session_ids" }, 400);
+    let accountId: string;
+    try {
+      accountId = (await stripe.accounts.retrieve()).id;
+    } catch {
+      return json({ error: "stripe_account_unverified" }, 502);
+    }
+    if (accountId !== UNPRO_STRIPE_ACCOUNT_ID) return json({ error: "wrong_stripe_account" }, 403);
+
+    const results: { session_id: string; classification: string }[] = [];
+    for (const id of ids) {
+      const { data: row, error } = await sb.from("billing_checkout_sessions")
+        .select("stripe_checkout_session_id,plan_code,checkout_status,payment_status,amount_total,currency,paid_at")
+        .eq("stripe_checkout_session_id", id)
+        .maybeSingle();
+      if (error || !row) {
+        results.push({ session_id: id, classification: error ? "local_lookup_failed" : "local_row_missing" });
+        continue;
+      }
+      try {
+        const session = await stripe.checkout.sessions.retrieve(id);
+        results.push({ session_id: id, classification: classifyExpiryAudit(accountId, id, row, session) });
+      } catch {
+        results.push({ session_id: id, classification: "stripe_lookup_failed" });
+      }
+    }
+    return json({ ok: true, dry_run: true, mode: "checkout_expiry_audit", results });
+  }
+
+  const sinceUnix = Math.floor(new Date(since).getTime() / 1000);
 
   const report = {
     dry_run: !!dry_run,
