@@ -86,6 +86,7 @@ serve(async (req) => {
     if (!/^\+\d{10,15}$/.test(FROM)) return fallback("unavailable", "sender_missing");
 
     const body = await req.json().catch(() => ({}));
+    if (body?.action === "delivery_capabilities") return json({ smsLink: true });
     const phone = normalizePhone(body?.phone);
     if (!phone) return fallback("unavailable", "invalid_phone");
     tail = phone.slice(-4);
@@ -186,7 +187,7 @@ serve(async (req) => {
       return fallback("unavailable", why, tail);
     }
 
-    return json({ ok: true });
+    return json({ ok: true, delivery: linkMode ? "link" : "code" });
   } catch (e) {
     return fallback("unavailable", `exception_${e instanceof Error ? e.name : "unknown"}`, tail);
   }
