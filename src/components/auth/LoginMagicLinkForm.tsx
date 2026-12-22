@@ -21,6 +21,7 @@ import { clearFreeProfilePrefill, readFreeProfilePrefill } from "@/lib/forms/lau
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface Props {
+  existingOnly?: boolean;
   ctaLabel?: string;
   successMessage?: string;
   label?: string;
@@ -28,12 +29,13 @@ interface Props {
 }
 
 export default function LoginMagicLinkForm({
+  existingOnly = false,
   ctaLabel = "Recevoir un lien de connexion",
   successMessage = "Lien envoyé ! Vérifiez votre courriel.",
   label,
   placeholder = "votre@courriel.com",
 }: Props) {
-  const [email, setEmail] = useState(() => readFreeProfilePrefill()?.email || "");
+  const [email, setEmail] = useState(() => existingOnly ? "" : readFreeProfilePrefill()?.email || "");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -64,7 +66,7 @@ export default function LoginMagicLinkForm({
     try {
       // Cross-device: carry the public role choice in an opaque server-side
       // token so the magic link works in another browser/device.
-      const intentResult = await issueRoleIntentToken(cleaned, readRoleIntent());
+      const intentResult = existingOnly ? { status: "none" as const } : await issueRoleIntentToken(cleaned, readRoleIntent());
       if (intentResult.status === "failed") {
         // Fail closed: never send a link that would silently lose the role.
         window.clearTimeout(safety);
@@ -74,21 +76,21 @@ export default function LoginMagicLinkForm({
         return;
       }
       const intentToken = intentResult.status === "ok" ? intentResult.token : null;
-      const prefill = readFreeProfilePrefill();
+      const prefill = existingOnly ? null : readFreeProfilePrefill();
       const { error } = await supabase.auth.signInWithOtp({
         email: cleaned,
         options: {
-          shouldCreateUser: true,
+          shouldCreateUser: !existingOnly,
           emailRedirectTo: withIntentToken(`${window.location.origin}/auth/callback`, intentToken),
           ...(prefill?.email === cleaned ? { data: { first_name: prefill.first_name } } : {}),
         },
       });
       window.clearTimeout(safety);
-      if (error) throw error;
+      if (error && !(existingOnly && error.code === "signup_disabled")) throw error;
       clearFreeProfilePrefill();
       authDebug.set({ auth_step: "magic_link_sent" });
       setSent(true);
-      toast.success(successMessage);
+      toast.success(existingOnly ? "Si ce compte existe, un lien vous sera envoyé." : successMessage);
     } catch (err: any) {
       window.clearTimeout(safety);
       authDebug.error(err, "magic_link_submitting");
@@ -103,7 +105,7 @@ export default function LoginMagicLinkForm({
       <div className="flex flex-col items-center gap-3 py-4">
         <CheckCircle className="h-10 w-10" style={{ color: "hsl(142 70% 55%)" }} />
         <p className="text-sm text-center" style={{ color: "hsl(220 20% 90%)" }}>
-          Lien envoyé à <strong style={{ color: "white" }}>{cleaned}</strong>
+          {existingOnly ? "Si votre compte existe, vérifiez la boîte de" : "Lien envoyé à"} <strong style={{ color: "white" }}>{cleaned}</strong>
         </p>
         <p className="text-xs text-center" style={{ color: "hsl(220 14% 60%)" }}>
           Ouvrez votre boîte courriel pour terminer la connexion.
