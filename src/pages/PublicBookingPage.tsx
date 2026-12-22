@@ -10,7 +10,7 @@ import { measurePaintingCall, isPaintingAdLanding } from "@/lib/paintingCampaign
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -96,6 +96,26 @@ const PROGRESS_STEPS: BookingStep[] = ["types", "date", "slots", "info", "photos
 export default function PublicBookingPage() {
   const { session } = useAuthSession();
   return <BookingForAccount key={session?.user.id ?? "guest"} />;
+}
+
+async function bookingImage(file: File) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [.79, .59, .38]) {
+      const url = canvas.toDataURL("image/jpeg", quality);
+      if (url.startsWith("data:image/jpeg;base64,") && url.length < 540000) return url;
+    }
+    throw new Error("image_size");
+  } finally { bitmap.close(); }
 }
 
 function BookingForAccount() {
@@ -349,7 +369,7 @@ function BookingForAccount() {
       toast.error("Veuillez entrer un téléphone ou courriel");
       return;
     }
-    // Go to photo step if type requires photos or always show for Signature
+    if (photos.length) { setStep("summary"); return; }
     if (selectedType?.requires_photos || isSignature) {
       setStep("photos");
     } else {
@@ -397,6 +417,14 @@ function BookingForAccount() {
       // Public INSERT is allowed but returning the row would require private SELECT access.
       const directId = paintingEstimate && !isPaid ? checkId : null;
       const proof = directId ? await prepareReceipt(directId, session?.user.id ?? "guest") : undefined;
+      const images: string[] = [];
+      try {
+        for (const file of photos) images.push(await bookingImage(file));
+      } catch {
+        setStep("photos");
+        toast.error(english ? "Choose smaller JPEG or PNG photos." : "Choisissez des photos JPEG ou PNG plus légères.");
+        return;
+      }
       const insertion = supabase
         .from("smart_bookings")
         .insert({
@@ -425,6 +453,17 @@ function BookingForAccount() {
       if (error) throw error;
       if (!data) throw new Error("booking_missing");
       proof?.saved();
+      if (images.length) {
+        try {
+          // Keep compressed, metadata-free images in the private booking_files rows.
+          const result = await supabase.from("booking_files").insert(images.map((file_url, i) => ({
+            booking_id: data.id, file_url, file_type: "photo", file_label: "Photo " + (i + 1)
+          })));
+          if (result.error) throw result.error;
+        } catch {
+          toast.error(english ? "Request saved without photos. Do not rebook." : "Demande enregistrée sans les photos. Ne réservez pas à nouveau.", { duration: 12000 });
+        }
+      }
 
       if (isPaid) {
         const { data: checkoutData, error: checkoutError } = await supabase.functions.invoke(
@@ -486,7 +525,7 @@ function BookingForAccount() {
     else if (step === "info") setStep(singleVisit ? "date" : "slots");
     else if (step === "photos") setStep("info");
     else if (step === "summary") {
-      if (selectedType?.requires_photos || isSignature) setStep("photos");
+      if (!photos.length && (selectedType?.requires_photos || isSignature)) setStep("photos");
       else setStep("info");
     }
   };
@@ -666,9 +705,9 @@ function BookingForAccount() {
           {/* Hero */}
           {step !== "confirmed" && (
             <motion.div
-              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
+              className={contractor.slug === "la-boite-a-outils" ? "rounded-3xl bg-cover bg-center p-3 text-white [&>div.bg-gradient-to-br]:bg-none [&>div.bg-gradient-to-br]:bg-black/20 [&_h1]:text-white [&_.text-muted-foreground]:text-slate-100 [&_.text-success]:text-emerald-200 [&_.text-foreground]:text-white [&>a.text-primary]:text-sky-200 [&>div.overflow-x-auto]:flex-wrap [&>div.overflow-x-auto]:justify-center [&>div.overflow-x-auto]:gap-2 [&_h1]:whitespace-normal [&_h1]:overflow-visible [&_h1]:text-clip [&_h1]:break-words [&_h1]:text-xl" : undefined}
               style={contractor.slug === "la-boite-a-outils" ? {
-                backgroundImage: `linear-gradient(hsl(var(--background) / .74),hsl(var(--background) / .94)),url("${paintingPhoto}")`
+                backgroundImage: `linear-gradient(rgba(5,18,39,.73),rgba(5,18,39,.88)),url("${paintingPhoto}")`
               } : undefined}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -712,7 +751,6 @@ function BookingForAccount() {
 
           {selectedType && selectedSlot && (step === "info" || step === "photos" || step === "summary") && (
             <section className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3" aria-label={lang === "en" ? "Selected appointment" : "Rendez-vous choisi"}>
-              <p className="text-sm text-muted-foreground">{lang === "en" ? "Appointment type" : "Type de rendez-vous"}</p>
               <p className="font-semibold break-words">
                 {simpleTimes && lang === "en" ? "Free estimate" : selectedType.title} · {selectedType.duration_minutes} min
               </p>
@@ -975,6 +1013,23 @@ function BookingForAccount() {
                         placeholder="Décrivez brièvement votre situation..."
                         rows={3}
                       />
+                      <label className="relative mt-2 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/40 font-semibold text-primary focus-within:ring-2 focus-within:ring-primary">
+                        <Camera aria-hidden className="size-5" />
+                        {photos.length === 4 ? (english ? "4 photos selected" : "4 photos sélectionnées") : (english ? "Attach photos" : "Joindre des photos")}
+                        <input type="file" accept="image/*" multiple disabled={photos.length >= 4}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          onChange={event => {
+                            const files = Array.from(event.currentTarget.files ?? []).filter(f => f.type.startsWith("image/"));
+                            if (photos.length + files.length > 4) toast.info(english ? "Up to 4 photos" : "Maximum de 4 photos");
+                            setPhotos(prev => [...prev, ...files].slice(0,4));
+                            event.currentTarget.value = "";
+                          }} />
+                      </label>
+                      {photos.map((file,i) => (
+                        <button key={i} type="button" className="block min-h-11 w-full truncate text-left text-sm" onClick={() => setPhotos(prev => prev.filter((_,j) => i !== j))}>
+                          {english ? "Remove" : "Retirer"} · {file.name}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
