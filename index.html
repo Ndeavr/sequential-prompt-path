@@ -2,6 +2,14 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Strip the SMS secret before navigation telemetry and third-party scripts.
+      if (location.pathname === '/login' && location.hash.startsWith('#sms=')) {
+        const value = location.hash.slice(5);
+        history.replaceState(history.state, '', location.pathname + location.search);
+        if (/^[a-f0-9-]{36}$/.test(value)) window.__unproSms = value;
+      }
+    </script>
 <style>html[data-unpro-cover]::before{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:auto;background:radial-gradient(circle,#061743,#010510 62%,#000)}</style>
 <script>
 (() => {
