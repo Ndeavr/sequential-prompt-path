@@ -151,6 +151,12 @@ export default function AuthCallbackPage() {
       const isAdmin = roleList.includes("admin");
       const onboardingDone = profile?.onboarding_completed;
 
+      if (!intentReturnPath && !outcome.applied && roleList.includes("affiliate")) {
+        clearAuthIntent();
+        navigate("/espaces", { replace: true });
+        return;
+      }
+
       // Admin always wins — go straight to intent or /admin, ignore onboarding.
       if (isAdmin) {
         const target =

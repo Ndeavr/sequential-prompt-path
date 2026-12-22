@@ -124,16 +124,16 @@ export default function PageAffiliateWarRoom() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <header className="flex items-start justify-between gap-3">
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Salle de guerre affilié
             </h1>
             <p className="text-sm text-muted-foreground">
               Votre journée en un coup d'œil. Priorité au revenu.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap lg:w-auto">
             {affiliate && (
               <>
                 <Button
@@ -151,6 +151,7 @@ export default function PageAffiliateWarRoom() {
                 </Button>
               </>
             )}
+            <a href="/espaces" className="inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-semibold">Changer de rôle</a>
             <AffiliateHeaderMenu affiliateSlug={(affiliate as any)?.slug} />
           </div>
         </header>

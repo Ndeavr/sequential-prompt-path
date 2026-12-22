@@ -223,6 +223,7 @@ const AuthCallbackPage = lazyWithRetry(() => import("@/pages/AuthCallbackPage"))
 const OnboardingPageUnpro = lazyWithRetry(() => import("@/pages/OnboardingPageUnpro"));
 const LoginPageUnpro = lazyWithRetry(() => import("@/pages/LoginPageUnpro"));
 const OAuthConsent = lazyWithRetry(() => import("@/pages/OAuthConsent"));
+const ChooseSpace = lazyWithRetry(() => import("@/pages/ChooseSpace"));
 const PreLoginRolePage = lazyWithRetry(() => import("@/pages/PreLoginRolePage"));
 const NotFound = lazyWithRetry(() => import("@/pages/NotFound"));
 const PageManifesto = lazyWithRetry(() => import("@/pages/PageManifesteUnpro"));
@@ -1119,6 +1120,7 @@ export const AppRouter = () => (
         <Route path="/qa/e2e-fixture" element={<PageQaE2eFixture />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/signup" element={<LoginPageUnpro />} />
+        <Route path="/espaces" element={<ProtectedRoute><Suspense fallback={<LazyFallback />}><ChooseSpace /></Suspense></ProtectedRoute>} />
         <Route path="/role" element={<PreLoginRolePage />} />
         <Route path="/onboarding" element={<UniversalRouteGuard anyAuth><OnboardingPageUnpro /></UniversalRouteGuard>} />
         <Route path="/start" element={<StartPage />} />

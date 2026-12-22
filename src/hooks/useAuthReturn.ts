@@ -37,7 +37,9 @@ export function useAuthReturn(opts: Options = {}) {
   const didNavigateRef = useRef(false);
 
   const goNow = useCallback(async () => {
-    if (didNavigateRef.current) return;
+    // A delayed SMS callback may still hold the anonymous render.
+    // Wait for the authenticated render and its resolved role list.
+    if (!session?.user || !hasResolvedRole || didNavigateRef.current) return;
     let intentRole: string | null = null;
     let intentReturnPath: string | null = null;
     if (session?.user) {
@@ -49,7 +51,8 @@ export function useAuthReturn(opts: Options = {}) {
       intentRole = outcome.applied ? outcome.role : null;
       intentReturnPath = outcome.returnPath;
     }
-    const dest = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const dest = !intentRole && roles.includes("affiliate") && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
     setDestination(dest);
     didNavigateRef.current = true;
     setRedirected(true);
@@ -61,7 +64,7 @@ export function useAuthReturn(opts: Options = {}) {
       console.error("[useAuthReturn] manual navigate failed", err);
       setShowFallback(true);
     }
-  }, [navigate, role, isAdmin, session]);
+  }, [navigate, role, isAdmin, session, rolesKey, hasResolvedRole]);
 
   useEffect(() => {
     if (!auto) return;
@@ -86,7 +89,8 @@ export function useAuthReturn(opts: Options = {}) {
           intentRole = outcome.applied ? outcome.role : null;
           intentReturnPath = outcome.returnPath;
         }
-        const dest = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+        const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const dest = !intentRole && roles.includes("affiliate") && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
         setDestination(dest);
         didNavigateRef.current = true;
         setRedirected(true);
