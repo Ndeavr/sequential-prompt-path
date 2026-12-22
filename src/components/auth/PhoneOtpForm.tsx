@@ -1,6 +1,6 @@
 /**
- * UNPRO — Phone OTP Authentication (Twilio Verify)
- * Premium mobile-first UI · Canada formatting · 30s resend · 5 max attempts
+ * UNPRO — Phone OTP Authentication (Twilio Messaging)
+ * Premium mobile-first UI · Canada formatting · 30s resend · 5 max sends
  */
 
 import { useState, useRef, useEffect } from "react";
@@ -31,6 +31,10 @@ interface PhoneOtpFormProps {
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_SECONDS = 30;
 const OTP_STATE_KEY = "unpro_phone_otp_state";
+
+function nationalDigits(value: string): string {
+  return value.replace(/\D/g, "").replace(/^1/, "").slice(0, 10);
+}
 
 function formatPhoneDisplay(value: string): string {
   const digits = value.replace(/\D/g, "");
@@ -64,10 +68,14 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
         | { phone?: string; attempts?: number; cooldownUntil?: number; codeSent?: boolean }
         | null;
       if (!saved) return;
-      if (saved.phone) setPhone(formatPhoneDisplay(saved.phone.replace(/^1/, "")));
+      if ((saved.cooldownUntil ?? 0) + 570000 <= Date.now()) {
+        sessionStorage.removeItem(OTP_STATE_KEY);
+        return;
+      }
+      if (saved.phone) setPhone(nationalDigits(saved.phone));
       setAttempts(saved.attempts ?? 0);
       setCooldown(Math.max(0, Math.ceil(((saved.cooldownUntil ?? 0) - Date.now()) / 1000)));
-      if (saved.codeSent) setStep("code");
+      if (saved.codeSent && saved.phone && (saved.cooldownUntil ?? 0) + 270000 > Date.now()) setStep("code");
     } catch { /* recover with a fresh OTP form */ }
   }, []);
 
@@ -78,6 +86,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   }, [cooldown]);
 
   const callOtp = async (fnName: "send-otp" | "verify-otp", body: Record<string, string>): Promise<{
+    ok?: boolean;
     error?: string;
     fallback?: boolean;
     isNewUser?: boolean;
@@ -127,20 +136,17 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
     try {
       const data = await callOtp("send-otp", { phone: e164 });
       window.clearTimeout(safety);
-      if (data.fallback) {
-        authDebug.error(`SMS fallback: ${data.code ?? "unknown"}`, "sms_sending");
-        toast.error("Le service SMS est temporairement indisponible. Utilisez un autre moyen de connexion.", { duration: 5000 });
-        console.warn("[PhoneOtp] SMS fallback triggered:", data.code);
+      if (data.fallback || data.error || data.ok !== true) {
+        authDebug.error(data.code ?? "sms_unconfirmed", "sms_sending");
+        toast.error(data.code === "rate_limit"
+          ? "Trop de demandes. Réessayez plus tard ou continuez par courriel."
+          : "Envoi du texto non confirmé. Réessayez ou continuez par courriel.", { duration: 6500 });
         return;
-      }
-      if (data.error) {
-        authDebug.error(data.error, "sms_sending");
-        toast.error(data.error);
       } else {
         trackAuthEvent("sms_sent");
         void logFunnelEvent({ event_type: "otp_sent", step: "phone_otp" });
         authDebug.set({ auth_step: "sms_sent" });
-        toast.success("Code envoyé !");
+        setCode(Array(6).fill(""));
         setStep("code");
         setCooldown(COOLDOWN_SECONDS);
         setAttempts((a) => {
@@ -269,7 +275,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   };
 
   const isDisabled = externalLoading || sending || verifying;
-  const attemptsLeft = MAX_ATTEMPTS - attempts;
+
 
   return (
     <div className={className}>
@@ -298,10 +304,11 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
                 <input
                   type="tel"
                   inputMode="numeric"
+                  aria-label="Téléphone au Canada (+1)"
                   autoComplete="tel-national"
                   enterKeyHint="send"
                   value={formatPhoneDisplay(phone)}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) => setPhone(nationalDigits(e.target.value))}
                   placeholder="(514) 555-1234"
                   className="flex-1 h-12 px-4 rounded-xl text-[16px] outline-none transition-colors"
                   style={{
@@ -335,11 +342,6 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
                 </>
               )}
             </Button>
-            {attempts > 0 && attemptsLeft > 0 && (
-              <p className="text-xs text-center text-muted-foreground">
-                {attemptsLeft} tentative{attemptsLeft > 1 ? "s" : ""} restante{attemptsLeft > 1 ? "s" : ""}
-              </p>
-            )}
             {attempts >= MAX_ATTEMPTS && (
               <p className="text-xs text-center text-destructive">
                 Maximum atteint. Réessayez dans quelques minutes.
@@ -371,19 +373,17 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
             className="space-y-4"
           >
             <div className="text-center">
-              <div className="flex justify-center mb-2">
-                <ShieldCheck className="h-5 w-5 text-primary" />
+              <div className="flex items-center justify-center gap-2">
+                <ShieldCheck aria-hidden="true" className="h-5 w-5 text-sky-400" />
+                <p className="text-lg font-bold text-foreground">Entrez le code à 6 chiffres</p>
               </div>
-              <p className="text-sm font-medium text-foreground">
-                Code envoyé au +1 {formatPhoneDisplay(phone)}
+              <p role="status" className="text-sm mt-1 text-foreground">
+                Texto demandé au +1 {formatPhoneDisplay(phone)}
               </p>
-              <p className="text-xs mt-1 text-muted-foreground">
-                Entrez le code à 6 chiffres reçu par texto
-              </p>
+              <p className="text-sm mt-1 text-muted-foreground">Utilisez le dernier code reçu. Il reste valide 5 minutes.</p>
             </div>
 
-            {/* 6-digit code input — first cell carries SMS autofill */}
-            <div className="flex justify-center gap-2" onPaste={handleCodePaste}>
+            <div role="group" aria-label="Code à 6 chiffres" className="grid grid-cols-6 gap-1.5 w-full max-w-sm mx-auto" onPaste={handleCodePaste}>
               {code.map((digit, i) => (
                 <Input
                   key={i}
@@ -409,11 +409,15 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
                     handleCodeChange(i, v);
                   }}
                   onKeyDown={(e) => handleCodeKeyDown(i, e)}
-                  className="w-11 h-13 text-center text-lg font-bold rounded-xl"
+                  aria-label={`Chiffre ${i + 1} sur 6`}
+                  placeholder="–"
+                  onFocus={(event) => event.target.select()}
+                  className="min-w-0 w-full h-14 px-0 text-center text-2xl font-bold tabular-nums rounded-xl placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
                   style={{
-                    background: "hsl(228 20% 14% / 0.6)",
-                    border: digit ? "1px solid hsl(222 100% 65% / 0.5)" : "1px solid hsl(228 18% 18%)",
-                    color: "hsl(220 20% 93%)",
+                    background: digit ? "#e0f2fe" : "#fff",
+                    border: digit ? "2px solid #0284c7" : "2px solid #93c5fd",
+                    color: "#08254b",
+                    caretColor: "#0369a1",
                   }}
                   disabled={isDisabled}
                 />
@@ -447,7 +451,12 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => { setStep("phone"); setCode(["", "", "", "", "", ""]); }}
+                disabled={isDisabled}
+                onClick={() => {
+                  try { sessionStorage.setItem(OTP_STATE_KEY, JSON.stringify({ attempts, cooldownUntil: Date.now() + cooldown * 1000, codeSent: false })); } catch { /* storage unavailable */ }
+                  setStep("phone");
+                  setCode(Array(6).fill(""));
+                }}
                 className="text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-3 w-3" /> Changer de numéro
@@ -455,11 +464,11 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={cooldown > 0}
+                disabled={cooldown > 0 || isDisabled || attempts >= MAX_ATTEMPTS}
                 className="text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:hover:text-muted-foreground"
               >
                 <RefreshCw className="h-3 w-3" />
-                {cooldown > 0 ? `Renvoyer (${cooldown}s)` : "Renvoyer le code"}
+                {attempts >= MAX_ATTEMPTS ? "Limite atteinte" : cooldown > 0 ? `Renvoyer (${cooldown}s)` : "Renvoyer le code"}
               </button>
             </div>
           </motion.div>
