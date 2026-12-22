@@ -67,7 +67,6 @@ interface ContractorInfo {
   aipp_score: number | null;
   public_status: string | null;
   admin_verified: boolean | null;
-  verification_status?: string | null;
   slug: string | null;
   phone: string | null;
 }
@@ -212,13 +211,20 @@ function BookingForAccount() {
       if (!active) return;
       let c = accountCard as unknown as ContractorInfo | null;
       if (!session?.user) {
-        const { data: published } = await supabase.from("v_contractor_full_public")
-          .select("id,business_name,specialty,city,logo_url,rating,review_count,aipp_score,verification_status,slug")
-          .eq("is_published",true).eq("slug",slug).maybeSingle();
+        // Same public projection and publication checks as Réno-Bulles.
+        const { data } = await supabase.rpc("get_contractor_public_profile",{_slug:slug});
         if (!active) return;
-        if (published?.id && published.business_name) {
-          c = { ...published, id:published.id, business_name:published.business_name,
-            phone:null, google_business_url:null, public_status:null, admin_verified:null };
+        const page = data as unknown as {
+          public_page?: { is_published?: boolean };
+          contractor?: Omit<ContractorInfo,"admin_verified"> & {
+            is_published?: boolean; is_discoverable?: boolean; booking_enabled?: boolean;
+          };
+        } | null;
+        const pro = page?.contractor;
+        if (page?.public_page?.is_published === true && pro?.is_published === true &&
+            pro.is_discoverable === true && pro.booking_enabled === true && pro.id && pro.business_name &&
+            ["verified_active","published_pending_verification"].includes(pro.public_status || "")) {
+          c = { ...pro, admin_verified:null };
         }
       }
       if (!c) {
@@ -623,7 +629,7 @@ function BookingForAccount() {
                 rating={hasReviews && !showGoogleReviews ? contractor.rating : undefined}
                 reviewCount={hasReviews && !showGoogleReviews ? contractor.review_count : undefined}
                 aippScore={contractor.aipp_score ? Number(contractor.aipp_score) : undefined}
-                isVerified={contractor.verification_status === "verified" || contractor.admin_verified === true || contractor.public_status === "verified_active"}
+                isVerified={contractor.admin_verified === true || contractor.public_status === "verified_active"}
               />
               {contractor.slug === "la-boite-a-outils" && (
                 <a className="flex min-h-11 items-center justify-center font-semibold text-primary underline"
