@@ -1,3 +1,5 @@
+import { projectMarker } from "@/services/auth/projectResume";
+import { mobileLogin } from "./deviceDelivery";
 /**
  * UNPRO — Phone OTP Authentication (Twilio Messaging)
  * Premium mobile-first UI · Canada formatting · 30s resend · 5 max sends
@@ -52,7 +54,8 @@ function toE164(phone: string): string {
 
 export default function PhoneOtpForm({ onSuccess, loading: externalLoading, className = "", attribution }: PhoneOtpFormProps) {
   const attr = attribution ?? {};
-  const [step, setStep] = useState<"phone" | "code">("phone");
+  const mobile = mobileLogin();
+  const [step, setStep] = useState<"phone" | "code" | "link">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [sending, setSending] = useState(false);
@@ -65,7 +68,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(OTP_STATE_KEY) || "null") as
-        | { phone?: string; attempts?: number; cooldownUntil?: number; codeSent?: boolean }
+        | { phone?: string; attempts?: number; cooldownUntil?: number; linkSent?: boolean; codeSent?: boolean }
         | null;
       if (!saved) return;
       if ((saved.cooldownUntil ?? 0) + 570000 <= Date.now()) {
@@ -75,7 +78,8 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
       if (saved.phone) setPhone(nationalDigits(saved.phone));
       setAttempts(saved.attempts ?? 0);
       setCooldown(Math.max(0, Math.ceil(((saved.cooldownUntil ?? 0) - Date.now()) / 1000)));
-      if (saved.codeSent && saved.phone && (saved.cooldownUntil ?? 0) + 270000 > Date.now()) setStep("code");
+      if (mobile && saved.linkSent && (saved.cooldownUntil ?? 0) + 270000 > Date.now()) setStep("link");
+      if (!mobile && saved.codeSent && saved.phone && (saved.cooldownUntil ?? 0) + 270000 > Date.now()) setStep("code");
     } catch { /* recover with a fresh OTP form */ }
   }, []);
 
@@ -108,6 +112,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   };
 
   const handleSendOtp = async () => {
+    if (sending || cooldown > 0) return;
     const e164 = toE164(phone);
     if (e164.length < 12) {
       toast.error("Numéro de téléphone invalide");
@@ -134,7 +139,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
     }, 8000);
 
     try {
-      const data = await callOtp("send-otp", { phone: e164 });
+      const data = await callOtp("send-otp", { phone: e164, delivery: mobile ? "link" : "code", resume: projectMarker() });
       window.clearTimeout(safety);
       if (data.fallback || data.error || data.ok !== true) {
         authDebug.error(data.code ?? "sms_unconfirmed", "sms_sending");
@@ -147,11 +152,11 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
         void logFunnelEvent({ event_type: "otp_sent", step: "phone_otp" });
         authDebug.set({ auth_step: "sms_sent" });
         setCode(Array(6).fill(""));
-        setStep("code");
+        setStep(mobile ? "link" : "code");
         setCooldown(COOLDOWN_SECONDS);
         setAttempts((a) => {
           const next = a + 1;
-          try { sessionStorage.setItem(OTP_STATE_KEY, JSON.stringify({ phone: e164, attempts: next, cooldownUntil: Date.now() + COOLDOWN_SECONDS * 1000, codeSent: true })); } catch { /* noop */ }
+          try { sessionStorage.setItem(OTP_STATE_KEY, JSON.stringify({ phone: e164, attempts: next, cooldownUntil: Date.now() + COOLDOWN_SECONDS * 1000, codeSent: !mobile, linkSent: mobile })); } catch { /* noop */ }
           return next;
         });
         setTimeout(() => codeRefs.current[0]?.focus(), 100);
@@ -280,7 +285,15 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
   return (
     <div className={className}>
       <AnimatePresence mode="wait">
-        {step === "phone" ? (
+        {step === "link" ? (
+          <div key="link" className="space-y-3 text-center">
+            <p role="status">Ouvrez le lien reçu par texto et confirmez la connexion dans les 5 minutes.</p>
+            <Button type="button" disabled={cooldown > 0 || isDisabled || attempts >= MAX_ATTEMPTS} onClick={handleSendOtp}>
+              {cooldown > 0 ? `Renvoyer (${cooldown}s)` : "Renvoyer le lien"}
+            </Button>
+            <button type="button" className="block w-full py-3" onClick={() => setStep("phone")}>Modifier le numéro</button>
+          </div>
+        ) : step === "phone" ? (
           <motion.div
             key="phone-step"
             initial={{ opacity: 0, x: -10 }}
@@ -321,7 +334,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Recevez un code à 6 chiffres par texto
+                {mobile ? "Recevez un lien à usage unique par texto" : "Recevez un code à 6 chiffres par texto"}
               </p>
               <style>{`
                 input[type="tel"]::placeholder { color: hsl(220 18% 68%); opacity: 1; }
@@ -330,7 +343,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
             <Button
               type="button"
               className="w-full h-12 text-sm font-semibold rounded-xl gap-2"
-              disabled={isDisabled || phone.replace(/\D/g, "").length < 10 || attempts >= MAX_ATTEMPTS}
+              disabled={isDisabled || cooldown > 0 || phone.replace(/\D/g, "").length < 10 || attempts >= MAX_ATTEMPTS}
               onClick={handleSendOtp}
             >
               {sending ? (
@@ -338,7 +351,7 @@ export default function PhoneOtpForm({ onSuccess, loading: externalLoading, clas
               ) : (
                 <>
                   <Phone className="h-4 w-4" />
-                  Recevoir mon code
+                  {cooldown > 0 ? `Réessayer dans ${cooldown} s` : mobile ? "Recevoir mon lien" : "Recevoir mon code"}
                 </>
               )}
             </Button>

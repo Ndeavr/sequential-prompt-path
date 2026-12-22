@@ -123,8 +123,9 @@ serve(async (req) => {
       .is("consumed_at", null);
 
     // ── Generate + store ──
-    const code = genCode();
-    const code_hash = await sha256(`${phone}:${code}`);
+    const linkMode = body.delivery === "link";
+    const code = linkMode ? crypto.randomUUID() : genCode();
+    const code_hash = await sha256(linkMode ? `sms-link:${code}` : `${phone}:${code}`);
     const expires_at = new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString();
 
     const { error: insErr } = await sb.from("otp_codes")
@@ -137,12 +138,16 @@ serve(async (req) => {
       .eq("phone", phone).eq("code_hash", code_hash);
 
     // ── Send via Twilio (expéditeur explicite) ──
-    const smsBody = otpSms(code);
+    const suffix = typeof body.resume === "string" && /^reno(?:-(fr|en)[012][01])?$/.test(body.resume)
+      ? "?resume=" + body.resume : "";
+    const smsBody = linkMode
+      ? `UNPRO : connexion https://unpro.ca/login${suffix}#sms=${code} Valide 5 min. Ne partagez pas ce lien.`
+      : otpSms(code);
     const journal = (sid: string | null, status: string) => sb.from("sms_messages").insert({
       message_sid: sid,
       phone_number: phone,
       direction: "outbound",
-      message_body: smsBody.replace(code, "******"),
+      message_body: linkMode ? "UNPRO : lien de connexion [masqué]" : smsBody.replace(code, "******"),
       status,
       provider: "twilio",
       purpose: "otp",

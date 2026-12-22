@@ -8,6 +8,10 @@ const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 const t=(fr,en)=>window.claraCampaignEnglish?en:fr;
 const el=(tag,props={},kids=[])=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
 function session(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s?.access_token||!s.user?.id)return null;if(s.expires_at&&s.expires_at*1000<Date.now()+30000)return null;return s;}catch{return null;}}
+function formatPhone(raw){
+ const d=raw.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+ return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):raw;
+}
 const phoneOk=v=>/^(?:\+?1)?[2-9]\d{2}[2-9]\d{6}$/.test(String(v).replace(/[\s().-]/g,''));
 const style=el('style',{textContent:'#claraCallback,#claraCallback *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}#claraCallback{scroll-margin-top:90px;display:grid;gap:10px;width:min(440px,100%);margin:12px auto 0;padding:16px;border:1px solid #6095a8;border-radius:22px;background:#0b1626f2;color:#f5f8ff;text-align:left}#claraCallback[hidden]{display:none}#claraCallback h3{margin:0;font-size:18px;line-height:1.25}#claraCallback p{margin:0;font-size:15px;line-height:1.4;color:#dce6f7}#claraCallback label{display:grid;gap:4px;font-size:14px;font-weight:650}#claraCallback input:not([type=checkbox]){width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid #8fa6c6;background:#fff;color:#17191b;font:inherit;font-size:16px}#claraCallback .cb-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;min-height:44px}#claraCallback .cb-consent input{width:24px;height:24px;margin:2px 0 0;flex:none}#claraCallback button{min-height:48px;width:100%;border-radius:999px;font:inherit;font-weight:750;cursor:pointer}#claraCallback [role=alert]{color:#ffd0c7;font-weight:650}'});
 document.head.append(style);
@@ -37,6 +41,8 @@ function form(s){
  const field=(key,label,type,autocomplete)=>{const input=el('input',{type,autocomplete,value:draft[key],required:true});input.oninput=()=>{draft[key]=input.value;};return [el('label',{},[label,input]),input];};
  const [nameLabel,name]=field('name',t('Nom','Name'),'text','name');
  const [phoneLabel,phone]=field('phone',t('Téléphone','Phone'),'tel','tel');
+ phone.placeholder='(514) 555-0123';
+ phone.onblur=()=>{phone.value=formatPhone(phone.value);draft.phone=phone.value;};
  const [emailLabel,email]=field('email',t('Courriel (facultatif)','Email (optional)'),'email','email');
  email.required=false;
  const [cityLabel,city]=field('city',t('Ville','City'),'text','address-level2');
@@ -48,7 +54,7 @@ function form(s){
  f.style.cssText='display:grid;gap:10px';
  panel.replaceChildren(f);
  // Prefill from the visitor's own account only; every value stays editable.
- const fill=(input,key,value)=>{if(!draft[key]&&typeof value==='string'&&value.trim()){draft[key]=value.trim();input.value=draft[key];}};
+ const fill=(input,key,value)=>{if(!draft[key]&&typeof value==='string'&&value.trim()){draft[key]=value.trim();input.value=key==='phone'?formatPhone(draft[key]):draft[key];}};
  fill(city,'city',dialogue.facts?.city||(typeof home==='object'&&home?home.city:''));
  const headers={apikey:ANON,Authorization:'Bearer '+s.access_token};
  const property=home?.propertyId?fetch(SB+'/rest/v1/properties?select=address,postal_code,city&is_active=eq.true&user_id=eq.'+encodeURIComponent(s.user.id)+'&id=eq.'+encodeURIComponent(home.propertyId),{headers}).then(r=>r.ok?r.json():[]).then(rows=>rows[0]).catch(()=>null):null;
@@ -71,7 +77,7 @@ function form(s){
    const p=selected&&normalize(selected.city)===normalize(draft.city.trim())?selected:null;
    const r=await fetch(SB+'/functions/v1/painting-appointment-request',{method:'POST',signal:controller.signal,
     headers:{apikey:ANON,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({name:draft.name.trim(),phone:draft.phone.trim(),city:draft.city.trim(),description:description(),other_project:true,contact_permission:true,email:draft.email.trim()||undefined,address:p?.address||'',postal_code:p?.postal_code||'',preferred_at:null,attribution:{}})});
+    body:JSON.stringify({name:draft.name.trim(),phone:draft.phone.replace(/\D/g,''),city:draft.city.trim(),description:description(),other_project:true,contact_permission:true,email:draft.email.trim()||undefined,address:p?.address||'',postal_code:p?.postal_code||'',preferred_at:null,attribution:{}})});
    if(r.status===401){signIn();return;}
    const data=r.ok?await r.json():null;
    if(!data?.request_id||data.status!=='pending')throw Error('not_saved');
@@ -81,13 +87,13 @@ function form(s){
    dialogue.reply=t('Merci. Votre demande de rappel est enregistrée.','Thank you. Your callback request has been saved.');
    dialogue.history=[...(dialogue.history||[]),{role:'assistant',content:dialogue.reply}].slice(-20);
    draft.consent=false;
-   const saved={name:draft.name.trim(),phone:draft.phone.trim(),email:draft.email.trim(),city:draft.city.trim()};
+   const saved={name:draft.name.trim(),phone:draft.phone.replace(/\D/g,''),email:draft.email.trim(),city:draft.city.trim()};
    saveDialogue();paintDialogue();
    if(session()?.user.id!==s.user.id)return;
    panel.dataset.receipt=s.user.id;panel.hidden=false;
    const next=el('button',{type:'button',className:'action',textContent:t('Compléter mon profil UNPRO','Complete my UNPRO profile')});
    const status=el('p',{role:'status'});
-   panel.replaceChildren(el('h3',{textContent:t('Vos coordonnées','Your contact details')}),el('p',{textContent:Object.values(saved).filter(Boolean).join(' · ')}),next,status);
+   panel.replaceChildren(el('h3',{textContent:t('Vos coordonnées','Your contact details')}),el('p',{textContent:Object.values({...saved,phone:formatPhone(saved.phone)}).filter(Boolean).join(' · ')}),next,status);
    next.onclick=async()=>{
     const auth=session();
     if(!auth||auth.user.id!==s.user.id){signIn();return;}

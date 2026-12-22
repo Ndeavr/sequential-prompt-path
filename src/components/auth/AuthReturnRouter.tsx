@@ -1,3 +1,4 @@
+import { resumeProject, needsSpaceChoice } from "@/services/auth/projectResume";
 /**
  * UNPRO — Auth Return Router
  * Listens for SIGNED_IN events:
@@ -148,6 +149,8 @@ export default function AuthReturnRouter() {
       // /auth/callback is the canonical orchestrator surface — do not race it.
       if (here === "/auth/callback") return;
 
+      if (isAuthSurface(here) && resumeProject()) { clearAuthIntent(); return; }
+
       // 1) Resolve current roles
       const { data: roles, error: rolesErr } = await supabase
         .from("user_roles")
@@ -179,6 +182,11 @@ export default function AuthReturnRouter() {
       // 3) Active role: explicit choice of this user, else admin > contractor > homeowner > affiliate
       const primaryRole = resolveActiveRole(roleList, readChosenActiveRole(session.user.id));
       const choseOtherSpace = roleList.includes("admin") && primaryRole !== "admin";
+
+      if (!intentReturnPath && isAuthSurface(here) && !outcome.applied && needsSpaceChoice(roleList)) {
+        if (go("/espaces")) clearAuthIntent();
+        return;
+      }
 
       // 3b) Partner safety net — approved partner row routes straight to dashboard
       let isApprovedPartner = false;

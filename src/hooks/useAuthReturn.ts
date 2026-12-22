@@ -1,3 +1,4 @@
+import { resumeProject, needsSpaceChoice } from "@/services/auth/projectResume";
 /**
  * UNPRO — useAuthReturn
  * Resolves and navigates to the post-login destination.
@@ -40,6 +41,7 @@ export function useAuthReturn(opts: Options = {}) {
     // A delayed SMS callback may still hold the anonymous render.
     // Wait for the authenticated render and its resolved role list.
     if (!session?.user || !hasResolvedRole || didNavigateRef.current) return;
+    if (resumeProject()) return;
     let intentRole: string | null = null;
     let intentReturnPath: string | null = null;
     if (session?.user) {
@@ -52,7 +54,7 @@ export function useAuthReturn(opts: Options = {}) {
       intentReturnPath = outcome.returnPath;
     }
     const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
-    const dest = !intentRole && roles.includes("affiliate") && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
+    const dest = !intentRole && !intentReturnPath && (roles.includes("affiliate") || needsSpaceChoice(roles)) && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
     setDestination(dest);
     didNavigateRef.current = true;
     setRedirected(true);
@@ -78,6 +80,7 @@ export function useAuthReturn(opts: Options = {}) {
     const t = window.setTimeout(async () => {
       if (didNavigateRef.current) return;
       try {
+        if (resumeProject()) return;
         let intentRole: string | null = null;
         let intentReturnPath: string | null = null;
         if (session?.user) {
@@ -90,7 +93,7 @@ export function useAuthReturn(opts: Options = {}) {
           intentReturnPath = outcome.returnPath;
         }
         const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
-    const dest = !intentRole && roles.includes("affiliate") && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
+    const dest = !intentRole && !intentReturnPath && (roles.includes("affiliate") || needsSpaceChoice(roles)) && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
         setDestination(dest);
         didNavigateRef.current = true;
         setRedirected(true);
