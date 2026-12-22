@@ -1,3 +1,4 @@
+import { resumeProject, needsSpaceChoice } from "@/services/auth/projectResume";
 /**
  * UNPRO — Auth Callback Handler
  * Processes OAuth/magic-link redirects, creates profile if needed, redirects appropriately.
@@ -117,6 +118,8 @@ export default function AuthCallbackPage() {
         });
       }
 
+      if (resumeProject()) { clearAuthIntent(); return; }
+
       // Check role
       const { data: roles } = await supabase
         .from("user_roles")
@@ -151,7 +154,7 @@ export default function AuthCallbackPage() {
       const isAdmin = roleList.includes("admin");
       const onboardingDone = profile?.onboarding_completed;
 
-      if (!intentReturnPath && !outcome.applied && roleList.includes("affiliate")) {
+      if (!intentReturnPath && !outcome.applied && (roleList.includes("affiliate") || needsSpaceChoice(roleList))) {
         clearAuthIntent();
         navigate("/espaces", { replace: true });
         return;
