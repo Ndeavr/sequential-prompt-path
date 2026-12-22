@@ -172,6 +172,27 @@ async function runClaraTurn(message,propertyConfirmed=false){
   }
  }
 
+ if(!data.ready && /\b(secteur|quartier|arrondissement|neighbou?rhood|district|borough)\b/i.test(data.reply||'') &&
+    (data.facts?.city||dialogue.facts?.city||home?.city)){
+  const f={...dialogue.facts,...data.facts};
+  f.city=f.city||dialogue.facts.city||home.city;
+  const en=window.claraCampaignEnglish;
+  data.facts=f;data.audioTicket=null;data.choices=[];
+  if(!home?.propertyId||!home.confirmedLocation||normalize(home.city)!==normalize(f.city))data.propertyStep=true;
+  else {
+   f.confirmedLocation=true;
+   const paint=/peint|paint/i.test(f.service||'');
+   const ask=(fr,english,labels=[])=>{data.reply=en?english:fr;data.choices=labels.map(label=>({label,value:label}));};
+   if(!f.service)ask('Quels travaux souhaitez-vous réaliser?','What work do you need?');
+   else if(!f.timing)ask('Quand souhaitez-vous réaliser les travaux?','When do you need the work done?');
+   else if(paint&&!f.paintingLocation)ask('Peinture intérieure ou extérieure?','Interior or exterior painting?',en?['Interior','Exterior']:['Intérieur','Extérieur']);
+   else if(!f.projectScope&&(paint||!(f.problem||f.surface||f.area)))ask('Quels travaux faut-il prévoir?','What should the project include?');
+   else if(paint&&/interieur|interior/.test(normalize(f.paintingLocation))&&!f.surfaceCondition){
+    data.wallPrompt=en?'en':'fr';
+    ask('Dans quel état sont vos murs?','What condition are your walls in?',en?['Walls in good condition','Minor repairs needed','Major repairs needed']:['Murs en bon état','Réparations mineures','Réparations importantes']);
+   }else {data.ready=true;data.reply=en?'Finding a contractor…':'Je cherche un entrepreneur…';}
+  }
+ }
  const campaign=!!window.frameElement?.getAttribute('data-entry');
  if((campaign||dialogue.choices?.some(c=>['accountLogin','accountCreate'].includes(c.value))) && !data.ready && asksForCity(data)){
   if(home?.propertyId&&home.confirmedLocation&&home.city){
