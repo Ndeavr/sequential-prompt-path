@@ -1,3 +1,4 @@
+import { AlignmentInvite } from "@/pages/AlignmentInvite";
 import { Link } from "react-router-dom";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import { StatCard, EmptyState, LoadingState, PageHeader } from "@/components/shared";
@@ -49,6 +50,7 @@ const Dashboard = () => {
       <div className="mb-4">
         <BannerCalendarMissingWarning role="homeowner" />
       </div>
+      <AlignmentInvite />
       <PageHeader
         title="Passeport Maison"
         description="Historique, entretiens et décisions — votre propriété au même endroit."
