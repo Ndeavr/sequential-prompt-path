@@ -1,239 +1,80 @@
-/**
- * UNPRO — Alignment Questionnaire Page
- * Step-by-step CCAI questionnaire for homeowners and contractors.
- */
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { useContractorProfile } from '@/hooks/useContractor';
+import { useAlignmentQuestions } from '@/hooks/useMatchingEngine';
+import { supabase } from '@/integrations/supabase/client';
+import { ClaraPreferences } from './ClaraPreferences';
 
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowRight, CheckCircle2, Users, MessageSquare, Wrench, Shield, Scale } from "lucide-react";
-import { useAlignmentQuestions } from "@/hooks/useMatchingEngine";
-import { useSaveAlignmentAnswers, useMyAlignmentAnswers } from "@/hooks/useCCAI";
-
-const CATEGORY_META: Record<string, { labelFr: string; icon: React.ElementType; descFr: string }> = {
-  language_communication: { labelFr: "Communication", icon: MessageSquare, descFr: "Langue, style de communication et attentes" },
-  involvement_complexity: { labelFr: "Implication", icon: Users, descFr: "Votre niveau d'implication souhaité dans le projet" },
-  scale_environment: { labelFr: "Environnement", icon: Wrench, descFr: "Contexte du chantier et conditions de travail" },
-  trust_values: { labelFr: "Confiance", icon: Shield, descFr: "Vos priorités et valeurs face aux imprévus" },
-  professional_boundaries: { labelFr: "Limites", icon: Scale, descFr: "Limites professionnelles et style relationnel" },
-};
-
+const english = () => document.documentElement.lang.startsWith('en');
 export default function AlignmentQuestionnairePage() {
-  const navigate = useNavigate();
-  const { data: questions, isLoading } = useAlignmentQuestions();
-  const { data: existingAnswers } = useMyAlignmentAnswers();
-  const saveAnswers = useSaveAlignmentAnswers();
+  const {pathname} = useLocation();
+  const {user} = useAuth();
+  if (!user) return null;
+  return pathname.startsWith('/pro/') ? <Professional key={user.id} user={user.id}/> :
+    <Session key={user.id} user={user.id} contractor={null}/>;
+}
 
-  // Initialize from existing answers
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
+function Professional({user}:{user:string}) {
+  const profile = useContractorProfile();
+  if (profile.isLoading) return <p>Clara…</p>;
+  if (!profile.data?.id || profile.data.user_id !== user)
+    return <a href="/pro">{english()?'Return to your professional profile':'Retour à votre profil professionnel'}</a>;
+  return <Session key={profile.data.id} user={user} contractor={profile.data.id}/>;
+}
 
-  // Pre-fill from existing answers
-  useMemo(() => {
-    if (existingAnswers?.length && Object.keys(answers).length === 0) {
-      const prefill: Record<string, string> = {};
-      existingAnswers.forEach((a: any) => {
-        prefill[a.question_id] = a.answer_code;
-      });
-      setAnswers(prefill);
-    }
-  }, [existingAnswers]);
+// The table has a primary key on id only. Concurrent first answers use the same
+// stable row id. Keep historical random IDs when revising existing answers.
+async function answerId(scope:string,question:string) {
+  const bytes = new TextEncoder().encode('unpro:alignment:'+scope+':'+question);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  hash[6]=(hash[6]&15)|128;
+  hash[8]=(hash[8]&63)|128;
+  const h=Array.from(hash.slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+  return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
+}
 
-  // Group questions by category
-  const grouped = useMemo(() => {
-    if (!questions?.length) return [];
-    const cats = new Map<string, any[]>();
-    questions.forEach((q: any) => {
-      const list = cats.get(q.category) || [];
-      list.push(q);
-      cats.set(q.category, list);
-    });
-    return Array.from(cats.entries()).map(([category, qs]) => ({ category, questions: qs }));
-  }, [questions]);
-
-  const currentGroup = grouped[currentIndex];
-  const totalGroups = grouped.length;
-  const answeredCount = Object.keys(answers).length;
-  const totalQuestions = questions?.length ?? 25;
-  const progressPct = totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
-
-  const handleAnswer = (questionId: string, code: string) => {
-    setAnswers((prev) => ({ ...prev, [questionId]: code }));
-  };
-
-  const handleNext = () => {
-    if (currentIndex < totalGroups - 1) {
-      setCurrentIndex((i) => i + 1);
-    } else {
-      handleSubmit();
-    }
-  };
-
-  const handleBack = () => {
-    if (currentIndex > 0) setCurrentIndex((i) => i - 1);
-  };
-
-  const handleSubmit = async () => {
-    if (!questions) return;
-    const payload = Object.entries(answers).map(([questionId, answerCode]) => ({
-      questionId,
-      answerCode,
-    }));
-
-    await saveAnswers.mutateAsync(payload);
-    setIsComplete(true);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-muted-foreground">Chargement du questionnaire…</div>
-      </div>
-    );
+function Session({user,contractor}:{user:string;contractor:string|null}) {
+  const navigate=useNavigate();
+  const cache=useQueryClient();
+  const catalog=useAlignmentQuestions();
+  const scope=contractor?'contractor:'+contractor:'homeowner:'+user;
+  const key=['alignment-session',user,scope];
+  const saved=useQuery({
+    queryKey:key,
+    queryFn:async()=>{
+      const query=supabase.from('profile_alignment_answers')
+        .select('id,user_id,question_id,answer_code,updated_at').is('property_id',null);
+      const scoped=contractor?query.eq('contractor_id',contractor):
+        query.eq('user_id',user).is('contractor_id',null);
+      const {data,error}=await scoped.order('updated_at',{ascending:true});
+      if(error)throw error;
+      return Object.fromEntries(data.map(row=>[row.question_id,row]));
+    },
+    refetchOnMount:'always',
+    refetchOnWindowFocus:false,
+  });
+  if(catalog.isLoading||saved.isLoading||saved.isFetching&&!saved.isFetchedAfterMount)return <p>Clara…</p>;
+  if(!saved.data||saved.isError||catalog.isError||catalog.data?.length!==25 ||
+    catalog.data.some(q=>!Array.isArray(q.answer_options)||!q.answer_options.length))
+    return <button onClick={()=>{void catalog.refetch();void saved.refetch()}}>{english()?'Could not load preferences. Retry':'Préférences indisponibles. Réessayer'}</button>;
+  const rows=saved.data;
+  async function save(id:string,answer:string){
+    const rowId=rows[id]?.id??await answerId(scope,id);
+    const {data,error}=await supabase.from('profile_alignment_answers').upsert({
+      id:rowId,question_id:id,answer_code:answer,source:'questionnaire',
+      updated_at:new Date().toISOString(),confidence:1,
+      user_id:contractor?(rows[id]?.user_id??null):user,contractor_id:contractor,property_id:null
+    },{onConflict:'id'}).select('id,user_id,question_id,answer_code,updated_at').single();
+    if(error||data?.answer_code!==answer)throw error??Error('Answer not confirmed');
+    cache.setQueryData(key,{...rows,[id]:data});
+    void cache.invalidateQueries({queryKey:["alignment-progress",user,contractor]});
+    void cache.invalidateQueries({queryKey:contractor?['contractor-alignment-answers',contractor]:['my-alignment-answers',user]});
   }
-
-  if (isComplete) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full text-center">
-          <CardContent className="pt-8 pb-6 space-y-4">
-            <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center">
-              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
-            </div>
-            <h2 className="text-xl font-bold text-foreground">Profil complété !</h2>
-            <p className="text-muted-foreground text-sm">
-              Vos réponses seront utilisées pour calculer votre compatibilité avec chaque entrepreneur.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Score basé sur <span className="font-semibold text-foreground">{answeredCount}</span> réponses sur {totalQuestions}.
-            </p>
-            <div className="flex gap-2 justify-center pt-2">
-              <Button onClick={() => navigate("/matching")} className="bg-primary text-primary-foreground">
-                Voir mes recommandations
-              </Button>
-              <Button variant="outline" onClick={() => navigate("/dashboard")}>
-                Mon tableau de bord
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!currentGroup) return null;
-
-  const catMeta = CATEGORY_META[currentGroup.category] ?? { labelFr: currentGroup.category, icon: Wrench, descFr: "" };
-  const CatIcon = catMeta.icon;
-
-  // Check if all questions in current group are answered
-  const allGroupAnswered = currentGroup.questions.every((q: any) => !!answers[q.id]);
-  const isLastGroup = currentIndex === totalGroups - 1;
-
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border/50 bg-card">
-        <div className="max-w-2xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between mb-3">
-            <h1 className="text-lg font-bold text-foreground">Questionnaire de compatibilité</h1>
-            <Badge variant="outline" className="text-xs">
-              {answeredCount}/{totalQuestions} réponses
-            </Badge>
-          </div>
-          <Progress value={progressPct} className="h-2" />
-          <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-            {grouped.map((g, i) => (
-              <button
-                key={g.category}
-                onClick={() => setCurrentIndex(i)}
-                className={`transition-colors ${i === currentIndex ? "text-primary font-semibold" : "hover:text-foreground"}`}
-              >
-                {(CATEGORY_META[g.category]?.labelFr ?? g.category).slice(0, 12)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Category section */}
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <CatIcon className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-foreground">{catMeta.labelFr}</h2>
-            <p className="text-sm text-muted-foreground">{catMeta.descFr}</p>
-          </div>
-          <Badge variant="secondary" className="ml-auto text-xs">
-            {currentIndex + 1}/{totalGroups}
-          </Badge>
-        </div>
-
-        {/* Questions */}
-        {currentGroup.questions.map((q: any, qIdx: number) => {
-          const options = Array.isArray(q.answer_options) ? q.answer_options : [];
-          const selectedCode = answers[q.id];
-
-          return (
-            <Card key={q.id} className="border-border/50">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-foreground">
-                  {qIdx + 1}. {q.question_fr}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {options.map((opt: any) => {
-                  const isSelected = selectedCode === opt.code;
-                  return (
-                    <button
-                      key={opt.code}
-                      onClick={() => handleAnswer(q.id, opt.code)}
-                      className={`w-full text-left px-4 py-3 rounded-lg border text-sm transition-all ${
-                        isSelected
-                          ? "border-primary bg-primary/5 text-foreground font-medium ring-1 ring-primary/30"
-                          : "border-border/50 bg-card text-muted-foreground hover:border-primary/30 hover:bg-muted/30"
-                      }`}
-                    >
-                      <span className="font-mono text-xs mr-2 text-muted-foreground">{opt.code}</span>
-                      {opt.label_fr}
-                    </button>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          );
-        })}
-
-        {/* Navigation */}
-        <div className="flex items-center justify-between pt-4 pb-8">
-          <Button variant="outline" onClick={handleBack} disabled={currentIndex === 0} size="sm">
-            <ArrowLeft className="h-4 w-4 mr-1" /> Précédent
-          </Button>
-
-          <Button
-            onClick={handleNext}
-            disabled={!allGroupAnswered}
-            size="sm"
-            className="bg-primary text-primary-foreground"
-          >
-            {isLastGroup ? (
-              <>
-                Terminer <CheckCircle2 className="h-4 w-4 ml-1" />
-              </>
-            ) : (
-              <>
-                Suivant <ArrowRight className="h-4 w-4 ml-1" />
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+  return <ClaraPreferences
+    questions={catalog.data as unknown as React.ComponentProps<typeof ClaraPreferences>['questions']}
+    initial={Object.fromEntries(Object.values(rows).map(r=>[r.question_id,r.answer_code]))}
+    pro={!!contractor} english={english()} save={save}
+    close={()=>navigate(contractor?'/pro':'/dashboard')}/>;
 }
