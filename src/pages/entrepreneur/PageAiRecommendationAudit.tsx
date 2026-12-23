@@ -519,6 +519,7 @@ export default function PageAiRecommendationAudit() {
           void runAudit(null);
         }}
         onClaim={() => activate()}
+        onCopy={() => { void logFunnelEvent({ event_type: "cta_click", step: "profile_copy_download", current_path: PROFILE_REVEAL_PATH, metadata: { utm_content: utm.utm_content } }); }}
         onRestart={() => { setResult(null); setQuery(""); setScope(EMPTY_SCOPE); setError(null); }}
         claiming={activating}
         claimError={activationError}

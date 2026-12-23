@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, BadgeCheck, Building2, Globe, Loader2, MapPin, Search, Star } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, Download, Globe, Loader2, MapPin, Search, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BRAND } from "@/config/branding";
 import { Button } from "@/components/ui/button";
+import { downloadProfileRevealCopy } from "./profileRevealCopy";
 import { Input } from "@/components/ui/input";
 import { profileRevealHeadline, REVEAL_SERVICES, revealPublicDetails, type RevealFact, type RevealScope } from "./profileRevealCampaignModel";
 
@@ -18,6 +19,7 @@ interface Props {
   error: string | null;
   result: { name: string | null; matched: boolean; trade: string | null; city: string | null; facts?: RevealFact[] } | null;
   onClaim: () => void;
+  onCopy?: () => void;
   onRestart: () => void;
   claiming: boolean;
   claimError: string | null;
@@ -29,6 +31,7 @@ export function ProfileRevealCampaign(props: Props) {
   const specialty = scope.service === "Autre spécialité" ? scope.other.trim() : scope.service;
   const ready = name.trim().length >= 2 && specialty.length >= 2 && scope.city.trim().length >= 2;
   const [progress, setProgress] = useState(0);
+  const [copyError, setCopyError] = useState(false);
   const submitting = useRef(false);
   const resultRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -39,6 +42,15 @@ export function ProfileRevealCampaign(props: Props) {
   }, [busy]);
   const hasResult = Boolean(result);
   useEffect(() => { if (hasResult) resultRef.current?.focus(); }, [hasResult]);
+
+  function downloadCopy() {
+    if (!result) return;
+    setCopyError(false);
+    try {
+      downloadProfileRevealCopy({ name: result.name || name, matched: result.matched, trade: result.trade || specialty, city: result.city || scope.city, facts: result.facts });
+      props.onCopy?.();
+    } catch { setCopyError(true); }
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -105,6 +117,11 @@ export function ProfileRevealCampaign(props: Props) {
               <Button type="button" disabled={props.claiming} onClick={props.onClaim} className="h-14 w-full rounded-2xl bg-[#e6b94f] text-base font-bold text-slate-950 hover:bg-[#f0c767]">
                 {props.claiming ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null} Réclamer mon profil <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Button>
+              <Button type="button" variant="outline" onClick={downloadCopy} className="min-h-14 h-auto w-full whitespace-normal rounded-2xl border-slate-300 bg-white py-3 text-sm font-semibold text-slate-900 hover:bg-slate-100">
+                <Download className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" /> Télécharger une copie gratuite
+              </Button>
+              {copyError && <p role="alert" className="text-sm text-red-700">Le téléchargement est indisponible. Réessayez.</p>}
+              <p className="text-center text-xs text-slate-600">Une copie de cet aperçu, sans paiement ni engagement.</p>
               {props.claimError && <p role="alert" className="text-sm text-red-700">{props.claimError}</p>}
               <button type="button" onClick={props.onRestart} disabled={props.claiming} className="w-full text-sm font-medium text-slate-600 underline underline-offset-4">Chercher une autre entreprise</button>
             </div>
