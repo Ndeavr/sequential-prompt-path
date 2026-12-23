@@ -43,14 +43,14 @@ const PageEntrepreneursLanding = () => {
       <div className="alex-immersive min-h-screen bg-background text-foreground">
         <HeroV2 onTrackCta={trackCta}>
           <section className="mx-auto mt-6 max-w-lg rounded-3xl border border-primary/30 bg-card p-5 text-card-foreground" data-testid="entrepreneurs-activation-top">
-            <h2 className="text-lg font-semibold">{fr ? "Une année complète de présence IA" : "A full year of AI presence on UNPRO"}</h2>
+            <h2 className="text-lg font-semibold">{fr ? "Profil et présence IA sur UNPRO pendant 12 mois" : "Business profile and 12 months of AI presence on UNPRO"}</h2>
             <p className="my-3 flex flex-wrap items-baseline justify-center gap-x-2 font-bold tracking-tight">
               <span className="text-6xl">{fr ? "96 ¢" : "96¢"}</span>
               <span className="whitespace-nowrap text-2xl">{fr ? "par jour" : "a day"}</span>
             </p>
             <p className="text-lg font-semibold">{fr ? "Paiement unique de 350 $ plus taxes pour un an" : "One payment of $350 CAD plus tax for one year"}</p>
             <p className="mt-1 text-sm text-muted-foreground">{fr ? "Équivalent quotidien arrondi sur 365 jours." : "Rounded daily equivalent over 365 days."}</p>
-            <Button asChild className="mt-5 h-auto min-h-12 w-full whitespace-normal px-3 py-3"><Link to={contractorProfileEntryPath(search, lang)} onClick={() => trackCta("activation_daily_top", "top")}>{fr ? "Activer ma présence IA — 350 $" : "Activate my AI presence — $350"}</Link></Button>
+            <Button type="submit" form="contractor-profile-start" value="top" className="mt-5 h-auto min-h-12 w-full whitespace-normal px-3 py-3">{fr ? "Créer mon profil UNPRO" : "Create my UNPRO profile"}</Button>
             <p className="mt-3 text-sm">{fr ? "Aucun renouvellement automatique. Plans de rendez-vous garantis vendus séparément." : "No automatic renewal. Guaranteed appointment plans sold separately."}</p>
           </section>
         </HeroV2>
