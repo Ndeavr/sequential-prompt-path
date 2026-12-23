@@ -125,6 +125,7 @@ const PageEntrepreneursLanding = () => {
           <Link to={fr ? "/vision" : "/en/vision"} className="mt-4 inline-block font-semibold text-primary underline">{fr ? "Découvre notre objectif de 100 millions $" : "Explore our $100 million objective"}</Link>
         </section>
         <div className="mx-auto max-w-4xl px-5 pb-12">
+          <Link className="mb-4 block rounded-xl border p-4 font-bold" to={fr ? "/performance" : "/en/performance"}>{fr ? "UNPRO Performance — Pilote de 12 entrepreneurs" : "UNPRO Performance — 12-contractor pilot"} →</Link>
           <Link
             to={campaignLink("/entrepreneurs/rendez-vous-intelligents", search)}
             className="group flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] px-5 py-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"

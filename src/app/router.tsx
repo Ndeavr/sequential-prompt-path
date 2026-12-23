@@ -709,6 +709,7 @@ const MyPlacementsPage = lazyWithRetry(() => import("@/pages/dashboard/MyPlaceme
 // Entrepreneur Funnel
 const PageEntrepreneurLandingAIPP = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurLandingAIPP"));
 const PageEntrepreneurDiagnosticLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurDiagnosticLanding"));
+const PerformancePilot = lazyWithRetry(() => import("@/pages/Performance"));
 const PageEntrepreneursLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneursLanding"));
 const PageAppointmentSetterExplainer = lazyWithRetry(() => import("@/pages/entrepreneur/PageAppointmentSetterExplainer"));
 const PageEntrepreneurScoreResult = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurScoreResult"));
@@ -994,6 +995,8 @@ export const AppRouter = () => (
     <AuthOverlayPremium />
     <Suspense fallback={<LazyFallback />}>
       <Routes>
+        <Route path="/performance" element={<Suspense fallback={<LazyFallback />}><PerformancePilot /></Suspense>} />
+        <Route path="/en/performance" element={<Suspense fallback={<LazyFallback />}><PerformancePilot /></Suspense>} />
         <Route path="/croissance" element={<PageCroissance />} />
         <Route path="/en/croissance" element={<PageCroissance />} />
         {["/alternatives/:guide", "/en/alternatives/:guide"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAdAlternative /></Suspense>} />)}

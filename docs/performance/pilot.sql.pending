@@ -1,0 +1,65 @@
+-- Staged only. Apply after backup verification. Service-only, no public client grants.
+begin;
+create schema unpro_perf;
+revoke all on schema unpro_perf from public,anon,authenticated;
+create table unpro_perf.offer(
+ contractor uuid primary key references public.contractors(id),
+ territory text not null, trade text not null, google_competition text not null,
+ local_cpc numeric(10,2) not null check(local_cpc>0),
+ conversion numeric not null check(conversion>0 and conversion<=1),
+ attendance numeric not null check(attendance>0 and attendance<=1),
+ closing numeric not null check(closing>0 and closing<=1),
+ expenses numeric(10,2) not null check(expenses>=0),
+ average_value numeric(14,2) not null check(average_value>0),
+ rate numeric generated always as
+ (round((local_cpc/(conversion*attendance*closing)+expenses)/0.90/average_value,6)) stored,
+ check(rate>0 and rate<1),
+ advance integer not null check(advance in (1000,2000,5000)),
+ terms text, approved_at timestamptz, accepted_at timestamptz,
+ seat smallint unique check(seat between 1 and 12),
+ check(seat is null or (approved_at is not null and nullif(trim(terms),'') is not null)),
+ check(accepted_at is null or (seat is not null and accepted_at>=approved_at))
+);
+create table unpro_perf.deposit(
+ contractor uuid primary key references unpro_perf.offer,
+ verified_payment_id text unique not null,
+ cad integer not null
+);
+create function unpro_perf.check_deposit() returns trigger language plpgsql as $$
+begin
+ perform 1 from unpro_perf.offer where contractor=new.contractor and accepted_at is not null and advance=new.cad for update;
+ if not found then raise exception 'Unaccepted or mismatched deposit'; end if;
+ return new;
+end $$;
+create trigger check_payment before insert or update on unpro_perf.deposit for each row execute function unpro_perf.check_deposit();
+create table unpro_perf.meeting(
+ appointment uuid primary key references public.appointments,
+ contractor uuid not null references unpro_perf.deposit,
+ outcome text not null check(outcome in ('pending','cancelled','met','quoted','lost','won')),
+ follow_up timestamptz, price numeric(14,2) check(price>0),
+ quote_object uuid references storage.objects(id),
+ signed_object uuid unique references storage.objects(id),
+ signed_value numeric(14,2) check(signed_value>0),
+ reason text,
+ check(outcome not in ('met','quoted') or follow_up is not null),
+ check(outcome not in ('quoted','won') or (price is not null and quote_object is not null)),
+ check(outcome!='lost' or nullif(trim(reason),'') is not null),
+ check(outcome!='won' or (signed_object is not null and signed_object<>quote_object and signed_value is not null))
+);
+create function unpro_perf.validate_meeting() returns trigger language plpgsql as $$
+begin
+ if not exists(select 1 from public.appointments where id=new.appointment and contractor_id=new.contractor) then raise exception 'Appointment mismatch'; end if;
+ if exists(select 1 from storage.objects o join storage.buckets b on b.id=o.bucket_id
+ where o.id in (new.quote_object,new.signed_object) and (b.public is distinct from false or split_part(o.name,'/',1)<>new.contractor::text))
+ then raise exception 'Private contractor documents required'; end if;
+ return new;
+end $$;
+create trigger validate_record before insert or update on unpro_perf.meeting for each row execute function unpro_perf.validate_meeting();
+create view unpro_perf.balance as
+ select d.contractor,d.cad-coalesce(sum(round(m.signed_value*o.rate,2)) filter(where m.outcome='won'),0) remaining_cad
+ from unpro_perf.deposit d join unpro_perf.offer o using(contractor)
+ left join unpro_perf.meeting m using(contractor) group by d.contractor,d.cad;
+alter table unpro_perf.offer enable row level security;
+alter table unpro_perf.deposit enable row level security;
+alter table unpro_perf.meeting enable row level security;
+commit;
