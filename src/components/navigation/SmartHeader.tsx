@@ -270,6 +270,9 @@ const SmartHeader = () => {
               {/* Auth */}
               {ctx ? (
                 <div className="hidden lg:block">
+                  <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden md:inline-flex text-muted-foreground hover:text-foreground">
+                    <Link to={lang === "en" ? "/suppliers" : "/fournisseurs"}>{lang === "en" ? "Suppliers" : "Fournisseurs"}</Link>
+                  </Button>
                   <ProfileMenu />
                 </div>
               ) : (
