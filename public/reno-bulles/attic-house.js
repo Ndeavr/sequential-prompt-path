@@ -1,6 +1,6 @@
 // Orthographic model in metres. Front is +Z, right is +X. Keep the camera in
 // that quadrant so the opaque wall, deck, truss and roof layers stay ordered.
-export function house(canvas) {
+export function house(canvas, drain = false) {
   const c = canvas.getContext("2d");
   if (!c) return null;
   let yaw = 0.58,
@@ -25,7 +25,7 @@ export function house(canvas) {
       cos = Math.sqrt(1 - sin * sin);
     const project = ([x, y, z]) => [
       200 + 21 * (a * x - b * z),
-      171 + lift * 17 + 21 * (sin * (b * x + a * z) - cos * y),
+      171 + lift * (drain ? -34 : 17) + 21 * (sin * (b * x + a * z) - cos * y),
     ];
     function path(points) {
       c.beginPath();
@@ -71,7 +71,7 @@ export function house(canvas) {
     glass.addColorStop(0, "#4e8095");
     glass.addColorStop(0.53, "#213c50");
     glass.addColorStop(1, "#f8b76b");
-    const thermal = heat > 0.02;
+    const thermal = !drain && heat > 0.02;
     const warm = layer > 0.55 ? "#4c99cd" : "#ff7547";
     const wood = thermal ? "#203876" : "#c18352";
     c.save();
@@ -81,10 +81,29 @@ export function house(canvas) {
     const grass = c.createLinearGradient(70, 95, 260, 257);
     grass.addColorStop(0, thermal ? "#132540" : "#355a4c");
     grass.addColorStop(1, thermal ? "#253a59" : "#92a866");
+    if (drain) c.globalAlpha = 1 - lift;
     deck(-0.38, -6.9, 6.9, -5.8, 6.1, "#1e3039");
     c.restore();
+    if (drain) {
+      c.save();
+      c.globalAlpha = 1 - lift;
+    }
     front(6.1, -6.9, 6.9, -0.38, 0, "#534c3b");
     side(6.9, -5.8, 6.1, -0.38, 0, "#383f39");
+    if (drain) {
+      c.restore();
+      c.save();
+      // Hide the front lawn, path and driveway behind the exposed section.
+      path([
+        [-7, 0, -6],
+        [7, 0, -6],
+        [7, 0, 6.2 - 9.2 * lift],
+        [4, 0, 6.2 - 9.2 * lift],
+        [4, 0, 6.2 - 3.2 * lift],
+        [-7, 0, 6.2 - 3.2 * lift],
+      ]);
+      c.clip();
+    }
     deck(0, -6.9, 6.9, -5.8, 6.1, grass);
     for (let k = 0; k < 9; k++)
       deck(0.002, -6.9 + k * 1.55, -6.15 + k * 1.55, -5.8, 6.1, "#daeaaa0e");
@@ -92,6 +111,27 @@ export function house(canvas) {
     deck(0.02, -3.68, -0.68, 2.5, 6.1, "#58626b");
     for (let z = 3; z < 6; z += 0.52)
       deck(0.02, -0.43, 0.66, z, z + 0.45, "#c3c5b9");
+    if (drain) {
+      c.restore();
+      if (lift > 0) {
+        const back = 6.2 - 9.2 * lift,
+          edge = 6.2 - 3.2 * lift;
+        c.save();
+        c.globalAlpha = lift;
+        for (const [depth, color] of [
+          [3.55, "#56392d"],
+          [2.8, "#85593c"],
+          [1.7, "#704933"],
+          [0.62, "#442f26"],
+          [0.14, "#547347"],
+        ]) {
+          front(edge, -6.9, -4, -depth * lift, 0, color);
+          front(back, 4, 6.9, -depth * lift, 0, color);
+          side(6.9, -5.8, back, -depth * lift, 0, color);
+        }
+        c.restore();
+      }
+    }
     function shadow(x, z, r) {
       const [u, v] = project([x, 0, z]);
       c.save();
@@ -146,7 +186,7 @@ export function house(canvas) {
     pine(-5.85, -1.4, 3.25);
     pine(2.9, -4.65, 4.65);
     pine(5.25, -4.32, 5.6);
-    pine(5.89, -2.35, 3.42);
+    pine(5.89, drain ? -3.56 : -2.35, 3.42);
     // Siding and concrete plinth
     front(3, -4, 4, 0, 3, thermal ? "#375bac" : "#e2dbca");
     side(4, -3, 3, 0, 3, thermal ? "#20387a" : "#9dabae");
@@ -179,13 +219,13 @@ export function house(canvas) {
     deck(0.08, -0.62, 0.94, 3.49, 3.7, "#8295a1");
     // Joists, insulation and a continuous layer over the joists.
     deck(3, -4, 4, -3, 3, "#312a31");
-    const top = 3.09 + layer * 0.31;
+    const top = 3.09 + (drain ? 0 : layer * 0.31);
     for (let i = 0; i < 12; i++) {
       const x = -4 + (i * 2) / 3;
       deck(3.14, x, x + 0.07, -3, 3, wood);
       deck(top, x + 0.07, x + 0.66, -3, 3, thermal ? warm : "#efab9d");
     }
-    if (layer > 0.01) {
+    if (!drain && layer > 0.01) {
       front(3, -4, 4, 3, top, "#ce827f");
       side(4, -3, 3, 3, top, "#a66d78");
       deck(top, -4, 4, -3, 3, thermal ? warm : "#ffcbc1");
@@ -210,7 +250,7 @@ export function house(canvas) {
       c.restore();
     }
     // Detached trusses stay rigid relative to the pitched roof.
-    const eave = 3.15 + lift * 2.78,
+    const eave = 3.15 + (drain ? 0 : lift * 2.78),
       peak = eave + 1.87;
     for (let x = -3.96; x <= 4; x += 1.32) {
       line(wood, 2, [x, eave, -3], [x, peak, 0], [x, eave, 3], [x, eave, -3]);
@@ -262,16 +302,121 @@ export function house(canvas) {
       }
       c.restore();
     }
+    if (drain) {
+      c.save();
+      c.globalAlpha = 1 - lift;
+    }
     pine(-5.64, 4.1, 2.7);
     for (const x of [1.45, 2.28, 3.11, 3.91]) pine(x, 3.65, 0.94);
     pine(5.83, 2.65, 2.04);
-    if (thermal) {
+    if (drain) c.restore();
+    // Cut through the two walls facing the viewer. The model stays at grade,
+    // while the visible depth and the channel open below the foundation.
+    if (drain && lift > 0.001) {
+      const bottom = -3.55 * lift,
+        pipe = -2.69 * lift;
+      const frontWall = (y, color) => front(3, -4, 4, bottom, y, color);
+      frontWall(0, "#c1bbb1");
+      side(4, -3, 3, bottom, 0, "#899598");
+      for (let i = 1; i < 6; i++) {
+        const y = (bottom * i) / 6;
+        line("#20314135", 0.8, [-4, y, 3], [4, y, 3], [4, y, -3]);
+      }
+      for (let i = -3; i < 4; i += 2)
+        line("#3b444341", 1, [i, 0, 3], [i, bottom, 3]);
+      front(3.4, -4.3, 4.4, bottom, pipe + 0.04 * lift, "#8a847e");
+      side(4.4, -3.3, 3.4, bottom, pipe + 0.04 * lift, "#596069");
+      deck(pipe + 0.04 * lift, -4.3, 4.4, 3, 3.4, "#ded8c9");
+      deck(pipe + 0.04 * lift, 4, 4.4, -3.3, 3.4, "#bfb8ae");
+      front(4.45, -4.6, 5.45, bottom, pipe - 0.18 * lift, "#604432");
+      side(5.45, -3.7, 4.45, bottom, pipe - 0.18 * lift, "#453327");
+      deck(pipe - 0.18 * lift, -4.6, 5.45, 3.42, 4.45, "#837c71");
+      deck(pipe - 0.18 * lift, 4.4, 5.45, -3.7, 4.45, "#69675c");
+      for (let i = 0; i < 280; i++) {
+        const f = i % 2,
+          u = ((i * 53) % 281) / 281,
+          v = ((i * 79) % 277) / 277;
+        const [sx, sy] = project(
+          f
+            ? [-4.56 + u * 9.95, pipe - 0.12 * lift, 3.5 + v * 0.94]
+            : [4.44 + v * 0.94, pipe - 0.12 * lift, -3.6 + u * 7.7],
+        );
+        c.fillStyle = ["#b2aea2", "#948f85", "#686861", "#e1d4c6"][i % 4];
+        c.beginPath();
+        c.ellipse(sx, sy, 1.4 + v, 1.3 * lift, 0.4 * u, 0, Math.PI * 2);
+        c.fill();
+      }
+      const conduit = (s) =>
+        s < 8.45 ? [-3.55 + s, pipe, 3.94] : [4.9, pipe, 12.39 - s];
+      c.save();
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      for (const [width, color] of [
+        [11, "#0c1725"],
+        [8, "#456071"],
+        [4, "#152e41"],
+      ]) {
+        line(color, width * lift, conduit(0), conduit(8.45), conduit(15.6));
+      }
+      for (let s = 0; s < 15.6; s += 0.21) {
+        const [x, y, z] = conduit(s);
+        line("#6b8794", 0.95, [x, y - 0.15 * lift, z], [x, y + 0.17 * lift, z]);
+      }
+      if (heat > 0) {
+        const flood = heat * (1 - layer);
+        c.globalAlpha = flood;
+        front(3.02, -3.98, 4, pipe, -0.63 * lift, "#1fa6da77");
+        side(4.03, -3, 3, pipe, -0.63 * lift, "#127fb067");
+        for (const s of [5.1, 11.8]) {
+          glow(conduit(s), 18, "#ff7d20");
+          const [x, y] = project(conduit(s));
+          c.strokeStyle = "#ffb66e";
+          c.lineWidth = 3;
+          c.beginPath();
+          c.moveTo(x - 4, y - 4);
+          c.lineTo(x + 4, y + 4);
+          c.moveTo(x - 4, y + 4);
+          c.lineTo(x + 4, y - 4);
+          c.stroke();
+        }
+      }
+      c.restore();
       const base = document.createElement("canvas");
       base.width = w;
       base.height = canvas.height;
       base.getContext("2d").drawImage(canvas, 0, 0);
       flow = (now) => {
-        c.clearRect(0,0,400,288);
+        c.clearRect(0, 0, 400, 288);
+        c.drawImage(base, 0, 0, 400, 288);
+        c.save();
+        c.lineCap = "round";
+        c.globalAlpha = lift;
+        const clock = reduced.matches ? 0 : now;
+        for (let i = 0; i < 25; i++) {
+          const s = (i * 0.627) % 15.6,
+            t = (clock / 1430 + i * 0.381) % 1;
+          const [x, y, z] = conduit(s);
+          const end = pipe + heat * (1 - layer) * 1.85;
+          line("#76dbff", 1.8, [x, end * t, z], [x, end * (t + 0.06), z]);
+        }
+        if (layer > 0.01 || heat < 0.05) {
+          c.globalAlpha = lift * (1 - heat + heat * layer);
+          for (let i = 0; i < 13; i++) {
+            const s = (clock / 355 + i * 1.2) % 15.6;
+            line("#66edff", 3.4, conduit(Math.max(0, s - 0.44)), conduit(s));
+            glow(conduit(s), 5, "#11ceff");
+          }
+        }
+        c.restore();
+      };
+      flow(performance.now());
+    } else if (thermal) {
+      const base = document.createElement("canvas");
+      base.width = w;
+      base.height = canvas.height;
+      base.getContext("2d").drawImage(canvas, 0, 0);
+      flow = (now) => {
+        c.clearRect(0, 0, 400, 288);
         c.drawImage(base, 0, 0, 400, 288);
         c.save();
         c.globalCompositeOperation = "screen";
@@ -325,7 +470,7 @@ export function house(canvas) {
       [lift, heat, layer] = from.map((v, i) => v + (to[i] - v) * t);
       draw();
       if (p < 1) frame = requestAnimationFrame(tick);
-      else if (mode > 1 && !reduced.matches)
+      else if (mode > (drain ? 0 : 1) && !reduced.matches)
         frame = requestAnimationFrame(stream);
     }
     tick(start);

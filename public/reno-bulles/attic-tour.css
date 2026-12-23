@@ -125,6 +125,7 @@ body:has(#isrTour[open]) {
   background: #8fe6ce;
   color: #0a2c2c;
 }
+#drainGuide,
 #atticGuide,
 #atticMeasureLink,
 #isrMeasure {
@@ -158,4 +159,51 @@ body:has(#isrTour[open]) {
 }
 #isrTour .claraCopy {
   padding-block: 6px;
+}
+#drainGuide[hidden],
+#drainEstimate[hidden] {
+  display: none !important;
+}
+#drainEstimate {
+  margin-top: 10px;
+  padding: 12px;
+  background: #132f44;
+  border-radius: 15px;
+  color: #f4faff;
+  font-size: 14px;
+}
+#drainEstimate summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 0;
+}
+#drainEstimate > div {
+  display: flex;
+  gap: 10px;
+}
+#drainEstimate label {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  margin: 6px 0;
+}
+#drainEstimate input,
+#drainEstimate select {
+  display: block;
+  background: #081c2a;
+  color: white;
+  font-size: 16px;
+  border: 1px solid #658c9d;
+  border-radius: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  margin-top: 4px;
+}
+#drainEstimate output {
+  display: block;
+  color: #8fe6ce;
+  margin-top: 14px;
+  font-weight: 700;
+  font-size: 18px;
 }
