@@ -465,6 +465,16 @@ function currentQuestion() {
  return detail ? detailQuestions[detail] : questions[step];
 }
 function renderTrail() {
+ const oldMeasure = get('atticMeasureLink');
+ if (oldMeasure) oldMeasure.remove();
+ if (service.value === '0' && projectContext.insulationSurface === 'attic' && projectContext.insulationMaterial !== 'cellulose') {
+  const link = document.createElement('a');
+  link.id = 'atticMeasureLink';
+  link.href = '/subventions/renoclimat#isr';
+  link.target = '_top';
+  link.textContent = 'Visiter la maison 3D avec Clara →';
+  get('answerTrail').after(link);
+ }
  get('answerTrail').replaceChildren(...answerTrail.map((label,index)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label;b.title='Modifier cette réponse';
   b.onclick=()=>restoreAnswer(index);return b;
@@ -1298,6 +1308,7 @@ function showPage() {
   }
   const direct = slug === 'abris-express';
   const destinations = actionsByProfile[slug] ?? {};
+  get('isrMeasure').hidden = !pilot;
   get('demoContact').hidden = pilot;
   get('demoContact').textContent = 'Démonstration · aucun rendez-vous réel.';
   get('directService').hidden = !direct;

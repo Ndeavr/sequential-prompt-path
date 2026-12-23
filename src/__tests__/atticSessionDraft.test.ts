@@ -17,9 +17,11 @@ describe("private tab draft lifecycle", () => {
   it("clear removes only attic data, not unrelated conversation state", () => { sessionStorage.setItem("other-project-state", "retained"); writeAtticSession(atticScope(), readAtticSession("new")); clearAtticSessions(); expect(sessionStorage.getItem("other-project-state")).toBe("retained"); });
   it("booking consumes the confirmed summary only for the selected contractor", () => {
     const scope = atticScope("synthetic-owner"), s = readAtticSession(scope); s.draft.illustration = false; s.draft.area = "2858"; s.confirmed = true; s.address = { verified: false, raw: "100 Synthetic Street, Testville", declared: { street: "100 Synthetic Street", city: "Testville", province: "QC", postalCode: "" } };
+    s.draft.areaMethod = "satellite";
     writeAtticSession(scope, s); writeAtticBooking("synthetic-pro", scope);
     expect(readAtticBooking("another-pro", "synthetic-owner", "fr")).toBeNull();
     const resumed = readAtticBooking("synthetic-pro", "synthetic-owner", "fr"); expect(resumed?.address).toBe(s.address.raw); expect(JSON.parse(resumed?.notes.split("\n")[1] ?? "{}").area).toBe(2858);
+    expect(resumed?.notes).toContain('"area_method":"satellite"');
     s.draft.preferredMaterial = "cellulose"; writeAtticSession(scope, s); expect(readAtticBooking("synthetic-pro", "synthetic-owner", "fr")).toBeNull();
   });
 });

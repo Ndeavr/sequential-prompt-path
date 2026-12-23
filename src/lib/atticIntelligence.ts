@@ -23,6 +23,7 @@ export type AtticMaterial = typeof ATTIC_MATERIALS[number]["id"] | "unknown" | "
 export const AREA_STEPS = [...Array.from({ length: 19 }, (_, i) => 600 + i * 50), ...Array.from({ length: 5 }, (_, i) => 1600 + i * 100)];
 export const DEFAULT_ATTIC_DRAFT: AtticDraft = { area: "1000", currentR: "20", targetR: "60", dwelling: "house", currentMaterial: "unknown", thickness: "", thicknessUnit: "in", currentRSource: "entered", preferredMaterial: "unknown", cost: "", illustration: true };
 export interface AtticDraft {
+  areaMethod?: "satellite" | "roll";
   area: string; currentR: string; targetR: string; dwelling: "house" | "multi";
   currentMaterial: AtticMaterial; thickness: string; thicknessUnit: "in" | "cm";
   currentRSource: "entered" | "estimated"; preferredMaterial: AtticMaterial; cost: string; illustration: boolean;
@@ -53,6 +54,7 @@ export function estimateAttic(draft: AtticDraft) {
 export function buildAtticContext(draft: AtticDraft, language: AtticLanguage, sourcePage: string) {
   const e = estimateAttic(draft);
   return { language, service: "isolation", intent: "Améliorer l’isolation de mon entretoit", insulation_zone: "attic", illustration: draft.illustration, area: e.area,
+    ...(draft.areaMethod ? { area_method: draft.areaMethod, area_verified: false } : {}),
     dwelling: draft.dwelling, current_material: draft.currentMaterial, current_thickness: nonnegative(draft.thickness), thickness_unit: draft.thicknessUnit,
     current_r: e.currentR, current_r_source: draft.currentRSource, current_r_range: draft.currentRSource === "estimated" ? estimateCurrentR(draft.currentMaterial, draft.thickness, draft.thicknessUnit) : null,
     target_r: e.targetR, added_r: e.addedR, preferred_material: draft.preferredMaterial, added_thickness: e.addedThickness,

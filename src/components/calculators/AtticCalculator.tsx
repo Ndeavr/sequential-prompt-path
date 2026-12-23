@@ -22,6 +22,8 @@ function NumericControl({ id, label, value, onChange, min, max, steps }: { id: s
 }
 export default function AtticCalculator({ draft, onChange, lang, onFind, onReset }: { draft: AtticDraft; onChange: (d: AtticDraft) => void; lang: AtticLanguage; onFind: () => void; onReset: () => void }) {
   const fr = lang === "fr"; const t = (f: string, e: string) => fr ? f : e;
+  const [rate, setRate] = useState("");
+  const unit = Number(rate.replace(",", "."));
   const e = estimateAttic(draft); const [popup, setPopup] = useState(false);
   const [measurement, setMeasurement] = useState({ material: draft.currentMaterial, thickness: draft.thickness, unit: draft.thicknessUnit });
   const measured = estimateCurrentR(measurement.material, measurement.thickness, measurement.unit);
@@ -33,9 +35,9 @@ export default function AtticCalculator({ draft, onChange, lang, onFind, onReset
   return <section id="attic-calculator" aria-labelledby="attic-calculator-title" className="border-y border-border py-8 space-y-6">
     <div className="flex items-start justify-between gap-3"><div><h2 id="attic-calculator-title" className="text-2xl font-semibold flex items-center gap-2"><Calculator aria-hidden="true" />{t("Votre entretoit, en chiffres", "Your attic, in numbers")}</h2>
       <p className="mt-2 text-muted-foreground">{draft.illustration ? t("Exemple illustratif : maison de 1 000 pi², R-20 actuel, R-60 final.", "Illustrative example: 1,000 ft² house, existing R-20, final R-60.") : t("Estimation selon vos réponses, à faire confirmer.", "Estimate based on your answers, subject to confirmation.")}</p></div>
-      <Button variant="ghost" size="icon" title={t("Nouvelle recherche", "New search")} aria-label={t("Nouvelle recherche", "New search")} onClick={onReset}><RotateCcw /></Button></div>
+      <Button variant="ghost" size="icon" title={t("Nouvelle recherche", "New search")} aria-label={t("Nouvelle recherche", "New search")} onClick={() => { setRate(""); onReset(); }}><RotateCcw /></Button></div>
     <div className="grid gap-6 md:grid-cols-2">
-      <NumericControl id="attic-area" label={t("Surface à isoler (pi²)", "Insulated area (ft²)")} value={draft.area} onChange={area => update({ area })} min={600} max={2000} steps={AREA_STEPS} />
+      <NumericControl id="attic-area" label={t("Surface à isoler (pi²)", "Insulated area (ft²)")} value={draft.area} onChange={area => update({ area, areaMethod: undefined })} min={600} max={2000} steps={AREA_STEPS} />
       <div className="space-y-3"><label htmlFor="attic-dwelling" className="font-medium">{t("Habitation", "Dwelling")}</label><select id="attic-dwelling" value={draft.dwelling} onChange={ev => update({ dwelling: ev.target.value as AtticDraft["dwelling"] })} className="min-h-12 w-full rounded-md border border-input bg-background px-3"><option value="house">{t("Maison", "House")}</option><option value="multi">{t("Duplex, triplex ou multilogement", "Duplex, triplex or multi-unit")}</option></select></div>
       <div className="space-y-3"><NumericControl id="attic-current-r" label={t("Valeur R actuelle", "Existing R-value")} value={draft.currentR} onChange={currentR => update({ currentR, currentRSource: "entered" })} min={0} max={40} />
         <p className="text-sm text-muted-foreground">{currentName} · {draft.currentRSource === "estimated" ? t("R estimé", "Estimated R") : t("R saisi", "Entered R")}</p>
@@ -44,6 +46,12 @@ export default function AtticCalculator({ draft, onChange, lang, onFind, onReset
       <div className="space-y-3"><label htmlFor="attic-new-material" className="font-medium">{t("Nouvel isolant préféré", "Preferred new insulation")}</label><MaterialSelect id="attic-new-material" value={draft.preferredMaterial} onChange={preferredMaterial => update({ preferredMaterial })} lang={lang} /></div>
       <NumericControl id="attic-cost" label={t("Coût admissible avant taxes (CAD, facultatif)", "Eligible pre-tax cost (CAD, optional)")} value={draft.cost} onChange={cost => update({ cost })} />
     </div>
+    <label className="block">{t("Tarif obtenu de votre entrepreneur ($/pi², facultatif)", "Contractor rate ($/ft², optional)")}
+      <Input inputMode="decimal" value={rate} onChange={ev => setRate(ev.target.value)} />
+    </label>
+    {rate && <p aria-live="polite">{e.area && unit > 0 && Number.isFinite(unit * e.area)
+      ? t("Budget indicatif avant taxes selon votre tarif, extras exclus · ", "Budget before tax at your rate, excluding extras · ") + money(unit * e.area)
+      : t("Vérifiez la surface et le tarif.", "Check area and rate.")}</p>}
     <div aria-live="polite" className="space-y-4 border-t border-border pt-6">
       <p className="font-semibold text-lg">{e.currentR === null || e.targetR === null ? t("Précisez les valeurs R.", "Enter both R-values.") : `R-${e.currentR} + R-${e.addedR} = R-${e.targetR}`}</p>
       {!e.valid && <p className="text-destructive">{t("Saisissez des nombres positifs ou zéro; le R final ne peut pas être inférieur au R actuel. Un champ manquant n’est pas zéro.", "Enter finite nonnegative numbers; final R cannot be below existing R. A missing field is not zero.")}</p>}
@@ -52,7 +60,7 @@ export default function AtticCalculator({ draft, onChange, lang, onFind, onReset
       {e.requiredTarget !== null && <div className="flex flex-wrap items-center gap-3"><p>{t("Cible répondant aux seuils R :", "Target meeting the R thresholds:")} <strong>R-{e.requiredTarget}</strong></p><Button variant="outline" disabled={e.targetR === e.requiredTarget} onClick={() => update({ targetR: String(e.requiredTarget) })}>{t("Appliquer cette cible", "Apply this target")}</Button></div>}
       {e.addedThickness && chosen && <div className="space-y-2"><p>{t("Épaisseur ajoutée indicative", "Indicative added thickness")}{chosen.id === "cellulose" ? t(" (tassée)", " (settled)") : ""} : ≈ {decimal(e.addedThickness.average)} {t("po", "in")} ({decimal(e.addedThickness.min)}–{decimal(e.addedThickness.max)} {t("po", "in")}).</p><p className="text-muted-foreground">{t("Plage estimée seulement : le tableau de couverture, la densité et les consignes du fabricant déterminent l’épaisseur installée.", "Estimated range only: manufacturer coverage, density and instructions determine installed thickness.")}</p></div>}
       {chosen?.assembly === "designed" && <p className="font-medium">{t("Mousse ou panneau : compatibilité du plancher d’entretoit, gestion air/vapeur et protection incendie à confirmer par un professionnel.", "Foam or board: attic-floor suitability, air/vapour control and fire protection require professional confirmation.")}</p>}
-      <Button className="min-h-12" disabled={!e.valid} onClick={onFind}>{t("Trouver un entrepreneur", "Find a contractor")}</Button>
+      <Button className="min-h-12" disabled={!e.valid || !e.area} onClick={onFind}>{t("Trouver un entrepreneur", "Find a contractor")}</Button>
     </div>
     <Dialog open={popup} onOpenChange={setPopup}><DialogContent className="home-light max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("Quel est l’isolant actuel?", "What is the existing insulation?")}</DialogTitle><DialogDescription>{t("Estimation représentative, pas une prescription d’installation.", "Representative estimate, not an installation specification.")}</DialogDescription></DialogHeader>
       <label htmlFor="attic-existing-material">{t("Matériau existant", "Existing material")}</label><MaterialSelect id="attic-existing-material" current value={measurement.material} onChange={material => setMeasurement(m => ({ ...m, material }))} lang={lang} />
