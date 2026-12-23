@@ -38,6 +38,23 @@ try {
     await page.waitForFunction(
       () => document.querySelector("#isrTour canvas")?.onpointerdown != null,
     );
+    const listen = page.locator("#tourListen");
+    if (await listen.textContent().then((t) => t.includes("Écouter")))
+      await listen.tap();
+    await page.waitForFunction(() =>
+      document.querySelector("#tourListen").textContent.includes("Arrêter"),
+    );
+    if (width === 390) {
+      await page.waitForFunction(
+        () => document.querySelector("#isrTour").dataset.mode === "3",
+        null,
+        { timeout: 25000 },
+      );
+    }
+    await listen.tap();
+    await page.waitForFunction(()=>document.querySelector("#tourListen").textContent.includes("Écouter"));
+    await tour.locator(".modes button").first().tap();
+    await page.waitForTimeout(1050);
     assert.ok(await tour.evaluate((el) => el.scrollWidth <= el.clientWidth));
     const canvas = tour.locator("canvas");
     const digest = () => canvas.evaluate((el) => el.toDataURL());
@@ -59,13 +76,18 @@ try {
         document.querySelector("#isrTour canvas").toDataURL() !== start,
       before,
     );
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(1000);
     const frames = new Set([await digest()]);
     for (let i = 1; i <= 3; i++) {
       await page.locator("#tourNext").tap();
       await page.waitForTimeout(920);
       assert.equal(await tour.getAttribute("data-mode"), String(i));
       frames.add(await digest());
+      if (i === 2) {
+        const first = await digest();
+        await page.waitForTimeout(450);
+        assert.equal(first !== (await digest()), width !== 360);
+      }
     }
     assert.equal(frames.size, 4);
     await page.locator("#tourClose").tap();

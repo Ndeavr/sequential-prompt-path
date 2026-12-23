@@ -24,8 +24,8 @@ export function house(canvas) {
       sin = 0.44,
       cos = Math.sqrt(1 - sin * sin);
     const project = ([x, y, z]) => [
-      200 + 24 * (a * x - b * z),
-      191 + lift * 15 + 24 * (sin * (b * x + a * z) - cos * y),
+      200 + 21 * (a * x - b * z),
+      171 + lift * 17 + 21 * (sin * (b * x + a * z) - cos * y),
     ];
     function path(points) {
       c.beginPath();
@@ -78,11 +78,75 @@ export function house(canvas) {
     c.shadowBlur = (16 * w) / 400;
     c.shadowColor = "#020c1f99";
     c.shadowOffsetY = 7;
-    deck(-0.15, -4.8, 4.8, -3.8, 3.8, "#415871");
+    const grass = c.createLinearGradient(70, 95, 260, 257);
+    grass.addColorStop(0, thermal ? "#132540" : "#355a4c");
+    grass.addColorStop(1, thermal ? "#253a59" : "#92a866");
+    deck(-0.38, -6.9, 6.9, -5.8, 6.1, "#1e3039");
     c.restore();
-    deck(0, -4.8, 4.8, -3.8, 3.8, thermal ? "#162854" : "#adbfcb");
-    deck(0.01, -3.65, -0.75, 2.5, 3.8, "#697c8d");
-    deck(0.02, -0.43, 0.66, 2.5, 3.8, "#748b99");
+    front(6.1, -6.9, 6.9, -0.38, 0, "#534c3b");
+    side(6.9, -5.8, 6.1, -0.38, 0, "#383f39");
+    deck(0, -6.9, 6.9, -5.8, 6.1, grass);
+    for (let k = 0; k < 9; k++)
+      deck(0.002, -6.9 + k * 1.55, -6.15 + k * 1.55, -5.8, 6.1, "#daeaaa0e");
+    deck(0.01, -3.79, -0.56, 2.5, 6.1, "#bcc1b6");
+    deck(0.02, -3.68, -0.68, 2.5, 6.1, "#58626b");
+    for (let z = 3; z < 6; z += 0.52)
+      deck(0.02, -0.43, 0.66, z, z + 0.45, "#c3c5b9");
+    function shadow(x, z, r) {
+      const [u, v] = project([x, 0, z]);
+      c.save();
+      c.translate(u, v);
+      c.scale(1, 0.39);
+      const shade = c.createRadialGradient(0, 0, 0, 0, 0, r);
+      shade.addColorStop(0, "#071c28ac");
+      shade.addColorStop(1, "#08162600");
+      c.fillStyle = shade;
+      c.fillRect(-r, -r, 2 * r, 2 * r);
+      c.restore();
+    }
+    // Stable branch positions in world space. Needles get cool shadows and sunlit tips.
+    function pine(x, z, h) {
+      shadow(x, z, h * 6);
+      line("#49372d", h * 0.83, [x, 0, z], [x, h * 0.9, z]);
+      for (let k = 0; k < 9; k++) {
+        const y = h * (0.18 + 0.085 * k),
+          r = h * (0.205 - 0.018 * k);
+        const top = [x, y + h * 0.28, z];
+        const ring = Array.from({ length: 16 }, (_, n) => {
+          const t = (n * Math.PI) / 8 + k * 0.81;
+          const radius = r * (1 + 0.13 * Math.cos(n * 13.8 + k));
+          return [
+            x + radius * Math.cos(t),
+            y + 0.08 * Math.sin(n * 4 + k),
+            z + radius * Math.sin(t),
+          ];
+        });
+        for (let n = 0; n < 16; n++) {
+          const p = ring[n],
+            q = ring[(n + 1) % 16];
+          if (project(p)[0] < project(q)[0]) continue;
+          const light =
+            25 +
+            k * 1.7 +
+            9 * Math.sin((n * Math.PI) / 8 + k * 0.81) +
+            4 * Math.sin(n * 12);
+          face(
+            thermal
+              ? "hsl(204 37% " + light * 0.66 + "%)"
+              : "hsl(154 34% " + light + "%)",
+            p,
+            q,
+            top,
+          );
+        }
+      }
+    }
+    shadow(0.6, 1.8, 100);
+    pine(-5.7, -3.9, 4.6);
+    pine(-5.85, -1.4, 3.25);
+    pine(2.9, -4.65, 4.65);
+    pine(5.25, -4.32, 5.6);
+    pine(5.89, -2.35, 3.42);
     // Siding and concrete plinth
     front(3, -4, 4, 0, 3, thermal ? "#375bac" : "#e2dbca");
     side(4, -3, 3, 0, 3, thermal ? "#20387a" : "#9dabae");
@@ -198,6 +262,57 @@ export function house(canvas) {
       }
       c.restore();
     }
+    pine(-5.64, 4.1, 2.7);
+    for (const x of [1.45, 2.28, 3.11, 3.91]) pine(x, 3.65, 0.94);
+    pine(5.83, 2.65, 2.04);
+    if (thermal) {
+      const base = document.createElement("canvas");
+      base.width = w;
+      base.height = canvas.height;
+      base.getContext("2d").drawImage(canvas, 0, 0);
+      flow = (now) => {
+        c.clearRect(0,0,400,288);
+        c.drawImage(base, 0, 0, 400, 288);
+        c.save();
+        c.globalCompositeOperation = "screen";
+        for (let i = 0; i < 9; i++) {
+          const x = -3.35 + i * 0.83,
+            z = 2.72 - 0.4 * Math.cos(i * 4);
+          const t = reduced.matches ? 0.56 : (now / 1750 + i * 0.37) % 1;
+          const height = 4.86 - layer * 3.31;
+          const point = (u) => [
+            x + 0.15 * Math.sin(8 * u + i * 3),
+            top + u * height,
+            z + 0.16 * Math.cos(i + u * 6),
+          ];
+          c.globalAlpha = heat * (1 - 0.79 * layer) * Math.sin(Math.PI * t);
+          for (let n = 0; n < 12; n++) {
+            const u = t - 0.015 * n;
+            if (u < 0.015) break;
+            line(
+              "rgba(255,141,42," + (0.94 - n * 0.073) + ")",
+              2.6 - n * 0.16,
+              point(u),
+              point(u - 0.015),
+            );
+          }
+          glow(point(t), 9, "#ff9425");
+          glow(point(t), 3, "#ffec9a");
+        }
+        c.restore();
+      };
+      flow(performance.now());
+    } else flow = null;
+  }
+  let flow = null,
+    last = 0;
+  function stream(now) {
+    if (!flow || reduced.matches) return;
+    if (now - last >= 40) {
+      flow(now);
+      last = now;
+    }
+    frame = requestAnimationFrame(stream);
   }
   function show(mode) {
     cancelAnimationFrame(frame);
@@ -210,6 +325,8 @@ export function house(canvas) {
       [lift, heat, layer] = from.map((v, i) => v + (to[i] - v) * t);
       draw();
       if (p < 1) frame = requestAnimationFrame(tick);
+      else if (mode > 1 && !reduced.matches)
+        frame = requestAnimationFrame(stream);
     }
     tick(start);
   }
