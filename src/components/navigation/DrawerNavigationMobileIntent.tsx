@@ -3,7 +3,7 @@
  */
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Phone, UserRound } from "lucide-react";
+import { Phone, UserRound, PackageCheck } from "lucide-react";
 import { PUBLIC_PHONE } from "@/config/publicContact";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import { useAuth } from "@/hooks/useAuth";
@@ -109,6 +109,15 @@ export default function DrawerNavigationMobileIntent({
             {lang === "en" ? "Call UNPRO" : "Appeler UNPRO"}
             <span className="ml-auto text-xs font-normal text-muted-foreground">{PUBLIC_PHONE.display}</span>
           </a>
+
+          <Link
+            to={lang === "en" ? "/suppliers" : "/fournisseurs"}
+            onClick={onClose}
+            className="mb-5 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
+          >
+            <PackageCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            {lang === "en" ? "Suppliers" : "Fournisseurs"}
+          </Link>
 
           {!isGuest ? (
             <>

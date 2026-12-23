@@ -124,6 +124,7 @@ const megaMenus: Record<string, MegaMenuConfig> = {
         title: "Plateforme", titleEn: "Platform",
         items: [
           { to: "/pricing", label: "Plans et tarifs", labelEn: "Plans & Pricing", icon: CreditCard },
+          { to: "/fournisseurs", label: "Fournisseurs", labelEn: "Suppliers", icon: Building, description: "Fiche, présence IA et partenariats", descriptionEn: "Listing, AI presence and partnerships" },
           { to: "/entrepreneurs/demo", label: "Démo", labelEn: "Demo", icon: Globe },
           { to: "/aide", label: "Centre d'aide", labelEn: "Help Center", icon: HelpCircle },
           { to: "/entrepreneurs/ambassadeur", label: "Programme ambassadeur", labelEn: "Ambassador Program", icon: Users },

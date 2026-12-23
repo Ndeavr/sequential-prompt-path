@@ -30,7 +30,7 @@ const RESOURCE_LINKS: FooterLink[] = [
   { label: "Prévisions · Climat et températures", to: "/previsions" },
   { label: "Journal", to: "/journal" },
   { label: "FAQ", to: "/faq" },
-  { label: "Partenariats fournisseurs", to: "/partenariats-fournisseurs" },
+  { label: "Partenariats fournisseurs", to: "/fournisseurs" },
 ];
 
 const TRUST_LINKS: FooterLink[] = [
