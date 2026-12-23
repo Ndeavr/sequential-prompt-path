@@ -693,6 +693,8 @@ const PageMonCompte = lazyWithRetry(() => import("@/pages/PageMonCompte"));
 const HomeownerAppointments = lazyWithRetry(() => import("@/pages/dashboard/HomeownerAppointments"));
 const BookingPage = lazyWithRetry(() => import("@/pages/dashboard/BookingPage"));
 const DocumentUploadPage = lazyWithRetry(() => import("@/pages/dashboard/DocumentUploadPage"));
+const SendDocuments = lazyWithRetry(() => import("@/pages/documents/DocumentDeliveryPages").then(m => ({ default: m.SendDocuments })));
+const ReceivedDocuments = lazyWithRetry(() => import("@/pages/documents/DocumentDeliveryPages").then(m => ({ default: m.ReceivedDocuments })));
 const ProjectNewPage = lazyWithRetry(() => import("@/pages/dashboard/ProjectNewPage"));
 const ProjectWaitingPage = lazyWithRetry(() => import("@/pages/dashboard/ProjectWaitingPage"));
 const SyndicateDashboard = lazyWithRetry(() => import("@/pages/dashboard/SyndicateDashboard"));
@@ -1579,6 +1581,9 @@ export const AppRouter = () => (
         <Route path="/dashboard/appointments" element={<ProtectedRoute requiredRole="homeowner"><HomeownerAppointments /></ProtectedRoute>} />
         <Route path="/dashboard/book/:id" element={<ProtectedRoute requiredRole="homeowner"><BookingPage /></ProtectedRoute>} />
         <Route path="/dashboard/documents/upload" element={<ProtectedRoute requiredRole="homeowner"><DocumentUploadPage /></ProtectedRoute>} />
+        <Route path="/documents-recus" element={<ProtectedRoute anyRole><Suspense fallback={<LazyFallback />}><ReceivedDocuments /></Suspense></ProtectedRoute>} />
+        <Route path="/documents-recus/:id" element={<ProtectedRoute anyRole><Suspense fallback={<LazyFallback />}><ReceivedDocuments /></Suspense></ProtectedRoute>} />
+        <Route path="/admin/documents/transmettre" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><SendDocuments /></Suspense></AdminProtectedRoute>} />
         <Route path="/dashboard/projects/new" element={<ProtectedRoute requiredRole="homeowner"><ProjectNewPage /></ProtectedRoute>} />
         <Route path="/dashboard/projects/:projectId/matches" element={<ProtectedRoute requiredRole="homeowner"><ProjectMatchesPage /></ProtectedRoute>} />
         <Route path="/dashboard/projects/:projectId/waiting" element={<ProtectedRoute requiredRole="homeowner"><ProjectWaitingPage /></ProtectedRoute>} />
