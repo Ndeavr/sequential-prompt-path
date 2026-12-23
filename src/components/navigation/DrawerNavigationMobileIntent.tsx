@@ -118,6 +118,14 @@ export default function DrawerNavigationMobileIntent({
             <PackageCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             {lang === "en" ? "Suppliers" : "Fournisseurs"}
           </Link>
+          <Link
+            to={lang === "en" ? "/chartered-appraisers" : "/evaluateurs"}
+            onClick={onClose}
+            className="mb-5 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
+          >
+            <PackageCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            {lang === "en" ? "Appraisers" : "Évaluateurs"}
+          </Link>
 
           {!isGuest ? (
             <>
