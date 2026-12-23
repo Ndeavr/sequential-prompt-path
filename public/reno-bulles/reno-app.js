@@ -472,7 +472,7 @@ function renderTrail() {
   link.id = 'atticMeasureLink';
   link.href = '/subventions/renoclimat#isr';
   link.target = '_top';
-  link.textContent = 'Mesurer mon entretoit avec Clara →';
+  link.textContent = 'Visiter la maison 3D avec Clara →';
   get('answerTrail').after(link);
  }
  get('answerTrail').replaceChildren(...answerTrail.map((label,index)=>{

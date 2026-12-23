@@ -1,0 +1,150 @@
+#isrTour {
+  background: radial-gradient(
+    ellipse at 50% 32%,
+    #294863,
+    #101e30 53%,
+    #09121e
+  );
+  border: 1px solid #536679;
+  border-radius: 26px;
+  width: min(94vw, 460px);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 18px;
+  color: #f6fafc;
+  font:
+    16px/1.42 system-ui,
+    sans-serif;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 100px #0008;
+}
+#isrTour::backdrop {
+  background: #020812dc;
+  backdrop-filter: blur(7px);
+}
+body:has(#isrTour[open]) {
+  overflow: hidden;
+}
+#isrTour [hidden],
+#atticGuide[hidden],
+#isrMeasure[hidden] {
+  display: none !important;
+}
+#isrTour .tourHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#isrTour small {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #8de2d0;
+  font-weight: 750;
+}
+#isrTour h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 3px 0;
+  letter-spacing: -0.04em;
+}
+#isrTour button,
+#isrTour a {
+  cursor: pointer;
+  min-height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: #ffffff0e;
+  color: #fff;
+  font: 650 15px system-ui;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  text-decoration: none;
+  text-align: center;
+}
+#isrTour #tourClose {
+  width: 44px;
+  border-radius: 50%;
+  font-size: 25px;
+}
+#isrTour canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400/288;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#isrTour .hint {
+  font-size: 12px;
+  color: #c4d3df;
+  text-align: center;
+  margin: 0 0 14px;
+}
+#isrTour .modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #050e1a80;
+  padding: 4px;
+  border-radius: 17px;
+}
+#isrTour .modes button {
+  font-size: clamp(12px, 3.4vw, 15px);
+  background: none;
+}
+#isrTour .modes [aria-pressed="true"] {
+  background: #c4f7ea;
+  color: #12332e;
+}
+#isrTour .claraCopy {
+  padding: 15px 3px;
+  font-size: 15px;
+  min-height: 140px;
+}
+#isrTour .claraCopy p {
+  margin: 5px 0 0;
+}
+#isrTour strong {
+  color: #8de2d0;
+}
+#isrTour #tourNext {
+  width: 100%;
+  background: #8fe6ce;
+  color: #0a2c2c;
+  min-height: 49px;
+}
+#isrTour a {
+  margin-top: 8px;
+}
+#isrTour[data-mode="3"] #tourNext {
+  background: transparent;
+  color: #d4e0e8;
+}
+#isrTour[data-mode="3"] a {
+  background: #8fe6ce;
+  color: #0a2c2c;
+}
+#atticGuide,
+#atticMeasureLink,
+#isrMeasure {
+  display: block;
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  margin: 12px auto;
+  padding: 13px 18px;
+  background: #c4f7ea;
+  color: #12332e;
+  border-radius: 24px;
+  font: 650 15px system-ui;
+  text-align: center;
+  text-decoration: none;
+}
+#isrPreview[hidden] {
+  display: none !important;
+}
+#isrPreview {
+  margin-bottom: 12px;
+  white-space: normal;
+}
