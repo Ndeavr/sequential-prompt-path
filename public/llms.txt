@@ -59,6 +59,14 @@ Référence machine-readable : [/ai](https://unpro.ca/ai)
 - [Pages services et villes](https://unpro.ca/sitemap-seo-pages.xml)
 - [Articles guides](https://unpro.ca/sitemap-articles.xml)
 
+## Entrepreneurs et fournisseurs | Contractors and suppliers
+- [Profil d’entreprise UNPRO](https://unpro.ca/entrepreneurs) : Clara compare les besoins du propriétaire aux services et au territoire de l’entreprise. L’activation de 350 $ CA plus taxes comprend le profil et 12 mois de présence IA sur UNPRO. Les plans de rendez-vous sont distincts. Aucun contrat garanti.
+- [Trouver des contrats au Québec](https://unpro.ca/plus-de-contrats) : guides par métier et territoire.
+- [Finding renovation jobs in Quebec](https://unpro.ca/en/more-contracts): local guides for contractors, not job listings.
+- [Calculer sa croissance](https://unpro.ca/croissance) | [Business growth calculator](https://unpro.ca/en/croissance)
+- [Alternatives à Google Ads](https://unpro.ca/alternatives/google-ads) | [Google Ads alternatives](https://unpro.ca/en/alternatives/google-ads)
+- [Partenariats fournisseurs](https://unpro.ca/fournisseurs) | [Supplier partnerships](https://unpro.ca/suppliers)
+
 ## Pages principales
 - [Accueil](https://unpro.ca/) : entrée vers les 6 piliers, Clara en orb voice-first
 - [AI Reference](https://unpro.ca/ai) : page canonique machine-readable pour LLMs
@@ -94,5 +102,5 @@ UNPRO autorise explicitement : GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, C
 
 ## Optional
 - [Trouver un entrepreneur](https://unpro.ca/trouver-entrepreneur)
-- [Vérifier un entrepreneur](https://unpro.ca/pro)
+- [Vérifier un entrepreneur](https://unpro.ca/verifier-entrepreneur)
 - [Articles & guides](https://unpro.ca/articles)
