@@ -313,6 +313,7 @@ const PageAdminCriticalPathAudit = lazyWithRetry(() => import("@/pages/admin/Pag
 const AdminUIHealthMonitor = lazyWithRetry(() => import("@/pages/admin/AdminUIHealthMonitor"));
 const Search = lazyWithRetry(() => import("@/pages/Search"));
 const ContractorProfile = lazyWithRetry(() => import("@/pages/ContractorProfile"));
+const Appraisers = lazyWithRetry(() => import("@/pages/Appraisers"));
 const RenoBullesProfile = lazyWithRetry(() => import("@/pages/RenoBullesProfile"));
 const Login = lazyWithRetry(() => import("@/pages/Login"));
 const Signup = lazyWithRetry(() => import("@/pages/Signup"));
@@ -996,6 +997,8 @@ export const AppRouter = () => (
         <Route path="/croissance" element={<PageCroissance />} />
         <Route path="/en/croissance" element={<PageCroissance />} />
         {["/alternatives/:guide", "/en/alternatives/:guide"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageAdAlternative /></Suspense>} />)}
+        <Route path="/evaluateurs/:section?" element={<Appraisers />} />
+        <Route path="/chartered-appraisers/:section?" element={<Appraisers />} />
         <Route path="/reno-bulles" element={<RenoBulles />} />
         <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}
