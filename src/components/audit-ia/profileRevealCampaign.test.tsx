@@ -2,9 +2,11 @@ import { useState } from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { downloadProfileRevealCopy } from "./profileRevealCopy";
 import { ProfileRevealCampaign } from "./ProfileRevealCampaign";
 import { PROFILE_REVEAL_PATH, profileRevealHeadline, EMPTY_SCOPE, revealPublicDetails } from "./profileRevealCampaignModel";
 
+vi.mock("./profileRevealCopy", () => ({ downloadProfileRevealCopy: vi.fn() }));
 afterEach(cleanup);
 function renderForm(onSubmit = vi.fn()) {
   function Harness() {
@@ -62,6 +64,16 @@ describe("Facebook profile reveal landing", () => {
     expect(screen.getByText("Licence RBQ retrouvée")).toBeInTheDocument();
     expect(screen.queryByText("Licence RBQ vérifiée")).not.toBeInTheDocument();
     expect(screen.queryByText(/CONTACT_PRIVATE|EMAIL_PRIVATE|INTERNAL_SCORE|Marché demandé/)).not.toBeInTheDocument();
+  });
+
+  it("downloads the visible preview on explicit request without claiming or paying", () => {
+    const claim = vi.fn();
+    const copy = vi.fn();
+    render(<MemoryRouter><ProfileRevealCampaign variant="a" name="Entreprise Démo" onNameChange={() => {}} scope={{ service: "Peinture intérieure", other: "", city: "Laval" }} onScopeChange={() => {}} onSubmit={() => {}} busy={false} error={null} result={{ name: "Entreprise Démo", matched: true, trade: "Peinture", city: "Laval" }} onClaim={claim} onCopy={copy} onRestart={() => {}} claiming={false} claimError={null} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Télécharger une copie gratuite" }));
+    expect(downloadProfileRevealCopy).toHaveBeenCalledWith(expect.objectContaining({ name: "Entreprise Démo", matched: true, city: "Laval" }));
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(claim).not.toHaveBeenCalled();
   });
 
   it("does not invent a rating or display an unsafe website when the data is incomplete", () => {
