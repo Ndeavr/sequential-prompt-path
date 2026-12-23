@@ -72,6 +72,12 @@ function serviceHint(company: Company): string {
 function serviceVisible(visible: string, service: string): boolean {
   const normalized = norm(visible);
   const declared = norm(service);
+  // Imports may declare the French service label while the same service is
+  // advertised as "nettoyage des conduits" on the official website. Require
+  // the actual cleaning phrase, not a bare reference to ventilation.
+  if (declared === "nettoyage de conduits") {
+    return /\b(?:nettoyage\s+(?:(?:de|des|du)\s+)?conduits?|nettoyage\s+(?:(?:de|des|du)\s+)?(?:secheuse|echangeurs?\s+d[’']air)|(?:air\s+)?duct\s+cleaning|cleaning\s+(?:of\s+)?(?:air\s+)?ducts?)\b/.test(normalized);
+  }
   const aliases: Record<string, RegExp> = {
     "nettoyage-conduits": /conduits|ducts|dryer|secheuse/,
     "lavage-de-vitres": /vitres|windows|fenetres/,

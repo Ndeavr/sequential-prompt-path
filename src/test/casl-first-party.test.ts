@@ -52,6 +52,19 @@ describe("first-party mechanical observations, never consent", () => {
     expect(r.status).toBe("machine_verified");
     expect(r.legal_consent_established).toBe(false);
   });
+  it.each(["Nettoyage de conduits", "nettoyage-conduits"])("matches a real French cleaning phrase for %s without consent", async trade => {
+    const doc = html.replace("Service de toiture", "Nettoyage des conduits de ventilation");
+    const d = io({ fetch: async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : doc, { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } }) });
+    const result = await observeFirstParty(evidence, { ...company, category_primary: trade }, d);
+    expect(result.status).toBe("machine_verified");
+    expect(result.legal_consent_established).toBe(false);
+  });
+  it("does not infer duct cleaning from a generic ventilation mention", async () => {
+    const doc = html.replace("Service de toiture", "Installation de conduits de ventilation");
+    const d = io({ fetch: async (u: any) => new Response(String(u).endsWith("robots.txt") ? "" : doc, { headers: { "content-type": String(u).endsWith("robots.txt") ? "text/plain" : "text/html" } }) });
+    const result = await observeFirstParty(evidence, { ...company, category_primary: "Nettoyage de conduits" }, d);
+    expect(result.reason).toBe("company_or_service_ambiguous");
+  });
   it("volume limit stays pending", async () => { expect((await observeFirstParty(evidence, company, io({ fetch: async () => new Response("a".repeat(POLICY.maxBytes + 1), { headers: { "content-type": "text/plain" } }) }))).reason).toBe("volume_limit"); });
   it("refuses an unpinned transport even when DNS looks public (rebinding guard)", async () => {
     const d = io();
