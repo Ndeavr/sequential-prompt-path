@@ -19,6 +19,7 @@ vi.mock("@/components/pro-dashboard/ProActivationCompact", () => ({ default: () 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ count: 1 }) }) }) }) },
 }));
+vi.mock("@/pages/AlignmentInvite", () => ({ AlignmentInvite: () => <div data-testid="alignment-invite" /> }));
 import ProDashboard from "@/pages/pro/ProDashboard";
 
 const renderDash = (p: any) => {

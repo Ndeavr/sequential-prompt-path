@@ -1,3 +1,4 @@
+import { ConversationPreference } from "./AlignmentQuestionnairePage";
 import { PaintingQuickStart } from "./PaintingQuickStart";
 /**
  * PageHomeAlexConversationalLite — V9: Live AI + Inline Voice + Mute + Transcription
@@ -484,6 +485,7 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
           aria-label="Conseils Clara pour entrepreneurs"
         >
           <PanelContractorAdvisorAlex surface="chat" hideOpenChatCta />
+          {user && <ConversationPreference pro />}
         </div>
       </LayoutAlexCinematicShell>
     );
@@ -526,6 +528,7 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
             ))}
           </AnimatePresence>
 
+          {user && !modeLoading && !isContractorMode && <ConversationPreference />}
           {isThinking && <LoaderAlexThinking label={thinkingLabel} />}
 
           {/* Voice listening indicator */}
@@ -589,4 +592,3 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
     </LayoutAlexCinematicShell>
   );
 }
-
