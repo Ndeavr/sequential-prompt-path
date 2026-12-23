@@ -1,3 +1,4 @@
+import { AlignmentInvite } from "@/pages/AlignmentInvite";
 import ContractorAffiliateTeaser from "@/components/contractor/ContractorAffiliateTeaser";
 /**
  * UNPRO — Dashboard Entrepreneur v2
@@ -56,6 +57,7 @@ const ProDashboard = () => {
           </h1>
         </div>
 
+        {profile?.id && <AlignmentInvite contractor={profile.id} />}
         {profile?.id && <ProfilePhonePreview profile={profile} />}
         <GoldPanel contractorId={profile?.id} slug={profile?.slug} name={profile?.business_name} />
         <section className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-2" aria-label="Recycler un lead">
