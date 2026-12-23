@@ -1,3 +1,4 @@
+import AtticMeasure from "@/components/calculators/AtticMeasure";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
@@ -69,4 +70,16 @@ describe("private address and consumed handoff", () => {
     expect(mocks.clara.mock.lastCall?.[0]).toMatchObject({ grantHandoff: { projectContext: { area: 2858, current_r: 45, target_r: 65, added_r: 20, preferred_material: "unknown", address_confirmed: true, homeowner_property_address: { address: address.raw, city: "Testville" } } } });
   });
   it("reads known address using only the current authenticated user", async () => { mocks.known.mockResolvedValue(address); render(<DialogHarness />); await waitFor(() => expect(mocks.known).toHaveBeenCalledWith("synthetic-user")); expect(mocks.preview).not.toHaveBeenCalled(); });
+});
+it("applies a pasted assessment with exclusions only after explicit confirmation", () => {
+  const apply = vi.fn();
+  render(<AtticMeasure fr apply={apply} />);
+  fireEvent.click(screen.getByText("Utiliser mon rôle d’évaluation"));
+  fireEvent.paste(screen.getByPlaceholderText(/Coller ici/), {
+    clipboardData: { getData: () => "Aire d’étages : 200 m²\nNombre d’étages : 2" },
+  });
+  fireEvent.change(screen.getByLabelText(/Garage, débords/), {target:{value:"100"}});
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Utiliser 976 pi²"));
+  expect(apply).toHaveBeenCalledWith(976, "roll");
 });

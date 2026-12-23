@@ -6,7 +6,7 @@ import type { VerifiedAddress } from "@/types/address";
 const PREFIX = "unpro:clara:attic:";
 const material = z.enum([...ATTIC_MATERIALS.map(m => m.id), "unknown", "mixed", "vermiculite", "foil", "other"]);
 const short = z.string().max(60);
-const draftSchema = z.object({ area: short, currentR: short, targetR: short, dwelling: z.enum(["house", "multi"]),
+const draftSchema = z.object({ areaMethod: z.enum(["satellite", "roll"]).optional(), area: short, currentR: short, targetR: short, dwelling: z.enum(["house", "multi"]),
   currentMaterial: material, thickness: short, thicknessUnit: z.enum(["in", "cm"]), currentRSource: z.enum(["entered", "estimated"]),
   preferredMaterial: material, cost: short, illustration: z.boolean() });
 const addressSchema = z.discriminatedUnion("verified", [

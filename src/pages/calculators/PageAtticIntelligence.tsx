@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import MainLayout from "@/layouts/MainLayout";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useAuthSession } from "@/stores/authSessionStore";
+import AtticMeasure from "@/components/calculators/AtticMeasure";
 import AtticCalculator from "@/components/calculators/AtticCalculator";
 import AtticMatchingDialog from "@/components/calculators/AtticMatchingDialog";
 import { ATTIC_MATERIALS, ATTIC_SOURCES, DEFAULT_ATTIC_DRAFT, type AtticLanguage } from "@/lib/atticIntelligence";
@@ -11,7 +12,7 @@ import { atticScope, readAtticSession, writeAtticSession, type AtticSessionDraft
 import { ATTIC_OG_IMAGE, ATTIC_ROUTES, atticGuide, atticSchema, type AtticGuideKind } from "@/data/atticGuides";
 
 export default function PageAtticIntelligence() {
-  const { pathname } = useLocation(); const navigate = useNavigate();
+  const { pathname, hash } = useLocation(); const navigate = useNavigate();
   const lang: AtticLanguage = pathname.startsWith("/en/") ? "en" : "fr";
   const kind = (Object.entries(ATTIC_ROUTES).find(([, paths]) => paths[lang] === pathname)?.[0] ?? "grant") as AtticGuideKind;
   const c = atticGuide(kind, lang); const fr = lang === "fr"; const t = (f: string, e: string) => fr ? f : e;
@@ -34,6 +35,11 @@ export default function PageAtticIntelligence() {
   const update = (next: AtticSessionDraft) => { setState(next); writeAtticSession(scope, next); };
   const url = `https://unpro.ca${ATTIC_ROUTES[kind][lang]}`;
   const reset = () => update({ ...readAtticSession(`new:${crypto.randomUUID()}`), draft: { ...DEFAULT_ATTIC_DRAFT } });
+  const isr = kind === "grant" && hash === "#isr";
+  useEffect(() => {
+    if (isr && !loading) document.getElementById("isr")?.scrollIntoView?.({block:"center"});
+  }, [isr, loading]);
+  const draft = isr && state.draft.illustration ? { ...DEFAULT_ATTIC_DRAFT, illustration: false, area: "", currentR: "", preferredMaterial: "fiberglass-blown" as const } : state.draft;
   return <MainLayout hideMemorySection><div className="home-light bg-background text-foreground min-h-screen">
     <Helmet><html lang={fr ? "fr-CA" : "en-CA"} /><title>{c.title}</title><meta name="description" content={c.description} /><meta name="robots" content="index,follow" />
       <link rel="canonical" href={url} /><link rel="alternate" hrefLang="fr-CA" href={`https://unpro.ca${ATTIC_ROUTES[kind].fr}`} /><link rel="alternate" hrefLang="en-CA" href={`https://unpro.ca${ATTIC_ROUTES[kind].en}`} /><link rel="alternate" hrefLang="x-default" href={`https://unpro.ca${ATTIC_ROUTES[kind].fr}`} />
@@ -47,7 +53,16 @@ export default function PageAtticIntelligence() {
         <Link className="ml-auto underline" to={ATTIC_ROUTES[kind][fr ? "en" : "fr"]}>{fr ? "English" : "Français"}</Link>
       </nav>
       <header className="space-y-4"><p className="text-sm font-medium text-muted-foreground">UNPRO · {t("Intelligence résidentielle · Québec", "Home intelligence · Québec")}</p><h1 className="text-3xl sm:text-4xl font-semibold leading-tight">{c.h1}</h1><p className="text-lg leading-relaxed max-w-3xl">{c.intro}</p><p className="text-sm text-muted-foreground">{t("Révision : 28 novembre 2026", "Reviewed November 28, 2026")}</p></header>
-      {kind === "grant" && <AtticCalculator draft={state.draft} lang={lang} onChange={draft => update({ ...state, draft, confirmed: false, handoffId: crypto.randomUUID() })} onFind={() => update({ ...state, searching: true })} onReset={reset} />}
+      {isr && <p className="py-3"><Link className="underline" to="/book/isolation-solution-royal">{t("Valeur R inconnue ? Demander une inspection avec Isolation Solution Royal", "Unsure about R-value? Request an inspection with Isolation Solution Royal")}</Link></p>}
+      {kind === "grant" && <AtticMeasure key={scope} fr={fr} apply={(area, areaMethod) => {
+        update({ ...state, confirmed: false, handoffId: crypto.randomUUID(), draft: {
+          ...draft, illustration: false, area: String(area), areaMethod,
+          currentR: draft.illustration ? "" : draft.currentR,
+          preferredMaterial: draft.illustration ? "fiberglass-blown" : draft.preferredMaterial,
+        } });
+        document.getElementById("attic-calculator")?.scrollIntoView?.();
+      }} />}
+      {kind === "grant" && <AtticCalculator draft={draft} lang={lang} onChange={draft => update({ ...state, draft, confirmed: false, handoffId: crypto.randomUUID() })} onFind={() => update({ ...state, searching: true })} onReset={reset} />}
       <article className="space-y-8">{c.sections.map(s => <section key={s.heading} className="space-y-3"><h2 className="text-2xl font-semibold">{s.heading}</h2><p className="leading-relaxed">{s.text}</p></section>)}</article>
       {kind !== "grant" && <p><Link className="font-semibold underline underline-offset-4" to={ATTIC_ROUTES.grant[lang]}>{t("Calculer mon projet et poursuivre avec Clara", "Calculate my project and continue with Clara")}</Link></p>}
       {(kind === "materials" || kind === "r") && <section className="space-y-4"><h2 className="text-2xl font-semibold">{t("Valeurs représentatives par pouce", "Representative R-values per inch")}</h2><p>{t("Moyennes et plages du tableau 3-1; ni valeur vérifiée sur place, ni prescription de chantier.", "Table 3-1 averages and ranges; neither on-site verification nor installation specifications.")}</p>
