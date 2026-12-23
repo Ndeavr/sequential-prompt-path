@@ -47,13 +47,13 @@ export default function PagePartenariatsFournisseurs() {
       cta: t('Demander la présence enrichie', 'Request enhanced presence') },
     { key: 'partnership', title: t('Partenariat et échange de références', 'Partnership and referral exchange'), price: t('Sur entente', 'By agreement'),
       lead: t('Une relation réciproque, convenue par écrit.', 'A reciprocal relationship, agreed in writing.'),
-      points: [t('Vous présentez UNPRO à vos entrepreneurs et à vos clients', 'You introduce UNPRO to your contractors and customers'), t('UNPRO présente votre offre aux entrepreneurs et aux propriétaires pour qui elle est pertinente', 'UNPRO presents your offer to the contractors and homeowners it is relevant to'), t('Chaque référence est consentie, suivie et attribuée', 'Every referral is consented to, tracked and attributed')],
+      points: [t('Vous présentez UNPRO à vos entrepreneurs et à vos clients', 'You introduce UNPRO to your contractors and customers'), t('UNPRO présente votre offre aux entrepreneurs et aux propriétaires pour qui elle est pertinente', 'UNPRO presents your offer to the contractors and homeowners it is relevant to'), t('Nous convenons ensemble des modalités de suivi, avec le consentement des personnes concernées', 'We agree on how to track referrals with the consent of those involved')],
       fine: t('Modalités définies ensemble. Aucun volume ni recommandation automatique.', 'Terms defined together. No guaranteed volume or automatic endorsement.'),
       cta: t('Discuter d’un partenariat', 'Discuss a partnership') },
   ];
   const optionLabels: [SupplierOption, string][] = [
     ['referrals', t('Ouvert aux échanges de références', 'Open to referral exchanges')],
-    ['affiliate', t('Intéressé par le programme d’affiliation', 'Interested in the affiliate program')],
+    ['affiliate', t('Je possède un programme d’affiliation', 'I have an affiliate program')],
     ['member_benefit', t('Offrir un avantage exclusif aux membres UNPRO', 'Offer an exclusive benefit to UNPRO members')],
     ['distributor', t('Devenir distributeur des services UNPRO', 'Become a distributor of UNPRO services')],
   ];
