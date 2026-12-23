@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 /**
  * useLiveVoice — ElevenLabs Conversational AI voice hook.
  * V7: Aggressive reinitialize, French-only opening, honest speaking state.
@@ -222,6 +223,28 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
   }, [sendAgentContext]);
 
   const conversation = useConversation({
+    clientTools: {
+      clara_open_path: async ({ path }: { path?: unknown } = {}) => {
+        const en = activeLanguageRef.current === "en-CA";
+        if (path !== "contractor" && path !== "homeowner") return "invalid_path";
+        const pro = path === "contractor";
+        const target = pro ? "/entrepreneurs/activation-350" : "/conversation";
+        if (window.location.pathname === target) return "already_on_page";
+        const url = new URL(target, window.location.origin);
+        url.searchParams.set("lang", en ? "en" : "fr");
+        if (!pro) url.searchParams.set("ab", "clara");
+        toast(pro ? (en ? "Review your activation" : "Voir votre offre d’activation")
+                  : (en ? "Continue your project" : "Poursuivre votre projet"), {
+          id: "clara-continue",
+          duration: 30000,
+          action: {
+            label: en ? "Continue" : "Continuer",
+            onClick: () => window.location.assign(url.href),
+          },
+        });
+        return "button_requested";
+      },
+    },
     preferHeadphonesForIosDevices: true,
     connectionDelay: { android: 3000, ios: 300, default: 0 },
     onConnect: () => {
