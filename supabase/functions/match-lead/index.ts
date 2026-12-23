@@ -8,6 +8,7 @@ import { ADDRESS_FIELD_MASK, effectiveTerritoryRules, needsAddressDetail, pickAd
 import { projectSizeFit, readDeclaredSizes, type DeclaredSize } from "../_shared/projectSizeFit.ts";
 import { placesSearchTextRaw } from "../_shared/googleMapsConnector.ts";
 import { atticMaterialSupported, atticServiceSupported, validateAtticPreview } from "../_shared/atticMatchPreview.ts";
+import { rankPreferences, nonProduction } from "../_shared/profileAlignment.ts";
 import { validateRenoPreview, resolveRenoCandidates } from "../_shared/renoMatchPreview.ts";
 
 const atticPreviewWindows = new Map<string, { count: number; until: number }>();
@@ -333,7 +334,7 @@ Deno.serve(async (req) => {
       .not("rbq_verified_at", "is", null);
     const poolRaw = assertQueryOk<any[]>("contractors_pool_read", poolRes);
 
-    let contractors = (poolRaw ?? []).filter((c: any) => rbqGatePasses(c));
+    let contractors = (poolRaw ?? []).filter((c: any) => rbqGatePasses(c) && !nonProduction(c));
 
     // Preuve plus forte : une licence explicitement invalide exclut le pro.
     if (contractors.length > 0) {
@@ -627,6 +628,32 @@ Deno.serve(async (req) => {
       // catégorie canonique + territoire déjà exigés : score résiduel requis
       .filter((m) => m.score >= 50)
       .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+
+    // Use the verified property owner on preview and the stored owner on final matching.
+    // Never accept a user or a preference vector from the request body.
+    const preferenceOwner = preview ? callerId : ownerId;
+    if (preferenceOwner && scored.length && !nonProduction(lead) &&
+        !nonProduction(typedLead.payload) && !nonProduction(preview) &&
+        !nonProduction({email:authData.user.email}) && !nonProduction(authData.user.user_metadata) && !nonProduction(authData.user.app_metadata)) {
+      try {
+        const preferences = () => supabase.from("profile_alignment_answers")
+          .select("question_id,contractor_id,answer_code,alignment_questions!inner(is_active)")
+          .eq("alignment_questions.is_active",true).eq("source","questionnaire")
+          .is("property_id",null).in("answer_code",["A","B","C"]).order("updated_at");
+        const {data:mine,error} = await preferences().eq("user_id",preferenceOwner).is("contractor_id",null);
+        if(!error && mine?.length){
+          const replies: {contractor_id:string|null;question_id:string;answer_code:string}[]=[];
+          for(let i=0;i<scored.length;i+=30){
+            const {data,error:readError} = await preferences().is("user_id",null)
+              .in("contractor_id",scored.slice(i,i+30).map(c=>c.id))
+              .in("question_id",mine.map(a=>a.question_id));
+            if(readError)throw readError;
+            replies.push(...(data??[]));
+          }
+          scored=rankPreferences(scored,mine,replies);
+        }
+      } catch { console.warn("Optional profile alignment unavailable"); }
+    }
 
     if (renoPreview) {
       const resolved = resolveRenoCandidates(scored, compatRules ?? [], renoPreview.project.financingPreference);

@@ -1,3 +1,4 @@
+import { nonProduction } from '../../supabase/functions/_shared/profileAlignment';
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,21 +8,35 @@ import { useAlignmentQuestions } from '@/hooks/useMatchingEngine';
 import { supabase } from '@/integrations/supabase/client';
 import { ClaraPreferences } from './ClaraPreferences';
 
+function excluded(user:{email?:string;app_metadata?:unknown;user_metadata?:unknown}){
+  return nonProduction({email:user.email}) || nonProduction(user.app_metadata) || nonProduction(user.user_metadata)
+    || /^(1|true|yes)$/i.test(new URLSearchParams(window.location.search).get("test")??"");
+}
 const english = () => document.documentElement.lang.startsWith('en');
 export default function AlignmentQuestionnairePage() {
   const {pathname} = useLocation();
   const {user} = useAuth();
   if (!user) return null;
+  if (excluded(user)) return <p>{english()?'Preference saving is disabled for internal and test sessions.':'Les préférences ne sont pas enregistrées en mode interne ou test.'}</p>;
   return pathname.startsWith('/pro/') ? <Professional key={user.id} user={user.id}/> :
     <Session key={user.id} user={user.id} contractor={null}/>;
 }
 
-function Professional({user}:{user:string}) {
+export function ConversationPreference({pro=false}:{pro?:boolean}){
+  const {user}=useAuth();
+  const [dismissed,hide]=React.useState(false);
+  if(!user||excluded(user)||dismissed)return null;
+  const close=()=>hide(true);
+  return pro?<Professional key={user.id} user={user.id} onClose={close}/>:
+    <Session key={user.id} user={user.id} contractor={null} onClose={close}/>;
+}
+
+function Professional({user,onClose}:{user:string;onClose?:()=>void}) {
   const profile = useContractorProfile();
-  if (profile.isLoading) return <p>Clara…</p>;
-  if (!profile.data?.id || profile.data.user_id !== user)
-    return <a href="/pro">{english()?'Return to your professional profile':'Retour à votre profil professionnel'}</a>;
-  return <Session key={profile.data.id} user={user} contractor={profile.data.id}/>;
+  if (profile.isLoading) return onClose?null:<p>Clara…</p>;
+  if (!profile.data?.id || profile.data.user_id !== user || nonProduction(profile.data))
+    return onClose?null:<a href="/pro">{english()?'Return to your professional profile':'Retour à votre profil professionnel'}</a>;
+  return <Session key={profile.data.id} user={user} contractor={profile.data.id} onClose={onClose}/>;
 }
 
 // The table has a primary key on id only. Concurrent first answers use the same
@@ -35,7 +50,7 @@ async function answerId(scope:string,question:string) {
   return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
 }
 
-function Session({user,contractor}:{user:string;contractor:string|null}) {
+function Session({user,contractor,onClose}:{user:string;contractor:string|null;onClose?:()=>void}) {
   const navigate=useNavigate();
   const cache=useQueryClient();
   const catalog=useAlignmentQuestions();
@@ -45,7 +60,7 @@ function Session({user,contractor}:{user:string;contractor:string|null}) {
     queryKey:key,
     queryFn:async()=>{
       const query=supabase.from('profile_alignment_answers')
-        .select('id,user_id,question_id,answer_code,updated_at').is('property_id',null);
+        .select('id,user_id,question_id,answer_code,updated_at').is('property_id',null).eq('source','questionnaire').in('answer_code',['A','B','C']);
       const scoped=contractor?query.eq('contractor_id',contractor):
         query.eq('user_id',user).is('contractor_id',null);
       const {data,error}=await scoped.order('updated_at',{ascending:true});
@@ -55,10 +70,10 @@ function Session({user,contractor}:{user:string;contractor:string|null}) {
     refetchOnMount:'always',
     refetchOnWindowFocus:false,
   });
-  if(catalog.isLoading||saved.isLoading||saved.isFetching&&!saved.isFetchedAfterMount)return <p>Clara…</p>;
+  if(catalog.isLoading||saved.isLoading||saved.isFetching&&!saved.isFetchedAfterMount)return onClose?null:<p>Clara…</p>;
   if(!saved.data||saved.isError||catalog.isError||catalog.data?.length!==25 ||
     catalog.data.some(q=>!Array.isArray(q.answer_options)||!q.answer_options.length))
-    return <button onClick={()=>{void catalog.refetch();void saved.refetch()}}>{english()?'Could not load preferences. Retry':'Préférences indisponibles. Réessayer'}</button>;
+    return onClose?null:<button onClick={()=>{void catalog.refetch();void saved.refetch()}}>{english()?'Could not load preferences. Retry':'Préférences indisponibles. Réessayer'}</button>;
   const rows=saved.data;
   async function save(id:string,answer:string){
     const rowId=rows[id]?.id??await answerId(scope,id);
@@ -72,9 +87,9 @@ function Session({user,contractor}:{user:string;contractor:string|null}) {
     void cache.invalidateQueries({queryKey:["alignment-progress",user,contractor]});
     void cache.invalidateQueries({queryKey:contractor?['contractor-alignment-answers',contractor]:['my-alignment-answers',user]});
   }
-  return <ClaraPreferences
+  return <ClaraPreferences single={!!onClose}
     questions={catalog.data as unknown as React.ComponentProps<typeof ClaraPreferences>['questions']}
     initial={Object.fromEntries(Object.values(rows).map(r=>[r.question_id,r.answer_code]))}
     pro={!!contractor} english={english()} save={save}
-    close={()=>navigate(contractor?'/pro':'/dashboard')}/>;
+    close={onClose??(()=>navigate(contractor?'/pro':'/dashboard'))}/>;
 }

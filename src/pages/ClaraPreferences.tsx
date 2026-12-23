@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 
 type Question = {id:string; code:string; display_order:number; question_en:string; question_fr:string;
   answer_options:{code:string;label_en:string;label_fr:string}[]};
-type Props = {questions:Question[]; initial:Record<string,string>; pro:boolean; english:boolean;
+type Props = {single?:boolean; questions:Question[]; initial:Record<string,string>; pro:boolean; english:boolean;
   save:(id:string,value:string)=>Promise<void>; close:()=>void};
 
 const proQuestions = [
@@ -33,10 +33,11 @@ const proQuestions = [
  ["Who confirms the work is complete?","Qui confirme la fin des travaux?"]
 ];
 
-export function ClaraPreferences({questions, initial, pro, english, save, close}:Props){
+export function ClaraPreferences({questions, initial, pro, english, save, close, single=false}:Props){
  const [en,language]=useState(english);
  const t=(a:string,b:string)=>en?a:b;
  const list=[...questions].sort((a,b)=>Number(b.code==='priority')-Number(a.code==='priority')||a.display_order-b.display_order);
+ const [responded,confirm]=useState(false);
  const [answers,set]=useState(initial);
  const [edit,select]=useState('');
  const [review,show]=useState(false);
@@ -62,12 +63,17 @@ export function ClaraPreferences({questions, initial, pro, english, save, close}
    guard.current=true;lock(true);fail(false);
    try{
      await save(q.id,v);
+     confirm(true);
      set({...answers,[q.id]:v});
      celebrate(!valid(q)&&count+1===list.length);
      if(edit)show(true);
      select('');
    }catch{fail(true)}finally{guard.current=false;lock(false)}
  }
+ if(single && !responded && !current)return null;
+ if(single && responded && current)return <p role="status" className="my-3 rounded-2xl bg-slate-950 p-4 text-teal-200">
+   {t("Thanks! I’ve saved your preference. We’ll pick this up another time.","Merci! J’ai enregistré votre préférence. On reprendra une autre fois.")} · {count}/25 · {pct}%
+ </p>;
  return <section className="cp" lang={en?'en':'fr'}>
  <style>{`
  .cp{position:relative;box-sizing:border-box;max-width:480px;margin:20px auto;padding:24px;border-radius:26px;background:radial-gradient(ellipse at 95% 0,#164369,transparent 64%),#071932;color:#f7fbff;font:16px/1.45 system-ui;box-shadow:0 15px 50px #061a3820}
@@ -93,12 +99,12 @@ export function ClaraPreferences({questions, initial, pro, english, save, close}
  {review?<><h2>{t('Your answers','Vos réponses')}</h2>
  <button onClick={()=>show(false)}>← {t('Back','Retour')}</button>
  {list.filter(valid).map(q=><button className="choice" key={q.id} onClick={()=>{select(q.id);show(false);celebrate(false)}}><span>{prompt(q)}<small>{label(q,q.answer_options.find(o=>o.code===answers[q.id])!)}</small></span></button>)}</>:current?<div key={current.id}>
- <small>{edit?t('Edit answer','Modifier ma réponse'):count?t('Let’s pick up where we left off.','On reprend là où on était.') : t('Let me ask you a few questions. You can stop after just one.','Je peux vous poser quelques questions? Une seule réponse suffit pour commencer.')}</small>
+ <small>{edit?t('Edit answer','Modifier ma réponse'):count?t('Let’s pick up where we left off.','On reprend là où on était.') : t('Let me ask you a few questions. One at a time, whenever you’re ready.','Je peux vous poser quelques questions? Une seule réponse suffit pour commencer.')}</small>
  <h2 aria-live="polite">{prompt(current)}</h2>
  {current.answer_options.map(o=><button key={o.code} className="choice" aria-pressed={answers[current.id]===o.code} disabled={busy} onClick={()=>answer(current,o.code)}>{label(current,o)}</button>)}
  {error&&<p role="alert">{t('Couldn’t save. Please choose again.','Échec de l’enregistrement. Réessayez.')}</p>}</div>:
  <div role="status"><h2>{t('All 25 answers saved!','Vos 25 réponses sont enregistrées!')}</h2><p>{t('Your profile is complete. You can change your answers anytime.','Votre profil est complet. Vous pouvez modifier vos réponses en tout temps.')}</p>
  {party&&Array.from({length:24},(_,i)=><i aria-hidden="true" key={i} className="spark" style={{left:5+i*3.8+'%',background:['#5af4d5','#ffbd63','#a69eff'][i%3],animationDelay:i%5*.06+'s'}}/>)}</div>}
  <footer><button disabled={busy} onClick={close}>{current?t('Finish later','Continuer plus tard'):t('Done','Terminer')}</button>
- {!!count&&!review&&<button disabled={busy} onClick={()=>{show(true);select('');fail(false);celebrate(false)}}>{t('Review answers','Voir mes réponses')}</button>}</footer></section>
+ {!single&&!!count&&!review&&<button disabled={busy} onClick={()=>{show(true);select('');fail(false);celebrate(false)}}>{t('Review answers','Voir mes réponses')}</button>}</footer></section>
 }

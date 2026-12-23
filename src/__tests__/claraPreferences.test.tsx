@@ -38,3 +38,14 @@ it('celebrates a newly completed professional profile only once',async()=>{
   const resumed=render(<ClaraPreferences {...base} pro initial={{...initial,24:'A'}}/>);
   expect(resumed.container.querySelector('.spark')).toBeNull();
 });
+
+it('ends a chat turn after one confirmed preference and resumes on a later visit',async()=>{
+  const chat=render(<ClaraPreferences {...base} single/>);
+  fireEvent.click(screen.getByText(/A lower price/));
+  await screen.findByText(/saved your preference/);
+  expect(screen.queryByText('Question 0')).toBeNull();
+  chat.unmount();
+  render(<ClaraPreferences {...base} single initial={{16:'A'}}/>);
+  expect(screen.getByText('Question 0')).toBeTruthy();
+  expect(progress()).toBe('4');
+});

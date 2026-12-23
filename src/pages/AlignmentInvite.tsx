@@ -1,3 +1,4 @@
+import { nonProduction } from '../../supabase/functions/_shared/profileAlignment';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,11 +9,11 @@ export function AlignmentInvite({contractor}:{contractor?:string}) {
   const en=document.documentElement.lang.startsWith('en');
   const {data:count}=useQuery({
     queryKey:['alignment-progress',user?.id,contractor??null],
-    enabled:!!user?.id,
+    enabled:!!user?.id && !nonProduction({email:user?.email}) && !nonProduction(user?.user_metadata) && !nonProduction(user?.app_metadata),
     queryFn:async()=>{
       const query=supabase.from('profile_alignment_answers')
         .select('question_id,alignment_questions!inner(is_active)')
-        .eq('alignment_questions.is_active',true).is('property_id',null);
+        .eq('alignment_questions.is_active',true).is('property_id',null).eq('source','questionnaire').in('answer_code',['A','B','C']);
       const {data,error}=await (contractor?query.eq('contractor_id',contractor):
         query.eq('user_id',user!.id).is('contractor_id',null));
       if(error)throw error;
