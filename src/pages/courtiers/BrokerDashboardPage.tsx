@@ -80,6 +80,7 @@ export default function BrokerDashboardPage() {
             <h1 className="text-2xl font-bold text-foreground">
               {broker?.agency_name || "Mon tableau de bord"}
             </h1>
+            <Button asChild className="mt-3"><Link to="/broker/listings">Mes propriétés · Studio Mirino</Link></Button>
             <p className="text-sm text-muted-foreground">Bienvenue sur votre espace courtier</p>
           </div>
           <Button asChild variant="outline" size="sm">
