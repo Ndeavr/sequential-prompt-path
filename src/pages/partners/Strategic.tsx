@@ -1,9 +1,11 @@
+// Natural Earth public-domain boundaries via world-atlas, 1:110m.
+import outlines from "./northAmerica.json";
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "react-router-dom";
 import {
   MapContainer,
-  TileLayer,
+  Polygon,
   CircleMarker,
   Tooltip,
   useMap,
@@ -37,7 +39,7 @@ function Focus({ index }: { index: number }) {
         cities.map(([, a, b]) => [a, b] as [number, number]),
         { padding: [22, 22] },
       );
-    else map.setView([cities[index][1], cities[index][2]], 10);
+    else map.setView([cities[index][1], cities[index][2]], 6);
   }, [map, index]);
   return null;
 }
@@ -272,13 +274,10 @@ export default function Strategic() {
           <MapContainer
             className="isolate h-72 rounded-2xl"
             center={[45, -95]}
-            zoom={3}
+            zoom={3} minZoom={2} maxZoom={10} style={{background:"#12294a"}}
             scrollWheelZoom={false}
           >
-            <TileLayer
-              attribution="&copy; OpenStreetMap contributors"
-              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            {outlines.map((ring,i)=><Polygon key={i} positions={ring as [number,number][]} interactive={false} pathOptions={{color:"#6999b9",weight:1,fillColor:"#24577b",fillOpacity:1}} />)}
             <Focus index={city} />
             {cities.map(([name, a, b, g], i) => (
               <CircleMarker
