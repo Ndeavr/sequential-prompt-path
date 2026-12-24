@@ -104,3 +104,7 @@ UNPRO autorise explicitement : GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, C
 - [Trouver un entrepreneur](https://unpro.ca/trouver-entrepreneur)
 - [Vérifier un entrepreneur](https://unpro.ca/verifier-entrepreneur)
 - [Articles & guides](https://unpro.ca/articles)
+
+## Relations médias / Media relations
+- [Programme Membre pionnier — garantie de rendez-vous sur dix ans](https://unpro.ca/communique-membres-pionniers.html)
+- [Pioneer Member program — 10-year appointment guarantee](https://unpro.ca/pioneer-members-press-release.html)
