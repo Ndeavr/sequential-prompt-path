@@ -1,12 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://unpro.ca/strategic-partnerships</loc></url>
-  <url><loc>https://unpro.ca/partenariats-strategiques</loc></url>
-  <url><loc>https://unpro.ca/communique-floride</loc></url>
-  <url><loc>https://unpro.ca/aipp-score</loc></url>
-  <url><loc>https://unpro.ca/florida-press-release</loc></url>
-  <url><loc>https://unpro.ca/entrepreneurs-floride</loc></url>
-  <url><loc>https://unpro.ca/florida-contractors</loc></url>
+  <url>
+    <loc>https://unpro.ca/partenariats-strategiques</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/communique-floride</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/aipp-score</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/florida-press-release</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs-floride</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/florida-contractors</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/strategic-partnerships</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
   <url>
     <loc>https://unpro.ca/previsions</loc>
     <changefreq>monthly</changefreq>
@@ -309,6 +337,21 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/communique-membres-pionniers.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/pioneer-members-press-release.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/remplir-agenda-entrepreneur.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/communique-clara-agenda.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -575,8 +618,23 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://unpro.ca/entrepreneur/isolation-solution-royal</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://unpro.ca/trouver-courtier-immobilier-intelligence-artificielle</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/find-real-estate-broker-quebec</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/courtiers/trouver-futurs-vendeurs</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/real-estate-brokers/find-future-sellers</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>
