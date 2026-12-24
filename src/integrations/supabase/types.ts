@@ -17992,6 +17992,108 @@ export type Database = {
           },
         ]
       }
+      appraiser_profiles: {
+        Row: {
+          contractor_id: string | null
+          id: string
+          member_no: string
+          owner_id: string
+          profile: NonNullable<Json>
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contractor_id?: string | null
+          id?: string
+          member_no: string
+          owner_id?: string
+          profile: NonNullable<Json>
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          contractor_id?: string | null
+          id?: string
+          member_no?: string
+          owner_id?: string
+          profile?: NonNullable<Json>
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_alex_eligible"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_eag_monthly"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_full_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_plan_state"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_public_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_recommendation_score"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_contractor_trust_summary"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: true
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "appraiser_profiles_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       article_downloads: {
         Row: {
           article_id: string
@@ -105399,6 +105501,10 @@ export type Database = {
         Args: { p_about: string; p_ref: string }
         Returns: Record<string, unknown>
       }
+      pioneer_ten_year_remaining: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       pipeline_data_integrity_report: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -105473,6 +105579,14 @@ export type Database = {
           author_key: string
           completed_month: string
           id: string
+        }[]
+      }
+      published_appraisers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          profile: Json
+          slug: string
         }[]
       }
       qc_now: { Args: Record<PropertyKey, never>; Returns: string }
