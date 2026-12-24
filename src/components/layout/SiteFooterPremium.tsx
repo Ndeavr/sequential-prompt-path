@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import UnproLogo from "@/components/brand/UnproLogo";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 
-type FooterLink = { label: string; to: string };
+type FooterLink = { label: string; to: string; labelEn?: string; toEn?: string };
 
 const HOMEOWNER_LINKS: FooterLink[] = [
   { label: "Passeport Maison", to: "/pim" },
@@ -31,6 +31,7 @@ const RESOURCE_LINKS: FooterLink[] = [
   { label: "Journal", to: "/journal" },
   { label: "FAQ", to: "/faq" },
   { label: "Partenariats stratégiques", to: "/partenariats-strategiques" },
+  { label: "Entrepreneurs en Floride", to: "/entrepreneurs-floride", labelEn: "Florida contractors", toEn: "/florida-contractors" },
   { label: "Partenariats fournisseurs", to: "/fournisseurs" },
 ];
 
@@ -49,10 +50,10 @@ function Column({ title, items }: { title: string; items: FooterLink[] }) {
         {items.map((it) => (
           <li key={it.to + it.label}>
             <Link
-              to={lang === "en" && it.to === "/partenariats-strategiques" ? "/strategic-partnerships" : it.to}
+              to={lang === "en" ? (it.toEn ?? (it.to === "/partenariats-strategiques" ? "/strategic-partnerships" : it.to)) : it.to}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors leading-snug"
             >
-              {lang === "en" && it.to === "/partenariats-strategiques" ? "Strategic partnerships" : it.label}
+              {lang === "en" ? (it.labelEn ?? (it.to === "/partenariats-strategiques" ? "Strategic partnerships" : it.label)) : it.label}
             </Link>
           </li>
         ))}
