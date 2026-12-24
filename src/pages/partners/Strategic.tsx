@@ -411,6 +411,21 @@ function Experience({ pathname }: { pathname: string }) {
   if (florida) {
     const c = copy.map((pair) => pair[english ? 1 : 0]);
     const heading = c[press ? 0 : 6];
+    const imagePath = "/clara-floride-2027.webp";
+    const imageUrl = "https://unpro.ca" + imagePath;
+    const alt = t(
+      "Clara regarde dans une station totale sur une plage de Floride, les bottines dans le sable.",
+      "Clara looks through a surveying instrument on a Florida beach, her boots in the sand.",
+    );
+    const portrait = (
+      <img
+        src={imagePath}
+        width={1122}
+        height={1402}
+        alt={alt}
+        className="mx-auto block h-auto w-full max-w-md rounded-2xl ring-1 ring-white/15"
+      />
+    );
     const canonical = "https://unpro.ca" + (press ? release : recruit);
     const french = press ? "/communique-floride" : "/entrepreneurs-floride";
     const englishPath = press
@@ -432,6 +447,9 @@ function Experience({ pathname }: { pathname: string }) {
             hrefLang="en-US"
             href={"https://unpro.ca" + englishPath}
           />
+          <meta property="og:image" content={imageUrl} />
+          <meta property="og:image:alt" content={alt} />
+          <meta name="twitter:image" content={imageUrl} />
           <meta property="og:title" content={heading} />
           <meta property="og:url" content={canonical} />
           <meta property="og:description" content={c[2]} />
@@ -440,6 +458,7 @@ function Experience({ pathname }: { pathname: string }) {
               "@context": "https://schema.org",
               "@type": press ? "NewsArticle" : "WebPage",
               headline: heading,
+              image: imageUrl,
               name: heading,
               url: canonical,
               inLanguage: locale,
@@ -470,6 +489,7 @@ function Experience({ pathname }: { pathname: string }) {
           </h1>
           {press ? (
             <>
+              {portrait}
               {c.slice(1).map((v, j) =>
                 [2, 5].includes(j) ? (
                   <h2 key={j} className="text-2xl font-bold text-cyan-200">
@@ -500,6 +520,7 @@ function Experience({ pathname }: { pathname: string }) {
               <a href="#clara-partner" className={action}>
                 {t("Participer au projet pilote", "Join the pilot")} ↓
               </a>
+              {portrait}
               <p>{c[7]}</p>
               <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
                 <h2 className="font-bold text-cyan-200">
