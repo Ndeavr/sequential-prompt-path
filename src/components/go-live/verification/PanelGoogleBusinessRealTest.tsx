@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,7 +62,7 @@ export default function PanelGoogleBusinessRealTest() {
       <CardContent className="space-y-3">
         <div className="flex gap-2">
           <Input value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="Nom entreprise" className="text-xs h-8" />
-          <Input value={city} onChange={e => setCity(e.target.value)} placeholder="Ville" className="text-xs h-8 w-28" />
+          <SuggestedInput kind="city" value={city} onChange={e => setCity(e.target.value)} placeholder="Ville" className="text-xs h-8 w-28" />
           <Button size="sm" onClick={runSearch} disabled={searching} className="h-8 gap-1">
             <Search className="h-3 w-3" />
             {searching ? "…" : "Tester"}

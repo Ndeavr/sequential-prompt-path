@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * HeroVerifierIntake — Real intake form for /verifier-entrepreneur.
  *
@@ -195,7 +196,7 @@ export default function HeroVerifierIntake() {
                 />
               </FieldRow>
               <FieldRow icon={MapPin} label="Ville" htmlFor="v_city">
-                <Input
+                <SuggestedInput kind="city"
                   id="v_city"
                   value={form.city ?? ""}
                   onChange={set("city")}

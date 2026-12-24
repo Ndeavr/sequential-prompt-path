@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Prospection Engine Dashboard
  * Campaign management, prospect overview, analytics.
@@ -156,7 +157,7 @@ const AdminProspectionEngine = () => {
                 </div>
                 <div>
                   <Label>Ville cible</Label>
-                  <Input
+                  <SuggestedInput kind="city"
                     placeholder="Ex: Laval"
                     value={newCampaign.target_city}
                     onChange={(e) => setNewCampaign((p) => ({ ...p, target_city: e.target.value }))}

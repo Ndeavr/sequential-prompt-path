@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * SectionFormV2 — Contractor capture form.
  * Persists submission to entrepreneur_cta_events for downstream follow-up,
@@ -81,14 +82,14 @@ export default function SectionFormV2({ onTrackCta }: Props) {
               onChange={update("company")}
               className="h-12 rounded-xl bg-background/60 border-border/60"
             />
-            <Input
+            <SuggestedInput kind="trade"
               required
               placeholder="Métier (ex: Couvreur)"
               value={form.trade}
               onChange={update("trade")}
               className="h-12 rounded-xl bg-background/60 border-border/60"
             />
-            <Input
+            <SuggestedInput kind="city"
               required
               placeholder="Ville"
               value={form.city}

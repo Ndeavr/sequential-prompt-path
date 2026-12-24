@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -291,8 +292,8 @@ export default function PageFounderVerification() {
             <Card className="bg-white/[0.03] border-white/5 backdrop-blur-xl p-5 space-y-4">
               <h3 className="text-sm uppercase tracking-wider text-white/70">Scraping (Google Places)</h3>
               <div className="flex flex-wrap gap-2">
-                <Input value={testCity} onChange={(e) => setTestCity(e.target.value)} placeholder="Ville" className="bg-white/5 border-white/10 max-w-[180px]" />
-                <Input value={testTrade} onChange={(e) => setTestTrade(e.target.value)} placeholder="Trade" className="bg-white/5 border-white/10 max-w-[180px]" />
+                <SuggestedInput kind="city" value={testCity} onChange={(e) => setTestCity(e.target.value)} placeholder="Ville" className="bg-white/5 border-white/10 max-w-[180px]" />
+                <SuggestedInput kind="trade" value={testTrade} onChange={(e) => setTestTrade(e.target.value)} placeholder="Trade" className="bg-white/5 border-white/10 max-w-[180px]" />
                 <Button onClick={() => runLiveTest("scrape", { city: testCity, trade: testTrade })} disabled={runningKind === "scrape"}>
                   {runningKind === "scrape" ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
                   <span className="ml-2">Run scrape</span>

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { AffiliateVisitSummary } from "@/components/affiliate/AffiliateVisitSummary";
 /**
  * UNPRO — Admin Affiliates Hub (Sprint A shell)
@@ -169,7 +170,7 @@ function AddAffiliateDialog({ open, onOpenChange, onCreated }: { open: boolean; 
           </div>
           <div className="space-y-1">
             <Label>Ville</Label>
-            <Input value={city} onChange={(e) => setCity(e.target.value)} />
+            <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} />
           </div>
           <div className="space-y-1">
             <Label>Commission %</Label>

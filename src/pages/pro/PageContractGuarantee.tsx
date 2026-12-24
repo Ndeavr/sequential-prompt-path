@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * /pro/garantie-contrats — solde et échéance de la garantie « 10 contrats »
  * de l'entrepreneur connecté. Lecture par RPC propriétaire; la déclaration
@@ -58,8 +59,8 @@ function DeclareContract({ guarantee }: { guarantee: Guarantee }) {
       <h3 className="text-base font-semibold">Déclarer un contrat accepté</h3>
       <p className="text-sm text-muted-foreground">Le contrat compte après vérification de l'acceptation de votre client. Un rendez-vous ou une soumission envoyée ne compte pas.</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium">Service<Input className="mt-1" value={f.service} maxLength={160} onChange={(e) => setF({ ...f, service: e.target.value })} /></label>
-        <label className="text-sm font-medium">Ville<Input className="mt-1" value={f.city} maxLength={120} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+        <label className="text-sm font-medium">Service<SuggestedInput kind="trade" className="mt-1" value={f.service} maxLength={160} onChange={(e) => setF({ ...f, service: e.target.value })} /></label>
+        <label className="text-sm font-medium">Ville<SuggestedInput kind="city" className="mt-1" value={f.city} maxLength={120} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
         <label className="text-sm font-medium">Client (nom ou référence)<Input className="mt-1" value={f.client} maxLength={160} onChange={(e) => setF({ ...f, client: e.target.value })} /></label>
         <label className="text-sm font-medium">N° de contrat (facultatif)<Input className="mt-1" value={f.reference} maxLength={120} onChange={(e) => setF({ ...f, reference: e.target.value })} /></label>
       </div>

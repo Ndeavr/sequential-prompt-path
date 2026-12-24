@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import {useState,useEffect} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {Helmet} from "react-helmet-async";
@@ -107,7 +108,7 @@ export default function BrokerGuide(){
  <h2 className="font-bold text-2xl mb-3">{pro?verify:t("Clara · Mon projet immobilier","Clara · My real estate plans")}</h2>
  {pro?!check&&<Link className={button} to={dest+"#clara"}>{verify}</Link>:!user?login:<>
  <label>{t("Votre projet","Your plans")}<select className={field} value={goal} onChange={e=>setGoal(e.target.value)}><option value="">—</option><option value="buy">{t("Acheter","Buy")}</option><option value="sell">{t("Vendre","Sell")}</option></select></label>
- {goal&&<label>{goal==="sell"?t("Ville de la propriété","Property city"):t("Ville recherchée","Target city")}<input className={field} value={city} maxLength={80} onChange={e=>{setCity(e.target.value);setSpec("")}}/></label>}
+ {goal&&<label>{goal==="sell"?t("Ville de la propriété","Property city"):t("Ville recherchée","Target city")}<SuggestedInput kind="city" bare className={field} value={city} maxLength={80} onChange={e=>{setCity(e.target.value);setSpec("")}}/></label>}
  {city.trim()&&<label>{t("Spécialité recherchée","Specialty")}<select className={field} value={spec} onChange={e=>setSpec(e.target.value)}><option value="">—</option>{specs.map((s,n)=><option key={s} value={s}>{en?english[n]:s}</option>)}</select></label>}</>}
  {ready&&<div role="status">{!user?login:result.isLoading?t("Recherche…","Checking…"):result.isError?<button className={button} onClick={()=>result.refetch()}>{t("Vérification impossible. Réessayer","Check failed. Try again")}</button>:pro?<><p>{result.data?t("Fiche liée à votre compte.","Profile linked to your account."):t("Aucune fiche courtier liée à ce compte.","No broker profile linked to this account.")}</p><Link className={button} to={result.data?"/broker/profile":"/courtiers/onboarding"}>{result.data?t("Modifier ma fiche","Edit profile"):t("Créer ma fiche","Create profile")}</Link></>:result.data?<p>{t("Correspondance déclarée, permis à vérifier","Self-reported match, verify licence")} · {result.data.label}</p>:<p>{t("Aucun profil correspondant pour cette ville, cette spécialité et le français. Consultez le registre ci-dessous.","No matching English-speaking profile for this city and specialty. Try the registry below.")}</p>}</div>}
  {!pro&&<a className="underline block mt-4" href="https://registre.oaciq.com/fr/trouver-courtier">{t("Trouver un courtier ou vérifier son permis auprès de l’OACIQ","Find a broker or check a licence with the OACIQ")}</a>}

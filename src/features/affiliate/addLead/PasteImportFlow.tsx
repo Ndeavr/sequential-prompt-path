@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Coller une liste / importer un CSV → aperçu modifiable → brouillon « Mes imports ».
  * Aucune réservation, aucun contact, aucune commission à l'import.
@@ -56,7 +57,7 @@ export function PasteImportFlow({ mode }: { mode: "paste" | "csv" }) {
             <li key={i} className="rounded-xl border border-border/40 p-2 grid grid-cols-2 gap-2">
               <Input aria-label={`Entreprise ligne ${i + 1}`} className="col-span-2 h-10" value={r.company_name ?? ""} placeholder="Entreprise" onChange={(e) => edit(i, "company_name", e.target.value)} />
               <Input aria-label={`Téléphone ligne ${i + 1}`} className="h-10" inputMode="tel" value={r.phone ?? ""} placeholder="Téléphone" onChange={(e) => edit(i, "phone", e.target.value)} />
-              <Input aria-label={`Ville ligne ${i + 1}`} className="h-10" value={r.city ?? ""} placeholder="Ville" onChange={(e) => edit(i, "city", e.target.value)} />
+              <SuggestedInput kind="city" aria-label={`Ville ligne ${i + 1}`} className="h-10" value={r.city ?? ""} placeholder="Ville" onChange={(e) => edit(i, "city", e.target.value)} />
               {(r.email || r.website) && <p className="col-span-2 text-[11px] text-muted-foreground truncate">{[r.email, r.website].filter(Boolean).join(" · ")}</p>}
             </li>
           ))}

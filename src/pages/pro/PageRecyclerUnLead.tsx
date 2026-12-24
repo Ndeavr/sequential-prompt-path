@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -134,10 +135,10 @@ export default function PageRecyclerUnLead() {
             </div>
             <p className={`text-xs ${bad("contact") ? "text-destructive" : "text-muted-foreground"}`}>{t.contactHint}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className={label} htmlFor="lr-city">{t.city}</label><Input id="lr-city" className={`${field} ${err("city_or_postal")}`} value={form.city_or_postal} onChange={(e) => set({ city_or_postal: e.target.value })} /></div>
+              <div><label className={label} htmlFor="lr-city">{t.city}</label><SuggestedInput kind="city" id="lr-city" className={`${field} ${err("city_or_postal")}`} value={form.city_or_postal} onChange={(e) => set({ city_or_postal: e.target.value })} /></div>
               <div><label className={label} htmlFor="lr-address">{t.address}</label><Input id="lr-address" className={field} value={form.address} onChange={(e) => set({ address: e.target.value })} /></div>
             </div>
-            <div><label className={label} htmlFor="lr-service">{t.service}</label><Input id="lr-service" className={`${field} ${err("service_requested")}`} value={form.service_requested} onChange={(e) => set({ service_requested: e.target.value })} /></div>
+            <div><label className={label} htmlFor="lr-service">{t.service}</label><SuggestedInput kind="trade" id="lr-service" className={`${field} ${err("service_requested")}`} value={form.service_requested} onChange={(e) => set({ service_requested: e.target.value })} /></div>
             <div><label className={label} htmlFor="lr-desc">{t.desc}</label><Textarea id="lr-desc" rows={4} className={`${field} ${err("project_description")}`} value={form.project_description} onChange={(e) => set({ project_description: e.target.value })} /></div>
             <div><label className={label} htmlFor="lr-timeline">{t.timeline}</label><Input id="lr-timeline" className={field} value={form.timeline} onChange={(e) => set({ timeline: e.target.value })} /></div>
             <fieldset>

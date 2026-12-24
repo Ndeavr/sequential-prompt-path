@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -67,7 +68,7 @@ export default function SendRequestModal({ open, onOpenChange, contractorId }: P
             </div>
             <div>
               <Label>Ville</Label>
-              <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Terrebonne" />
+              <SuggestedInput kind="city" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Terrebonne" />
             </div>
           </div>
           <div>

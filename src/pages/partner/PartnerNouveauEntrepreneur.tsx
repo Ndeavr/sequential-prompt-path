@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Partner: New Contractor Submission
  */
@@ -68,9 +69,9 @@ export default function PartnerNouveauEntrepreneur() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>RBQ</Label><Input value={form.rbq} onChange={(e) => onChange("rbq", e.target.value)} /></div>
-            <div><Label>Ville</Label><Input value={form.city} onChange={(e) => onChange("city", e.target.value)} /></div>
+            <div><Label>Ville</Label><SuggestedInput kind="city" value={form.city} onChange={(e) => onChange("city", e.target.value)} /></div>
           </div>
-          <div><Label>Métier</Label><Input value={form.trade} onChange={(e) => onChange("trade", e.target.value)} placeholder="Ex: Plomberie, Toiture, Rénovation" /></div>
+          <div><Label>Métier</Label><SuggestedInput kind="trade" value={form.trade} onChange={(e) => onChange("trade", e.target.value)} placeholder="Ex: Plomberie, Toiture, Rénovation" /></div>
           <div><Label>Notes</Label><Textarea rows={3} value={form.notes} onChange={(e) => onChange("notes", e.target.value)} /></div>
           <Button disabled={loading} className="w-full bg-amber-500 text-black hover:bg-amber-400">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Soumettre"}

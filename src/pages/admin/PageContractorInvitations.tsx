@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — /admin/invitations
  * File d'invitation entrepreneurs, alimentée uniquement par les données réelles.
@@ -8,7 +9,6 @@ import { useMemo, useState } from "react";
 import { Copy, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useAdminPageTracking } from "@/hooks/useAdminPageTracking";
 import {
@@ -102,7 +102,7 @@ export default function PageContractorInvitations() {
         </header>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-          <Input
+          <SuggestedInput kind="city"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="Ville"

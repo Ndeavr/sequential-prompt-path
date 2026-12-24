@@ -1,10 +1,10 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Public AIPP Score Checker (Viral marketing page)
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
@@ -102,7 +102,7 @@ export default function AIPPScorePage() {
                 />
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold">Ville *</Label>
-                  <Input placeholder="Montréal" value={form.city} onChange={(e) => setForm(f => ({ ...f, city: e.target.value }))} className="rounded-xl h-12" />
+                  <SuggestedInput kind="city" placeholder="Montréal" value={form.city} onChange={(e) => setForm(f => ({ ...f, city: e.target.value }))} className="rounded-xl h-12" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold">Catégorie *</Label>

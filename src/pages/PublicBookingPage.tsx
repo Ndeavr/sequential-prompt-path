@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { frCA, enCA } from "date-fns/locale";
@@ -1109,7 +1110,7 @@ function BookingForAccount() {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="city">Ville</Label>
-                          <Input
+                          <SuggestedInput kind="city"
                             id="city" required={bookingAccount} autoComplete="address-level2"
                             value={city}
                             onChange={(e) => setCity(e.target.value)}

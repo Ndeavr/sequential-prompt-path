@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Expertise Control Panel
  * Manage capabilities, exclusions, and see real-time impact on project matching.
@@ -134,7 +135,7 @@ const ExpertiseControlPanel = ({
         <div className="space-y-3">
           <div className="space-y-2">
             <div className="flex gap-2">
-              <Input
+              <SuggestedInput kind="trade"
                 value={newExcl}
                 onChange={e => setNewExcl(e.target.value)}
                 placeholder="Exclure un service (ex: toit-plat)"

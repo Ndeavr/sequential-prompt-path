@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Broker Onboarding Page
  * Multi-step: identity, agency, zones, specialties, style, license, bio.
@@ -124,7 +125,7 @@ export default function BrokerOnboardingPage() {
             {step === 1 && (
               <>
                 <div><Label>Nom de l'agence</Label><Input value={form.agencyName} onChange={e => update("agencyName", e.target.value)} /></div>
-                <div><Label>Ville principale</Label><Input value={form.city} onChange={e => update("city", e.target.value)} /></div>
+                <div><Label>Ville principale</Label><SuggestedInput kind="city" value={form.city} onChange={e => update("city", e.target.value)} /></div>
                 <div><Label>Années d'expérience</Label><Input type="number" value={form.yearsExperience} onChange={e => update("yearsExperience", e.target.value)} /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label>Prix moyen min ($)</Label><Input type="number" value={form.avgPriceMin} onChange={e => update("avgPriceMin", e.target.value)} /></div>

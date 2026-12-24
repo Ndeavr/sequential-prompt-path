@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * ContractorGrowthDashboard — 3 sections: Situation / Goals / Plan.
  */
@@ -97,7 +98,7 @@ export default function ContractorGrowthDashboard({ actionId }: Props) {
 
         <div>
           <p className="text-xs text-muted-foreground mb-1.5">Villes prioritaires (séparées par virgule)</p>
-          <input
+          <SuggestedInput kind="city" bare many
             value={goals.priority_cities?.join(", ") || ""}
             onChange={(e) => setGoals({ priority_cities: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
             placeholder="Laval, Terrebonne"

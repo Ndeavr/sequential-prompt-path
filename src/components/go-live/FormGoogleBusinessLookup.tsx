@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -106,7 +107,7 @@ export default function FormGoogleBusinessLookup({ onResults, onError, onLoading
         </div>
         <div className={compact ? "w-28" : "w-36"}>
           <div className="relative">
-            <Input
+            <SuggestedInput kind="city"
               placeholder="Ville"
               value={city}
               onChange={(e) => setCity(e.target.value)}

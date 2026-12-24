@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — PageContractorOnboardingStart
  * Formulaire complet de demande d'adhésion entrepreneur.
@@ -187,7 +188,7 @@ export default function PageContractorOnboardingStart() {
                   <Hammer className="h-3.5 w-3.5 text-primary" />
                   Service principal *
                 </Label>
-                <Input
+                <SuggestedInput kind="trade" many
                   placeholder="ex: Toiture, pavage, excavation"
                   value={form.trade}
                   onChange={(e) => updateField("trade", e.target.value)}
@@ -201,7 +202,7 @@ export default function PageContractorOnboardingStart() {
                   <MapPin className="h-3.5 w-3.5 text-primary" />
                   Ville principale *
                 </Label>
-                <Input
+                <SuggestedInput kind="city"
                   placeholder="Montréal"
                   value={form.city}
                   onChange={(e) => updateField("city", e.target.value)}

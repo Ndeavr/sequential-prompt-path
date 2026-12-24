@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * /entrepreneurs/realisations — landing de conversion « Montrez vos réalisations ».
  *
@@ -460,7 +461,7 @@ export default function PageFreePortfolio() {
               </label>
               <div>
                 <label className="block text-sm font-semibold">{L("Type de travaux", "Type of work")}
-                  <Input className={`mt-1 min-h-12 ${errCls("serviceName")}`} value={draft.serviceName} maxLength={80} onChange={(e) => set("serviceName", e.target.value)} placeholder={L("Ex. Toiture", "E.g. Roofing")} />
+                  <SuggestedInput kind="trade" className={`mt-1 min-h-12 ${errCls("serviceName")}`} value={draft.serviceName} maxLength={80} onChange={(e) => set("serviceName", e.target.value)} placeholder={L("Ex. Toiture", "E.g. Roofing")} />
                 </label>
                 {suggestion && suggestion.toLowerCase() !== draft.serviceName.trim().toLowerCase() && (
                   <button type="button" onClick={() => set("serviceName", suggestion)} className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary/40 px-3 text-sm text-foreground">
@@ -470,7 +471,7 @@ export default function PageFreePortfolio() {
                 {fieldErr("serviceName") && <span className="mt-1 block text-sm text-destructive">{L("Indiquez le type de travaux.", "Enter the type of work.")}</span>}
               </div>
               <label className="block text-sm font-semibold">{L("Ville (approximative)", "City (approximate)")}
-                <Input className={`mt-1 min-h-12 ${errCls("city")}`} value={draft.city} maxLength={80} autoComplete="address-level2" onChange={(e) => set("city", e.target.value)} placeholder={L("Ex. Laval", "E.g. Laval")} />
+                <SuggestedInput kind="city" className={`mt-1 min-h-12 ${errCls("city")}`} value={draft.city} maxLength={80} autoComplete="address-level2" onChange={(e) => set("city", e.target.value)} placeholder={L("Ex. Laval", "E.g. Laval")} />
                 <span className={`mt-1 block text-xs font-normal ${fieldErr("city") ? "text-destructive" : "text-muted-foreground"}`}>{L("Ville seulement, jamais l’adresse du client.", "City only, never the client’s address.")}</span>
               </label>
               <fieldset>

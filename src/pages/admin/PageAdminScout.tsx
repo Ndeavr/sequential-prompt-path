@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Scout (source de découverte Facebook) — /admin/scout
  * Vue de source à l'intérieur de l'espace acquisition existant.
@@ -208,7 +209,7 @@ export default function PageAdminScout() {
       <Card className="p-4 space-y-3">
         <div className="flex flex-wrap gap-2">
           <Input placeholder="Filtrer par groupe" value={group} onChange={(e) => setGroup(e.target.value)} className="max-w-[220px]" />
-          <Input placeholder="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="max-w-[160px]" />
+          <SuggestedInput kind="city" placeholder="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="max-w-[160px]" />
           {["all", "review", "new", "duplicate", "error"].map((s) => (
             <Button key={s} size="sm" variant={status === s ? "default" : "outline"} onClick={() => setStatus(s)}>
               {s === "all" ? "Tous" : s === "review" ? "En révision" : s === "new" ? "Nouveaux" : s === "duplicate" ? "Doublons" : "Erreurs"}

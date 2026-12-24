@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageAffiliateOnboarding — Activation affiliée en 4 étapes courtes.
  * Route: /affilies/onboarding (publique, OTP inline si non connectée)
@@ -450,7 +451,7 @@ export default function PageAffiliateOnboarding() {
               </div>
               <div>
                 <Label htmlFor="ci">Ville <span className="text-muted-foreground">(optionnel)</span></Label>
-                <Input id="ci" className="mt-1 h-12" placeholder="Montréal" value={draft.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" />
+                <SuggestedInput kind="city" id="ci" className="mt-1 h-12" placeholder="Montréal" value={draft.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" />
               </div>
             </div>
 

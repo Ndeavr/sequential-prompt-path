@@ -1,8 +1,8 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
 import { compute, fmtMoney, planPrice } from "@/features/growthDiagnostic/engine";
 import { generateBubbles } from "@/features/growthDiagnostic/bubbles";
 import {
@@ -229,7 +229,7 @@ export default function PageAIGrowthDiagnostic() {
             <div className="max-w-3xl mx-auto w-full">
               <div className="text-sm uppercase tracking-wider opacity-60">Étape 2 / 5</div>
               <h2 className="text-2xl sm:text-3xl font-semibold mt-2">Quelle ville desservez-vous principalement?</h2>
-              <Input
+              <SuggestedInput kind="city"
                 value={inputs.city ?? ""}
                 onChange={(e) => update({ city: e.target.value })}
                 placeholder="Ex. Montréal, Laval, Québec…"

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import AdminLayout from "@/layouts/AdminLayout";
 import { PageHeader, LoadingState, EmptyState } from "@/components/shared";
@@ -151,7 +152,7 @@ const AdminTerritories = () => {
                   <DialogHeader><DialogTitle>Créer un territoire</DialogTitle></DialogHeader>
                   <div className="grid grid-cols-2 gap-3">
                     <div><Label>Ville (slug)</Label><Input value={form.city_slug} onChange={(e) => setForm({ ...form, city_slug: e.target.value })} placeholder="laval" /></div>
-                    <div><Label>Ville (nom)</Label><Input value={form.city_name} onChange={(e) => setForm({ ...form, city_name: e.target.value })} placeholder="Laval" /></div>
+                    <div><Label>Ville (nom)</Label><SuggestedInput kind="city" value={form.city_name} onChange={(e) => setForm({ ...form, city_name: e.target.value })} placeholder="Laval" /></div>
                     <div><Label>Catégorie (slug)</Label><Input value={form.category_slug} onChange={(e) => setForm({ ...form, category_slug: e.target.value })} placeholder="toiture" /></div>
                     <div><Label>Catégorie (nom)</Label><Input value={form.category_name} onChange={(e) => setForm({ ...form, category_name: e.target.value })} placeholder="Toiture" /></div>
                     <div><Label>Max entrepreneurs</Label><Input type="number" value={form.max_entrepreneurs} onChange={(e) => setForm({ ...form, max_entrepreneurs: Number(e.target.value) })} /></div>

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageFounderLocalServices — /fondateurs
  *
@@ -771,7 +772,7 @@ export default function PageFounderLocalServices() {
                     >
                       Précisez votre service
                     </label>
-                    <input
+                    <SuggestedInput kind="trade" bare
                       id="founder-other-service"
                       value={otherService}
                       onChange={(e) => setOtherService(e.target.value)}
@@ -787,7 +788,7 @@ export default function PageFounderLocalServices() {
                 </label>
                 <div className="mt-2 flex items-center gap-2 rounded-2xl border border-border bg-background px-4">
                   <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <input
+                  <SuggestedInput kind="city" bare
                     value={city}
                     onChange={(e) => onCity(e.target.value)}
                     placeholder="Ex. : Terrebonne"

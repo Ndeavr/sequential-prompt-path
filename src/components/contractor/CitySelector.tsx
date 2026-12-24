@@ -1,3 +1,4 @@
+import { normalizeChoice } from "@/lib/expectedChoices";
 /**
  * UNPRO — City Selector with plan-based limits, search, badges, suggestions & upsell
  */
@@ -97,8 +98,8 @@ export default function CitySelector({
 
   const filtered = useMemo(() => {
     if (!search.trim()) return cities.slice(0, 30);
-    const q = search.toLowerCase();
-    return cities.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 20);
+    const q = normalizeChoice(search);
+    return cities.filter((c) => normalizeChoice(c.name).includes(q)).slice(0, 20);
   }, [search, cities]);
 
   const handleSelect = (name: string) => {
@@ -191,6 +192,12 @@ export default function CitySelector({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           value={search}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing || !search.trim()) return;
+            event.preventDefault();
+            const name = filtered[0]?.name;
+            if (name && !isPrimary(name) && !isSecondary(name)) handleSelect(name);
+          }}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher une ville…"
           className="pl-9 h-9 text-sm"

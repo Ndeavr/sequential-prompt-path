@@ -205,7 +205,13 @@ export default function ContractorExpressSetup({
       <div className="relative mt-2">
         <Input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setResults([]); setQuery(event.target.value); }}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            const match = results.find(c => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+            if (match && query.trim()) addCity(match);
+          }}
           placeholder="Ex. Laval, Montréal, Terrebonne"
           className="h-12 rounded-2xl border-white/12 bg-white/[0.04] text-white placeholder:text-white/40"
         />

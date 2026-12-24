@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -264,8 +265,8 @@ function OverrideForm({ onSaved }: { onSaved: () => void }) {
   return (
     <div className="grid md:grid-cols-3 gap-3">
       <Input placeholder="contractor_id (uuid)" value={contractorId} onChange={(e) => setContractorId(e.target.value)} className="bg-white/5 border-white/10 text-white" />
-      <Input placeholder="Territoire (ex: Laval)" value={territory} onChange={(e) => setTerritory(e.target.value)} className="bg-white/5 border-white/10 text-white" />
-      <Input placeholder="Métier (ex: isolation)" value={trade} onChange={(e) => setTrade(e.target.value)} className="bg-white/5 border-white/10 text-white" />
+      <SuggestedInput kind="city" placeholder="Territoire (ex: Laval)" value={territory} onChange={(e) => setTerritory(e.target.value)} className="bg-white/5 border-white/10 text-white" />
+      <SuggestedInput kind="trade" placeholder="Métier (ex: isolation)" value={trade} onChange={(e) => setTrade(e.target.value)} className="bg-white/5 border-white/10 text-white" />
       <Input placeholder="Prix forcé $ (ex: 799)" value={price} onChange={(e) => setPrice(e.target.value)} className="bg-white/5 border-white/10 text-white" />
       <Input placeholder="Plan forcé (recrue|pro|premium|elite|signature)" value={planSlug} onChange={(e) => setPlanSlug(e.target.value)} className="bg-white/5 border-white/10 text-white" />
       <Input placeholder="Raison interne" value={reason} onChange={(e) => setReason(e.target.value)} className="bg-white/5 border-white/10 text-white" />

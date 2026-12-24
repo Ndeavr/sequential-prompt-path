@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PanelPropertyForm — Inline property context capture.
  * Asks for address, city, property type. Minimal.
@@ -60,7 +61,7 @@ export default function PanelPropertyForm({ onSubmit }: Props) {
             />
           </div>
 
-          <Input
+          <SuggestedInput kind="city"
             placeholder="Ville"
             value={city}
             onChange={(e) => setCity(e.target.value)}

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import AdminLayout from "@/layouts/AdminLayout";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -131,7 +132,7 @@ export default function PageOutboundSettingsAutonomous() {
               </div>
               <div className="space-y-2">
                 <Label>Région</Label>
-                <Input value={settings.default_region} onChange={e => setSettings(p => ({ ...p, default_region: e.target.value }))} />
+                <SuggestedInput kind="region" value={settings.default_region} onChange={e => setSettings(p => ({ ...p, default_region: e.target.value }))} />
               </div>
             </div>
           </CardContent>

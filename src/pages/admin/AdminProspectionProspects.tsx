@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Prospection Prospects List
  * Full prospect management with filters, scores, and actions.
@@ -95,7 +96,7 @@ const AdminProspectionProspects = () => {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Rechercher par nom..." className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <Input placeholder="Ville..." className="w-[140px]" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} />
+        <SuggestedInput kind="city" placeholder="Ville..." className="w-[140px]" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[160px]"><SelectValue placeholder="Statut" /></SelectTrigger>
           <SelectContent>

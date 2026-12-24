@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import PaintingAccountGate from "./PaintingAccountGate";
@@ -184,7 +185,7 @@ export default function PaintingAppointmentRequest() {
                   onClick={() => { setCity(place); window.__lovableEvents?.track?.("project.painting_step", { flow: "form", step: "city_done", paid, lang: en ? "en" : "fr" }); setStep(1); }}>{place}</Button>
               ))}
             </div>
-            <Input id="paint-city" autoComplete="address-level2" enterKeyHint="next"
+            <SuggestedInput kind="city" id="paint-city" autoComplete="address-level2" enterKeyHint="next"
               placeholder={t("Ou écrivez votre ville", "Or type your city")}
               onInvalid={e => e.currentTarget.setCustomValidity(t("Choisissez ou écrivez une ville.", "Choose or enter a city."))}
               onInput={e => e.currentTarget.setCustomValidity("")} pattern=".*\S.*" required maxLength={100} value={city} onChange={e => setCity(e.target.value)} />
@@ -210,7 +211,7 @@ export default function PaintingAppointmentRequest() {
           {properties.data?.length === 0 && <p>{t("Confirmez l’adresse des travaux pour enregistrer votre première propriété.", "Confirm the project address to save your first property.")}</p>}
           <div><Label htmlFor="p-address">{t("Adresse des travaux (facultatif)", "Project address (optional)")}</Label><Input id="p-address" maxLength={200} value={address} onChange={e=>setAddress(e.target.value)} /></div>
           <label className="flex gap-2"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)} />{t("Mon projet dépasse la peinture intérieure ou je souhaite un suivi direct par UNPRO.", "My project goes beyond interior painting or I want UNPRO to follow up directly.")}</label>
-          <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><Input id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
+          <div><Label htmlFor="p-city">{t("Ville", "City")}</Label><SuggestedInput kind="city" id="p-city" value={city} onChange={e=>setCity(e.target.value)} required maxLength={100}/></div>
           <p className="text-sm">{t("Indiquez votre courriel et votre code postal pour faciliter la transmission au peintre. Si une information manque, UNPRO vous rappellera.", "Add your email and postal code to help route the request to the painter. If details are missing, UNPRO will call you back.")}</p>
           <div><Label htmlFor="p-postal">{t("Code postal", "Postal code")}</Label><Input id="p-postal" value={postal} onChange={e=>{ setPostal(e.target.value); setError(""); }} onBlur={e=>setPostal(formatPostal(e.target.value))} maxLength={120}/></div>
           {address.trim() && <label className="flex gap-2"><input type="checkbox" checked={confirmed===addressKey} required

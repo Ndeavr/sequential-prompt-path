@@ -1,3 +1,4 @@
+import { normalizeChoice } from "@/lib/expectedChoices";
 /**
  * UNPRO — Service Selector with plan-based limits, AI suggestions, upsell
  * Primary services = most visible on profile/SEO pages
@@ -143,11 +144,11 @@ export default function ServiceSelector({
 
   const filteredCatalog = useMemo(() => {
     if (!search.trim()) return SERVICE_CATALOG;
-    const q = search.toLowerCase();
+    const q = normalizeChoice(search);
     return SERVICE_CATALOG
       .map((g) => ({
         ...g,
-        services: g.services.filter((s) => s.toLowerCase().includes(q)),
+        services: g.services.filter((s) => normalizeChoice(s).includes(q)),
       }))
       .filter((g) => g.services.length > 0);
   }, [search]);
@@ -310,6 +311,12 @@ export default function ServiceSelector({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           value={search}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing || !search.trim()) return;
+            event.preventDefault();
+            const first = filteredCatalog[0]?.services[0];
+            if (first) setSearch(first);
+          }}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher un service…"
           className="pl-9 h-9 text-sm"

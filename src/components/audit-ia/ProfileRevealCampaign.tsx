@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, BadgeCheck, Building2, Download, Globe, Loader2, MapPin, Search, Star } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -142,7 +143,7 @@ export function ProfileRevealCampaign(props: Props) {
               {scope.service === "Autre spécialité" && <div className="space-y-1.5"><label htmlFor="reveal-other" className="text-sm font-semibold">Précisez votre spécialité</label><Input id="reveal-other" value={scope.other} required minLength={2} maxLength={100} disabled={busy} onChange={event => onScopeChange({ ...scope, other: event.target.value })} className="h-12 rounded-xl border-slate-300 bg-white text-base text-slate-900" /></div>}
               <div className="space-y-1.5">
                 <label htmlFor="reveal-city" className="text-sm font-semibold">Votre marché principal</label>
-                <Input id="reveal-city" autoComplete="address-level2" value={scope.city} required minLength={2} maxLength={100} disabled={busy} onChange={event => onScopeChange({ ...scope, city: event.target.value })} placeholder="Ville" className="h-12 rounded-xl border-slate-300 bg-white text-base text-slate-900" />
+                <SuggestedInput kind="city" id="reveal-city" autoComplete="address-level2" value={scope.city} required minLength={2} maxLength={100} disabled={busy} onChange={event => onScopeChange({ ...scope, city: event.target.value })} placeholder="Ville" className="h-12 rounded-xl border-slate-300 bg-white text-base text-slate-900" />
               </div>
               <Button type="submit" disabled={!ready || busy} className="h-14 w-full rounded-2xl bg-[#e6b94f] text-base font-bold text-slate-950 hover:bg-[#f0c767]">
                 {busy ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : <Search aria-hidden="true" className="mr-2 h-4 w-4" />} {busy ? "Recherche en cours…" : "Révéler mon profil"}

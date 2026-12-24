@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Admin City-Service-Demand Grid Dashboard
  */
@@ -6,7 +7,6 @@ import AdminLayout from "@/layouts/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDemandGrid, useDemandGridStats } from "@/hooks/useDemandGrid";
 import { getCurrentSeason, SEASONAL_SERVICES, type Season } from "@/services/demandGridEngine";
@@ -59,8 +59,8 @@ export default function AdminDemandGrid() {
 
         {/* Filters */}
         <div className="flex gap-2 flex-wrap">
-          <Input placeholder="Ville…" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="w-40" />
-          <Input placeholder="Métier…" value={tradeFilter} onChange={(e) => setTradeFilter(e.target.value)} className="w-40" />
+          <SuggestedInput kind="city" placeholder="Ville…" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="w-40" />
+          <SuggestedInput kind="trade" placeholder="Métier…" value={tradeFilter} onChange={(e) => setTradeFilter(e.target.value)} className="w-40" />
           <Select value={seasonFilter} onValueChange={setSeasonFilter}>
             <SelectTrigger className="w-32"><SelectValue placeholder="Saison" /></SelectTrigger>
             <SelectContent>

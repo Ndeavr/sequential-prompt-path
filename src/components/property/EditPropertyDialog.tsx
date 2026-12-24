@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,11 +91,11 @@ export default function EditPropertyDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label>Ville</Label>
-              <Input value={form.city} onChange={set("city")} />
+              <SuggestedInput kind="city" value={form.city} onChange={set("city")} />
             </div>
             <div className="space-y-1.5">
               <Label>Province</Label>
-              <Input value={form.province} onChange={set("province")} />
+              <SuggestedInput kind="province" value={form.province} onChange={set("province")} />
             </div>
             <div className="space-y-1.5">
               <Label>Code postal</Label>

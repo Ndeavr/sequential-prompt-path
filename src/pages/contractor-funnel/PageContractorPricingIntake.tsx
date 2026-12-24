@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { canonicalProfileRows, contactFirstName } from "@/lib/contractor/profileCarryover";
 import { getMatchingSessionKey as getSessionKey } from "@/lib/matching/sessionKey";
 import { invokeMatchingProfile } from "@/lib/matching/invokeMatchingProfile";
@@ -531,7 +532,7 @@ export default function PageContractorPricingIntake() {
 
             <TextInput
               label={`Ville desservie${detected.city ? " · Détecté — à confirmer" : ""}`}
-              value={d.city ?? ""}
+              city value={d.city ?? ""}
               placeholder="Ex. Laval, Montréal, Terrebonne"
               onChange={(v) => { confirm("city"); set({ city: v }); }}
             />
@@ -563,7 +564,7 @@ export default function PageContractorPricingIntake() {
         )}
         <TextInput
           label="Ville principale desservie"
-          value={d.city ?? ""}
+          city value={d.city ?? ""}
           placeholder="Ex. Laval, Montréal, Terrebonne"
           onChange={(v) => { confirm("city"); set({ city: v }); }}
         />
@@ -652,7 +653,7 @@ export default function PageContractorPricingIntake() {
               />
               <TextInput
                 label="Ville principale desservie"
-                value={d.city ?? ""}
+                city value={d.city ?? ""}
                 placeholder="Ex. Laval, Montréal, Terrebonne"
                 onChange={(v) => { confirm("city"); set({ city: v }); }}
               />
@@ -1356,11 +1357,13 @@ export default function PageContractorPricingIntake() {
 /* ---------- Inputs ---------- */
 
 function TextInput({
+  city,
   label,
   value,
   onChange,
   placeholder,
 }: {
+  city?: boolean;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -1371,7 +1374,7 @@ function TextInput({
       <span className="text-xs uppercase tracking-wider text-white/50">
         {label}
       </span>
-      <input
+      <SuggestedInput bare kind={city ? "city" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
