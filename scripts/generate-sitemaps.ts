@@ -8,7 +8,7 @@
  *   public/sitemap-journal.xml      → journal_articles (published)
  *   public/sitemap-ai-entities.xml  → ai_entities (published)
  *   public/sitemap-problems.xml     → home_problems + home_problem_city_pages
- *   public/sitemap-contractors.xml  → v_contractor_full_public
+ *   public/sitemap-contractors.xml  → public, verified and discoverable profiles
  *   public/sitemap-seo-pages.xml    → seo_pages (published, routable, non-thin) → /s/:slug
  *   public/sitemap-articles.xml     → seo_articles (published, completed) → /articles/:slug
  *   public/llms-full.txt            → full markdown corpus for LLM crawlers
@@ -141,8 +141,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/articles/moins-de-soumissions-plus-de-factures", changefreq: "monthly", priority: "0.8" },
   { path: "/articles/badges-choix-consommateur-2026", changefreq: "monthly", priority: "0.7" },
   { path: "/articles/verifier-grenier-avant-fenetres-thermopompe", changefreq: "monthly", priority: "0.7" },
-  // Fiche canonique ISR (les pages /ai, /aipp, /ai-indexed-profiles en double sont retirées).
-  { path: "/entrepreneur/isolation-solution-royal", changefreq: "weekly", priority: "0.7" },
+  // Contractor profiles belong in the verified dynamic sitemap only.
 ];
 
 // --------------------------------------------------------------------------
@@ -288,14 +287,29 @@ async function buildProblems() {
   return writeSitemap("sitemap-problems.xml", urls, okProblems && okCities);
 }
 
+// The full view requires privileges unavailable to the public build.
+// Query only public slugs, skip known demo fixtures and preserve the last good snapshot on read failure.
 async function buildContractors() {
-  const { ok, rows } = await sb<{ slug: string }>(
-    "v_contractor_full_public?select=slug&is_published=eq.true&slug=not.is.null",
-  );
-  const urls = rows.map((r) =>
-    urlNode(`${BASE_URL}/entrepreneur/${r.slug}`, undefined, "weekly", "0.6"),
-  );
-  return writeSitemap("sitemap-contractors.xml", urls, ok);
+  const slugs = new Set<string>();
+  const demos = new Set(["construction-gagnon","toitures-beaupre","renovations-lafortune",
+    "beauchamp-toiture","obrien-electric","renovations-mj-gagnon","roy-climatisation","tremblay-plomberie"]);
+  const file = "sitemap-contractors.xml";
+  const limit = 500;
+  for (let offset = 0; ; offset += limit) {
+    const { ok, rows } = await sb<{ slug: string }>(
+      "contractors?select=slug&is_published=eq.true&is_discoverable=eq.true&public_status=eq.verified_active" +
+      `&slug=not.is.null&order=slug.asc&limit=${limit}&offset=${offset}`,
+    );
+    if (!ok) return writeSitemap(file, [], false);
+    const before = slugs.size;
+    for (const { slug } of rows) {
+      if (slug && !demos.has(slug) && /^[\p{L}0-9_-]+$/u.test(slug) && !/(^|[-_])(demo|test|e2e|synthetic|sandbox)([-_]|$)/i.test(slug)) slugs.add(slug);
+    }
+    if (rows.length < limit) break;
+    if (before === slugs.size) return writeSitemap(file, [], false);
+  }
+  return writeSitemap(file, Array.from(slugs, slug =>
+    urlNode(`${BASE_URL}/entrepreneur/${encodeURIComponent(slug)}`, undefined, "weekly", "0.6")));
 }
 
 /** Static pillar paths win over dynamic duplicates. */
@@ -470,6 +484,12 @@ const SUB_SITEMAPS = [
 
 async function main() {
   try {
+    if (process.argv.includes("--contractors-only")) {
+      await buildContractors();
+      buildIndex(SUB_SITEMAPS);
+      if (failures.length) throw new Error(failures.join("; "));
+      return;
+    }
     if (process.argv.includes("--pages-only")) {
       const pages = await buildPages();
       buildIndex(SUB_SITEMAPS);
