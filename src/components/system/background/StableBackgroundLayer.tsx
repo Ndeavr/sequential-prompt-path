@@ -13,10 +13,12 @@
  *   2. Primary glow (top-left)
  *   3. Secondary glow (bottom-right)
  *   4. Ambient bloom
- *   5. Blueprint grid
- *   6. Noise grain (via .noise-overlay)
+ *   5. Drifting aurora (blue / cyan / violet, transform-only)
+ *   6. Blueprint grid
+ *   7. Noise grain (via .noise-overlay)
  */
 import { memo } from "react";
+import "@/styles/atmosphere.css";
 
 const baseStyle: React.CSSProperties = { background: "var(--atmos-base)" };
 const glowAStyle: React.CSSProperties = { background: "var(--atmos-glow-a)" };
@@ -35,12 +37,14 @@ function StableBackgroundLayerImpl() {
     <div
       aria-hidden
       data-decor
+      data-atmos-layer
       className="fixed inset-0 -z-50 no-flicker-layer decorative-layer noise-overlay"
     >
       <div className="absolute inset-0 gpu-stable" style={baseStyle} />
       <div className="absolute inset-0 gpu-stable" style={glowAStyle} />
       <div className="absolute inset-0 gpu-stable" style={glowBStyle} />
       <div className="absolute inset-0 gpu-stable" style={bloomStyle} />
+      <div className="atmos-aurora"><i /><i /><i /></div>
       <div className="absolute inset-0 gpu-stable" style={gridStyle} />
     </div>
   );

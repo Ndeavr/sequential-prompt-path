@@ -73,6 +73,7 @@ Current instructions and verified live state override these documents. Sensitive
 - Run focused tests while iterating; before handoff run the relevant subset of `npm test`, `npm run typecheck`, `npm run lint:critical`, `npm run build`.
 - Report every check actually run and its result; never hide failures.
 - Do not modify generated sitemap or corpus files manually when a repository script generates them.
+- Mobile docks (`[data-bottom-dock]`) share `useDockAutoHide` + `src/styles/dock-glass.css`; the page atmosphere lives only in `StableBackgroundLayer` + `src/styles/atmosphere.css`. Why: one scroll listener and one animated layer, no per-dock or per-page copies.
 
 ## Remote data and backend rules
 - No-match security corrections stay outside active Edge directories when deployment is forbidden; demand writes fail closed until the existing SQL matcher enforces verified eligibility and consent. Why: active Edge edits auto-deploy and generic supply cannot establish a match.

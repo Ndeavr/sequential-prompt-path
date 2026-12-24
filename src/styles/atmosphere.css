@@ -1,0 +1,119 @@
+/* UNPRO — global drifting atmosphere (blue / cyan / violet).
+   One layer, mounted once by StableBackgroundLayer. Motion is transform-only
+   on three diffuse blobs; reduced motion keeps them visible and still.
+   Opaque full-page wrappers that only repeat the page base color are made
+   transparent so the layer shows; themed scopes keep their own palette. */
+
+:root {
+  --aurora-a: rgba(37, 99, 255, 0.26);
+  --aurora-b: rgba(34, 211, 238, 0.24);
+  --aurora-c: rgba(139, 92, 246, 0.22);
+}
+.dark {
+  --aurora-a: rgba(30, 110, 255, 0.34);
+  --aurora-b: rgba(0, 212, 255, 0.18);
+  --aurora-c: rgba(124, 77, 255, 0.30);
+}
+
+/* The layer owns the page base; body keeps no second opaque fill above it. */
+html:has([data-atmos-layer]) { background-color: var(--atmos-base); }
+html:has([data-atmos-layer]) body { background: transparent; }
+
+.atmos-aurora { position: absolute; inset: 0; overflow: hidden; }
+.atmos-aurora i {
+  position: absolute;
+  display: block;
+  width: 96vmax;
+  height: 96vmax;
+  border-radius: 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.atmos-aurora i:nth-child(1) {
+  left: -42vmax; top: -38vmax;
+  background: radial-gradient(closest-side, var(--aurora-a), transparent 74%);
+  animation: atmos-drift-a 36s ease-in-out infinite alternate;
+}
+.atmos-aurora i:nth-child(2) {
+  right: -52vmax; top: 14vmax;
+  background: radial-gradient(closest-side, var(--aurora-b), transparent 74%);
+  animation: atmos-drift-b 44s ease-in-out infinite alternate;
+}
+.atmos-aurora i:nth-child(3) {
+  left: -30vmax; bottom: -52vmax;
+  background: radial-gradient(closest-side, var(--aurora-c), transparent 74%);
+  animation: atmos-drift-c 52s ease-in-out infinite alternate;
+}
+@keyframes atmos-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(16vmax, 12vmax, 0) scale(1.12); }
+}
+@keyframes atmos-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.06); }
+  to { transform: translate3d(-18vmax, 14vmax, 0) scale(0.94); }
+}
+@keyframes atmos-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(0.96); }
+  to { transform: translate3d(20vmax, -14vmax, 0) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atmos-aurora i { animation: none !important; will-change: auto; }
+}
+
+/* Unscoped page wrappers: same color as the layer base, so transparent is
+   visually neutral for text and only reveals the atmosphere. Overlays and
+   themed scopes are left untouched. */
+html:has([data-atmos-layer]) .bg-background:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\], .min-h-\[100vh\], .min-h-\[80vh\]):not(.fixed, .absolute, .sticky):not(:is(.alex-immersive, .admin-theme, .home-light, .landing-warm, .growth-page, .contractor-public-light, .audit-gold, .intel-theme, .unicorn-theme, .unpro-auth-scope, [role="dialog"]), :is(.alex-immersive, .admin-theme, .home-light, .landing-warm, .growth-page, .contractor-public-light, .audit-gold, .intel-theme, .unicorn-theme, .unpro-auth-scope, [role="dialog"]) *) {
+  background-color: transparent;
+}
+
+/* Dark-only full pages (contractor landing, admin): the layer takes the dark
+   palette whatever the visitor's theme, then the wrapper lets it through. */
+html:has(:is(.alex-immersive, .admin-theme).min-h-screen.bg-background:not(.fixed, .absolute)) [data-atmos-layer] {
+  --atmos-base: #050816;
+  --atmos-glow-a: radial-gradient(1200px 800px at 6% -10%, rgba(0, 132, 255, 0.22), transparent 52%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(0, 255, 255, 0.10), transparent 50%);
+  --atmos-bloom: linear-gradient(180deg, rgba(8, 16, 38, 0.55) 0%, rgba(2, 6, 13, 0.85) 100%);
+  --atmos-grid: rgba(120, 180, 255, 0.05);
+  --aurora-a: rgba(30, 110, 255, 0.34);
+  --aurora-b: rgba(0, 212, 255, 0.18);
+  --aurora-c: rgba(124, 77, 255, 0.30);
+}
+html:has([data-atmos-layer]) :is(.alex-immersive, .admin-theme).min-h-screen.bg-background:not(.fixed, .absolute):not(:is(.alex-immersive, .admin-theme, [role="dialog"]) *) {
+  /* index.css pins these scopes opaque with !important. */
+  background: transparent !important;
+}
+
+/* Light-only public contractor page. */
+html:has(div.contractor-public-light > .min-h-\[100svh\]) [data-atmos-layer] {
+  --atmos-base: #f5f8ff;
+  --atmos-glow-a: radial-gradient(1200px 800px at 8% -8%, rgba(37, 99, 255, 0.14), transparent 58%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(120, 190, 255, 0.16), transparent 55%);
+  --atmos-bloom: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(238, 244, 255, 0.6) 100%);
+  --atmos-grid: rgba(11, 18, 32, 0.055);
+  --aurora-a: rgba(37, 99, 255, 0.26);
+  --aurora-b: rgba(34, 211, 238, 0.24);
+  --aurora-c: rgba(139, 92, 246, 0.22);
+}
+html:has([data-atmos-layer]) div.contractor-public-light:has(> .min-h-\[100svh\]),
+html:has([data-atmos-layer]) div.contractor-public-light > .min-h-\[100svh\] article.contractor-public-light.min-h-full,
+html:has([data-atmos-layer]) div.contractor-public-light > .min-h-\[100svh\] article.contractor-public-light.min-h-full .contractor-public-light {
+  background: transparent;
+}
+
+/* Sign-in page: same approved navy gradient, now carried by the layer so the
+   drift shows; the page keeps only its own top glow. Inline style, hence
+   !important. */
+html:has(.unpro-auth-scope.min-h-\[100svh\]:not([role="dialog"] *, .fixed *)) [data-atmos-layer] {
+  --atmos-base: #071329;
+  --atmos-glow-a: radial-gradient(1200px 800px at 6% -10%, rgba(0, 132, 255, 0.16), transparent 52%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(0, 255, 255, 0.08), transparent 50%);
+  --atmos-bloom: linear-gradient(180deg, rgba(7, 19, 41, 0.55) 0%, rgba(11, 26, 56, 0.7) 100%);
+  --atmos-grid: rgba(120, 180, 255, 0.05);
+  --aurora-a: rgba(30, 110, 255, 0.34);
+  --aurora-b: rgba(0, 212, 255, 0.18);
+  --aurora-c: rgba(124, 77, 255, 0.30);
+}
+html:has([data-atmos-layer]) .unpro-auth-scope.min-h-\[100svh\]:not([role="dialog"] *, .fixed *) {
+  background: radial-gradient(60% 40% at 50% 0%, hsl(216 90% 51% / 0.22), transparent 70%) !important;
+}

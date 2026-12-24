@@ -3,7 +3,6 @@
  * Mobile-only (lg:hidden). 4 tabs (2 left + 2 right) + centered Alex orb.
  * Menus are role-aware: homeowner, contractor, admin.
  */
-import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 import { useNavigationContext } from "@/hooks/useNavigationContext";
+import { useDockAutoHide } from "@/hooks/useDockAutoHide";
 import "@/styles/unicorn-theme.css";
 
 interface Item {
@@ -70,27 +70,8 @@ function getMenu(role: string | undefined): RoleMenu {
 
 export default function BottomDockGlass() {
   const { pathname } = useLocation();
-  const dock = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = dock.current;
-    if (!el) return;
-    let last = window.scrollY;
-    let travel = 0;
-    const onScroll = () => {
-      const root = document.scrollingElement || document.documentElement;
-      const y = Math.max(0, Math.min(window.scrollY, root.scrollHeight - root.clientHeight));
-      const delta = y - last;
-      last = y;
-      travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
-      if (y <= 8 || travel <= -5) el.removeAttribute("data-away");
-      else if (travel >= 14) el.setAttribute("data-away", "");
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      el.removeAttribute("data-away");
-    };
-  }, [pathname]);
+  // Shared with MobileBottomNav: scroll, keyboard, photo preview, navigation reset.
+  useDockAutoHide(pathname);
   const { openAlex } = useAlexVoice();
   const { activeRole } = useNavigationContext();
 
@@ -102,64 +83,28 @@ export default function BottomDockGlass() {
     return (
       <Link
         to={item.to}
-        className="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors"
-        style={{ color: active ? "hsl(var(--primary-tint))" : "hsl(var(--muted-foreground))" }}
+        aria-current={active ? "page" : undefined}
+        className={`flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] transition-colors ${active ? "font-bold" : "font-semibold"}`}
+        style={{ color: active ? "var(--dock-active)" : "var(--dock-label)" }}
       >
         <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
         <span>{item.label}</span>
+        <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ backgroundColor: active ? "var(--dock-active)" : "transparent" }} />
       </Link>
     );
   };
 
   return (
     <div
-      ref={dock}
       data-bottom-dock="glass"
       className="lg:hidden fixed bottom-0 left-0 right-0 z-50 pointer-events-none pb-[env(safe-area-inset-bottom)]"
     >
-      <style>{`
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"] {
-          transition: transform 230ms cubic-bezier(.2,.75,.25,1), opacity 160ms ease;
-        }
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"][data-away]:not(:has(:focus-visible)),
-        body:has([data-work-photo-preview]) [data-bottom-dock="glass"] {
-          transform: translateY(calc(100% + 36px));
-          opacity: 0;
-        }
-        body:has([data-work-photo-preview]) [data-bottom-dock="glass"] {
-          transition: none;
-          visibility: hidden;
-        }
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"][data-away]:not(:has(:focus-visible)) > div {
-          pointer-events: none;
-        }
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"] .glass-dock {
-          background: linear-gradient(155deg,rgba(255,255,255,.94),rgba(234,244,255,.79) 60%,rgba(255,255,255,.9));
-          -webkit-backdrop-filter: blur(24px) saturate(165%);
-          backdrop-filter: blur(24px) saturate(165%);
-          border: 1px solid rgba(255,255,255,.84);
-          box-shadow: inset 0 1px 1px white, inset 0 -1px 2px #34659218, 0 0 0 1px #173e6914, 0 9px 26px -8px #102c5240;
-        }
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"] .glass-dock a {
-          color: #30445d !important;
-        }
-        body:has(article.contractor-public-light) [data-bottom-dock="glass"] .glass-dock span.text-primary-tint {
-          color: #124db3 !important;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          body:has(article.contractor-public-light) [data-bottom-dock="glass"],
-          body:has(article.contractor-public-light) [data-bottom-dock="glass"] button {
-            transition: none;
-            animation: none !important;
-          }
-        }
-      `}</style>
       <div className="mx-3 mb-3 pointer-events-auto relative">
-        <div className="glass-dock grid grid-cols-5 items-end rounded-[28px] px-0 pt-1 pb-1 relative">
+        <div className="unpro-dock-glass grid grid-cols-5 items-end px-0 pt-1 pb-1">
           <Tab item={left[0]} />
           <Tab item={left[1]} />
           {/* Center Clara slot — orb is absolutely anchored to this cell */}
-          <div className="relative flex flex-col items-center justify-center">
+          <div className="unpro-dock-clara flex flex-col items-center justify-center">
             <button
               type="button"
               onClick={() => openAlex("home_dock")}
@@ -176,7 +121,7 @@ export default function BottomDockGlass() {
             >
               <Sparkles size={18} strokeWidth={2.2} />
             </button>
-            <span className="text-[11px] font-semibold text-primary-tint mt-0.5">Clara</span>
+            <span className="text-[11px] font-bold mt-0.5" style={{ color: "var(--dock-active)" }}>Clara</span>
           </div>
 
           <Tab item={right[0]} />

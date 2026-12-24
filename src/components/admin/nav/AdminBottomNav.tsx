@@ -8,6 +8,7 @@
  */
 import { Link, useLocation } from "react-router-dom";
 import { adminSections } from "@/config/adminNav";
+import { useDockAutoHide } from "@/hooks/useDockAutoHide";
 
 function isSectionActive(pathname: string, to: string, match: string[] = []) {
   if (to === "/admin") {
@@ -20,6 +21,7 @@ function isSectionActive(pathname: string, to: string, match: string[] = []) {
 
 export default function AdminBottomNav() {
   const { pathname } = useLocation();
+  useDockAutoHide(pathname);
 
   return (
     <nav

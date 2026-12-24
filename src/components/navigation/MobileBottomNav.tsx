@@ -1,6 +1,6 @@
 /**
- * UNPRO — Mobile Bottom Navigation — Dark Sharp Compact
- * Thinner, cleaner, controlled glow.
+ * UNPRO — Mobile Bottom Navigation
+ * Frosted glass pill; visibility shared with BottomDockGlass (useDockAutoHide).
  */
 
 import { Link, useLocation } from "react-router-dom";
@@ -10,6 +10,7 @@ import { mobileTabsByRole } from "@/config/navigationConfig";
 import { resolveIcon } from "./IconResolver";
 import AlexBottomSheetLauncherUNPRO from "./AlexBottomSheetLauncherUNPRO";
 import { useThemeToggle } from "@/hooks/useThemeToggle";
+import { useDockAutoHide } from "@/hooks/useDockAutoHide";
 import type { UserRole } from "@/types/navigation";
 
 const MobileBottomNav = () => {
@@ -17,6 +18,8 @@ const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const { lang } = useLanguage();
   const { isDark } = useThemeToggle();
+  // Shared: scroll, keyboard, photo preview, reset on navigation.
+  useDockAutoHide(pathname);
   // Legible foreground on both mobile dock surfaces, independent of page tokens.
   const tabColor = (active: boolean) =>
     active ? (isDark ? "#93C5FD" : "#1D4ED8") : (isDark ? "#E5ECF7" : "#334155");
@@ -45,17 +48,8 @@ const MobileBottomNav = () => {
   return (
     <nav
       data-bottom-dock="nav"
-      className="lg:hidden fixed bottom-2 left-2 right-2 z-40 rounded-2xl safe-area-bottom"
+      className="unpro-dock-glass lg:hidden fixed bottom-2 left-2 right-2 z-40 safe-area-bottom"
       aria-label="Mobile navigation"
-      style={{
-        background: isDark ? "rgba(10, 18, 35, 0.96)" : "rgba(250, 252, 255, 0.96)",
-        backdropFilter: "blur(20px) saturate(1.5)",
-        WebkitBackdropFilter: "blur(20px) saturate(1.5)",
-        border: isDark ? "1px solid rgba(170, 197, 245, 0.22)" : "1px solid rgba(44, 75, 120, 0.18)",
-        boxShadow: isDark
-          ? "0 -4px 24px -4px rgba(69, 139, 255, 0.15), 0 8px 32px -8px rgba(0, 0, 0, 0.68)"
-          : "0 10px 34px -12px rgba(15, 45, 90, 0.24), 0 -1px 0 rgba(255, 255, 255, 0.9)",
-      }}
     >
       <div className="flex items-center justify-around h-14 px-1">
         {leftTabs.map((tab) => {
@@ -81,7 +75,7 @@ const MobileBottomNav = () => {
         })}
 
         {/* Center Clara Orb — slightly smaller */}
-        <AlexBottomSheetLauncherUNPRO />
+        <div className="unpro-dock-clara flex flex-1"><AlexBottomSheetLauncherUNPRO /></div>
 
         {rightTabs.map((tab) => {
           const active = isActive(tab.to);

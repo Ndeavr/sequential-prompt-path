@@ -284,6 +284,7 @@ export default function PageSignaturePartner({ slug: slugProp }: Props) {
       {/* LIGHTBOX */}
       {lightbox && (
         <div
+          data-photo-lightbox
           className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
