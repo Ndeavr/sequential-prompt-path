@@ -76,7 +76,17 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const projects = profileData.projects ?? queriedProjects;
   const areas = profileData.service_areas ?? [];
   const services = profileData.services ?? [];
-  const serviceNames = Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).map(s => requestedContractorCopy(contractor.slug, s)).filter((s): s is string => !!s)));
+  const serviceNames = contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075" && painting
+    ? [
+      t("Peinture intérieure", "Interior painting"),
+      t("Réparation de plâtre", "Plaster repair"),
+      t("Réparation de trous et de fissures", "Hole and crack repair"),
+      t("Préparation et sablage des surfaces", "Surface preparation and sanding"),
+      t("Peinture de murs et plafonds", "Wall and ceiling painting"),
+      t("Peinture de portes, cadres et moulures", "Door, frame and trim painting"),
+      t("Retouches et remise à neuf", "Touch-ups and refinishing"),
+    ]
+    : Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).map(s => requestedContractorCopy(contractor.slug, s)).filter((s): s is string => !!s)));
   const media = useMemo(() => profileData.media ?? [], [profileData.media]);
   const awards = media.filter(m => m.media_type === "award" && m.public_url);
   const videos = media.filter(m => m.media_type === "video" && m.public_url);
