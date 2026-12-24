@@ -127,7 +127,8 @@ export default function ContractorPublicExperience({ profileData, compact = fals
   const [logoBroken, setLogoBroken] = useState(false);
   const logoUrl = resolvePublicAsset(contractor.logo_url);
   const awards = media.filter((item) => item.media_type === "award" && item.public_url).map((item) => ({ ...item, public_url: resolvePublicAsset(item.public_url) }));
-  const projectMedia = media.filter((item) => item.media_type !== "award");
+  const videos = media.filter(item => item.media_type === "mirino_video" && item.public_url?.startsWith("https://"));
+  const projectMedia = media.filter((item) => item.media_type !== "award" && item.media_type !== "mirino_video");
   const cover = projectMedia.find((item) => item.public_url)?.public_url ?? contractor.portfolio_urls?.find(Boolean) ?? null;
   const gallery = useMemo(() => {
     const mediaUrls = projectMedia.map((item) => item.public_url).filter(Boolean);
@@ -264,6 +265,15 @@ export default function ContractorPublicExperience({ profileData, compact = fals
           </details> : <p className="mt-3 text-sm text-text-muted-2">Aucun territoire publié.</p>}
         </section>
 
+        {videos.length > 0 && <section className="rounded-xl border bg-card p-4">
+          <h2 className="font-semibold">Réalisations en vidéo</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {videos.map(item => <figure key={item.public_url}>
+              <video controls playsInline preload="none" className="aspect-video w-full rounded-lg bg-black object-contain" src={item.public_url!} />
+              <figcaption className="mt-1 text-xs text-muted-foreground">Animation créée avec Mirino à partir de photos (IA)</figcaption>
+            </figure>)}
+          </div>
+        </section>}
         {projectImages.length > 0 && <section ref={(node) => { sectionRefs.current.projects = node; }} className="scroll-mt-32 rounded-xl border border-border bg-card p-4" aria-labelledby="projects-title">
           <h2 id="projects-title" className="flex items-center gap-2 font-semibold text-text-strong"><Images className="h-4 w-4 text-primary" />Réalisations</h2>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
