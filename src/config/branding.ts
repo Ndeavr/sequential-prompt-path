@@ -40,7 +40,7 @@ export const BRAND = {
   logoAsset: LOGO_LIGHT,
   logoStatic: LOGO_LIGHT,
   /** Absolute URL for schema.org / crawlers. */
-  logoAbsolute: absolute("/brand/unpro-logo-light.png"),
+  logoAbsolute: absolute("/unpro-glass-oauth-120.png"),
   logoEmailAbsolute: absolute("/brand/unpro-logo-light.png"),
   /** Intrinsic dimensions of every supplied wordmark canvas (1920 x 501). */
   wordmarkRatio: 1920 / 501,
