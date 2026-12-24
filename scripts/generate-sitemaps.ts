@@ -52,6 +52,10 @@ const SUPABASE_KEY =
 // --------------------------------------------------------------------------
 const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] = [
   { path: "/partenariats-strategiques", changefreq: "monthly", priority: "0.8" },
+  { path: "/communique-floride", changefreq: "monthly", priority: "0.8" },
+  { path: "/florida-press-release", changefreq: "monthly", priority: "0.8" },
+  { path: "/entrepreneurs-floride", changefreq: "monthly", priority: "0.8" },
+  { path: "/florida-contractors", changefreq: "monthly", priority: "0.8" },
   { path: "/strategic-partnerships", changefreq: "monthly", priority: "0.8" },
   ...["/previsions", ...CLIMATE_CITIES.map(city => `/previsions/${city.id}`)].map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   ...Object.values(ATTIC_ROUTES).flatMap(paths => Object.values(paths)).filter(path => path !== "/subventions/renoclimat").map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
