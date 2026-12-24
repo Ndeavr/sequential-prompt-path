@@ -18,7 +18,10 @@ import { LOCAL_CONTRACT_GUIDES, LOCAL_HUB, localContractGuidesFor } from "../src
 import { renderLocalContractSnapshot } from "../src/lib/localContractsSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
-const index = readFileSync(join(root, "index.html"), "utf8");
+// Keep the public introduction in dist/index.html only. Route renderers
+// insert their own content into an empty React root in this in-memory copy.
+const index = readFileSync(join(root, "index.html"), "utf8")
+  .replace(/<div id="root">[\s\S]*?<\/main>\s*<\/div>/, '<div id="root"></div>');
 for (const path of PREVISIONS_PATHS) {
   const citySlug = path.split('/')[2];
   const html = renderPrevisionsSnapshot(index, citySlug);
