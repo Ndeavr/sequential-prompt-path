@@ -140,7 +140,7 @@ function landing(path: string, lang: "fr" | "en", title: string, heading: string
   const schema = { "@context": "https://schema.org", "@type": "WebPage", url, name: title,
     description: summary, inLanguage: lang + "-CA", isPartOf: { "@id": origin + "/#website" } };
   const head = `<link data-rh="true" rel="canonical" href="${url}">${alternate}
-    <script data-rh="true" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
+    <script data-rh="true" type="application/ld+json">${JSON.stringify(schema).replace(/</g, "\\u003c")}</script>`;
   const nav = links.map(link => `<li><a href="${link.path}">${escapeHtml(link.navLabel)}</a></li>`).join("");
   const body = `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(summary)}</p><nav><ul>${nav}</ul></nav></main>`;
   const metadata: Record<string, string> = {
