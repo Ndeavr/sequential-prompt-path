@@ -16,8 +16,10 @@ Deno.serve(async req=>{
  const fields="id,title,city,price,listing,video,published";
  if(action==="public" || action==="mine"){
  let query=table().select(fields+",job").order("created_at",{ascending:false}).limit(60);
- if(action==="public") query=query.eq("published",true).gt("created_at",new Date(Date.now()-90*86400000).toISOString());
- else {
+ if(action==="public") {
+   if(id) query=query.eq("id",id);
+   query=query.eq("published",true).gt("created_at",new Date(Date.now()-90*86400000).toISOString());
+ } else {
  const {data:{user}}=await db.auth.getUser((req.headers.get("Authorization")||"").replace(/^Bearer /,""));
  if(!user) throw Error();
  query=query.eq("owner_id",user.id);
