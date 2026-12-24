@@ -1,6 +1,6 @@
 /**
- * BottomDockGlass — iOS-inspired glass dock with central glowing Alex orb.
- * Mobile-only (lg:hidden). 4 tabs (2 left + 2 right) + centered Alex orb.
+ * BottomDockGlass — iOS-inspired glass dock with central glowing Clara orb.
+ * Mobile-only (lg:hidden). 4 tabs (2 left + 2 right) + centered Clara orb.
  * Menus are role-aware: homeowner, contractor, admin.
  */
 import { Link, useLocation } from "react-router-dom";
@@ -74,55 +74,67 @@ export default function BottomDockGlass() {
 
   const { left, right } = getMenu(activeRole);
 
+  const current = [...left, ...right]
+    .filter(({ to }) => pathname === to || (to !== "/" && pathname.startsWith(to + "/")))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  const cell = "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium leading-4 transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-sky-300";
+
   const Tab = ({ item }: { item: Item }) => {
-    const active = pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to));
+    const active = current === item;
     const Icon = item.icon;
     return (
       <Link
         to={item.to}
-        className="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors"
-        style={{ color: active ? "hsl(var(--primary-tint))" : "hsl(var(--muted-foreground))" }}
+        aria-current={active ? "page" : undefined}
+        className={cell}
+        style={{ color: active ? "#91d8ff" : "#d6dfef" }}
       >
-        <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
-        <span>{item.label}</span>
+        <span className={`grid h-8 w-10 place-items-center rounded-xl ${active ? "bg-sky-400/15" : ""}`}>
+          <Icon size={20} strokeWidth={active ? 2.3 : 1.8} />
+        </span>
+        <span className="max-w-full truncate">{item.label}</span>
       </Link>
     );
   };
 
   return (
-    <div
+    <nav
+      aria-label="Navigation mobile"
       data-bottom-dock="glass"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 pointer-events-none pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-50 pointer-events-none pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-3 mb-3 pointer-events-auto relative">
-        <div className="glass-dock grid grid-cols-5 items-end rounded-[28px] px-0 pt-1 pb-1 relative">
+      <div className="mx-auto mb-2 max-w-md px-2">
+        <div
+          className="pointer-events-auto grid grid-cols-5 rounded-[20px] border border-white/15 backdrop-blur-xl"
+          style={{
+            background: "linear-gradient(165deg, rgba(21,37,65,.97), rgba(6,14,33,.98))",
+            boxShadow: "0 5px 18px #02081733, inset 0 1px 0 #ffffff0d",
+          }}
+        >
           <Tab item={left[0]} />
           <Tab item={left[1]} />
-          {/* Center Clara slot — orb is absolutely anchored to this cell */}
-          <div className="relative flex flex-col items-center justify-center">
-            <button
-              type="button"
-              onClick={() => openAlex("home_dock")}
-              aria-label="Parler à Clara"
-              className="w-11 h-11 rounded-full flex items-center justify-center text-white pointer-events-auto transition-transform duration-200 ease-out active:scale-[0.92] hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#3B82F6]/40"
+          <button
+            type="button"
+            onClick={() => openAlex("home_dock")}
+            aria-label="Parler à Clara"
+            className={cell}
+            style={{ color: "#a5ddff" }}
+          >
+            <span
+              className="grid h-8 w-8 place-items-center rounded-full text-white"
               style={{
-                background:
-                  "radial-gradient(circle at 35% 30%, #BDE7FF 0%, #3B82F6 45%, #1E40AF 100%)",
-                boxShadow:
-                  "0 10px 24px -6px rgba(37,99,255,0.55), 0 0 28px rgba(59,130,246,0.45), inset 0 -5px 12px rgba(11,18,60,0.4), inset 0 3px 8px rgba(255,255,255,0.5)",
-                animation: "uc-breathe 4.2s ease-in-out infinite",
-                WebkitTapHighlightColor: "transparent",
+                background: "linear-gradient(145deg, #54caff, #206aff 55%, #2344cb)",
+                boxShadow: "0 0 14px #258aff55, inset 0 1px 2px #ffffff66",
               }}
             >
-              <Sparkles size={18} strokeWidth={2.2} />
-            </button>
-            <span className="text-[11px] font-semibold text-primary-tint mt-0.5">Clara</span>
-          </div>
-
+              <Sparkles size={18} strokeWidth={2.1} />
+            </span>
+            <span className="font-semibold">Clara</span>
+          </button>
           <Tab item={right[0]} />
           <Tab item={right[1]} />
         </div>
       </div>
-    </div>
+    </nav>
   );
 }
