@@ -15,11 +15,12 @@ export default function ClaraVoiceDock({ caption, paused, context, transcripts, 
   const needsHelp = context && ["invalid", "hesitating"].includes(context.status) && context.focusedField;
   return <section className="clara-voice-dock" data-clara-dock data-expanded={expanded} aria-label="Clara — assistance sur la page">
     <div className="clara-voice-dock-header">
-      <button type="button" className="clara-voice-dock-summary" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? "Réduire Clara" : "Afficher la discussion avec Clara"}>
+      <button type="button" className="clara-voice-dock-summary" onClick={paused ? onResume : () => setExpanded(value => !value)} aria-expanded={expanded} aria-label={paused ? caption : expanded ? "Réduire Clara" : "Afficher la discussion avec Clara"}>
         <span className="clara-voice-dock-orb" aria-hidden><Mic size={18} /></span>
         <span><strong>Clara</strong><small>{caption}</small></span>
-        {expanded ? <ChevronDown size={18} /> : <MessageSquare size={18} />}
+        {!paused && (expanded ? <ChevronDown size={18} /> : <MessageSquare size={18} />)}
       </button>
+      {paused && <button type="button" onClick={onChat} aria-label="Continuer par écrit"><MessageSquare size={18} /></button>}
       <button type="button" onClick={paused ? onResume : onPause} aria-label={paused ? "Reprendre la voix" : "Mettre la voix en pause"}>{paused ? <Play size={18} /> : <Pause size={18} />}</button>
       <button type="button" onClick={onClose} aria-label="Fermer Clara"><X size={18} /></button>
     </div>

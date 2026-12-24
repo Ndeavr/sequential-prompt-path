@@ -120,7 +120,6 @@ export default function OverlayAlexVoiceFullScreen() {
   const lastAlexIdRef = useRef<string | null>(null);
   const hasConnectedRef = useRef(false);
   const firstAudioReceivedRef = useRef(false);
-  const ttsFallbackInProgressRef = useRef(false);
   const bootTimeRef = useRef<number>(0);
   const [bootStep, setBootStep] = useState<string>("init");
   const bootInitiatedRef = useRef(false);
@@ -166,90 +165,18 @@ export default function OverlayAlexVoiceFullScreen() {
 
 
   // ElevenLabs voice
-  const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Voice-first fallback: when the live ElevenLabs session never delivers first
-  // audio (timeout / disconnect / error before audio), speak the greeting through
-  // the TTS fallback so Alex IS heard, then transition to a recoverable error
-  // state so the user can tap Réinitialiser or Passer au chat. Strictly
-  // user-initiated retry — no silent auto-reconnect.
-  const playTtsFallbackGreeting = useCallback((reason: string) => {
+  const [voiceFailure, setVoiceFailure] = useState<"mic" | "session" | null>(null);
+  const interruptVoice = (reason: string, mic = false) => {
     const s = getStore();
-    if (!s.isOverlayOpen) return;
-    // En pause : jamais de parole de secours.
-    if (HALTED.has(s.machineState)) return;
-    // ONE CLARA : une conversation déjà en cours ne reçoit JAMAIS de salutation
-    // de secours — la voix se contente d'écouter la suite du même échange.
-    if (hasGreeted() || claraBriefRef.current?.has_conversation) {
-      // Greeting already delivered (or conversation in progress) — no replay, no red banner.
-      // Just settle into a calm listening state so the user can speak.
-      console.warn("[VoiceOverlay] Greeting already delivered — settling to listening", reason);
-      firstAudioReceivedRef.current = true;
-      hasConnectedRef.current = true;
-      const allowedFrom = ["stabilizing", "opening_session", "session_ready", "awaiting_user", "speaking", "capturing_voice", "error_recoverable"];
-      if (allowedFrom.includes(s.machineState)) {
-        if (s.machineState === "stabilizing" || s.machineState === "opening_session") {
-          s.transitionTo("session_ready", `${reason}_settle`);
-        }
-        s.transitionTo("listening", `${reason}_settle_listening`);
-      }
-      return;
-    }
-    if (ttsFallbackInProgressRef.current) {
-      console.warn("[VoiceOverlay] TTS fallback already in progress — skipping duplicate", reason);
-      return;
-    }
-    ttsFallbackInProgressRef.current = true;
-    firstAudioReceivedRef.current = true;
-    hasConnectedRef.current = true;
-    setBootStep("tts_fallback");
-    alexVoiceService.setApiKeyConfigured(true);
-    alexVoiceService.setState("speaking", `tts_fallback:${reason}`);
-    if (s.machineState !== "speaking") {
-      s.transitionTo("speaking", `tts_fallback:${reason}`);
-    }
-    const greeting = buildGreetingRef.current();
-    setTranscripts(prev => prev.filter(t => !t.id.startsWith("alex-preview-")));
-    const newId = `alex-${++entryIdRef.current}`;
-    lastAlexIdRef.current = newId;
-    setTranscripts(prev => [...prev, { role: "alex" as const, text: greeting, id: newId }]);
-    s.addTranscript("alex", greeting);
-    elevenlabsService.init();
-    elevenlabsService.speak(
-      greeting,
-      () => alexVoiceService.setState("speaking", "tts_fallback_audio_started"),
-      () => {
-        const latest = getStore();
-        ttsFallbackInProgressRef.current = false;
-        if (!latest.isOverlayOpen) return;
-        markGreeted();
-        markVoiceStarted();
-        if (latest.machineState === "speaking") {
-          latest.transitionTo("awaiting_user", "tts_fallback_finished");
-          setTimeout(() => {
-            const after = getStore();
-            if (after.isOverlayOpen && after.machineState === "awaiting_user") {
-              after.transitionTo("listening", "tts_fallback_listening");
-            }
-          }, 300);
-        }
-      },
-    ).catch((e) => {
-      ttsFallbackInProgressRef.current = false;
-      console.warn("[VoiceOverlay] TTS fallback failed:", e);
-      const latest = getStore();
-      if (!latest.isOverlayOpen) return;
-      if (latest.machineState === "speaking") {
-        latest.transitionTo("awaiting_user", `${reason}_tts_failed_continue_listening`);
-      } else if (latest.machineState === "error_recoverable") {
-        latest.transitionTo("listening", `${reason}_tts_failed_continue_listening`);
-      }
-    });
-  }, []);
+    if (!s.isOverlayOpen || HALTED.has(s.machineState)) return;
+    setVoiceFailure(mic ? "mic" : "session");
+    pauseVoiceRef.current(reason);
+  };
 
-  const { start, stop, isActive, isConnecting, isSpeaking, conversation, updateContext } = useLiveVoice({
+  const { start, stop, isActive, isConnecting, isSpeaking, updateContext } = useLiveVoice({
     onFirstAudio: () => {
-      if (HALTED.has(getStore().machineState)) return;
+      if (!getStore().isOverlayOpen || HALTED.has(getStore().machineState)) return;
       firstAudioReceivedRef.current = true;
       autoRetryCountRef.current = 0;
       markGreeted();
@@ -259,10 +186,7 @@ export default function OverlayAlexVoiceFullScreen() {
         clearTimeout(firstAudioTimerRef.current);
         firstAudioTimerRef.current = null;
       }
-      if (nudgeTimerRef.current) {
-        clearTimeout(nudgeTimerRef.current);
-        nudgeTimerRef.current = null;
-      }
+
       // Remove the preview greeting bubble — real Alex transcript takes over
       setTranscripts(prev => prev.filter(t => !t.id.startsWith("alex-preview-")));
 
@@ -298,15 +222,7 @@ export default function OverlayAlexVoiceFullScreen() {
       // En pause : aucun événement audio ne peut modifier la conversation.
       if (HALTED.has(s.machineState)) return;
       
-      // Transition to speaking if we're in any "waiting" state
-      const current = s.machineState;
-      if (["stabilizing", "opening_session", "session_ready", "listening", "awaiting_user"].includes(current)) {
-        if (current === "stabilizing" || current === "opening_session") {
-          s.transitionTo("session_ready", "first_audio_received");
-        }
-        s.transitionTo("speaking", "alex_speaking");
-      }
-
+      // Text may arrive before playback. Only audio events drive the speaking state.
       s.addTranscript("alex", text);
       // ONE CLARA : la réponse parlée devient le même message dans le chat.
       recordClaraVoiceTurn("assistant", text);
@@ -374,23 +290,6 @@ export default function OverlayAlexVoiceFullScreen() {
       alexVoiceService.setState("connected", "ws_open");
       getStore().resetHeartbeat();
 
-      // Safety nudge: if the agent has no configured first message, force it to greet.
-      // Only on the FIRST session boot — never replay a greeting on reopen.
-      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
-      // Jamais de relance d'ouverture quand une conversation Clara est déjà en cours.
-      if (!hasGreeted() && !claraBriefRef.current?.has_conversation) {
-
-        nudgeTimerRef.current = setTimeout(() => {
-          if (firstAudioReceivedRef.current || !getStore().isOverlayOpen) return;
-          try {
-            const seed = langRef.current === "en" ? "Hello Clara." : "Bonjour Clara.";
-            console.log("[VoiceOverlay] 👋 No first audio in 1.2s — sending nudge:", seed);
-            (conversation as any)?.sendUserMessage?.(seed);
-          } catch (e) {
-            console.warn("[VoiceOverlay] nudge failed:", e);
-          }
-        }, 1200);
-      }
     },
     onDisconnect: () => {
       const s = getStore();
@@ -401,74 +300,13 @@ export default function OverlayAlexVoiceFullScreen() {
         firstAudioReceivedRef.current = false;
         return;
       }
-      const wasConnected = hasConnectedRef.current;
-      hasConnectedRef.current = false;
-      firstAudioReceivedRef.current = false;
-      alexVoiceService.markWsConnected(false);
-      if (firstAudioTimerRef.current) {
-        clearTimeout(firstAudioTimerRef.current);
-        firstAudioTimerRef.current = null;
-      }
-      if (stabilizationTimerRef.current) {
-        clearTimeout(stabilizationTimerRef.current);
-        stabilizationTimerRef.current = null;
-      }
-      const timeSinceBoot = Date.now() - bootTimeRef.current;
-      const hadAudio = (alexVoiceService.getSnapshot().retryCount === 0) && wasConnected && timeSinceBoot > 2000;
-      if (s.isOverlayOpen && hadAudio) {
-        // Silent degrade — never show a banner while the panel is alive and usable.
-        // Land back in listening so the user can keep talking; recovery handles
-        // any deeper failure via the explicit Réinitialiser / Passer au chat controls.
-        const allowed = ["speaking", "awaiting_user", "listening", "capturing_voice", "session_ready"];
-        if (allowed.includes(s.machineState)) {
-          if (s.machineState !== "listening") s.transitionTo("listening", "disconnect_silent_recover");
-        }
-      } else if (s.isOverlayOpen) {
-        // Live conversation never delivered audio → speak greeting via TTS fallback
-        // so Alex actually talks, then surface user-initiated Retry/Chat controls.
-        console.warn("[VoiceOverlay] Disconnect before audio → TTS greeting fallback");
-        playTtsFallbackGreeting("disconnect_pre_audio");
-      }
+      interruptVoice("voice_disconnected");
     },
     onError: (error) => {
-      console.error("[VoiceOverlay] Error:", error);
-      if (HALTED.has(getStore().machineState)) return;
-      if (firstAudioTimerRef.current) {
-        clearTimeout(firstAudioTimerRef.current);
-        firstAudioTimerRef.current = null;
-      }
-      if (stabilizationTimerRef.current) {
-        clearTimeout(stabilizationTimerRef.current);
-        stabilizationTimerRef.current = null;
-      }
-      const s = getStore();
-      if (!s.isOverlayOpen) return;
-
-      const errorName = (error as any)?.name as string | undefined;
-      const hasNoMicrophone = errorName === "NotFoundError" || errorName === "DevicesNotFoundError";
-
-      if (!firstAudioReceivedRef.current && hasNoMicrophone) {
-        console.warn("[VoiceOverlay] No microphone detected → playing Sophia greeting with TTS fallback");
-        alexVoiceService.setMicPermission("denied");
-        playTtsFallbackGreeting("no_microphone");
-        return;
-      }
-
-      // BULLETPROOF: voice never delivered first audio → speak greeting via TTS
-      // so Alex is heard, then user can tap Réinitialiser or Passer au chat.
-      if (!firstAudioReceivedRef.current) {
-        console.warn("[VoiceOverlay] Error before first audio → TTS greeting fallback");
-        playTtsFallbackGreeting("voice_error_pre_audio");
-        return;
-      }
-
-      // Mid-conversation error → silent degrade, no banner. The user keeps
-      // the chat panel and can tap Réinitialiser or Passer au chat manually.
-      alexVoiceService.setError("", "voice_error_silent");
-      const allowed = ["speaking", "awaiting_user", "listening", "capturing_voice", "session_ready"];
-      if (allowed.includes(s.machineState) && s.machineState !== "listening") {
-        s.transitionTo("listening", "voice_error_silent_recover");
-      }
+      const name = (error as { name?: string })?.name;
+      const mic = ["NotAllowedError", "NotFoundError", "DevicesNotFoundError", "NotReadableError"].includes(name ?? "");
+      if (name === "NotAllowedError") alexVoiceService.setMicPermission("denied");
+      interruptVoice("voice_error", mic);
     },
   });
 
@@ -528,14 +366,12 @@ export default function OverlayAlexVoiceFullScreen() {
     s.pauseVoiceSession(reason);
     hasConnectedRef.current = false;
     firstAudioReceivedRef.current = false;
-    ttsFallbackInProgressRef.current = false;
     bootInitiatedRef.current = false;
 
     clearInactivityTimer();
     if (firstAudioTimerRef.current) { clearTimeout(firstAudioTimerRef.current); firstAudioTimerRef.current = null; }
     if (stabilizationTimerRef.current) { clearTimeout(stabilizationTimerRef.current); stabilizationTimerRef.current = null; }
     if (slowTokenTimerRef.current) { clearTimeout(slowTokenTimerRef.current); slowTokenTimerRef.current = null; }
-    if (nudgeTimerRef.current) { clearTimeout(nudgeTimerRef.current); nudgeTimerRef.current = null; }
     if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
 
     // Coupe réellement la voix, le micro et la session du fournisseur.
@@ -560,14 +396,12 @@ export default function OverlayAlexVoiceFullScreen() {
     s.completeVoiceSession(reason);
     hasConnectedRef.current = false;
     firstAudioReceivedRef.current = false;
-    ttsFallbackInProgressRef.current = false;
     bootInitiatedRef.current = false;
 
     clearInactivityTimer();
     if (firstAudioTimerRef.current) { clearTimeout(firstAudioTimerRef.current); firstAudioTimerRef.current = null; }
     if (stabilizationTimerRef.current) { clearTimeout(stabilizationTimerRef.current); stabilizationTimerRef.current = null; }
     if (slowTokenTimerRef.current) { clearTimeout(slowTokenTimerRef.current); slowTokenTimerRef.current = null; }
-    if (nudgeTimerRef.current) { clearTimeout(nudgeTimerRef.current); nudgeTimerRef.current = null; }
     if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
 
     try { elevenlabsService.stop(); } catch {}
@@ -691,6 +525,7 @@ export default function OverlayAlexVoiceFullScreen() {
     const s = getStore();
     if (s.machineState !== "requesting_permission") return;
     if (bootInitiatedRef.current) return;
+    setVoiceFailure(null);
     bootInitiatedRef.current = true;
 
     // ─── Single-session lock ───
@@ -740,10 +575,7 @@ export default function OverlayAlexVoiceFullScreen() {
       firstAudioTimerRef.current = setTimeout(() => {
         const s = getStore();
         if (firstAudioReceivedRef.current || !s.isOverlayOpen) return;
-        if (!["stabilizing", "opening_session", "session_ready"].includes(s.machineState)) return;
-
-        // Strictly event-driven: never silently retry. Speak via TTS fallback and keep voice open.
-        playTtsFallbackGreeting("no_first_audio");
+        if (sessionIdRef.current === newSessionId) interruptVoice("no_first_audio");
       }, FIRST_AUDIO_TIMEOUT_MS);
     };
 
@@ -763,15 +595,8 @@ export default function OverlayAlexVoiceFullScreen() {
         setBootStep("stabilizing");
         getStore().transitionTo("stabilizing", "stabilization_start");
 
-        // HARD boot timeout — bail to chat instead of red error
         bootTimeoutId = setTimeout(() => {
-          const s = getStore();
-          const isStuck = s.isOverlayOpen &&
-            ["stabilizing", "opening_session", "requesting_permission"].includes(s.machineState);
-          if (isStuck) {
-            console.error("[ALEX VOICE] ⏱️ Hard boot timeout — switching to TTS voice fallback");
-            playTtsFallbackGreeting("boot_timeout");
-          }
+          if (sessionIdRef.current === newSessionId && !hasConnectedRef.current) interruptVoice("boot_timeout");
         }, BOOT_TIMEOUT_MS);
 
         // "Connexion d'Alex…" if token is slow (>2s)
@@ -785,6 +610,7 @@ export default function OverlayAlexVoiceFullScreen() {
         // ONE CLARA — reprise de la conversation canonique avant toute parole.
         setBootStep("connecting");
         const brief = await loadClaraVoiceBrief();
+        if (sessionIdRef.current !== newSessionId || !getStore().isOverlayOpen) return;
         claraBriefRef.current = brief;
         const activeLang = langRef.current;
         const resumeContext = [buildVoiceResumeContext(brief, activeLang), formatClaraPageContext(getClaraPageContext())].filter(Boolean).join("\n\n");
@@ -793,7 +619,7 @@ export default function OverlayAlexVoiceFullScreen() {
         const shouldGreet = !hasConversation && !hasGreeted();
 
         if (hasConversation && brief?.pending_question) {
-          // La question est déjà affichée à l'écran : l'orbe écoute, sans la répéter.
+          // Keep the pending question visible while resuming.
           const questionId = `alex-preview-${++entryIdRef.current}`;
           setTranscripts([{ role: "alex", text: brief.pending_question, id: questionId }]);
           lastAlexIdRef.current = null;
@@ -804,13 +630,15 @@ export default function OverlayAlexVoiceFullScreen() {
         }
 
         const greeting = shouldGreet ? buildGreetingRef.current() : "";
-        const firstMessage = hasConversation ? continuation : shouldGreet ? null : "";
+        const resumePrompt = activeLang === "en" ? "I'm listening. Please go ahead." : "Je vous écoute. Allez-y.";
+        const firstMessage = shouldGreet ? null : continuation?.trim() || resumePrompt;
         console.log("[ALEX VOICE] Starting session", {
           hasConversation,
           pendingQuestion: Boolean(brief?.pending_question),
           firstMessage,
         });
         await startRef.current({
+          force: bootNonce > 0,
           initialGreeting: greeting,
           mode: deriveMode(getStore().feature),
           firstName,
@@ -820,7 +648,8 @@ export default function OverlayAlexVoiceFullScreen() {
 
 
         // After await: check session still owns the runtime + overlay open
-        if (!getStore().isOverlayOpen) return;
+        if (bootTimeoutId) clearTimeout(bootTimeoutId);
+        if (!getStore().isOverlayOpen || sessionIdRef.current !== newSessionId) return;
         if (getActiveSessionId() !== sessionIdRef.current) {
           console.warn("[ALEX VOICE] Session no longer owns runtime — aborting boot");
           return;
@@ -904,7 +733,7 @@ export default function OverlayAlexVoiceFullScreen() {
       if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
       if (firstAudioTimerRef.current) { clearTimeout(firstAudioTimerRef.current); firstAudioTimerRef.current = null; }
       if (slowTokenTimerRef.current) { clearTimeout(slowTokenTimerRef.current); slowTokenTimerRef.current = null; }
-      if (nudgeTimerRef.current) { clearTimeout(nudgeTimerRef.current); nudgeTimerRef.current = null; }
+
       if (inactivityTimerRef.current) { clearTimeout(inactivityTimerRef.current); inactivityTimerRef.current = null; }
       try { elevenlabsService.stop(); } catch {}
       // Arrêt inconditionnel : micro, écoute et session fournisseur coupés.
@@ -917,7 +746,6 @@ export default function OverlayAlexVoiceFullScreen() {
       }
       hasConnectedRef.current = false;
       firstAudioReceivedRef.current = false;
-      ttsFallbackInProgressRef.current = false;
       autoRetryCountRef.current = 0;
       setTranscripts([]);
       setSlowToken(false);
@@ -997,7 +825,6 @@ export default function OverlayAlexVoiceFullScreen() {
   const handleClose = useCallback(() => {
     // Arrêt immédiat et complet : minuteries, micro, voix, session fournisseur.
     if (inactivityTimerRef.current) { clearTimeout(inactivityTimerRef.current); inactivityTimerRef.current = null; }
-    if (nudgeTimerRef.current) { clearTimeout(nudgeTimerRef.current); nudgeTimerRef.current = null; }
     if (firstAudioTimerRef.current) { clearTimeout(firstAudioTimerRef.current); firstAudioTimerRef.current = null; }
     if (stabilizationTimerRef.current) { clearTimeout(stabilizationTimerRef.current); stabilizationTimerRef.current = null; }
     if (slowTokenTimerRef.current) { clearTimeout(slowTokenTimerRef.current); slowTokenTimerRef.current = null; }
@@ -1021,7 +848,6 @@ export default function OverlayAlexVoiceFullScreen() {
     // Reset local refs
     hasConnectedRef.current = false;
     firstAudioReceivedRef.current = false;
-    ttsFallbackInProgressRef.current = false;
     bootInitiatedRef.current = false;
     autoRetryCountRef.current = 0;
     setTranscripts([]);
@@ -1128,7 +954,11 @@ export default function OverlayAlexVoiceFullScreen() {
     : state === "speaking" ? "Clara parle…"
     : "Session vocale";
 
-  const localizedCalmCaption = voiceLabel(calmCaption);
+  const localizedCalmCaption = state === "paused" && voiceFailure
+    ? voiceFailure === "mic"
+      ? (lang === "en" ? "Check mic · Tap to retry" : "Vérifiez le micro · Réessayer")
+      : (lang === "en" ? "Voice interrupted · Tap to retry" : "Voix interrompue · Réessayer")
+    : voiceLabel(calmCaption);
   const localizedStatusText = voiceLabel(statusText);
   const isFloating = store.displayMode === "floating";
 
