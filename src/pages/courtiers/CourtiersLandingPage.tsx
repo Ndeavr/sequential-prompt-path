@@ -70,6 +70,7 @@ export default function CourtiersLandingPage() {
               <Button size="lg" variant="outline" asChild>
                 <Link to="/pricing">Voir les plans</Link>
               </Button>
+              <Button variant="outline" size="lg" asChild><Link to="/courtiers/annonce-video">Partager mon annonce</Link></Button>
             </div>
           </motion.div>
         </div>
