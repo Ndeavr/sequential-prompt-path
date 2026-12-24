@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { BRAND } from "@/config/branding";
+import { BRAND, ORGANIZATION_LOGO_URL } from "@/config/branding";
+import { organizationSchema } from "@/lib/seoSchema";
 
 const logoComponent = readFileSync("src/components/brand/UnproLogo.tsx", "utf8");
 const iconComponent = readFileSync("src/components/brand/UnproIcon.tsx", "utf8");
@@ -10,6 +11,12 @@ const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"))
 };
 
 describe("official UNPRO brand contract", () => {
+  it("keeps the runtime Organization logo on the canonical public URL", () => {
+    expect(ORGANIZATION_LOGO_URL).toBe("https://unpro.ca/unpro-glass-oauth-120.png");
+    expect(BRAND.logoAbsolute).toBe(ORGANIZATION_LOGO_URL);
+    expect(organizationSchema().logo).toBe(ORGANIZATION_LOGO_URL);
+  });
+
   it("uses only immutable official asset pointers for the canonical marks", () => {
     for (const url of [
       BRAND.logo,

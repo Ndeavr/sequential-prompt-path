@@ -1,7 +1,7 @@
 /**
  * UNPRO — JSON-LD Schema Helpers for SEO / AEO / GEO
  */
-import { BRAND } from "@/config/branding";
+import { ORGANIZATION_LOGO_URL } from "@/config/branding";
 
 export function websiteSchema() {
   return {
@@ -26,7 +26,7 @@ export function organizationSchema() {
     name: "UNPRO",
     alternateName: ["UNPRO Quebec", "UNPRO Home Intelligence", "Un Pro"],
     url: "https://unpro.ca",
-    logo: BRAND.logoAbsolute,
+    logo: ORGANIZATION_LOGO_URL,
     description:
       "UNPRO is an AI Home Intelligence Platform that helps homeowners make smarter home improvement decisions with AI, personalized recommendations, and exclusive contractor matches — not just three quotes.",
     additionalType: "https://schema.org/SoftwareApplication",

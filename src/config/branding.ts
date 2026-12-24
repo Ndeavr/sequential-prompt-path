@@ -11,6 +11,8 @@ const assetUrl = (path: string) => absolute(path);
 const LOGO_DARK = "/brand/unpro-logo-dark.png?v=20260925";
 const LOGO_LIGHT = "/brand/unpro-logo-light.png?v=20260925";
 const SYMBOL = "/brand/unpro-symbol.svg?v=20260925";
+/** Canonical public Organization logo shared with static HTML. */
+export const ORGANIZATION_LOGO_URL = absolute("/unpro-glass-oauth-120.png");
 
 export const BRAND = {
   /** Light-surface lockup (navy text). */
@@ -40,7 +42,7 @@ export const BRAND = {
   logoAsset: LOGO_LIGHT,
   logoStatic: LOGO_LIGHT,
   /** Absolute URL for schema.org / crawlers. */
-  logoAbsolute: absolute("/unpro-glass-oauth-120.png"),
+  logoAbsolute: ORGANIZATION_LOGO_URL,
   logoEmailAbsolute: absolute("/brand/unpro-logo-light.png"),
   /** Intrinsic dimensions of every supplied wordmark canvas (1920 x 501). */
   wordmarkRatio: 1920 / 501,
