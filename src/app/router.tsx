@@ -1256,6 +1256,10 @@ export const AppRouter = () => (
         <Route path="/directeur-des-ventes" element={<Suspense fallback={<LazyFallback />}><PageDirecteurDesVentes /></Suspense>} />
         <Route path="/communaute" element={<Suspense fallback={<LazyFallback />}><Community /></Suspense>} />
         <Route path="/partenariats-strategiques" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
+        <Route path="/communique-floride" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
+        <Route path="/florida-press-release" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
+        <Route path="/entrepreneurs-floride" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
+        <Route path="/florida-contractors" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
         <Route path="/strategic-partnerships" element={<Suspense fallback={<LazyFallback />}><Strategic /></Suspense>} />
         <Route path="/partenariats-fournisseurs" element={<Suspense fallback={<LazyFallback />}><PagePartenariatsFournisseurs /></Suspense>} />
         <Route path="/fournisseurs" element={<Suspense fallback={<LazyFallback />}><PagePartenariatsFournisseurs /></Suspense>} />

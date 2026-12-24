@@ -1,3 +1,4 @@
+import copy from "./florida.json";
 // Natural Earth public-domain boundaries via world-atlas, 1:110m.
 import outlines from "./northAmerica.json";
 import { useEffect, useRef, useState } from "react";
@@ -46,7 +47,18 @@ function Focus({ index }: { index: number }) {
 const fr = "/partenariats-strategiques",
   en = "/strategic-partnerships";
 export default function Strategic() {
-  const english = useLocation().pathname.startsWith(en);
+  const { pathname } = useLocation();
+  return <Experience key={pathname} pathname={pathname} />;
+}
+function Experience({ pathname }: { pathname: string }) {
+  const english = pathname.startsWith(en) || pathname.startsWith("/florida-");
+  const florida =
+    /^\/(entrepreneurs-floride|florida-contractors|communique-floride|florida-press-release)/.test(
+      pathname,
+    );
+  const press =
+    pathname.includes("communique") || pathname.includes("press-release");
+
   const t = (f: string, e: string) => (english ? e : f);
   const { setLang } = useLanguage();
   const locale = t("fr", "en");
@@ -170,13 +182,38 @@ export default function Strategic() {
     t("Votre nom de famille?", "Your last name?"),
     t("Votre courriel professionnel?", "Your business email?"),
   ];
+  if (florida) {
+    questions[0] = t(
+      "Dans quelles langues servez-vous vos clients?",
+      "Which languages do you offer customers?",
+    );
+    questions[1] = t(
+      "Quelles villes desservez-vous en Floride?",
+      "Which Florida cities do you serve?",
+    );
+    questions[3] = t(
+      "Combien de personnes compte votre équipe?",
+      "How large is your team?",
+    );
+    questions[4] = t("Quels travaux réalisez-vous?", "What work do you do?");
+    questions[5] = t(
+      "Comment assurez-vous le suivi avec un propriétaire absent?",
+      "How do you keep an absent owner informed?",
+    );
+  }
   const consent = t(
     "J’accepte qu’UNPRO conserve mes réponses et me contacte au sujet de ce partenariat.",
     "I agree that UNPRO may store my answers and contact me about this partnership.",
   );
   const options =
     step === 0
-      ? [...types.map((x) => x[0]), t("Autre", "Other")]
+      ? florida
+        ? [
+            "Français",
+            "Français + English",
+            t("Français et autres langues", "French and other languages"),
+          ]
+        : [...types.map((x) => x[0]), t("Autre", "Other")]
       : step === 3
         ? [
             "1-10",
@@ -214,6 +251,277 @@ export default function Strategic() {
       ),
     ],
   ];
+  const intake = (
+    <section
+      id="clara-partner"
+      className="mx-auto max-w-xl scroll-mt-24 space-y-4 rounded-3xl border border-white/25 bg-white/10 p-6"
+    >
+      <h2 className="text-2xl font-bold text-cyan-200">
+        Clara ·{" "}
+        {florida
+          ? t("Floride 2027", "Florida 2027")
+          : t("Partenariats", "Partnerships")}
+      </h2>
+      {step === 9 ? (
+        <p role="status">
+          {t(
+            "Merci! Votre proposition a été reçue.",
+            "Thank you! Your proposal has been received.",
+          )}
+        </p>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy || !answers[step].trim()) return;
+            if (step < 8) {
+              go(step + 1);
+              return;
+            }
+            lock(true);
+            fail(false);
+            const [
+              kind,
+              area,
+              company,
+              size,
+              trades,
+              goal,
+              first_name,
+              last_name,
+              email,
+            ] = answers.map((x) => x.trim());
+            try {
+              const { data, error } = await supabase.functions.invoke(
+                "submit-supplier-partnership",
+                {
+                  body: {
+                    company,
+                    first_name,
+                    last_name,
+                    email,
+                    org_type: kind === types[2][0] ? "association" : "other",
+                    network_size:
+                      !florida && (size.includes("-") || size === "200+")
+                        ? size
+                        : null,
+                    message: [
+                      "[Strategic]",
+                      ...(florida ? ["Florida 2027"] : []),
+                      kind,
+                      area,
+                      size,
+                      trades,
+                      goal,
+                    ].join(" | "),
+                    privacy_consent: true,
+                    consent_text: consent,
+                    locale,
+                    website: trap.current?.value,
+                    started_at: started.current,
+                  },
+                },
+              );
+              if (error || !data?.ok || !data.id) throw Error();
+              go(9);
+            } catch {
+              fail(true);
+            } finally {
+              lock(false);
+            }
+          }}
+        >
+          <input hidden ref={trap} autoComplete="off" name="website" />
+          <label className="block" htmlFor="answer" aria-live="polite">
+            {step + 1}/9 · {questions[step]}
+          </label>
+          {options ? (
+            <select
+              required
+              id="answer"
+              className={field}
+              value={answers[step]}
+              onChange={(e) => update(step, e.target.value)}
+            >
+              <option value="">—</option>
+              {options
+                .slice(0, florida && step === 3 ? 4 : undefined)
+                .map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+            </select>
+          ) : (
+            <input
+              key={step}
+              id="answer"
+              className={field}
+              type={step === 8 ? "email" : "text"}
+              required
+              pattern={step === 2 ? ".*\\S.*\\S.*" : ".*\\S.*"}
+              maxLength={[0, 120, 160, 0, 250, 900, 80, 80, 255][step]}
+              value={answers[step]}
+              onChange={(e) => update(step, e.target.value)}
+            />
+          )}
+          {step === 8 && (
+            <div className="space-y-3">
+              <p className="break-words">{answers.slice(0, 8).join(" · ")}</p>
+              <label>
+                <input type="checkbox" required /> {consent}
+              </label>{" "}
+              <Link className="underline" target="_blank" to="/confidentialite">
+                {t("Confidentialité", "Privacy")}
+              </Link>
+            </div>
+          )}
+          {error && (
+            <p role="alert">
+              {t(
+                "Envoi non confirmé. Vérifiez vos réponses et réessayez.",
+                "Submission unconfirmed. Check your answers and try again.",
+              )}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {step > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                className={button}
+                onClick={() => go(step - 1)}
+              >
+                ← {t("Retour", "Back")}
+              </button>
+            )}
+            <button disabled={busy} className={action}>
+              {busy
+                ? "…"
+                : step === 8
+                  ? t("Envoyer", "Submit")
+                  : t("Continuer", "Continue")}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+  const recruit = t("/entrepreneurs-floride", "/florida-contractors");
+  const release = t("/communique-floride", "/florida-press-release");
+  if (florida) {
+    const c = copy.map((pair) => pair[english ? 1 : 0]);
+    const heading = c[press ? 0 : 6];
+    const canonical = "https://unpro.ca" + (press ? release : recruit);
+    const french = press ? "/communique-floride" : "/entrepreneurs-floride";
+    const englishPath = press
+      ? "/florida-press-release"
+      : "/florida-contractors";
+    return (
+      <main className="min-h-screen bg-slate-950 text-white">
+        <Helmet htmlAttributes={{ lang: locale }}>
+          <title>{heading} | UNPRO</title>
+          <meta name="description" content={press ? c[2] : c[7]} />
+          <link rel="canonical" href={canonical} />
+          <link
+            rel="alternate"
+            hrefLang="fr-CA"
+            href={"https://unpro.ca" + french}
+          />
+          <link
+            rel="alternate"
+            hrefLang="en-US"
+            href={"https://unpro.ca" + englishPath}
+          />
+          <meta property="og:title" content={heading} />
+          <meta property="og:url" content={canonical} />
+          <meta property="og:description" content={c[2]} />
+          <script type="application/ld+json">
+            {JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": press ? "NewsArticle" : "WebPage",
+              headline: heading,
+              name: heading,
+              url: canonical,
+              inLanguage: locale,
+              datePublished: "2026-12-24",
+              author: {
+                "@type": "Organization",
+                name: "UNPRO",
+                url: "https://unpro.ca",
+              },
+            })}
+          </script>
+        </Helmet>
+        <article className="mx-auto max-w-3xl space-y-7 px-5 pb-52 pt-10 text-lg leading-relaxed">
+          <nav className="flex justify-between font-bold">
+            <Link to="/">UNPRO.CA</Link>
+            <Link to={t(englishPath, french)}>{t("English", "Français")}</Link>
+          </nav>
+          <p className="text-sm uppercase tracking-widest text-cyan-200">
+            {press
+              ? t(
+                  "Communiqué · 24 décembre 2026",
+                  "Press release · December 24, 2026",
+                )
+              : t("Floride · Printemps 2027", "Florida · Spring 2027")}
+          </p>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            {heading}
+          </h1>
+          {press ? (
+            <>
+              {c.slice(1).map((v, j) =>
+                [2, 5].includes(j) ? (
+                  <h2 key={j} className="text-2xl font-bold text-cyan-200">
+                    {v}
+                  </h2>
+                ) : (
+                  <p key={j}>{v}</p>
+                ),
+              )}
+              <Link className={action} to={recruit}>
+                {t("Proposer mon entreprise", "Apply for the pilot")} →
+              </Link>
+              <p>
+                {t("Relations médias", "Media inquiries")} ·{" "}
+                <a className="underline" href="tel:+14503286776">
+                  +1 450 328-6776
+                </a>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xl text-cyan-100">
+                {t(
+                  "Vos prochains clients sont peut-être déjà rentrés au Canada. Aidez-les à déléguer leurs travaux à distance, en français.",
+                  "Your next customers may already be back in Canada. Help them arrange repairs from afar in French.",
+                )}
+              </p>
+              <a href="#clara-partner" className={action}>
+                {t("Participer au projet pilote", "Join the pilot")} ↓
+              </a>
+              <p>{c[7]}</p>
+              <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
+                <h2 className="font-bold text-cyan-200">
+                  {t("Territoires prioritaires", "Priority markets")}
+                </h2>
+                Hollywood · Hallandale Beach · Fort Lauderdale · Pompano Beach ·
+                Miami
+              </div>
+              <p>{c[4]}</p>
+              {intake}
+              <Link className="block underline" to={release}>
+                {t("Lire le communiqué", "Read the press release")}
+              </Link>
+            </>
+          )}
+          <Link className="block underline" to={t(fr, en)}>
+            {title}
+          </Link>
+        </article>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white">
       <Helmet htmlAttributes={{ lang: locale }}>
@@ -268,16 +576,38 @@ export default function Strategic() {
             </a>
           ))}
         </section>
+        <Link className="block text-cyan-200 underline" to={recruit}>
+          {t(
+            "Floride 2027 · Entrepreneurs francophones",
+            "Florida 2027 · French-speaking contractors",
+          )}{" "}
+          →
+        </Link>
         <section id="markets" className="scroll-mt-24 space-y-4">
           <h2 className="text-2xl font-bold">{faq[0][0]}</h2>
           <p>{faq[0][1]}</p>
           <MapContainer
             className="isolate h-72 rounded-2xl"
             center={[45, -95]}
-            zoom={3} minZoom={2} maxZoom={10} style={{background:"#12294a"}}
+            zoom={3}
+            minZoom={2}
+            maxZoom={10}
+            style={{ background: "#12294a" }}
             scrollWheelZoom={false}
           >
-            {outlines.map((ring,i)=><Polygon key={i} positions={ring as [number,number][]} interactive={false} pathOptions={{color:"#6999b9",weight:1,fillColor:"#24577b",fillOpacity:1}} />)}
+            {outlines.map((ring, i) => (
+              <Polygon
+                key={i}
+                positions={ring as [number, number][]}
+                interactive={false}
+                pathOptions={{
+                  color: "#6999b9",
+                  weight: 1,
+                  fillColor: "#24577b",
+                  fillOpacity: 1,
+                }}
+              />
+            ))}
             <Focus index={city} />
             {cities.map(([name, a, b, g], i) => (
               <CircleMarker
@@ -355,158 +685,7 @@ export default function Strategic() {
             {t("Toutes les villes", "All cities")}
           </button>
         </section>
-        <section
-          id="clara-partner"
-          className="mx-auto max-w-xl scroll-mt-24 space-y-4 rounded-3xl border border-white/25 bg-white/10 p-6"
-        >
-          <h2 className="text-2xl font-bold text-cyan-200">
-            Clara · {t("Partenariats", "Partnerships")}
-          </h2>
-          {step === 9 ? (
-            <p role="status">
-              {t(
-                "Merci! Votre proposition a été reçue.",
-                "Thank you! Your proposal has been received.",
-              )}
-            </p>
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (busy || !answers[step].trim()) return;
-                if (step < 8) {
-                  go(step + 1);
-                  return;
-                }
-                lock(true);
-                fail(false);
-                const [
-                  kind,
-                  area,
-                  company,
-                  size,
-                  trades,
-                  goal,
-                  first_name,
-                  last_name,
-                  email,
-                ] = answers.map((x) => x.trim());
-                try {
-                  const { data, error } = await supabase.functions.invoke(
-                    "submit-supplier-partnership",
-                    {
-                      body: {
-                        company,
-                        first_name,
-                        last_name,
-                        email,
-                        org_type:
-                          kind === types[2][0] ? "association" : "other",
-                        network_size:
-                          size.includes("-") || size === "200+" ? size : null,
-                        message: [
-                          "[Strategic]",
-                          kind,
-                          area,
-                          size,
-                          trades,
-                          goal,
-                        ].join(" | "),
-                        privacy_consent: true,
-                        consent_text: consent,
-                        locale,
-                        website: trap.current?.value,
-                        started_at: started.current,
-                      },
-                    },
-                  );
-                  if (error || !data?.ok || !data.id) throw Error();
-                  go(9);
-                } catch {
-                  fail(true);
-                } finally {
-                  lock(false);
-                }
-              }}
-            >
-              <input hidden ref={trap} autoComplete="off" name="website" />
-              <label className="block" htmlFor="answer" aria-live="polite">
-                {step + 1}/9 · {questions[step]}
-              </label>
-              {options ? (
-                <select
-                  required
-                  id="answer"
-                  className={field}
-                  value={answers[step]}
-                  onChange={(e) => update(step, e.target.value)}
-                >
-                  <option value="">—</option>
-                  {options.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  key={step}
-                  id="answer"
-                  className={field}
-                  type={step === 8 ? "email" : "text"}
-                  required
-                  pattern={step === 2 ? ".*\\S.*\\S.*" : ".*\\S.*"}
-                  maxLength={[0, 120, 160, 0, 250, 900, 80, 80, 255][step]}
-                  value={answers[step]}
-                  onChange={(e) => update(step, e.target.value)}
-                />
-              )}
-              {step === 8 && (
-                <div className="space-y-3">
-                  <p className="break-words">
-                    {answers.slice(0, 8).join(" · ")}
-                  </p>
-                  <label>
-                    <input type="checkbox" required /> {consent}
-                  </label>{" "}
-                  <Link
-                    className="underline"
-                    target="_blank"
-                    to="/confidentialite"
-                  >
-                    {t("Confidentialité", "Privacy")}
-                  </Link>
-                </div>
-              )}
-              {error && (
-                <p role="alert">
-                  {t(
-                    "Envoi non confirmé. Vérifiez vos réponses et réessayez.",
-                    "Submission unconfirmed. Check your answers and try again.",
-                  )}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {step > 0 && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={button}
-                    onClick={() => go(step - 1)}
-                  >
-                    ← {t("Retour", "Back")}
-                  </button>
-                )}
-                <button disabled={busy} className={action}>
-                  {busy
-                    ? "…"
-                    : step === 8
-                      ? t("Envoyer", "Submit")
-                      : t("Continuer", "Continue")}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+        {intake}
         <h2 className="text-xl font-bold">{faq[1][0]}</h2>
         <p>{faq[1][1]}</p>
       </div>
