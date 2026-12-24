@@ -129,7 +129,18 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- React replaces this public introduction on its first render. -->
+      <main lang="fr-CA" style="max-width:38rem;margin:8vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
+        <h1>UNPRO.CA</h1>
+        <p>UNPRO aide les propriétaires à gérer leurs projets de rénovation. Clara vous aide à trouver un professionnel et à prendre rendez-vous.</p>
+        <p>Les professionnels peuvent connecter Google Agenda pour synchroniser leurs disponibilités et leurs rendez-vous avec UNPRO.</p>
+        <nav aria-label="Informations légales">
+          <a href="https://unpro.ca/confidentialite">Politique de confidentialité</a> ·
+          <a href="https://unpro.ca/conditions">Conditions d’utilisation</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
