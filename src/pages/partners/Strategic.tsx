@@ -1,3 +1,4 @@
+import { usePartnerChoices } from "./PartnerChoices";
 import copy from "./florida.json";
 // Natural Earth public-domain boundaries via world-atlas, 1:110m.
 import outlines from "./northAmerica.json";
@@ -67,7 +68,7 @@ function Experience({ pathname }: { pathname: string }) {
   }, [locale, setLang]);
   const [city, pick] = useState(-1),
     [query, search] = useState("");
-  const [step, go] = useState(0),
+  const [step, setStep] = useState(0),
     [answers, save] = useState<string[]>(Array(9).fill(""));
   const [busy, lock] = useState(false),
     [error, fail] = useState(false);
@@ -75,6 +76,18 @@ function Experience({ pathname }: { pathname: string }) {
     trap = useRef<HTMLInputElement>(null);
   const update = (i: number, v: string) =>
     save((old) => old.map((x, j) => (i === j ? v : x)));
+  const multi = usePartnerChoices(
+    step,
+    florida,
+    english,
+    cities.map(([name]) => name),
+    answers[step],
+    (v) => update(step, v),
+  );
+  const go = (next: number) => {
+    multi.reset();
+    setStep(next);
+  };
   const title = t(
     "Partenariats stratégiques et expansion",
     "Strategic Partnerships & Market Expansion",
@@ -274,7 +287,8 @@ function Experience({ pathname }: { pathname: string }) {
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (busy || !answers[step].trim()) return;
+            if (busy) return;
+            if (multi.field ? !multi.commit() : !answers[step].trim()) return;
             if (step < 8) {
               go(step + 1);
               return;
@@ -336,34 +350,45 @@ function Experience({ pathname }: { pathname: string }) {
           <label className="block" htmlFor="answer" aria-live="polite">
             {step + 1}/9 · {questions[step]}
           </label>
-          {options ? (
-            <select
-              required
-              id="answer"
-              className={field}
-              value={answers[step]}
-              onChange={(e) => update(step, e.target.value)}
-            >
-              <option value="">—</option>
-              {options
-                .slice(0, florida && step === 3 ? 4 : undefined)
-                .map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-            </select>
-          ) : (
-            <input
-              key={step}
-              id="answer"
-              className={field}
-              type={step === 8 ? "email" : "text"}
-              required
-              pattern={step === 2 ? ".*\\S.*\\S.*" : ".*\\S.*"}
-              maxLength={[0, 120, 160, 0, 250, 900, 80, 80, 255][step]}
-              value={answers[step]}
-              onChange={(e) => update(step, e.target.value)}
-            />
-          )}
+          {multi.field ??
+            (options ? (
+              <select
+                required
+                id="answer"
+                className={field}
+                value={answers[step]}
+                onChange={(e) => update(step, e.target.value)}
+              >
+                <option value="">—</option>
+                {options
+                  .slice(0, florida && step === 3 ? 4 : undefined)
+                  .map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+              </select>
+            ) : (
+              <input
+                key={step}
+                id="answer"
+                className={field}
+                autoComplete={
+                  (
+                    {
+                      2: "organization",
+                      6: "given-name",
+                      7: "family-name",
+                      8: "email",
+                    } as Record<number, string>
+                  )[step]
+                }
+                type={step === 8 ? "email" : "text"}
+                required
+                pattern={step === 2 ? ".*\\S.*\\S.*" : ".*\\S.*"}
+                maxLength={[0, 120, 160, 0, 250, 900, 80, 80, 255][step]}
+                value={answers[step]}
+                onChange={(e) => update(step, e.target.value)}
+              />
+            ))}
           {step === 8 && (
             <div className="space-y-3">
               <p className="break-words">{answers.slice(0, 8).join(" · ")}</p>
