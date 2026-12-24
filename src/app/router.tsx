@@ -506,6 +506,7 @@ const PageGuidesHomeProblems = lazyWithRetry(() => import("@/pages/trust/PageGui
 const PageReviewsVerified = lazyWithRetry(() => import("@/pages/trust/PageReviewsVerified"));
 
 // Broker / Courtier
+const BrokerGuide = lazyWithRetry(() => import("@/pages/courtiers/BrokerGuide"));
 const CourtiersLandingPage = lazyWithRetry(() => import("@/pages/courtiers/CourtiersLandingPage"));
 const BrokerOnboardingPage = lazyWithRetry(() => import("@/pages/courtiers/BrokerOnboardingPage"));
 const BrokerDashboardPage = lazyWithRetry(() => import("@/pages/courtiers/BrokerDashboardPage"));
@@ -1909,7 +1910,10 @@ export const AppRouter = () => (
         <Route path="/emergency" element={<EmergencyPage />} />
         <Route path="/emergency/track/:id" element={<EmergencyTrackingPage />} />
 
-        {/* Broker / Courtier */}
+        <Route path="/trouver-courtier-immobilier-intelligence-artificielle" element={<BrokerGuide />} />
+        <Route path="/en/find-real-estate-broker-quebec" element={<BrokerGuide />} />
+        <Route path="/courtiers/trouver-futurs-vendeurs" element={<BrokerGuide />} />
+        <Route path="/en/real-estate-brokers/find-future-sellers" element={<BrokerGuide />} />
         <Route path="/courtiers" element={<CourtiersLandingPage />} />
         <Route path="/courtiers/onboarding" element={<ProtectedRoute requiredRole="homeowner"><BrokerOnboardingPage /></ProtectedRoute>} />
         <Route path="/broker" element={<ProtectedRoute requiredRole="homeowner"><BrokerDashboardPage /></ProtectedRoute>} />
