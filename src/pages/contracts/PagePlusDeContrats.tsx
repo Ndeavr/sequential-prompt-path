@@ -135,6 +135,7 @@ export default function PagePlusDeContrats({ lang = "fr" }: { lang?: Lang }) {
           <h2 id="pdc-guides">{fr ? "Vous cherchez des contrats maintenant? Guides par métier et territoire" : "Need jobs now? Guides by trade and area"}</h2>
           <nav className="pdc-guides" aria-labelledby="pdc-guides">
             {localContractGuidesFor(lang).map(guide => <Link key={guide.path} to={guide.path}>{guide.navLabel} <ArrowRight size={16} aria-hidden /></Link>)}
+            {lang === "fr" && <a href="/remplir-agenda-entrepreneur.html">Comment remplir son agenda d’entrepreneur au Québec?</a>}
           </nav>
         </section>
 
