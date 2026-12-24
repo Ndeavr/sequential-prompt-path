@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ExternalLink, Images, MapPin, MessageCircleMore, Phone, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
     phone: display.phone, description: requestedContractorCopy(record.slug, record.description) };
   const painting = contractor.slug === "la-boite-a-outils";
   const contractorId = contractor.id;
+  const photoPreview = useWorkPhotoPreview(painting && contractorId === "2bf0f030-e6ea-4e03-bf6e-5b6060179075");
   const { lang } = useLanguage();
   const fr = lang === "fr";
   const t = (a: string, b: string) => fr ? a : b;
@@ -151,7 +153,7 @@ export default function ContractorPublicExperience({ profileData, compact = fals
             {contractor.description && <p className="mt-5 whitespace-pre-line break-words text-base leading-relaxed text-text-body">{contractor.description}</p>}
             <div className={`mt-6 space-y-3 ${compact ? "" : "lg:max-w-sm"}`}>{actions}</div>
           </div>
-          {cover && <figure className="min-w-0 overflow-hidden rounded-lg"><img src={cover} alt={media.find(m => resolvePublicAsset(m.public_url) === cover)?.alt_text || t(`Réalisation de ${contractor.business_name}`, `Project by ${contractor.business_name}`)} onError={() => imageFailed(cover)} className="aspect-[4/3] w-full object-cover" loading="eager" decoding="async" /></figure>}
+          {cover && <figure className="min-w-0 overflow-hidden rounded-lg"><img {...photoPreview.photoProps} src={cover} alt={media.find(m => resolvePublicAsset(m.public_url) === cover)?.alt_text || t(`Réalisation de ${contractor.business_name}`, `Project by ${contractor.business_name}`)} onError={() => imageFailed(cover)} className="aspect-[4/3] w-full object-cover" loading="eager" decoding="async" /></figure>}
         </div>
       </section>
       <nav aria-label={t("Sections du profil", "Profile sections")} className="sticky top-14 z-20 overflow-x-auto border-y border-border bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -169,10 +171,10 @@ export default function ContractorPublicExperience({ profileData, compact = fals
             <h2 id="projects-title">{t("Le travail, en images", "The work, in pictures")}</h2>
             {projects.filter(p => p.before_url && p.after_url).map(project => <div key={project.id} className="mt-5">
               {project.title && <h3 className="mb-3 font-semibold">{project.title}</h3>}
-              <div className="grid grid-cols-2 gap-3">{[{ src: project.before_url, label: t("Avant", "Before") }, { src: project.after_url, label: t("Après", "After") }].map(({ src, label }) => src && !brokenImages.includes(src) && <figure key={label}><img src={src} alt={`${label} — ${project.title ?? contractor.business_name}`} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" /><figcaption className="mt-2 text-sm text-text-secondary">{label}</figcaption></figure>)}</div>
+              <div className="grid grid-cols-2 gap-3">{[{ src: project.before_url, label: t("Avant", "Before") }, { src: project.after_url, label: t("Après", "After") }].map(({ src, label }) => src && !brokenImages.includes(src) && <figure key={label}><img {...photoPreview.photoProps} src={src} alt={`${label} — ${project.title ?? contractor.business_name}`} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" /><figcaption className="mt-2 text-sm text-text-secondary">{label}</figcaption></figure>)}</div>
               {project.description && <p className="mt-3 text-sm leading-relaxed text-text-secondary">{project.description}</p>}
             </div>)}
-            <div className="mt-5 grid grid-cols-2 gap-3">{visibleImages.map((src, index) => <img key={src} src={src} alt={media.find(m => resolvePublicAsset(m.public_url) === src)?.alt_text || t(`Réalisation ${index + 1} de ${contractor.business_name}`, `Project ${index + 1} by ${contractor.business_name}`)} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />)}</div>
+            <div className="mt-5 grid grid-cols-2 gap-3">{visibleImages.map((src, index) => <img {...photoPreview.photoProps} key={src} src={src} alt={media.find(m => resolvePublicAsset(m.public_url) === src)?.alt_text || t(`Réalisation ${index + 1} de ${contractor.business_name}`, `Project ${index + 1} by ${contractor.business_name}`)} onError={() => imageFailed(src)} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />)}</div>
             {videos.map(video => video.public_url && <video key={video.public_url} src={video.public_url} controls playsInline preload="metadata" aria-label={video.title || t("Vidéo de réalisation", "Project video")} className="mt-5 w-full rounded-lg" />)}
           </section>}
           {contractor.description && <section className="profile-section"><h2>{t("À propos", "About")}</h2><p className="mt-4 whitespace-pre-line text-base leading-relaxed text-text-body">{contractor.description}</p></section>}
@@ -195,10 +197,92 @@ export default function ContractorPublicExperience({ profileData, compact = fals
         </div>
         {!compact && <aside className="hidden min-w-0 pt-8 lg:block"><div className="sticky top-32 space-y-4 border-l border-border pl-7"><h2 className="text-xl font-bold">{t("Parlons de votre projet", "Let’s talk about your project")}</h2><p className="text-base leading-relaxed text-text-secondary">{contractor.specialty}</p>{actions}{compatibility && <p className="text-sm text-text-secondary">{t("Compatibilité avec votre projet", "Compatibility with your project")} : {compatibility.score}%</p>}</div></aside>}
       </div>
+      {photoPreview.image && createPortal(<div data-work-photo-preview role="dialog" aria-label={t("Aperçu de la photo", "Photo preview")} className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/85 p-4 pointer-events-none" style={{ animation: "work-photo-reveal 180ms ease-out" }}>
+        <style>{`@keyframes work-photo-reveal { from { opacity: 0; } to { opacity: 1; } } @keyframes work-photo-enlarge { from { transform: scale(.96); } to { transform: scale(1); } } @media (prefers-reduced-motion: reduce) { [data-work-photo-preview], [data-work-photo-preview] img { animation: none !important; } }`}</style>
+        <div data-work-photo-preview className="absolute inset-0 flex items-center justify-center p-4" style={{ animation: "work-photo-reveal 180ms ease-out" }}><img src={photoPreview.image.src} alt={photoPreview.image.alt} className="max-h-full max-w-full object-contain" style={{ animation: "work-photo-enlarge 180ms ease-out" }} draggable={false} /></div>
+      </div>, document.body)}
     </article>
   );
 }
 
 function ReviewSource({ title, rating, count, provenance, href, lang = "fr" }: { title: string; rating: number | null; count: number; provenance: string; href?: string | null; lang?: "fr" | "en" }) {
   return <div className="rounded-lg border border-border bg-card p-4"><h3 className="font-semibold">{title}</h3>{rating != null && count > 0 && <p className="mt-2 text-lg font-bold">{rating.toFixed(1)} / 5 <span className="text-sm font-normal text-text-secondary">· {count} {lang === "fr" ? "avis" : "reviews"}</span></p>}{href && <a href={href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline">{lang === "fr" ? "Lire les avis sur Google" : "Read reviews on Google"}<ExternalLink className="h-4 w-4" /></a>}<p className="mt-2 text-sm text-text-secondary">{provenance}</p></div>;
+}
+
+// Only opted-in work photos participate; the overlay never intercepts native scrolling.
+function useWorkPhotoPreview(enabled: boolean) {
+  const [image, setImage] = useState<{ src: string; alt: string } | null>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; held: boolean; image: { src: string; alt: string } } | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>();
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+  const clearTimers = useCallback(() => {
+    clearTimeout(holdTimer.current);
+    clearTimeout(closeTimer.current);
+  }, []);
+  const cancel = useCallback(() => {
+    clearTimers();
+    gesture.current = null;
+    setImage(null);
+  }, [clearTimers]);
+  const brief = useCallback((photo: { src: string; alt: string }) => {
+    clearTimers();
+    setImage(photo);
+    closeTimer.current = setTimeout(() => setImage(null), 1500);
+  }, [clearTimers]);
+  useEffect(() => {
+    if (!enabled) { cancel(); return; }
+    const move = (event: PointerEvent) => {
+      const press = gesture.current;
+      if (press && event.pointerId === press.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancel();
+    };
+    const release = (event: PointerEvent) => {
+      const press = gesture.current;
+      if (!press || event.pointerId !== press.id) return;
+      gesture.current = null;
+      if (press.held) cancel(); else brief(press.image);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
+    window.addEventListener("scroll", cancel, true);
+    window.addEventListener("keydown", escape);
+    return () => {
+      clearTimers();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+      window.removeEventListener("scroll", cancel, true);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [enabled, cancel, brief, clearTimers]);
+  const photoProps: HTMLAttributes<HTMLImageElement> = enabled ? {
+    role: "button", tabIndex: 0, draggable: false,
+    style: { touchAction: "pan-y pinch-zoom", WebkitTouchCallout: "none", userSelect: "none", cursor: "zoom-in" },
+    onContextMenu: event => event.preventDefault(),
+    onDragStart: event => event.preventDefault(),
+    onPointerDown: event => {
+      if (event.button !== 0 || event.isPrimary === false) { cancel(); return; }
+      cancel();
+      const photo = event.currentTarget;
+      const press = { id: event.pointerId, x: event.clientX, y: event.clientY, held: false, image: { src: photo.currentSrc || photo.src, alt: photo.alt } };
+      gesture.current = press;
+      holdTimer.current = setTimeout(() => {
+        if (gesture.current !== press) return;
+        press.held = true;
+        setImage(press.image);
+      }, 250);
+    },
+    // Pointer-up is authoritative: ignore all synthesized clicks, including after scrolling.
+    onClick: event => event.preventDefault(),
+    onKeyDown: event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) brief({ src: event.currentTarget.src, alt: event.currentTarget.alt });
+      }
+    },
+  } : {};
+  return { image, photoProps };
 }
