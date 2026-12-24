@@ -117,3 +117,86 @@ html:has(.unpro-auth-scope.min-h-\[100svh\]:not([role="dialog"] *, .fixed *)) [d
 html:has([data-atmos-layer]) .unpro-auth-scope.min-h-\[100svh\]:not([role="dialog"] *, .fixed *) {
   background: radial-gradient(60% 40% at 50% 0%, hsl(216 90% 51% / 0.22), transparent 70%) !important;
 }
+
+/* ── Remaining themed page shells ─────────────────────────────────────────
+   Same single layer: it takes each scope's own base color and a tint of its
+   palette, then the page shell lets it through. Cards, panels, dialogs and
+   fixed surfaces keep their fills. */
+
+/* Home surface (`.home-light`): dark unless the visitor chose light, where
+   the default light atmosphere already matches its base. */
+html:not(.light):has(.home-light:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"], [role="dialog"] *)) [data-atmos-layer] {
+  --atmos-base: #050816;
+  --atmos-glow-a: radial-gradient(1200px 800px at 6% -10%, rgba(0, 132, 255, 0.22), transparent 52%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(0, 255, 255, 0.10), transparent 50%);
+  --atmos-bloom: linear-gradient(180deg, rgba(8, 16, 38, 0.55) 0%, rgba(2, 6, 13, 0.85) 100%);
+  --atmos-grid: rgba(120, 180, 255, 0.05);
+  --aurora-a: rgba(30, 110, 255, 0.34);
+  --aurora-b: rgba(0, 212, 255, 0.18);
+  --aurora-c: rgba(124, 77, 255, 0.30);
+}
+html:has([data-atmos-layer]) .home-light:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"], [role="dialog"] *),
+html:has([data-atmos-layer]) .home-light.min-h-\[100svh\] .home-light:has(> #clara-home) {
+  background: transparent;
+}
+
+/* Warm editorial pages (`.landing-warm`, #F7F6F0). */
+html:has(.landing-warm:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"], [role="dialog"] *)) [data-atmos-layer] {
+  --atmos-base: #f7f6f0;
+  --atmos-glow-a: radial-gradient(1200px 800px at 8% -8%, rgba(37, 99, 255, 0.08), transparent 58%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(232, 178, 96, 0.12), transparent 55%);
+  --atmos-bloom: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(247, 246, 240, 0.4) 100%);
+  --atmos-grid: rgba(11, 18, 32, 0.045);
+  --aurora-a: rgba(37, 99, 255, 0.15);
+  --aurora-b: rgba(34, 211, 238, 0.13);
+  --aurora-c: rgba(139, 92, 246, 0.12);
+}
+html:has([data-atmos-layer]) .landing-warm:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"], [role="dialog"] *) {
+  background: transparent;
+}
+
+/* Growth page (graphite / copper). */
+html:has(.growth-page:not(.fixed, .absolute, [role="dialog"], [role="dialog"] *)) [data-atmos-layer] {
+  --atmos-base: #15171a;
+  --atmos-glow-a: radial-gradient(1200px 800px at 6% -10%, rgba(214, 160, 125, 0.10), transparent 52%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(150, 196, 192, 0.07), transparent 50%);
+  --atmos-bloom: linear-gradient(180deg, rgba(21, 23, 26, 0.4) 0%, rgba(12, 13, 15, 0.7) 100%);
+  --atmos-grid: rgba(255, 255, 255, 0.035);
+  --aurora-a: rgba(214, 160, 125, 0.20);
+  --aurora-b: rgba(120, 190, 186, 0.14);
+  --aurora-c: rgba(124, 100, 220, 0.14);
+}
+html:has([data-atmos-layer]) .growth-page:not(.fixed, .absolute, [role="dialog"], [role="dialog"] *) {
+  background: transparent;
+}
+
+/* Gold audit funnel: white canvas with gold light; its navy reveal page. */
+html:has(.audit-gold.bg-background:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"] *)) [data-atmos-layer] {
+  --atmos-base: #ffffff;
+  --atmos-glow-a: radial-gradient(1200px 800px at 8% -8%, rgba(196, 150, 30, 0.10), transparent 58%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(37, 99, 255, 0.06), transparent 55%);
+  --atmos-bloom: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.35) 100%);
+  --atmos-grid: rgba(11, 18, 32, 0.04);
+  --aurora-a: rgba(196, 150, 30, 0.16);
+  --aurora-b: rgba(37, 99, 255, 0.10);
+  --aurora-c: rgba(139, 92, 246, 0.09);
+}
+html:has(.audit-gold.bg-\[\#101827\]:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"] *)) [data-atmos-layer] {
+  --atmos-base: #101827;
+  --atmos-glow-a: radial-gradient(1200px 800px at 6% -10%, rgba(196, 150, 30, 0.12), transparent 52%);
+  --atmos-glow-b: radial-gradient(1000px 700px at 100% 100%, rgba(0, 132, 255, 0.10), transparent 50%);
+  --atmos-bloom: linear-gradient(180deg, rgba(16, 24, 39, 0.4) 0%, rgba(10, 15, 26, 0.7) 100%);
+  --atmos-grid: rgba(120, 180, 255, 0.04);
+  --aurora-a: rgba(196, 150, 30, 0.18);
+  --aurora-b: rgba(30, 110, 255, 0.22);
+  --aurora-c: rgba(124, 77, 255, 0.20);
+}
+html:has([data-atmos-layer]) .audit-gold:is(.bg-background, .bg-\[\#101827\]):is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\]):not(.fixed, .absolute, [role="dialog"] *) {
+  background: transparent;
+}
+
+/* Dashboards: full-height page wrappers nested inside the dark admin and
+   immersive shells repeat the shell color, so they let the layer through. */
+html:has([data-atmos-layer]) :is(.alex-immersive, .admin-theme).min-h-screen.bg-background:not(.fixed, .absolute) .bg-background:is(.min-h-screen, .min-h-\[100svh\], .min-h-\[100dvh\], .min-h-\[100vh\]):not(.fixed, .absolute, .sticky, [role="dialog"], [role="dialog"] *) {
+  background-color: transparent !important;
+}

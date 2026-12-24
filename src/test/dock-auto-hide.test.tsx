@@ -140,4 +140,14 @@ describe("shared mobile dock visibility", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.atmos-aurora i \{ animation: none !important/);
     expect(css).not.toMatch(/filter:\s*blur/);
   });
+
+  it("carries the themed page shells on the same single layer", () => {
+    const css = read("src/styles/atmosphere.css");
+    for (const scope of [".home-light", ".landing-warm", ".growth-page", ".audit-gold", ".admin-theme"]) {
+      expect(css).toMatch(new RegExp(`html:has\\([^{]*\\${scope}[^{]*\\[data-atmos-layer\\]|\\[data-atmos-layer\\]\\) [^{]*\\${scope}`));
+    }
+    expect(css.match(/animation:\s*atmos-drift/g)).toHaveLength(3);
+    expect(css).toContain("--atmos-base: #f7f6f0");
+    expect(css).not.toMatch(/\.(home-light|landing-warm|growth-page|audit-gold)[^{]*\{[^}]*animation/);
+  });
 });
