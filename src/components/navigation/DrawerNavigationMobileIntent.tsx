@@ -111,6 +111,14 @@ export default function DrawerNavigationMobileIntent({
           </a>
 
           <Link
+            to={lang === "en" ? "/strategic-partnerships" : "/partenariats-strategiques"}
+            onClick={onClose}
+            className="mb-5 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
+          >
+            <PackageCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            {lang === "en" ? "Partnerships" : "Partenariats"}
+          </Link>
+          <Link
             to={lang === "en" ? "/suppliers" : "/fournisseurs"}
             onClick={onClose}
             className="mb-5 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"

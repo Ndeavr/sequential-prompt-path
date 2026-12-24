@@ -124,6 +124,7 @@ const megaMenus: Record<string, MegaMenuConfig> = {
         title: "Plateforme", titleEn: "Platform",
         items: [
           { to: "/pricing", label: "Plans et tarifs", labelEn: "Plans & Pricing", icon: CreditCard },
+          { to: "/partenariats-strategiques", label: "Partenariats", labelEn: "Partnerships", icon: Building, description: "Marchés et expansion", descriptionEn: "Markets and expansion" },
           { to: "/fournisseurs", label: "Fournisseurs", labelEn: "Suppliers", icon: Building, description: "Fiche, présence IA et partenariats", descriptionEn: "Listing, AI presence and partnerships" },
           { to: "/entrepreneurs/demo", label: "Démo", labelEn: "Demo", icon: Globe },
           { to: "/aide", label: "Centre d'aide", labelEn: "Help Center", icon: HelpCircle },
@@ -234,7 +235,7 @@ export default function MegaMenuPanel({ menuKey, lang, onClose }: MegaMenuPanelP
                   {section.items.map((item) => (
                     <li key={item.to}>
                       <Link
-                        to={item.to}
+                        to={lang === "en" && item.to === "/partenariats-strategiques" ? "/strategic-partnerships" : item.to}
                         onClick={onClose}
                         className="flex items-start gap-2.5 px-2.5 py-2 rounded-lg hover:bg-muted/40 transition-colors group"
                       >
