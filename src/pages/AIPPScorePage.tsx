@@ -1,3 +1,4 @@
+import { Helmet } from "react-helmet-async";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Public AIPP Score Checker (Viral marketing page)
@@ -60,6 +61,11 @@ export default function AIPPScorePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <Helmet>
+        <title>Score AIPP pour entrepreneurs | UNPRO</title>
+        <link rel="canonical" href="https://unpro.ca/aipp-score" />
+        <meta name="description" content="Évaluez le profil de votre entreprise selon votre métier et votre ville." />
+      </Helmet>
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 mesh-gradient" />

@@ -53,6 +53,7 @@ const SUPABASE_KEY =
 const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] = [
   { path: "/partenariats-strategiques", changefreq: "monthly", priority: "0.8" },
   { path: "/communique-floride", changefreq: "monthly", priority: "0.8" },
+  { path: "/aipp-score", changefreq: "monthly", priority: "0.8" },
   { path: "/florida-press-release", changefreq: "monthly", priority: "0.8" },
   { path: "/entrepreneurs-floride", changefreq: "monthly", priority: "0.8" },
   { path: "/florida-contractors", changefreq: "monthly", priority: "0.8" },
