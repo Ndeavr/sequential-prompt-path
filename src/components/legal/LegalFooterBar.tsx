@@ -3,7 +3,6 @@
  * links, cookie preferences entry point, copyright and origin line.
  */
 import { Link } from "react-router-dom";
-import UnproLogo from "@/components/brand/UnproLogo";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { openCookiePreferences } from "@/lib/cookieConsent";
 import CookieConsentBanner from "@/components/legal/CookieConsentBanner";
@@ -44,7 +43,7 @@ export default function LegalFooterBar({ withLogo = false }: { withLogo?: boolea
       className="alex-immersive relative z-0 border-t border-white/10 bg-background"
     >
       <div className="mx-auto max-w-7xl px-5 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
-        {withLogo && <UnproLogo size={120} tone="dark" className="mb-4" />}
+        {withLogo && <img src="/unpro-glass-oauth-120.png" width={80} height={80} alt="UNPRO.CA" className="mb-4 rounded-xl" />}
         <nav aria-label={c.aria}>
           <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-0">
             {LEGAL_LINKS[l].map((it) => (
