@@ -85,6 +85,9 @@ export default function ContractorPublicExperience({ profileData, compact = fals
       t("Peinture de murs et plafonds", "Wall and ceiling painting"),
       t("Peinture de portes, cadres et moulures", "Door, frame and trim painting"),
       t("Retouches et remise à neuf", "Touch-ups and refinishing"),
+      t("Tirage de joints", "Drywall taping and joint finishing"),
+      t("Réparation de gypse", "Drywall repair"),
+      t("Peinture commerciale", "Commercial painting"),
     ]
     : Array.from(new Set((services.length ? services.map(s => !fr && s.service_name_en ? s.service_name_en : s.service_name_fr) : [contractor.specialty]).map(s => requestedContractorCopy(contractor.slug, s)).filter((s): s is string => !!s)));
   const media = useMemo(() => profileData.media ?? [], [profileData.media]);

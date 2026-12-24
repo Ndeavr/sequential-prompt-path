@@ -29,18 +29,20 @@ function services(id: string, slug: string, lang: "fr" | "en") {
     .getAllByRole("listitem").map(item => item.textContent);
 }
 describe("public services presentation scope", () => {
-  it("renders exactly the seven approved French lines", () => {
+  it("renders exactly the ten approved French lines", () => {
     expect(services(targetId, "la-boite-a-outils", "fr")).toEqual([
       "Peinture intérieure", "Réparation de plâtre", "Réparation de trous et de fissures",
       "Préparation et sablage des surfaces", "Peinture de murs et plafonds",
       "Peinture de portes, cadres et moulures", "Retouches et remise à neuf",
+      "Tirage de joints", "Réparation de gypse", "Peinture commerciale",
     ]);
   });
-  it("renders the seven English equivalents", () => {
+  it("renders the ten English equivalents", () => {
     expect(services(targetId, "la-boite-a-outils", "en")).toEqual([
       "Interior painting", "Plaster repair", "Hole and crack repair",
       "Surface preparation and sanding", "Wall and ceiling painting",
       "Door, frame and trim painting", "Touch-ups and refinishing",
+      "Drywall taping and joint finishing", "Drywall repair", "Commercial painting",
     ]);
   });
   it("preserves another contractor's declared services and deduplication", () => {
