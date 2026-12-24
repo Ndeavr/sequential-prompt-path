@@ -508,6 +508,7 @@ const PageReviewsVerified = lazyWithRetry(() => import("@/pages/trust/PageReview
 
 // Broker / Courtier
 const BrokerGuide = lazyWithRetry(() => import("@/pages/courtiers/BrokerGuide"));
+const ListingVideoLanding = lazyWithRetry(() => import("@/pages/courtiers/ListingVideoLanding"));
 const CourtiersLandingPage = lazyWithRetry(() => import("@/pages/courtiers/CourtiersLandingPage"));
 const BrokerOnboardingPage = lazyWithRetry(() => import("@/pages/courtiers/BrokerOnboardingPage"));
 const BrokerDashboardPage = lazyWithRetry(() => import("@/pages/courtiers/BrokerDashboardPage"));
@@ -1986,6 +1987,8 @@ export const AppRouter = () => (
         <Route path="/en/find-real-estate-broker-quebec" element={<BrokerGuide />} />
         <Route path="/courtiers/trouver-futurs-vendeurs" element={<BrokerGuide />} />
         <Route path="/en/real-estate-brokers/find-future-sellers" element={<BrokerGuide />} />
+        <Route path="/courtiers/annonce-video" element={<ListingVideoLanding />} />
+        <Route path="/en/real-estate-brokers/video-listing" element={<ListingVideoLanding />} />
         <Route path="/courtiers" element={<CourtiersLandingPage />} />
         <Route path="/courtiers/onboarding" element={<BrokerOnboardingPage />} />
         <Route path="/broker" element={<ProtectedRoute><BrokerDashboardPage /></ProtectedRoute>} />
