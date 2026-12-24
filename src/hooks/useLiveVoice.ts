@@ -254,6 +254,11 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
       alexVoiceService.setVadScore(score);
     },
     onAudio: () => {
+      if (intentionallyStopped.current) return;
+      if (!hasDeliveredFirstAudioRef.current) {
+        hasDeliveredFirstAudioRef.current = true;
+        callbacksRef.current?.onFirstAudio?.();
+      }
       alexVoiceService.setRealtimeDiagnostics({ ttsState: "speaking" });
     },
     onDisconnect: () => {
@@ -279,16 +284,13 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
       }
     },
     onMessage: (message: any) => {
-      const msgType = (message as any)?.type as string | undefined;
+      if (intentionallyStopped.current) return;
+      const msgType = message.type ?? (message.source === "ai" ? "agent_response" : message.source === "user" ? "user_transcript" : undefined);
 
       // Agent Final
       if (msgType === "agent_response") {
-        const text = (message as any)?.agent_response_event?.agent_response as string | undefined;
-        if (text) {
-          if (!hasDeliveredFirstAudioRef.current) {
-            hasDeliveredFirstAudioRef.current = true;
-            callbacksRef.current?.onFirstAudio?.();
-          }
+        const text = message.agent_response_event?.agent_response ?? message.message;
+        if (typeof text === "string" && text) {
           callbacksRef.current?.onTranscript?.(text);
         }
       }
@@ -303,8 +305,8 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
 
       // User Final
       if (msgType === "user_transcript") {
-        const text = (message as any)?.user_transcription_event?.user_transcript as string | undefined;
-        if (text && text.trim().length >= 2) {
+        const text = message.user_transcription_event?.user_transcript ?? message.message;
+        if (typeof text === "string" && text.trim().length >= 2) {
           callbacksRef.current?.onUserTranscript?.(text);
           // FR/EN selector is authoritative; transcripts cannot silently change it.
           languageSessionRef.current.forceLock(selectedLanguage);
@@ -638,6 +640,7 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
           firstName,
         });
 
+        if (intentionallyStopped.current) return;
         // Use WebSocket first: this agent currently exposes signedUrl reliably,
         // while WebRTC may fail internally with LiveKit "v1 RTC path not found".
         const conversationToken = (data as any)?.conversationToken;
@@ -655,6 +658,7 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
             overrides,
           } as any);
         } catch (startErr) {
+          if (intentionallyStopped.current) return;
           if (!conversationToken) throw startErr;
           alternateTransportTriedRef.current = true;
           console.warn("[ElevenLabs V8] WebSocket failed, trying WebRTC backup", startErr);
@@ -701,7 +705,7 @@ export function useLiveVoice(callbacks?: UseLiveVoiceCallbacks) {
     stopInputLevelMonitor();
     stopOwnedMicStream();
     hasDeliveredFirstAudioRef.current = false;
-    callbacksRef.current?.onDisconnect?.();
+    // Intentional shutdown is already handled by the caller.
   }, [conversation, clearConnectionTimeout, stopInputLevelMonitor, stopOwnedMicStream, selectedLanguage]);
 
   useEffect(() => {
