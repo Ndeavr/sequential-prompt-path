@@ -2,6 +2,7 @@
  * FounderOfferCard — Offre d'entrée UNPRO 350 $ (paiement unique).
  * Dark premium card with feature list, spots counter, and CTA.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { useFounderSpotsRemaining } from "@/hooks/useFounderSpotsRemaining";
 
@@ -19,7 +20,7 @@ const FEATURES = [
   "Accès Clara (Conseiller Croissance IA)",
   "Jusqu'à 5 rendez-vous exclusifs garantis",
   "Aucun lead partagé",
-  "Paiement unique · aucun abonnement",
+  "Paiement unique de 350 $ plus taxes pour 12 mois · renouvellement non automatique",
 ];
 
 export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma garantie — 350 $", loading, checkoutUrl }: Props) {
@@ -79,9 +80,10 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
             350 $
           </span>
           <span className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.7)" }}>
-            paiement unique
+            + taxes · paiement unique · 12 mois
           </span>
         </div>
+        <ActivationDailyInline lang="fr" className="mt-1.5 text-white" />
         <p className="text-[12px] mt-1.5" style={{ color: "rgba(255,255,255,0.7)" }}>
           Le nombre de rendez-vous garantis est <span className="font-semibold" style={{ color: "rgba(255,255,255,0.92)" }}>calculé avant le paiement</span>.
         </p>
@@ -93,7 +95,7 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
             border: "1px solid rgba(245,200,90,0.28)",
           }}
         >
-          Offre d'entrée · 350 $ une seule fois
+          Présence IA · 350 $ · paiement unique
         </div>
 
         <ul className="mt-4 space-y-2">
@@ -151,7 +153,7 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
           className="text-[10.5px] text-center mt-2"
           style={{ color: "rgba(255,255,255,0.55)" }}
         >
-          Paiement sécurisé via Stripe · 350 $ une seule fois. Aucun abonnement.
+          Paiement sécurisé via Stripe · paiement unique de 350 $ plus taxes pour 12 mois. Aucun renouvellement automatique.
         </p>
       </div>
     </div>

@@ -3,10 +3,8 @@
  * Used for routes that exist in navigation but don't have full implementations yet.
  */
 
-import { useLocation, Link } from "react-router-dom";
-import { Construction, ArrowLeft, Home } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import MainLayout from "@/layouts/MainLayout";
+import { useLocation } from "react-router-dom";
+import PublicRecoveryConversion from "@/components/fallback-pages/PublicRecoveryConversion";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 
 const pageTitles: Record<string, { fr: string; en: string }> = {
@@ -70,39 +68,7 @@ const PlaceholderPage = () => {
     ? (lang === "en" ? pageTitles[pathname].en : pageTitles[pathname].fr)
     : pathname.split("/").filter(Boolean).pop()?.replace(/-/g, " ") || "Page";
 
-  return (
-    <MainLayout>
-      <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="text-center max-w-md mx-auto">
-          <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-primary/10 mb-6">
-            <Construction className="h-8 w-8 text-primary" />
-          </div>
-          <h1 className="text-2xl font-display font-bold text-foreground mb-3 capitalize">
-            {title}
-          </h1>
-          <p className="text-muted-foreground mb-8 leading-relaxed">
-            {lang === "en"
-              ? "This page is under construction. We're working hard to bring you this feature soon."
-              : "Cette page est en construction. Nous travaillons à vous offrir cette fonctionnalité bientôt."}
-          </p>
-          <div className="flex items-center justify-center gap-3">
-            <Button variant="outline" asChild className="rounded-full">
-              <Link to="/">
-                <Home className="h-4 w-4 mr-2" />
-                {lang === "en" ? "Home" : "Accueil"}
-              </Link>
-            </Button>
-            <Button variant="outline" asChild className="rounded-full" onClick={() => window.history.back()}>
-              <span>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                {lang === "en" ? "Go Back" : "Retour"}
-              </span>
-            </Button>
-          </div>
-        </div>
-      </div>
-    </MainLayout>
-  );
+  return <PublicRecoveryConversion kind="coming-soon" title={title} />;
 };
 
 export default PlaceholderPage;

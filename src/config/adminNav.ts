@@ -110,10 +110,12 @@ export const adminSections: AdminSection[] = [
       "/admin/verified-contractors", "/admin/validation", "/admin/activation",
       "/admin/aipp-profiles", "/admin/contacted-contractors", "/admin/contractors-contacted",
       "/admin/contractor", "/admin/onboarding-orchestrator", "/admin/compliance",
+      "/admin/brokers",
     ],
     tabs: [
       { to: "/admin/contractors", label: "Tous", icon: Briefcase },
       { to: "/admin/verified-contractors", label: "Membres actifs", icon: Shield },
+      { to: "/admin/brokers", label: "Courtiers OACIQ", icon: ShieldCheck },
       { to: "/admin/compliance", label: "Conformité", icon: ShieldCheck },
       { to: "/admin/validation", label: "Activation", icon: ShieldCheck },
       { to: "/admin/recruitment/onboarding", label: "Onboarding", icon: UserCheck },
@@ -133,7 +135,7 @@ export const adminSections: AdminSection[] = [
     match: [
       "/admin/leads", "/admin/dispatch-center", "/admin/dispatch-bottleneck",
       "/admin/waiting-homeowners", "/admin/plan-appointments", "/admin/no-match-monitoring",
-      "/admin/calendar-conversion",
+      "/admin/calendar-conversion", "/admin/donnez-au-suivant",
     ],
     tabs: [
       { to: "/admin/appointments", label: "Rendez-vous", icon: CalendarDays },
@@ -144,6 +146,7 @@ export const adminSections: AdminSection[] = [
       { to: "/admin/dispatch-bottleneck", label: "Blocages", icon: Wrench },
       { to: "/admin/plan-appointments", label: "Quotas de plan", icon: Grid3X3 },
       { to: "/admin/calendar-conversion", label: "Conversion agenda", icon: BarChart3 },
+      { to: "/admin/donnez-au-suivant", label: "Donnez au suivant", icon: Heart },
     ],
   },
   {
@@ -155,13 +158,14 @@ export const adminSections: AdminSection[] = [
     match: [
       "/admin/revenue-intelligence", "/admin/unpro-stripe-health", "/admin/stripe-verification",
       "/admin/conversion-lab", "/admin/conversion-truth", "/admin/plans-matrix",
-      "/admin/coupons", "/admin/plan-distribution", "/admin/revenue-reality",
+      "/admin/coupons", "/admin/plan-distribution", "/admin/revenue-reality", "/admin/kdd",
       "/admin/pricing-intelligence",
     ],
     tabs: [
       { to: "/admin/pricing", label: "Tarification", icon: DollarSign },
       { to: "/admin/revenue-intelligence", label: "Intelligence revenus", icon: BarChart3 },
       { to: "/admin/revenue-reality", label: "Revenu réel", icon: Gauge },
+      { to: "/admin/kdd", label: "KDD v1", icon: SearchCheck },
       { to: "/admin/unpro-stripe-health", label: "Santé Stripe", icon: CreditCard },
       { to: "/admin/stripe-verification", label: "Vérification Stripe", icon: ShieldCheck },
       { to: "/admin/recruitment/payments", label: "Paiements", icon: HandCoins },

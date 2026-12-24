@@ -68,7 +68,7 @@ export function PlanProposalPanel({
     setCreating(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-contractor-checkout", {
-        body: { plan_code: planCode, prospect_id: prospect.id },
+        body: { plan_code: planCode, prospect_id: prospect.id, explicit_plan_choice: true, source: "admin_plan_proposal" },
       });
       if (error) throw error;
       if (data?.url) {

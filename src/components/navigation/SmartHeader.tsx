@@ -270,12 +270,24 @@ const SmartHeader = () => {
               {/* Auth */}
               {ctx ? (
                 <div className="hidden lg:block">
+                  <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden md:inline-flex text-muted-foreground hover:text-foreground">
+                    <Link to={lang === "en" ? "/suppliers" : "/fournisseurs"}>{lang === "en" ? "Suppliers" : "Fournisseurs"}</Link>
+                  </Button>
+          <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden xl:inline-flex text-muted-foreground hover:text-foreground">
+                    <Link to={lang === "en" ? "/chartered-appraisers" : "/evaluateurs"}>{lang === "en" ? "Appraisers" : "Évaluateurs"}</Link>
+                  </Button>
                   <ProfileMenu />
                 </div>
               ) : (
                 <>
                   <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden md:inline-flex text-muted-foreground hover:text-foreground">
                     <Link to="/entrepreneur">{lang === "en" ? "Contractors" : "Entrepreneurs"}</Link>
+                  </Button>
+                  <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden md:inline-flex text-muted-foreground hover:text-foreground">
+                    <Link to={lang === "en" ? "/suppliers" : "/fournisseurs"}>{lang === "en" ? "Suppliers" : "Fournisseurs"}</Link>
+                  </Button>
+          <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-3 hidden xl:inline-flex text-muted-foreground hover:text-foreground">
+                    <Link to={lang === "en" ? "/chartered-appraisers" : "/evaluateurs"}>{lang === "en" ? "Appraisers" : "Évaluateurs"}</Link>
                   </Button>
                   <Button asChild variant="ghost" size="sm" className="rounded-full h-9 text-[13px] px-4 hidden lg:inline-flex text-muted-foreground hover:text-foreground">
                     <Link to="/role">{lang === "en" ? "Sign In" : "Connexion"}</Link>

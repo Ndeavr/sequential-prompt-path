@@ -1,3 +1,4 @@
+import { ACTIVATION_DAILY_COPY } from "../_shared/activationDaily.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
@@ -53,7 +54,7 @@ Calcule et recommande le plan basé sur :
 - Revenus visés / valeur moyenne de projet = rendez-vous nécessaires
 - Ajusté par taux de fermeture
 - Plans UNPRO (mensuel): Présence(49$), Local(79$), Croissance(149$), Pro(299$), Premium(599$), Domination(1499$)
-- Offre d'entrée: 350 $ (paiement unique). Le nombre de rendez-vous exclusifs est calculé avant le paiement selon le domaine, le territoire et la capacité. Ne jamais annoncer un nombre sans calcul.
+- Offre d'entrée: 350 $ (paiement unique). Présente toujours le prix ainsi, sans jamais laisser croire à une facturation quotidienne : « ${ACTIVATION_DAILY_COPY.fr.clara} » Le nombre de rendez-vous exclusifs est calculé avant le paiement selon le domaine, le territoire et la capacité. Ne jamais annoncer un nombre sans calcul.
 - Si le besoin est atypique (territoire, exclusivité, capacité), propose le plan personnalisé calculé par UNPRO
 
 Dis clairement : "Je vous recommande le plan [X]." Puis exprime toujours la promesse comme une cadence indicative par mois ET une garantie sur 12 mois, en utilisant uniquement les chiffres du plan réel fournis plus bas.

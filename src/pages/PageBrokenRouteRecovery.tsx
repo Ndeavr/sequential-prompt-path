@@ -12,7 +12,7 @@ import { motion } from "framer-motion";
 
 export default function PageBrokenRouteRecovery() {
   const navigate = useNavigate();
-  const { role, isAuthenticated } = useAuth();
+  const { activeRole: role, isAuthenticated } = useAuth();
   const snapshot = getLatestSnapshot();
   const destination = resolveDestinationForRole(role);
 

@@ -345,13 +345,10 @@ export default function PageProLandingNuclearClose() {
             Préparé pour {prospect.company_name}
           </p>
           <h1 className="text-balance text-3xl font-semibold leading-tight text-white md:text-5xl">
-            {prospect.company_name}, vous perdez probablement de la demande
-            locale à {prospect.city}.
+            Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?
           </h1>
           <p className="mt-4 max-w-2xl text-base text-white/85 md:text-lg">
-            UNPRO aide les entrepreneurs en {CATEGORY_LABEL_FR[prospect.category] ?? prospect.category}{" "}
-            à recevoir des rendez-vous qualifiés et exclusifs — pas des soumissions
-            partagées au rabais.
+            UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs. Les bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l’ère de l’IA.
           </p>
         </motion.div>
 

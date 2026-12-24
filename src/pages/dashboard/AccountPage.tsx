@@ -12,6 +12,7 @@ import { useActiveRole } from "@/contexts/ActiveRoleContext";
 import { toast } from "sonner";
 import BecomeRoleCTA from "@/components/account/BecomeRoleCTA";
 import CardCalendarConnectionRole from "@/components/calendar/CardCalendarConnectionRole";
+import ReferenceBrokerCard from "@/components/account/ReferenceBrokerCard";
 
 interface ProfileForm {
   salutation: string;
@@ -98,10 +99,15 @@ const AccountPage = () => {
       </Card>
 
       {/* Calendar connection (per active role) */}
+      {hasHomeowner && user && <div className="max-w-lg mt-6"><ReferenceBrokerCard key={user.id} /></div>}
+
       <div className="max-w-lg mt-6 space-y-4">
-        {hasHomeowner && <CardCalendarConnectionRole role="homeowner" surface="account" />}
-        {hasContractor && <CardCalendarConnectionRole role="contractor" surface="account" />}
-        {!hasHomeowner && !hasContractor && <CardCalendarConnectionRole role="homeowner" surface="account" />}
+        {/* One calendar card per view: connections are per user, not per role. */}
+        <CardCalendarConnectionRole
+          role={hasContractor ? "contractor" : "homeowner"}
+          surface="account"
+          returnTo="/dashboard/account"
+        />
       </div>
 
       {/* Cross-role CTAs */}

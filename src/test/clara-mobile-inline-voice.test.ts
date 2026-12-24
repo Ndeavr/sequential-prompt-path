@@ -105,6 +105,15 @@ describe("Clara — retour au projet maison sans perte d’état", () => {
     expect(box2).toContain('rememberClaraReferences({ current_intent: "PROJECT", detected_role: "HOMEOWNER" })');
   });
   it("évite les tours identiques consécutifs de Clara", () => {
-    expect(box2).toContain("lastAssistant.text.trim() === text.trim()");
+    const start = box2.indexOf("const unanswered = [];");
+    const end = box2.indexOf("if (existing)", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const find = new Function("messagesRef", "speechAudience", "text", `${box2.slice(start, end)} return existing;`);
+    const greeting = { id: "greeting", role: "assistant", audience: "homeowner", text: "Bonjour" };
+    const question = { id: "question", role: "assistant", audience: "homeowner", text: "Quel projet?" };
+    expect(find({ current: [greeting, question] }, "homeowner", " Bonjour ")).toBe(greeting);
+    expect(find({ current: [greeting, { role: "user", text: "Mon projet" }] }, "homeowner", "Bonjour")).toBeUndefined();
+    expect(find({ current: [greeting] }, "contractor", "Bonjour")).toBeUndefined();
   });
 });

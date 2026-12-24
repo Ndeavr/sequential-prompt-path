@@ -1,0 +1,85 @@
+name: Calculateur subventions SEO — vérifications ciblées
+
+on:
+  push:
+    branches: [feat/calculateur-subventions-seo-active-2026]
+  pull_request:
+    branches: [lovable-sync]
+    paths:
+      - "src/lib/grantCalculator2026.ts"
+      - "src/pages/calculators/PageSubventionCalculator.tsx"
+      - "src/__tests__/grantCalculator2026.test.ts"
+      - "src/data/atticGuides.ts"
+      - "src/lib/atticSeo.ts"
+      - "src/lib/atticIntelligence.ts"
+      - "src/pages/calculators/PageAtticIntelligence.tsx"
+      - "src/features/previsions/**"
+      - "src/pages/previsions/**"
+      - "src/app/router.tsx"
+      - "scripts/prerender-grant-pages.ts"
+      - "scripts/generate-sitemaps.ts"
+      - "package.json"
+      - ".github/workflows/grant-calculator-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  grants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Setup Bun (required by existing prebuild/postbuild)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Validate grant formula and exclusions
+        run: npx vitest run src/__tests__/grantCalculator2026.test.ts
+      - name: Validate climate observations, projections, and SEO
+        run: npx vitest run src/features/previsions
+      - name: Typecheck entire application
+        run: npm run typecheck
+      - name: Build and generate crawlable snapshots
+        run: npm run build
+      - name: Confirm page and metadata outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The former attic page is an alias; its canonical guide owns the content.
+          pages=(
+            calculateur-subventions subventions/renoclimat
+            subventions/fenetres-portes-patio subventions/murs-exterieurs
+            subventions/isolation-fondations subventions/thermopompes-logisvert
+            subventions/calfeutrage-logisvert
+            previsions previsions/montreal previsions/quebec previsions/sherbrooke
+            previsions/saguenay previsions/sept-iles previsions/val-d-or previsions/kuujjuaq
+          )
+          for path in "${pages[@]}"; do
+            file="dist/$path/index.html"
+            test -s "$file"
+            grep -Fq '<h1>' "$file"
+            grep -Fq 'application/ld+json' "$file"
+            grep -Fq "rel=\"canonical\" href=\"https://unpro.ca/$path\"" "$file"
+            grep -Fq "<loc>https://unpro.ca/$path</loc>" public/sitemap-pages.xml
+            if [[ "$path" == previsions* || "$path" == subventions/renoclimat ]]; then
+              grep -Fq 'FAQPage' "$file"
+            fi
+          done
+          for path in renoclimat subventions/isolation-entretoit; do
+            file="dist/$path/index.html"
+            test -s "$file"
+            grep -Fq 'rel="canonical" href="https://unpro.ca/subventions/renoclimat"' "$file"
+            grep -Fq 'http-equiv="refresh" content="0;url=/subventions/renoclimat"' "$file"
+            grep -Fq '<a href="/subventions/renoclimat">' "$file"
+            if grep -Fq "<loc>https://unpro.ca/$path</loc>" public/sitemap-pages.xml; then
+              printf 'Redirect alias must not appear in the sitemap: %s\n' "$path" >&2
+              exit 1
+            fi
+          done

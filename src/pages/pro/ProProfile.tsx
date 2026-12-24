@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import ContractorLayout from "@/layouts/ContractorLayout";
 import { PageHeader, LoadingState } from "@/components/shared";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,8 +21,13 @@ import { useQueryClient } from "@tanstack/react-query";
 const ProProfile = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { data: profile, isLoading, isError, refetch } = useContractorProfile();
-  const upsert = useUpsertContractorProfile();
+  const { isAdmin } = useAuth();
+  const [params] = useSearchParams();
+  const requested = params.get("contractor");
+  // Un administrateur peut ouvrir la fiche d'une autre entreprise depuis son aperçu.
+  const adminTargetId = isAdmin && requested && /^[0-9a-f-]{36}$/i.test(requested) ? requested : null;
+  const { data: profile, isLoading, isError, refetch } = useContractorProfile(adminTargetId);
+  const upsert = useUpsertContractorProfile(adminTargetId);
   const hydrated = useRef<string | null>(null);
   const [form, setForm] = useState({
     business_name: "", legal_name: "", neq: "", specialty: "", description: "", phone: "", email: "",
@@ -91,7 +97,14 @@ const ProProfile = () => {
       <PageHeader title="Mon profil entrepreneur" description="Complétez votre profil pour être visible" />
       <Card className="max-w-3xl">
         <CardContent className="pt-6 space-y-6">
-          <SetupStepPhotos contractorId={profile?.id} embedded />
+          <nav className="flex flex-wrap gap-2" aria-label="Autres sections de la fiche">
+            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => navigate("/pro/expertise")}>Services offerts</Button>
+            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => navigate("/pro/territories")}>Zones desservies</Button>
+            {profile?.id && <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => navigate(`/pro/profile/public/${profile.id}`)}>Voir l'aperçu</Button>}
+          </nav>
+          {adminTargetId
+            ? <p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">Vous modifiez la fiche de <strong>{profile?.business_name ?? "cette entreprise"}</strong> à titre d'administrateur. Les photos et la licence RBQ se gèrent depuis le compte de l'entreprise.</p>
+            : <SetupStepPhotos contractorId={profile?.id} embedded />}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -145,7 +158,7 @@ const ProProfile = () => {
             </div>
 
             {/* RBQ — 5 choix (auto-déclaration), vérification par UNPRO */}
-            <div className="rounded-lg border border-border/50 p-4 space-y-3 bg-muted/20" id="rbq">
+            {!adminTargetId && <div className="rounded-lg border border-border/50 p-4 space-y-3 bg-muted/20" id="rbq">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h3 className="text-sm font-semibold">Licence RBQ (Régie du bâtiment du Québec)</h3>
                 {profile?.rbq_number && getRbqCompliance(profile).status === "not_provided" ? <span role="status" className="text-xs text-muted-foreground">Numéro RBQ déclaré — validité à confirmer</span> : <RbqStatusBadge status={getRbqCompliance(profile ?? {}).status} expiryDate={profile?.rbq_expiry_date || null} />}
@@ -154,7 +167,7 @@ const ProProfile = () => {
                 profile={profile}
                 onSaved={() => qc.invalidateQueries({ queryKey: ["contractor-profile"] })}
               />
-            </div>
+            </div>}
 
             <Button type="submit" disabled={upsert.isPending}>{upsert.isPending ? "Enregistrement…" : "Enregistrer"}</Button>
           </form>

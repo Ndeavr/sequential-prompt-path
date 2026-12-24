@@ -11,6 +11,7 @@ const ALEX_INTENT_KEY = "unpro_pending_alex_intent";
 const CONTRACTOR_STEP_KEY = "unpro_contractor_onboarding_step";
 const SESSION_INTENT_KEY = "unpro_pending_intent_path";
 import { readRoleIntent } from "@/services/auth/roleIntent";
+import { isGenericRoleHome } from "@/services/navigation/roleHome";
 
 const UNSAFE_PREFIXES = ["/login", "/auth", "/auth/callback", "/logout", "/signup"];
 
@@ -112,8 +113,9 @@ export function resolveReturnDestination(opts: ResolveOptions = {}): string {
   }
 
   // 2. localStorage return
+  // A remembered bare role home never overrides the resolved active role.
   const stored = readReturnPath();
-  if (stored) {
+  if (stored && !(role && isGenericRoleHome(stored))) {
     if (stored.startsWith("/admin") && !isAdmin) return roleDefault(role);
     return stored;
   }

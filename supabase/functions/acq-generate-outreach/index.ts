@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
     business_name: p.business_name,
     slug: p.public_slug ?? null,
     prospect_id: p.id,
+    language: p.language_guess === "en" ? ("en" as const) : ("fr" as const),
   };
 
   const channels = channel ? [channel] : ["email", "sms"];

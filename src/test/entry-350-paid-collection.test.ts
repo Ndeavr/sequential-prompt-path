@@ -8,10 +8,18 @@ import { loadWebhookHandler } from "./support/stripeWebhookHarness";
 async function run(session: Record<string, unknown>, livemode = true, badSignature = false) {
   const writes: { table: string; value: Record<string, unknown> }[] = [];
   let sensitiveCalls = 0;
+  const reservationCalls: Record<string, unknown>[] = [];
   const sensitive = new Set(["contractors", "user_roles", "contractor_subscriptions", "contractor_activation_ledger", "billing_checkout_sessions", "verified_contractor_prospects"]);
   const db = {
     auth: { admin: { createUser: () => { sensitiveCalls++; throw new Error("Provisioning forbidden"); } } },
-    rpc: () => { sensitiveCalls++; throw new Error("RPC forbidden"); },
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === "settle_contractor_checkout") {
+        reservationCalls.push(args);
+        return { data: null, error: null };
+      }
+      sensitiveCalls++;
+      throw new Error("RPC forbidden");
+    },
     from(table: string) {
       if (sensitive.has(table)) { sensitiveCalls++; throw new Error("Activation forbidden"); }
       let value: Record<string, unknown> | undefined;
@@ -45,7 +53,7 @@ async function run(session: Record<string, unknown>, livemode = true, badSignatu
   const response = await handler(new Request("https://fixture.invalid", {
     method: "POST", headers: { "stripe-signature": "fixture-only" }, body: "{}",
   }));
-  return { status: response.status, body: await response.json(), writes, sensitiveCalls };
+  return { status: response.status, body: await response.json(), writes, sensitiveCalls, reservationCalls };
 }
 
 const session = (offer: string) => ({
@@ -70,6 +78,7 @@ describe.each(["entry_activation_350", "entry_pack_350"])("%s — actual webhook
     expect(result.status).toBe(200);
     expect(result.body.ignored).toMatch(/^ignored_/);
     expect(result.sensitiveCalls).toBe(0);
+    expect(result.reservationCalls).toHaveLength("payment_status" in changes && changes.payment_status !== "paid" ? 0 : 1);
     expect(result.writes.some(w => w.value.step === "stripe_payment_succeeded")).toBe(false);
     expect(result.writes.some(w => w.value.payment_status === "paid")).toBe(false);
     expect(result.writes.some(w => w.value.processing_status === "processed")).toBe(false);
@@ -107,6 +116,7 @@ describe("signature gate", () => {
     expect(result.status).toBe(400);
     expect(result.sensitiveCalls).toBe(0);
     expect(result.writes).toHaveLength(0);
+    expect(result.reservationCalls).toHaveLength(0);
   });
 });
 

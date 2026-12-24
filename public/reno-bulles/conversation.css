@@ -1,0 +1,97 @@
+/* UNPRO / Réno-Bulles: one question, breathing room, customer language. */
+body{background:radial-gradient(ellipse at 65% 35%,#1a1d21,transparent 65%),#0c131b;background-attachment:fixed}
+#bubblePage{background:none;max-width:860px;margin:auto;padding-bottom:100px}
+#bubblePage .page-title{max-width:640px;margin:0 auto}
+#bubblePage .clara{background:none;border:0;box-shadow:none;padding:12px 20px;margin:0 auto;max-width:640px;min-height:70svh}
+#bubblePage .crystal-stage{display:flex;flex-direction:column;align-items:stretch;gap:30px;max-width:none;text-align:center;margin:10px 0 0}
+#bubblePage .crystal-button{align-self:flex-start;display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0}
+#bubblePage .crystal{width:32px}
+#bubblePage #voiceLabel{font-size:14px;color:#A9BCDF;background:none}
+#bubblePage .wave{display:none}
+#bubblePage .crystal-stage #question{font-size:clamp(28px,6.5vw,40px);font-weight:750;letter-spacing:-.025em;line-height:1.22;min-height:2.5em;margin:8px 0 12px;color:#F5F8FF}
+#bubblePage .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px;margin:36px auto 30px;max-width:430px;align-items:center;justify-items:center}
+#bubblePage .answers .answer-orb{position:relative;isolation:isolate;width:100%;max-width:180px;aspect-ratio:1;min-height:0;border-radius:50%;padding:20px 14px;background:#1e2730;color:#F5F8FF;border:1px solid #A9BCDF3d;box-shadow:inset 0 1px 1px #F5F8FF18;font-size:clamp(16px,3.8vw,21px);font-weight:500;animation:answer-arrive .45s ease-out both,answer-float 5s ease-in-out infinite;animation-delay:calc(var(--i)*65ms),calc(var(--i)*-.9s)}
+#bubblePage .answer-orb::before{content:'';position:absolute;inset:4px;border-radius:50%;border:1px solid transparent;border-top-color:#A9BCDF88;transform:rotate(-35deg);pointer-events:none}
+#bubblePage .answer-orb:nth-child(even){top:24px}
+#bubblePage .answer-orb:last-child:nth-child(odd){grid-column:1/-1;width:180px}
+#bubblePage .answers.is-selecting .answer-orb{animation:none;top:0;transition:opacity .3s,transform .48s}
+#bubblePage .answers.is-selecting .answer-orb.is-chosen{background:#202a33;color:#A9BCDF;border-color:#A9BCDF;box-shadow:0 0 0 1px #A9BCDF,0 0 25px #A9BCDF18}
+#bubblePage .answer-trail{justify-content:center;gap:5px;margin:0;min-height:0}
+#bubblePage .answer-trail button{border:0;background:none;color:#b4b8bd;padding:3px 6px;font-size:14px}
+#bubblePage .write-answer{text-align:center;margin:14px 0}
+#bubblePage .write-answer summary{font-size:14px;color:#bec4cc}
+#bubblePage .conversation-tools{margin:8px 0;color:#aab4bd}
+#bubblePage .conversation-tools button,#bubblePage .new-search{border:0;color:#aab4bd;background:none;font-size:14px}
+#bubblePage #projectProgress,#bubblePage #legend{display:none}
+#bubblePage:not(.has-results) .map-tools,#bubblePage:not(.has-results) .catalog-notice{display:none}
+#bubblePage #feedback:not(:empty){display:block;text-align:center;margin-top:12px;color:#A9BCDF;font-size:14px}
+#bubblePage .has-results .clara{min-height:0}
+#bubblePage.has-results .clara{min-height:0}
+#publicProfile .profile-card{background:#1c242d;border-color:#A9BCDF66}
+#publicProfile .profile-notice{font-size:14px;color:#aab4bd}
+@media(max-width:420px){#bubblePage .clara{padding:8px 12px}#bubblePage .answers{gap:18px 20px;margin-top:25px}#bubblePage .answer-orb:last-child:nth-child(odd){width:155px}}
+@media(prefers-reduced-motion:reduce){#bubblePage .answers .answer-orb{animation:none!important;transition:none!important;transform:none!important;translate:none!important;top:0}}
+
+#bubblePage::before,#bubblePage::after{display:none}
+#bubblePage .answers .answer-orb{font-family:system-ui,sans-serif}
+/* Constant halo: no pulsing, layout growth or change to compatibility ranking. */
+#map .bubble[data-interest="1"]{--interest-opacity:.4;--interest-blur:10px}
+#map .bubble[data-interest="2"]{--interest-opacity:.65;--interest-blur:17px}
+#map .bubble[data-interest="3"]{--interest-opacity:.9;--interest-blur:24px}
+#map .bubble[data-interest]:not([data-interest="0"])::before{content:"";position:absolute;inset:1px;border-radius:50%;border:1px solid #F5F8FF;box-shadow:0 0 var(--interest-blur) #A9BCDF,inset 0 0 8px #F5F8FF40;opacity:var(--interest-opacity);pointer-events:none;transition:opacity .8s ease,box-shadow .8s ease}
+#map .interest-label{display:block;color:#F5F8FF;font:500 12px/1.2 system-ui,sans-serif;margin-top:4px;pointer-events:none}
+#map .interest-label[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#map .bubble[data-interest]::before{transition:none}}
+
+#map .bubble[data-interest="1"]{filter:drop-shadow(0 0 5px #A9BCDF60)}
+#map .bubble[data-interest="2"]{filter:drop-shadow(0 0 9px #A9BCDF95)}
+#map .bubble[data-interest="3"]{filter:drop-shadow(0 0 13px #A9BCDFc0)}
+
+.shared-profile{display:grid;gap:12px}.shared-profile .action{text-align:center;font-size:16px;text-decoration:none}.shared-profile .property-choice{background:#26313a;color:#F5F8FF;border:1px solid #A9BCDF;text-align:left}.shared-profile .profile-purpose{font-size:14px;color:#beb9b4;line-height:1.5}.shared-profile h3{font-size:19px;margin:8px 0}
+
+/* Home is the full catalog; search owns the question and recent requests. */
+#bubblePage.is-home .clara{min-height:0}
+#bubblePage.is-home .crystal-transcript,#bubblePage.is-home .write-answer,#bubblePage.is-home #answers,#bubblePage.is-home #answerTrail,#bubblePage.is-home #popularQueries,#bubblePage.is-home .conversation-tools,#bubblePage.is-home .question-controls,#bubblePage.is-home #feedback{display:none}
+#bubblePage.is-home .catalog-notice{display:block}
+#bubblePage #popularQueries{text-align:center;font:500 14px/1.5 system-ui,sans-serif;color:#A9BCDF}
+#bubblePage .crystal-button{border:1px solid #A9BCDF;border-radius:999px;padding:7px 14px 7px 7px;background:linear-gradient(135deg,#101C30,#211e1c);box-shadow:inset 0 1px 2px #F5F8FF33;gap:10px}
+#bubblePage #voiceLabel{font-size:16px}
+#bubblePage .crystal{width:40px}
+
+#bubblePage .crystal-button .wave{display:flex;align-items:center;gap:3px;height:22px;margin-left:6px}
+#bubblePage .crystal-button .wave i{display:block;width:2px;height:8px;border-radius:2px;background:#A9BCDF}
+#bubblePage .crystal-button .wave i:nth-child(2n){height:15px}
+#bubblePage .crystal-button .wave i:nth-child(3){height:22px}
+#bubblePage #popularQueries{display:none!important}
+#bubblePage.is-home .map-tools{display:block;margin:4px 20px 16px;border:0;padding:0}
+#bubblePage.is-home .map-tools>summary{font-size:16px;color:#F5F8FF}
+#bubblePage.is-home .map-tools .home-tools,#bubblePage.is-home #homeCard{display:none}
+
+/* Shared controls keep their hierarchy when Clara is docked on a pro profile. */
+#claraPanel button,#claraPanel summary{touch-action:manipulation}
+#claraPanel button:focus-visible,#claraPanel summary:focus-visible{outline:3px solid #9ce8e0;outline-offset:4px}
+#claraPanel button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+#claraPanel #voice{min-height:52px;border:1px solid #77c9c2;background:linear-gradient(135deg,#184747,#133035);color:#e6fffb;box-shadow:0 4px 16px #0003;border-radius:28px;padding:8px 16px;gap:10px}
+#claraPanel #voiceLabel{font-size:1rem;color:#e6fffb;font-weight:700}
+#claraPanel #voice .wave i{background:#9ce8e0}
+#claraPanel #micCheck,#claraPanel #retryMicrophone{min-height:44px;background:#163c40;color:#bafff3;border:1px solid #589b98;border-radius:12px;padding:10px 16px;font-size:1rem}
+#claraPanel .composer button{min-height:48px;background:linear-gradient(#F5F8FF,#A9BCDF);color:#060D1B;border:1px solid #F5F8FF;font-weight:750;border-radius:12px;padding:12px 20px}
+#claraPanel .question-controls{display:flex;justify-content:space-between;gap:12px;margin:18px 0 12px;padding-top:16px;border-top:1px solid #ffffff1c}
+#claraPanel .question-controls .previous-question{width:auto;height:auto;min-width:78px;min-height:44px;margin:0;padding:10px 16px;border-radius:12px;border:1px solid #697b8b;background:#24313d;color:#edf3f9;font-size:1rem}
+#claraPanel .question-controls .new-search{min-height:44px;padding:10px 14px;font-size:1rem;border-radius:12px;background:transparent;border:1px solid #62717e;color:#cedce6}
+#claraPanel .clara-options{margin:16px 0 4px;border-top:1px solid #ffffff16;padding-top:8px}
+#claraPanel .clara-options>summary{min-height:44px;padding:10px 2px;color:#bfcbd3;font-size:.95rem;cursor:pointer;text-align:left}
+#claraPanel .conversation-tools{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:10px;padding:8px 0 12px}
+#claraPanel .conversation-tools button{min-height:44px;font-size:.95rem;border:1px solid #546675;border-radius:12px;background:#202d37;color:#e2ebf1;padding:10px 14px}
+#claraPanel #choiceSound{display:inline-flex;align-items:center;gap:10px}
+#claraPanel #choiceSound::before{content:'';width:30px;height:18px;border-radius:20px;background:radial-gradient(circle at 9px 9px,#e3ebef 0 6px,transparent 7px),#52616d;flex-shrink:0}
+#claraPanel #choiceSound[aria-pressed="true"]::before{background:radial-gradient(circle at 21px 9px,#eafff8 0 6px,transparent 7px),#227469}
+#claraPanel .conversation-tools .reset-conversation{flex-basis:100%;margin-top:6px;background:transparent;color:#f1aea7;border:0;border-top:1px solid #74514c;border-radius:0;text-align:left;padding-left:0}
+#claraPanel #answerTrail button{min-height:40px;background:#202b34;color:#c8d4df;border:1px dashed #637484;border-radius:20px;font-size:.95rem;padding:8px 14px}
+#publicProfile #claraPanel #answers{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+#publicProfile #claraPanel #answers button{width:auto;max-width:none;min-height:48px;aspect-ratio:auto;top:auto;animation:none;border-radius:14px;padding:12px 22px;background:linear-gradient(#F5F8FF,#A9BCDF);color:#060D1B;border:1px solid #F5F8FF;box-shadow:0 4px 12px #0003;font-size:1rem;font-weight:750;flex:1 1 140px}
+#publicProfile #claraPanel #answers button::before{display:none}
+#publicProfile #claraPanel #answers button[data-intent="back"],#publicProfile #claraPanel #answers button:last-child:not(:first-child){background:#25333f;color:#e3edf5;border:1px solid #758a9c;box-shadow:none;font-weight:500}
+#bubblePage.is-home #claraPanel .clara-options{display:none}
+@media(hover:hover){#claraPanel button:not(:disabled):hover{filter:brightness(1.12)}}
+@media(max-width:420px){#claraPanel .question-controls{gap:8px}#claraPanel .question-controls button{font-size:.9rem;padding:10px 12px}#claraPanel .conversation-tools button{flex:1 1 auto}}

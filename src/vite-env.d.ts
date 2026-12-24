@@ -34,3 +34,9 @@ declare module "*.css";
 declare module "*.scss";
 declare module "*.sass";
 declare module "*.less";
+
+interface Window {
+  __lovableEvents?: {
+    track?: (event: string, properties?: Record<string, unknown>) => string | null;
+  };
+}

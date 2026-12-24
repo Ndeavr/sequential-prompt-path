@@ -161,7 +161,7 @@ TVQ = sous-total × 0,09975`}
           <ul className="grid sm:grid-cols-2 gap-2 text-sm">
             <LinkRow to="/parler-a-alex" label="Parler à Clara" />
             <LinkRow to="/soumission-travaux" label="Demander une soumission" />
-            <LinkRow to="/entrepreneurs" label="Trouver un entrepreneur" />
+            <LinkRow to="/entrepreneurs" label="Développer mon entreprise" />
             <LinkRow to="/verification-entrepreneur" label="Vérifier un entrepreneur (RBQ)" />
           </ul>
         </nav>

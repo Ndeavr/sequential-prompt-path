@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight, Users, Send, Wallet } from "lucide-react";
 import { trackReferralEvent } from "@/hooks/useReferralAttribution";
 import FallbackRoutePage from "@/pages/FallbackRoutePage";
+import LiveCompanyPreview from "@/pages/pro-landing/LiveCompanyPreview";
+import PublicRecoveryConversion from "@/components/fallback-pages/PublicRecoveryConversion";
+import { isPublicRecoveryError } from "@/components/errors/AppErrorBoundary";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 
 
@@ -91,6 +94,7 @@ export default function PageAffiliateEntry() {
     };
   }, [affiliateSlug]);
 
+  const previewToken = new URLSearchParams(location.search).get("t");
   const firstName = affiliate?.first_name?.trim() || null;
 
   const cta = useMemo(() => {
@@ -118,6 +122,9 @@ export default function PageAffiliateEntry() {
   // Lecture impossible (réseau / permissions) — état explicite, jamais un
   // affilié vide, et l'attribution déjà captée reste intacte.
   if (loadError) {
+    if (isPublicRecoveryError("/", new Error(loadError))) {
+      return <PublicRecoveryConversion kind="unavailable" retry={() => window.location.reload()} />;
+    }
     return (
       <div className="min-h-screen bg-background text-foreground">
         <Helmet>
@@ -151,24 +158,10 @@ export default function PageAffiliateEntry() {
     // Depuis l'alias /a/:slug l'intention est explicitement affiliée : on
     // affiche « introuvable » plutôt que le repli générique du site.
     if (cameFromAffiliateAlias) {
-      return (
-        <div className="min-h-screen bg-background text-foreground">
-          <Helmet>
-            <title>Lien affilié introuvable — UNPRO</title>
-            <meta name="robots" content="noindex" />
-          </Helmet>
-          <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-14">
-            <div className="text-sm font-semibold tracking-[0.3em] text-primary">UNPRO</div>
-            <h1 className="mt-8 text-2xl font-semibold tracking-tight">Lien affilié introuvable</h1>
-            <p className="mt-4 text-muted-foreground">
-              Ce lien n'existe plus ou n'est pas actif.
-            </p>
-            <Link to="/" className="mt-8 text-sm text-muted-foreground underline-offset-2 hover:underline">
-              Retour à l'accueil
-            </Link>
-          </div>
-        </div>
-      );
+      return <PublicRecoveryConversion kind="not-found" />;
+    }
+    if (previewToken && affiliateSlug && /^[a-z0-9][a-z0-9-]{1,99}$/i.test(affiliateSlug)) {
+      return <LiveCompanyPreview slug={affiliateSlug} />;
     }
     return <FallbackRoutePage />;
   }

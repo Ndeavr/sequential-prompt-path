@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   BadgeCheck,
@@ -39,8 +39,10 @@ import { AuditVideoBlock } from "@/components/audit-ia/AuditVideoBlock";
 import { HowItWorksBlock } from "@/components/audit-ia/HowItWorksBlock";
 import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
 import { getClaraQualification } from "@/services/clara/claraContractorQualification";
-import { FallbackCredit350Card } from "@/components/entrepreneur/FallbackCredit350Card";
+import { Presence350ValueCard } from "@/components/entrepreneur/Presence350ValueCard";
 import { AuditPersonalizedOfferCard } from "@/components/entrepreneur/AuditPersonalizedOfferCard";
+import { ProfileRevealCampaign } from "@/components/audit-ia/ProfileRevealCampaign";
+import { PROFILE_REVEAL_PATH, EMPTY_SCOPE, type RevealScope } from "@/components/audit-ia/profileRevealCampaignModel";
 import ClaraFormAssistant from "@/components/clara/ClaraFormAssistant";
 
 
@@ -109,6 +111,7 @@ interface AuditResult {
     remaining_steps?: number;
     recommendable: boolean;
     review_note: string | null;
+    matched?: { contractor_id?: string | null; prospect_id?: string | null };
   };
   gaps: Gap[];
   capacity: TerritoryCapacity;
@@ -149,14 +152,18 @@ function ProvenanceTag({ provenance, source }: { provenance: Provenance; source?
 export default function PageAiRecommendationAudit() {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
+  const { pathname } = useLocation();
+  const campaignMode = pathname.replace(/\/+$/, "") === PROFILE_REVEAL_PATH;
+  const [scope, setScope] = useState<RevealScope>(EMPTY_SCOPE);
   // Entreprise déjà donnée à Clara : préremplie, jamais redemandée.
-  const [query, setQuery] = useState(() => sp.get("q") ?? getClaraQualification().business_name ?? "");
+  const [query, setQuery] = useState(() => campaignMode ? "" : (sp.get("q") ?? getClaraQualification().business_name ?? ""));
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searching, setSearching] = useState(false);
   const [auditing, setAuditing] = useState(false);
   // Résultat conservé pour survivre à l'aller-retour connexion / Stripe.
   const [result, setResultState] = useState<AuditResult | null>(() => {
     try {
+      if (campaignMode) return null;
       const raw = sessionStorage.getItem("unpro_audit_ia_result");
       return raw ? (JSON.parse(raw) as AuditResult) : null;
     } catch {
@@ -165,6 +172,7 @@ export default function PageAiRecommendationAudit() {
   });
   const setResult = (r: AuditResult | null) => {
     setResultState(r);
+    if (campaignMode) return;
     try {
       if (r) sessionStorage.setItem("unpro_audit_ia_result", JSON.stringify(r));
       else sessionStorage.removeItem("unpro_audit_ia_result");
@@ -179,7 +187,7 @@ export default function PageAiRecommendationAudit() {
     q.delete("credit");
     q.delete("session_id");
     const qs = q.toString();
-    return `/entrepreneurs/audit-ia${qs ? `?${qs}` : ""}`;
+    return `${campaignMode ? PROFILE_REVEAL_PATH : "/entrepreneurs/audit-ia"}${qs ? `?${qs}` : ""}`;
   })();
   // Offre de repli 350 $ : visible seulement après le score, une fois par session.
   const [fallbackDismissed, setFallbackDismissed] = useState<boolean>(() => {
@@ -220,16 +228,17 @@ export default function PageAiRecommendationAudit() {
   const auditInputRef = useRef<HTMLInputElement | null>(null);
   const autoRunRef = useRef(false);
 
-  const inviteToken = sp.get("t");
+  const inviteToken = campaignMode ? null : sp.get("t");
   /** Exact verified prospect pre-selected by a tokenized outreach link. */
-  const prospectId = sp.get("p");
+  const prospectId = campaignMode ? null : sp.get("p");
   /** Outreach activation token — forwarded to garantie checkout as `t`. */
-  const activationToken = sp.get("at");
+  const activationToken = campaignMode ? null : sp.get("at");
 
   const utm = {
     utm_source: sp.get("utm_source"),
     utm_medium: sp.get("utm_medium"),
     utm_campaign: sp.get("utm_campaign"),
+    utm_content: sp.get("utm_content"),
     // Outreach attribution travels inside the audit row's utm payload so the
     // audit → checkout chain stays attributable to the exact token.
     outreach_token: activationToken,
@@ -240,14 +249,14 @@ export default function PageAiRecommendationAudit() {
     void logFunnelEvent({
       event_type: "landing_view",
       event_source: "app",
-      current_path: "/entrepreneurs/audit-ia",
+      current_path: campaignMode ? PROFILE_REVEAL_PATH : "/entrepreneurs/audit-ia",
       step: "audit_opened",
       metadata: { ...utm, invite: Boolean(inviteToken), outreach_prospect: prospectId },
     });
     void logFunnelEvent({
       event_type: "ai_audit_viewed",
       event_source: "app",
-      current_path: "/entrepreneurs/audit-ia",
+      current_path: campaignMode ? PROFILE_REVEAL_PATH : "/entrepreneurs/audit-ia",
       metadata: { ...utm, outreach_prospect: prospectId },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,7 +277,7 @@ export default function PageAiRecommendationAudit() {
   // Lien affilié personnalisé : on ouvre DIRECTEMENT l'évaluation de cette
   // entreprise (jamais une page générique ni un formulaire vide).
   useEffect(() => {
-    if (!inviteToken) return;
+    if (campaignMode || !inviteToken) return;
     let cancelled = false;
     void trackInvite("opened").then((a) => {
       if (cancelled || !a?.business_name) return;
@@ -330,7 +339,7 @@ export default function PageAiRecommendationAudit() {
   // Tokenized outreach link (SMS score-first): auto-run the exact prospect's
   // audit on arrival — the visitor immediately sees THEIR score, no form.
   useEffect(() => {
-    if (!prospectId || autoRunRef.current) return;
+    if (campaignMode || !prospectId || autoRunRef.current) return;
     autoRunRef.current = true;
     void runAudit({
       kind: "prospect",
@@ -356,7 +365,7 @@ export default function PageAiRecommendationAudit() {
           id: c?.id ?? null,
           business_name: c?.business_name ?? nameForAudit,
           query: nameForAudit,
-          source: prospectId
+          source: campaignMode ? "facebook_profile_reveal" : prospectId
             ? "outreach_first_touch"
             : inviteToken
               ? "affiliate_invite"
@@ -370,15 +379,17 @@ export default function PageAiRecommendationAudit() {
       }
       const res = data as AuditResult;
       setResult(res);
-      if (res.business_name) {
+      if (res.business_name && (!campaignMode || res.baseline.matched?.contractor_id || res.baseline.matched?.prospect_id)) {
         void logFunnelEvent({
           event_type: "company_recognized",
           event_source: "app",
-          current_path: "/entrepreneurs/audit-ia",
+          current_path: campaignMode ? PROFILE_REVEAL_PATH : "/entrepreneurs/audit-ia",
           metadata: {
-            business_name: res.business_name,
-            city: res.city,
-            readiness_score: res.readiness_score,
+            ...(campaignMode ? { utm_content: utm.utm_content } : {
+              business_name: res.business_name,
+              city: res.city,
+              readiness_score: res.readiness_score,
+            }),
             outreach_prospect: prospectId,
           },
         });
@@ -413,31 +424,35 @@ export default function PageAiRecommendationAudit() {
    * La journalisation d'événements ne peut jamais bloquer la navigation, et un
    * échec réel est affiché avec une action de secours plutôt qu'un cul-de-sac.
    */
-  async function activate() {
+  function activate(presenceOnly = false) {
     if (!result || activating) return;
     setActivating(true);
     setActivationError(null);
+    if (campaignMode) void logFunnelEvent({ event_type: "claim_cta_clicked", current_path: PROFILE_REVEAL_PATH, metadata: { utm_content: utm.utm_content } });
     trackCopilotEvent("profile_completion_clicked", {
       surface: "audit_ia",
       kind: result.audit_id,
     });
 
     // Journalisation best-effort : jamais bloquante.
-    try {
-      for (const event_type of ["claim_started", "activation_started"] as const) {
-        await supabase.functions.invoke("ai-recommendation-audit", {
-          body: { action: "event", audit_id: result.audit_id, token: result.token, event_type },
-        });
+    void (async () => {
+      try {
+        for (const event_type of ["claim_started", "activation_started"] as const) {
+          await supabase.functions.invoke("ai-recommendation-audit", {
+            body: { action: "event", audit_id: result.audit_id, token: result.token, event_type },
+          });
+        }
+      } catch (error) {
+        console.warn("[audit-ia] activation event non journalisé (non bloquant)", error);
       }
-    } catch (error) {
-      console.warn("[audit-ia] activation event non journalisé (non bloquant)", error);
-    }
+    })();
 
     try {
       const params = new URLSearchParams();
       if (result.business_name) params.set("entreprise", result.business_name);
       if (result.city) params.set("ville", result.city);
       if (result.trade) params.set("metier", result.trade);
+      else if (campaignMode) params.set("metier", scope.service === "Autre spécialité" ? scope.other.trim() : scope.service);
       params.set("audit", result.audit_id);
       params.set("audit_token", result.token);
       // Preserve outreach attribution: garantie reads `t` for the attributed
@@ -448,10 +463,14 @@ export default function PageAiRecommendationAudit() {
       // Toute l'attribution suit le dossier jusqu'au paiement.
       for (const k of [
         "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
-        "prospect", "prospect_id", "campaign", "campaign_id", "source", "offer", "promo", "aff", "affiliate",
+        "prospect", "prospect_id", "campaign", "campaign_id", "source", "offer", "offre", "promo", "code", "proposal", "aff", "affiliate",
       ]) {
         const v = sp.get(k);
         if (v) params.set(k, v);
+      }
+      if (presenceOnly) {
+        params.set("entry", "profile");
+        params.set("from", "audit_ia_presence");
       }
       // Reprise à la première étape incomplète, pas au début du parcours.
       const target = `/entrepreneurs/profil?${params.toString()}`;
@@ -479,10 +498,39 @@ export default function PageAiRecommendationAudit() {
 
   const currentStep = result ? 2 : 1;
 
+  if (campaignMode) return (
+    <>
+      <Helmet>
+        <title>Découvrez votre profil | UNPRO</title>
+        <meta name="description" content="Découvrez votre entreprise sur UNPRO. Aperçu gratuit, sans engagement." />
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
+      <ProfileRevealCampaign
+        variant={sp.get("utm_content")}
+        name={query}
+        onNameChange={setQuery}
+        scope={scope}
+        onScopeChange={setScope}
+        busy={auditing}
+        error={error}
+        result={result ? { name: result.business_name, matched: Boolean(result.baseline.matched?.contractor_id || result.baseline.matched?.prospect_id), trade: result.trade, city: result.city, facts: result.baseline.facts } : null}
+        onSubmit={() => {
+          void logFunnelEvent({ event_type: "cta_click", step: "profile_reveal_submit", current_path: PROFILE_REVEAL_PATH, metadata: { utm_content: utm.utm_content } });
+          void runAudit(null);
+        }}
+        onClaim={() => activate()}
+        onCopy={() => { void logFunnelEvent({ event_type: "cta_click", step: "profile_copy_download", current_path: PROFILE_REVEAL_PATH, metadata: { utm_content: utm.utm_content } }); }}
+        onRestart={() => { setResult(null); setQuery(""); setScope(EMPTY_SCOPE); setError(null); }}
+        claiming={activating}
+        claimError={activationError}
+      />
+    </>
+  );
+
   return (
     <div className="audit-gold audit-pro-page min-h-[100dvh] overflow-x-hidden bg-background text-foreground">
       <Helmet>
-        <title>Audit IA — Immobilier, entretien et rénovation | UNPRO</title>
+        <title>Audit IA — Rénovation, construction, entretien, services | UNPRO</title>
         <meta
           name="description"
           content="Audit IA gratuit pour les professionnels de l’immobilier, entreprises d’entretien et rénovateurs au Québec. Profil et admissibilité évalués selon les informations disponibles."
@@ -507,7 +555,7 @@ export default function PageAiRecommendationAudit() {
             </h1>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground sm:text-[16px]">
               Voyez ce que l'IA comprend de votre entreprise, ce qui manque et les actions prioritaires
-              pour examiner votre admissibilité aux recommandations UNPRO. Immobilier, entretien et rénovation : un seul parcours. Les professions réglementées restent sous examen.
+              pour examiner votre admissibilité aux recommandations UNPRO. Rénovation, construction, entretien, services : un seul parcours. Les professions réglementées restent sous examen.
             </p>
 
 
@@ -633,7 +681,7 @@ export default function PageAiRecommendationAudit() {
             <>
               <AuditReport
                 result={result}
-                onActivate={activate}
+                onActivate={() => activate()}
                 activating={activating}
                 activationError={activationError}
                 onRestart={() => setResult(null)}
@@ -663,12 +711,10 @@ export default function PageAiRecommendationAudit() {
                       Paiement annulé. Votre dossier est conservé tel quel.
                     </p>
                   )}
-                  <p className="mb-3 text-[13.5px] text-muted-foreground">
-                    Pas prêt pour un forfait complet&nbsp;? Sécurisez d'abord votre présence UNPRO.
-                  </p>
-                  <FallbackCredit350Card
-                    affiliateRef={sp.get("ref")}
-                    returnPath={auditReturnPath}
+                  <Presence350ValueCard
+                    onActivate={() => activate(true)}
+                    loading={activating}
+                    error={activationError}
                     onDecline={dismissFallback}
                   />
                 </div>

@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { clearRoleIntent } from "@/services/auth/roleIntent";
 import { useProfile } from "@/hooks/useProfile";
 import { useContractorProfile } from "@/hooks/useContractor";
 import { isContractorAgreementActive } from "@/lib/billing/contractorActivationState";
@@ -29,10 +30,12 @@ import UnproIcon from "@/components/brand/UnproIcon";
 const HOMEOWNER_STEPS = ["Rôle", "Identité", "Propriété", "Besoin", "Préférences"];
 const CONTRACTOR_STEPS = ["Rôle", "Identité", "Entreprise", "ADN", "Plan"];
 
+const realEmail = (email?: string | null) => email && !/@phone\.unpro\.ca$/i.test(email) ? email : "";
+
 export default function OnboardingPageUnpro() {
   const navigate = useNavigate();
-  const { user, role: existingRole, isLoading: authLoading } = useAuth();
-  const { data: profile, isLoading: profileLoading, refetch: refetchProfile } = useProfile();
+  const { user, role: existingRole, activeRole, isLoading: authLoading } = useAuth();
+  const { data: profile, isLoading: profileLoading, refetch: refetchProfile, isError: profileError, isFetching } = useProfile(true);
   const [step, setStep] = useState(0);
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,12 +68,12 @@ export default function OnboardingPageUnpro() {
     if (contractorActive) return;
     resumed.current = true;
     if (profile.onboarding_completed) {
-      navigate(getDefaultRedirectForRole(existingRole ?? "homeowner"), { replace: true });
+      navigate(getDefaultRedirectForRole(activeRole ?? "homeowner"), { replace: true });
       return;
     }
     if (!existingRole) return;
     setSelectedRole(existingRole);
-    const identityDone = !!(profile.first_name && profile.last_name && (profile.email || user?.email));
+    const identityDone = !!(profile.first_name && profile.last_name && (realEmail(profile.email) || realEmail(user?.email)));
     if (!identityDone) return setStep(1);
     if (existingRole === "contractor") {
       const c = contractor as any;
@@ -273,6 +276,29 @@ export default function OnboardingPageUnpro() {
     }
   }, [user?.id, navigate, teamSize]);
 
+  const recover = (
+    <button type="button" className="min-h-12 px-4 rounded-xl bg-blue-700 text-white font-semibold"
+      onClick={async () => {
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        if (error) return toast.error("Déconnexion impossible. Réessayez.");
+        clearRoleIntent();
+        try { sessionStorage.removeItem("unpro:pendingRole"); } catch { /* unavailable */ }
+        window.location.replace("/login?existing=1");
+      }}>
+      Changer de compte par courriel
+    </button>
+  );
+
+  if (user && profileError && !profile) {
+    return <main className="min-h-screen grid place-content-center gap-4 p-6 text-center">
+      <h1 className="text-xl font-bold">Votre profil n’a pas pu être chargé</h1>
+      <button className="min-h-12 underline" disabled={isFetching} onClick={() => void refetchProfile()}>
+        {isFetching ? "Chargement…" : "Réessayer"}
+      </button>
+      {recover}
+    </main>;
+  }
+
   if (authLoading || profileLoading || contractorLoading || contractorActive) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -299,6 +325,12 @@ export default function OnboardingPageUnpro() {
         <UnproIcon size={40} variant="primary" />
       </div>
 
+      {user?.email?.endsWith("@phone.unpro.ca") && (
+        <div className="mx-auto mb-5 max-w-md text-center px-4 space-y-2">
+          <p>Déjà un compte avec votre courriel?</p>
+          {recover}
+        </div>
+      )}
       {/* Stepper - show after role selected */}
       {step > 0 && (
         <div className="px-4 pb-6">
@@ -327,8 +359,8 @@ export default function OnboardingPageUnpro() {
                 initialData={{
                   first_name: profile?.first_name || "",
                   last_name: profile?.last_name || "",
-                  email: profile?.email || user?.email || "",
-                  phone: profile?.phone || "",
+                  email: realEmail(profile?.email) || realEmail(user?.email),
+                  phone: profile?.phone || user?.phone || "",
                 }}
                 onSave={handleIdentitySave}
                 loading={saving}
@@ -351,8 +383,8 @@ export default function OnboardingPageUnpro() {
               <FormContractorBusinessCore
                 initialData={{
                   company_name: (contractor as any)?.business_name || known.businessName || "",
-                  email: (contractor as any)?.email || profile?.email || user?.email || "",
-                  phone: (contractor as any)?.phone || profile?.phone || "",
+                  email: (contractor as any)?.email || realEmail(profile?.email) || realEmail(user?.email),
+                  phone: (contractor as any)?.phone || profile?.phone || user?.phone || "",
                   website: (contractor as any)?.website || known.website || "",
                   main_category: (contractor as any)?.specialty || known.trade || "",
                   service_areas: (contractor as any)?.service_areas?.length

@@ -44,6 +44,13 @@ export async function validateBeforeSend(opts: {
    * Production prospect sends MUST leave this undefined/false.
    */
   strict_admin_override?: boolean;
+  /**
+   * Transactional message to a customer about their own booking, on the number they supplied.
+   * Only an UNCLASSIFIABLE line (carrier data unavailable, e.g. Canadian numbers) is let through;
+   * an explicit landline/VoIP result, opt-outs, suppression and blocked patterns still refuse.
+   * Ignored when a lead or prospect is attached: outreach never uses it.
+   */
+  customer_transactional?: boolean;
 }): Promise<GuardOutcome> {
   const norm = normalizePhone(opts.phone);
   if (!norm.valid || !norm.normalized) {
@@ -183,6 +190,11 @@ export async function validateBeforeSend(opts: {
 
   if (resolvedPhoneType && resolvedPhoneType !== "mobile" && resolvedPhoneType !== "unknown") {
     return { ok: false, reason: "not_mobile", detail: `phone_type=${resolvedPhoneType}`, normalized: norm.normalized };
+  }
+
+  if ((!resolvedPhoneType || resolvedPhoneType === "unknown") && opts.customer_transactional === true && !opts.lead_id && !opts.prospect_id) {
+    return { ok: true, normalized: norm.normalized, area_code: norm.area_code, country_code: norm.country_code,
+      phone_type: "unclassified", sms_guard_reason: "customer_transactional_unclassified_line" };
   }
 
   if (!resolvedPhoneType || resolvedPhoneType === "unknown") {

@@ -1,3 +1,4 @@
+import { ACTIVATION_DAILY_COPY } from "./activationDaily.ts";
 /**
  * UNPRO — MMS commercial avec message vocal joint (variante de campagne).
  * Logique pure + préparation média. AUCUN envoi ici : le dispatch reste
@@ -67,7 +68,7 @@ export async function chooseMedia(
 }
 
 export function mmsBody(link: string): string {
-  return `UNPRO : Un court message de Yanick pour vous. Découvrez votre fiche et l'activation à 350 $ : ${link} Répondez STOP pour vous désabonner.`;
+  return `UNPRO : Un court message de Yanick pour vous. Découvrez votre fiche et l'activation. ${ACTIVATION_DAILY_COPY.fr.sms} ${link} Répondez STOP pour vous désabonner.`;
 }
 
 export type MediaCheck = { ok: true } | { ok: false; reason: string };

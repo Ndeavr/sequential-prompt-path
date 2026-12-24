@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLead } from "@/hooks/useLeads";
 import { useUpdateAppointmentStatus } from "@/hooks/useAppointments";
 import { toast } from "sonner";
+import PayItForwardComments from "@/features/payItForward/PayItForwardComments";
 import { ArrowLeft, CheckCircle, AlertTriangle, CalendarCheck } from "lucide-react";
 
 const levelColors: Record<string, string> = {
@@ -142,6 +143,9 @@ const ProLeadDetail = () => {
               <span className="text-sm text-muted-foreground">Statut actuel :</span>
               <Badge variant="outline">{statusLabels[appt?.status] ?? appt?.status}</Badge>
             </div>
+            {appt && ["requested", "under_review"].includes(appt.status) && (
+              <PayItForwardComments about="homeowner" refId={appt.id} />
+            )}
             {appt && ["requested", "under_review", "accepted"].includes(appt.status) && (
               <div className="flex flex-wrap gap-2">
                 {appt.status === "requested" && (

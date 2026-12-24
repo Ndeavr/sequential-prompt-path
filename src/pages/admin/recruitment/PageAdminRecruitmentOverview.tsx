@@ -50,11 +50,12 @@ export default function PageAdminRecruitmentOverview() {
           <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-3 flex items-center gap-2">
             <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />
             <p className="text-sm text-green-700 dark:text-green-300">
-              <strong>{fullClusters.length} cluster(s) rempli(s)</strong> — recrutement stoppé automatiquement
+              <strong>{fullClusters.length} cluster(s) rempli(s)</strong> — statut historique — arrêt effectif à vérifier
             </p>
           </div>
         )}
 
+        {funnelStats.isError && <p role="alert" className="text-sm text-amber-400">Statistiques de recrutement indisponibles. Les tirets ne signifient pas zéro.</p>}
         {/* KPIs */}
         {isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -69,9 +70,9 @@ export default function PageAdminRecruitmentOverview() {
             <StatCard title="Contactés" value={stats?.contacted} icon={Mail} color="text-amber-500" />
             <StatCard title="Répondus" value={stats?.replied} icon={Mail} color="text-purple-500" />
             <StatCard title="En onboarding" value={stats?.onboarding} icon={TrendingUp} color="text-cyan-500" />
-            <StatCard title="Payés" value={stats?.paid} icon={CreditCard} color="text-green-500" />
+            <StatCard title="Déclarés payés (non rapprochés Stripe)" value={stats?.paid} icon={CreditCard} color="text-green-500" />
             <StatCard title="Activés" value={stats?.activated} icon={CheckCircle} color="text-emerald-500" />
-            <StatCard title="Campagnes actives" value={stats?.campaigns_active} icon={Mail} subtitle={`${stats?.clusters_full || 0} clusters full`} />
+            <StatCard title="Campagnes actives" value={campaigns.isError ? "Indisponible" : campaigns.data ? activeCampaigns.length : "—"} icon={Mail} subtitle={capacityTargets.isError ? "Secteurs indisponibles" : capacityTargets.data ? `${fullClusters.length} secteur(s) déclaré(s) complet(s)` : "Chargement des secteurs…"} />
           </div>
         )}
 
@@ -105,15 +106,16 @@ export default function PageAdminRecruitmentOverview() {
         {/* Cluster Fill */}
         <Card className="bg-card/80 backdrop-blur border-border/50">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Remplissage des clusters</CardTitle>
+            <CardTitle className="text-base">Capacités historiques par secteur</CardTitle>
           </CardHeader>
           <CardContent>
-            {capacityTargets.isLoading ? (
+            <p className="text-sm text-muted-foreground mb-4">Compteurs administratifs non rapprochés des paiements Stripe LIVE. Ils ne prouvent ni des ventes ni la disponibilité actuelle.</p>
+            {capacityTargets.isError ? <p role="alert">Capacités indisponibles.</p> : capacityTargets.isLoading ? (
               <Skeleton className="h-40" />
             ) : (
               <div className="space-y-3">
                 {capacityTargets.data?.map((t) => {
-                  const fillPct = Number(t.fill_ratio_cached) * 100;
+                  const fillPct = t.target_slots_total > 0 ? Math.min(100, Math.max(0, t.target_slots_paid / t.target_slots_total * 100)) : 0;
                   const isFull = t.recruitment_status === "full";
                   return (
                     <div key={t.id} className="space-y-1">
@@ -121,14 +123,15 @@ export default function PageAdminRecruitmentOverview() {
                         <span className="flex items-center gap-2">
                           {(t as any).recruitment_clusters?.name} — {t.category_slug}
                           <Badge variant={isFull ? "default" : "outline"} className={isFull ? "bg-green-500" : ""}>
-                            {t.season_code}
+                            {t.season_code === "winter" ? "Hiver" : t.season_code === "summer" ? "Été" : t.season_code}
                           </Badge>
                         </span>
                         <span className="text-muted-foreground">
                           {t.target_slots_paid}/{t.target_slots_total}
-                          {isFull && <Badge className="ml-2 bg-green-500 text-xs">FULL</Badge>}
+                          {isFull && <Badge className="ml-2 bg-green-500 text-xs">Complet déclaré</Badge>}
                         </span>
                       </div>
+                      <p className="text-xs text-muted-foreground">Dernier calcul : {t.last_recomputed_at ? new Date(t.last_recomputed_at).toLocaleDateString("fr-CA") : "inconnu"}</p>
                       <Progress value={fillPct} className={`h-2 ${isFull ? "[&>div]:bg-green-500" : ""}`} />
                     </div>
                   );

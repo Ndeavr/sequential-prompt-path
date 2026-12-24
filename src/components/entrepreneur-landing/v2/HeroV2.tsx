@@ -1,134 +1,69 @@
-/**
- * HeroV2 — Entrepreneur hero. Strategic UNPRO language (no "leads").
- * Copy sourced from src/lib/copy/entrepreneurs.ts.
- */
-import { motion } from "framer-motion";
-import { ArrowRight, ShieldCheck, Zap, MapPin } from "lucide-react";
+/** Website-first entry into the existing progressive matching profile. */
+import { contractorLoginPath } from "@/lib/routing/contractorAuthHandoff";
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useNavigate, useLocation } from "react-router-dom";
-import { campaignLink } from "@/lib/contractorCampaignLinks";
-import { useLanguage } from "@/components/ui/LanguageToggle";
+import LanguageToggle, { useLanguage } from "@/components/ui/LanguageToggle";
 import UnproLogo from "@/components/brand/UnproLogo";
+import { contractorProfileEntryPath } from "@/lib/contractorProfileEntry";
+import { detectContractorEntry } from "@/lib/claraContractorWorkspace";
 
+interface Props { children?: React.ReactNode; onTrackCta: (key: string, section: string) => void; }
 
-interface Props {
-  onTrackCta: (key: string, section: string) => void;
-}
-
-export default function HeroV2({ onTrackCta }: Props) {
+export default function HeroV2({ children, onTrackCta }: Props) {
   const navigate = useNavigate();
   const { search } = useLocation();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const fr = lang === "fr";
-
+  const [value, setValue] = useState("");
+  const [error, setError] = useState(false);
   return (
-    <section className="relative overflow-hidden px-5 pt-6 pb-10">
-      {/* Top bar */}
-      <div className="flex items-center justify-between mb-8">
-        <UnproLogo size={92} variant="primary" animated={false} />
-        <button
-          onClick={() => { onTrackCta("topbar_login", "hero"); navigate("/auth"); }}
-          className="text-xs text-muted-foreground hover:text-primary transition-colors"
-        >
-          Déjà inscrit? <span className="text-primary font-semibold">Connexion</span>
-        </button>
+    <section className="relative px-5 pb-12 pt-6">
+      <div className="mx-auto mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3">
+        <UnproLogo size={92} variant="primary" tone="dark" animated={false} />
+        <LanguageToggle lang={lang} onChange={setLang} />
+        <Button variant="ghost" onClick={() => navigate(contractorLoginPath(contractorProfileEntryPath(search, lang)))}>
+          {fr ? "Connexion" : "Sign in"}
+        </Button>
       </div>
-
-      {/* Background ambient */}
-      <div className="absolute inset-0 pointer-events-none -z-10">
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[420px] h-[420px] bg-primary/15 rounded-full blur-[120px]" />
-        <div className="absolute top-40 left-1/2 -translate-x-1/2 w-[260px] h-[260px] bg-accent/10 rounded-full blur-[80px]" />
-      </div>
-
-      {/* Orb */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6 }}
-        className="flex justify-center mb-8"
-      >
-        <div className="relative w-44 h-44">
-          {/* Concentric rings */}
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 rounded-full border border-primary/30"
-            style={{ boxShadow: "0 0 60px hsl(var(--primary) / 0.35)" }}
-          />
-          <motion.div
-            animate={{ rotate: -360 }}
-            transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-3 rounded-full border border-primary/40"
-          />
-          <div className="absolute inset-6 rounded-full bg-gradient-to-br from-primary/40 via-primary/20 to-accent/30 backdrop-blur-sm" />
-          <motion.div
-            animate={{ scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute inset-10 rounded-full bg-gradient-to-br from-primary to-accent shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
-          />
-          <div className="absolute inset-[4.5rem] rounded-full bg-background/90 backdrop-blur-md" />
-        </div>
-      </motion.div>
-
-      {/* Headline */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5 }}
-        className="text-center max-w-md mx-auto"
-      >
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-foreground leading-[1.1] tracking-tight">
-          <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            {fr ? "Professionnels et entreprises de services" : "Professionals and service businesses"}
-          </span>
+      <div className="mx-auto max-w-3xl text-center">
+        <h1 className="font-display text-3xl font-bold leading-tight text-foreground sm:text-5xl">
+          {fr ? "Faites connaître votre entreprise aux propriétaires de votre région" : "Reach homeowners in your service area"}
         </h1>
-        <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed px-2">
-          {fr ? "Courtiers, notaires, arpenteurs, entreprises d’entretien et rénovateurs : un seul parcours pour faire connaître votre entreprise, vos services et votre région." : "Brokers, notaries, surveyors, maintenance companies and renovators: one journey to make your business, services and region known."}
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          {fr
+            ? "Clara compare les besoins des propriétaires à vos services et à votre territoire. Quand le projet vous convient, elle peut organiser un rendez-vous selon vos disponibilités."
+            : "Clara matches homeowners’ projects to your services and service area. When a project fits, she can book an appointment around your schedule."}
         </p>
-        <p className="mt-3 text-xs font-semibold text-primary/90">
-          {fr ? "Immobilier · Entretien · Rénovation" : "Real estate · Property care · Renovation"}
-        </p>
-      </motion.div>
-
-      {/* CTAs */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
-        className="mt-7 flex flex-col gap-3 max-w-sm mx-auto"
-      >
-        <Button
-          size="lg"
-          className="w-full h-14 rounded-xl text-base font-bold gap-2 shadow-[0_8px_30px_hsl(var(--primary)/0.35)]"
-          onClick={() => { onTrackCta("hero_primary_entry350", "hero"); navigate(campaignLink("/entrepreneurs/activation-350", search, { activate: "1" })); }}
-        >
-          {fr ? "Inscrire mon entreprise · 350 $ + taxes" : "Activate my business · CAD 350 + taxes"}
-          <ArrowRight className="w-5 h-5" />
-        </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full h-12 rounded-xl text-sm border-primary/30 hover:bg-primary/5"
-          onClick={() => { onTrackCta("hero_secondary_plan_ia", "hero"); navigate(campaignLink("/entrepreneurs/audit-ia", search)); }}
-        >
-          {fr ? "Faire mon audit IA gratuit" : "Get my free AI audit"}
-        </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          {fr ? "Profil + 12 mois sur UNPRO. Rendez-vous distincts; aucun contrat garanti." : "UNPRO profile + 12 months. Appointments sold separately; no guaranteed contracts."}
-        </p>
-      </motion.div>
-
-      {/* Trust row */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.6 }}
-        className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground"
-      >
-        <span className="flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-success" /> {fr ? "Profil sous examen" : "Profile subject to review"}</span>
-        <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-warning" /> {fr ? "Présence IA UNPRO" : "UNPRO AI Presence"}</span>
-        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {fr ? "Votre région" : "Your region"}</span>
-      </motion.div>
+        {children}
+        <form id="contractor-profile-start" className="mx-auto mt-8 max-w-lg text-left" onSubmit={(event) => {
+          event.preventDefault();
+          const entry = detectContractorEntry(value);
+          if (value.trim() && !entry) {
+            setError(true);
+            event.currentTarget.querySelector("input")?.focus();
+            return;
+          }
+          const submitter = (event.nativeEvent as SubmitEvent).submitter;
+          if (submitter?.getAttribute("value") === "top") onTrackCta("activation_daily_top", "top");
+          else onTrackCta("hero_prepare_profile", "hero");
+          navigate(contractorProfileEntryPath(search, lang, entry ?? undefined));
+        }}>
+          <p id="contractor-entry-start" className="mb-1 text-sm font-semibold text-accent">{fr ? "Gagnez du temps avec Clara" : "Save time with Clara"}</p>
+          <label htmlFor="contractor-entry" className="mb-2 block text-sm font-medium">{fr ? "Nom de l’entreprise ou site Web (facultatif)" : "Business name or website (optional)"}</label>
+          <Input id="contractor-entry" value={value} onChange={(event) => { setValue(event.target.value); setError(false); }} autoComplete="organization" placeholder={fr ? "votre-entreprise.ca ou Nom de l’entreprise" : "your-business.ca or Business name"} data-empty={value.trim() === "" ? "true" : "false"} className="contractor-entry-field h-12 text-base" maxLength={500} aria-invalid={error} aria-describedby={`contractor-entry-start ${error ? "contractor-entry-error" : "contractor-entry-hint"}`} />
+          {error
+            ? <p id="contractor-entry-error" role="alert" className="mt-2 text-sm text-destructive">{fr ? "Entrez le nom de votre entreprise ou l’adresse de son site Web public." : "Enter your business name or its public website address."}</p>
+            : <p id="contractor-entry-hint" className="mt-2 text-sm text-muted-foreground">{fr ? "Pas de site Web? Commencez avec le nom de votre entreprise." : "No website? Start with your business name."}</p>}
+          <Button type="submit" size="lg" className="mt-3 h-auto min-h-14 w-full gap-2 whitespace-normal px-3 text-base font-semibold">
+            {fr ? "Continuer avec Clara" : "Continue with Clara"}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+          </Button>
+        </form>
+        <p className="mx-auto mt-8 max-w-xl text-base font-medium leading-relaxed text-foreground">{fr ? "Vous êtes entrepreneur. Votre métier, c’est de réaliser des projets. Le nôtre, c’est de vous aider à les trouver." : "You bring projects to life. We help you find them."}</p>
+        <p className="mt-4 text-sm text-muted-foreground">{fr ? "Rénovation, construction, entretien, services" : "Renovation, construction, maintenance, services"}</p>
+      </div>
     </section>
   );
 }

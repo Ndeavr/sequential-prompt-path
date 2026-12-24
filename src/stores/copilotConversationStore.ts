@@ -380,6 +380,16 @@ export const useCopilotConversationStore = create<CopilotState>((set, get) => ({
         input?.click();
         return;
       }
+      case "open_standard_activation":
+      case "open_appointment_options": {
+        // Même récapitulatif canonique 350 $; les rendez-vous restent une option distincte.
+        const { buildActivation350Links } = await import("@/lib/activation350Links");
+        const links = buildActivation350Links(new URLSearchParams());
+        if (typeof window !== "undefined") {
+          window.location.href = action.kind === "open_standard_activation" ? links.activate : links.more;
+        }
+        return;
+      }
       case "save_profile":
         if (typeof window !== "undefined") {
           window.location.href = "/auth?context=alex_save";

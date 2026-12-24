@@ -1,0 +1,1 @@
+- Réno-Bulles is served as static files from public/reno-bulles (hosting resolves /reno-bulles to its index.html before the SPA iframe route); edit and verify those files, not RenoBulles.tsx alone. Why: the published page never mounts the React iframe.

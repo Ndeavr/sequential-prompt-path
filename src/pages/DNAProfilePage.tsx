@@ -80,7 +80,7 @@ export default function DNAProfilePage() {
               subExplanationFr="Ça prend environ 3 minutes et c'est essentiel pour des recommandations justes."
             />
             <button
-              onClick={() => navigate("/dashboard/alignment")}
+              onClick={() => navigate("/alignment")}
               className="w-full rounded-2xl bg-foreground text-background py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition"
             >
               Commencer le questionnaire

@@ -1,3 +1,4 @@
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MessageCircle, ShieldCheck, Target, CalendarCheck, Trophy } from "lucide-react";
@@ -38,6 +39,7 @@ export default function SectionContractorPitch({ onTrackCta }: Props) {
             Activer mon profil
             <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
+          <ActivationDailyInline lang="fr" className="mt-3" />
         </div>
 
         {/* Phone mock */}

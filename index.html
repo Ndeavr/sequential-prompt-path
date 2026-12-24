@@ -2,6 +2,46 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Strip the SMS secret before navigation telemetry and third-party scripts.
+      if (location.pathname === '/login' && location.hash.startsWith('#sms=')) {
+        const value = location.hash.slice(5);
+        history.replaceState(history.state, '', location.pathname + location.search);
+        if (/^[a-f0-9-]{36}$/.test(value)) window.__unproSms = value;
+      }
+    </script>
+<style>html[data-unpro-cover]::before{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:auto;background:radial-gradient(circle,#061743,#010510 62%,#000)}</style>
+<script>
+(() => {
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  const bubbles = path === '/reno-bulles' || path === '/reno-bulles/index.html';
+  const landing = [
+    '/', '/conversation', '/entrepreneurs', '/entrepreneur', '/entrepreneurs/pages-ia',
+    '/pim', '/go', '/aipp-check', '/scan-ia', '/radon', '/activation-ia',
+    '/courtiers', '/condo', '/gestion-copropriete-quebec', '/logiciel-copropriete-quebec',
+    '/loi-16-copropriete', '/syndicat-copropriete-autogestion', '/attestation-copropriete',
+    '/verifier', '/verifier-entrepreneur', '/pro/review-intelligence'
+  ].includes(path) || /^\/(?:services|ia|c|pro\/demande)\//.test(path);
+  if (!bubbles && !landing) return;
+  if (window.top !== window || location.hash ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const key = "unpro:intro:seen";
+    const today = new Intl.DateTimeFormat("fr-CA", {
+      timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    if (localStorage.getItem(key) === today) return;
+
+    const root = document.documentElement;
+    root.dataset.unproCover = bubbles ? 'bubbles' : 'page';
+    root.dataset.unproDay = today;
+    const clear = () => { delete root.dataset.unproCover; };
+    window.addEventListener('pagehide', clear, { once: true });
+
+  } catch {}
+})();
+</script>
+<link rel="preload" href="/unpro-intro.js?v=slow2" as="script">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#F7FAFF" />
     <meta name="robots" content="index,follow" />
@@ -19,7 +59,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <title>UNPRO | De la soumission à la réalisation</title>
-    <meta data-static-head name="description" content="Le lien le plus court entre une soumission et la réalisation. L’IA au service de la rénovation, de l’entretien et de l’immobilier. Clara vous aide à trouver le bon professionnel." />
+    <meta data-static-head name="description" content="Le lien le plus court entre une soumission et la réalisation. Rénovation, construction, entretien, services. Clara vous aide à trouver le bon professionnel." />
 
     <meta name="author" content="UNPRO" />
 
@@ -35,7 +75,7 @@
     <!-- Figtree 900 (Black) — marketing display headlines only; body text stays Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@900&display=swap" rel="stylesheet" />
 
-    <link data-static-head rel="canonical" href="https://unpro.ca/" />
+    <!-- Route components and prerendered documents own their canonical URL. -->
 
     <meta data-static-head property="og:type" content="website" />
     <meta property="og:site_name" content="UNPRO" />
@@ -43,7 +83,7 @@
     <meta property="og:locale" content="fr_CA" />
     <meta property="og:locale:alternate" content="en_CA" />
     <meta data-static-head property="og:title" content="UNPRO | De la soumission à la réalisation" />
-    <meta data-static-head property="og:description" content="Le lien le plus court entre une soumission et la réalisation. L’IA au service de la rénovation, de l’entretien et de l’immobilier. Clara vous aide à trouver le bon professionnel." />
+    <meta data-static-head property="og:description" content="Le lien le plus court entre une soumission et la réalisation. Rénovation, construction, entretien, services. Clara vous aide à trouver le bon professionnel." />
 
     <meta data-static-head property="og:image" content="https://unpro.ca/og/link/unpro-v1.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -53,7 +93,7 @@
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta data-static-head name="twitter:title" content="UNPRO | De la soumission à la réalisation" />
-    <meta data-static-head name="twitter:description" content="Le lien le plus court entre une soumission et la réalisation. L’IA au service de la rénovation, de l’entretien et de l’immobilier. Clara vous aide à trouver le bon professionnel." />
+    <meta data-static-head name="twitter:description" content="Le lien le plus court entre une soumission et la réalisation. Rénovation, construction, entretien, services. Clara vous aide à trouver le bon professionnel." />
 
     <meta data-static-head name="twitter:image" content="https://unpro.ca/og/link/unpro-v1.jpg" />
     <meta name="twitter:image:alt" content="UNPRO — Plateforme d’intelligence résidentielle québécoise" />
@@ -74,7 +114,7 @@
         "name": "UNPRO",
         "alternateName": ["Un Pro", "Hun-pro", "The #1 Professional", "Le #1 Professionnel", "UNPRO Quebec"],
         "url": "https://unpro.ca",
-        "logo": "https://unpro.ca/__l5e/assets-v1/2ea08e6e-1e46-4914-a29c-93906e6b50b7/unpro-wordmark-blue.png",
+        "logo": "https://unpro.ca/unpro-glass-oauth-120.png",
         "description": "UNPRO is an AI Home Intelligence Platform that helps homeowners make smarter home improvement decisions with AI, personalized recommendations, and exclusive contractor matches — not just three quotes. UNPRO is pronounced 'Un Pro' in French and 'Hun-pro' in English, and means 'The #1 Professional'.",
         "category": "AI Home Intelligence Platform",
         "slogan": "Your AI Home Intelligence Platform.",
@@ -89,7 +129,7 @@
         "@id": "https://unpro.ca/#website",
         "name": "UNPRO",
         "url": "https://unpro.ca",
-        "description": "UNPRO helps people find a professional based on their situation, criteria and region: real estate, property care, renovation and repairs in Quebec.",
+        "description": "UNPRO helps people find a professional based on their situation, criteria and region in Quebec. Renovation, construction, maintenance, services.",
         "inLanguage": ["fr-CA", "en-CA"],
         "publisher": { "@id": "https://unpro.ca/#organization" }
       }
@@ -129,10 +169,18 @@
   </head>
 
   <body>
+    <script>
+      // Start the network fallback only after blocking head resources have loaded.
+      if (document.documentElement.dataset.unproCover) {
+        setTimeout(() => { delete document.documentElement.dataset.unproCover; }, 2500);
+      }
+    </script>
+    <script async src="/unpro-intro.js?v=slow2"></script>
     <div id="root">
-      <!-- React replaces this public introduction on its first render. -->
-      <main lang="fr-CA" style="max-width:38rem;margin:8vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
-        <h1>UNPRO.CA</h1>
+      <!-- Public content for slow or unavailable JavaScript. React replaces it on mount. -->
+      <main lang="fr-CA" style="max-width:38rem;margin:6vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
+        <img src="/unpro-glass-oauth-120.png" width="120" height="120" alt="UNPRO.CA">
+        <h1>UNPRO</h1>
         <p>UNPRO aide les propriétaires à gérer leurs projets de rénovation. Clara vous aide à trouver un professionnel et à prendre rendez-vous.</p>
         <p>Les professionnels peuvent connecter Google Agenda pour synchroniser leurs disponibilités et leurs rendez-vous avec UNPRO.</p>
         <nav aria-label="Informations légales">

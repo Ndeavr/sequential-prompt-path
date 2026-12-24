@@ -11,6 +11,11 @@
  *
  * Only the one-time Founder lifetime offers, absent from the recurring catalog,
  * are declared locally.
+ *
+ * STANDARD ACTIVATION: without an explicit plan choice, this function never
+ * creates a Stripe session. It returns the canonical `entry_activation_350`
+ * recap page (350 $ CA + taxes once, 12 months, no appointment by default),
+ * whose session is created only by `create-checkout-session`.
  */
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -18,6 +23,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import {
   resolvePlan, planLineItem, planMetadata, planErrorResponse, canonicalPlanCode,
 } from "../_shared/planCatalog.ts";
+import {
+  resolveContractorCheckoutIntent, safeCheckoutOrigin, standardActivationOffer, standardActivationUrl,
+} from "../_shared/contractorCheckoutIntent.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,17 +51,28 @@ serve(async (req) => {
   try {
     logStep("Function started");
 
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
-
     const body = await req.json().catch(() => ({}));
-    const requestedCode = String(body?.plan_code ?? "").trim().toLowerCase();
-    if (!requestedCode) {
+    const intent = resolveContractorCheckoutIntent(body);
+    const origin = safeCheckoutOrigin(req.headers.get("origin"));
+
+    if (intent.kind === "standard_activation") {
+      // Aucun forfait récurrent par défaut, aucune session Stripe ici.
+      logStep("Standard activation → canonical entry_activation_350", { ignored_plan: intent.ignoredPlanCode });
       return new Response(
-        JSON.stringify({ error: "Plan manquant.", error_code: "plan_code_missing" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        JSON.stringify({
+          url: standardActivationUrl(origin),
+          checkout: "canonical_recap",
+          plan_code: null,
+          ignored_plan_code: intent.ignoredPlanCode,
+          ...standardActivationOffer(),
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
+    const requestedCode = intent.planCode;
 
     const supabaseService = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -124,7 +143,6 @@ serve(async (req) => {
       }
     }
 
-    const origin = req.headers.get("origin") || "https://unpro.ca";
     const successUrl = `${origin}/entrepreneur/onboarding?step=post_payment&plan=${planCode}`;
     const cancelUrl = `${origin}/?alex=resume&plan=${planCode}`;
 
@@ -159,14 +177,16 @@ serve(async (req) => {
       metadata: canonical
         ? planMetadata(canonical, {
             user_id: userId ?? "guest",
-            source: "alex_chat_contractor_onboarding",
+            source: intent.source,
+            explicit_plan_choice: "true",
           })
         : {
             plan_code: planCode,
             plan_name: planName,
             plan_amount_cents: String(planAmount),
             user_id: userId ?? "guest",
-            source: "alex_chat_contractor_onboarding",
+            source: intent.source,
+            explicit_plan_choice: "true",
           },
     });
 

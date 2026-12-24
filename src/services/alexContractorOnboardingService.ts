@@ -4,7 +4,9 @@
  * Wires the Alex chat engine into the existing contractor backend:
  *  - enrich-business-profile (or fallback heuristic) → AIPP score
  *  - aipp-real-scan / aipp-v2-analyze → score normalization
- *  - create-contractor-checkout → Stripe session URL
+ *  - activation standard → récapitulatif canonique entry_activation_350
+ *    (350 $ + taxes, paiement unique, 12 mois, aucun rendez-vous par défaut)
+ *  - create-contractor-checkout → seulement pour un forfait explicitement choisi
  *
  * NEVER opens a contact form. NEVER says "on vous rappelle".
  */
@@ -12,6 +14,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ContractorIdentity, AippPreview } from "@/services/alexCopilotEngine";
 import type { ContractorPlanSlug } from "@/config/contractorPlans";
+import { standardActivationUrl } from "../../supabase/functions/_shared/contractorCheckoutIntent";
 
 export interface EnrichmentResult {
   preview: AippPreview;
@@ -95,22 +98,43 @@ export async function runContractorEnrichment(identity: ContractorIdentity): Pro
   };
 }
 
+export interface ContractorCheckoutResult {
+  url?: string;
+  requiresAuth?: boolean;
+  error?: string;
+  /** true : lien interne vers le récapitulatif canonique 350 $, aucune session Stripe créée ici. */
+  standardActivation?: boolean;
+}
+
+export interface ContractorCheckoutOptions {
+  /** L'entrepreneur a lui-même choisi ce forfait distinct, prix affiché. Jamais un défaut. */
+  explicitPlanChoice?: boolean;
+  source?: "admin_plan_proposal" | "contractor_ai_growth";
+}
+
+/** Activation standard : récapitulatif canonique (droits et taxes avant paiement). */
+export function getStandardActivationUrl(): string {
+  return standardActivationUrl();
+}
+
 /**
- * Get the Stripe checkout URL for a contractor plan.
- * Returns `{ url }` on success, or `{ requiresAuth: true }` if user must sign in first.
+ * Lien de paiement entrepreneur.
+ * Sans choix explicite : activation standard 350 $ (aucun forfait par défaut).
+ * Avec `explicitPlanChoice` : session du forfait choisi, compte requis.
  */
 export async function getContractorCheckoutUrl(
-  planCode: ContractorPlanSlug,
-): Promise<{ url?: string; requiresAuth?: boolean; error?: string }> {
+  planCode?: ContractorPlanSlug | null,
+  options: ContractorCheckoutOptions = {},
+): Promise<ContractorCheckoutResult> {
+  if (!planCode || options.explicitPlanChoice !== true) {
+    return { url: getStandardActivationUrl(), standardActivation: true };
+  }
   try {
     const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) {
-      // Edge function will handle guest, but we can short-circuit and route to auth.
-      return { requiresAuth: true };
-    }
+    if (!userData?.user) return { requiresAuth: true };
 
     const { data, error } = await supabase.functions.invoke("create-contractor-checkout", {
-      body: { plan_code: planCode },
+      body: { plan_code: planCode, explicit_plan_choice: true, ...(options.source && { source: options.source }) },
     });
 
     if (error) return { error: error.message };

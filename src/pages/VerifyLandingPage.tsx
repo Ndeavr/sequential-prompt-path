@@ -120,6 +120,7 @@ export default function VerifyLandingPage() {
         title="Vérifier un entrepreneur au Québec — UnPRO"
         description="Vérifiez la licence RBQ, l'identité commerciale et la fiabilité d'un entrepreneur au Québec avant de signer. Outil gratuit de vérification UnPRO."
         canonical="https://unpro.ca/verifier-entrepreneur"
+        includeAlternates={false}
       />
 
       <div className="min-h-screen bg-background">

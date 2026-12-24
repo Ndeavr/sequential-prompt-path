@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { lovable } from "@/integrations/lovable";
+import PasswordlessAccess from "@/components/auth/PasswordlessAccess";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -171,7 +171,7 @@ export default function PaintingCalculatorPage() {
   // --- Handlers
   async function handlePhotoUpload(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const ownerKey = user?.id ?? "guest";
+    const ownerKey = user?.id ?? `guest/${getGuestSessionId()}`;
     for (const file of Array.from(files).slice(0, 6)) {
       const placeholder: PaintingPhoto = {
         url: URL.createObjectURL(file),
@@ -188,12 +188,12 @@ export default function PaintingCalculatorPage() {
         continue;
       }
       // Inline analysis (Gemini Vision)
-      const ai = await analyzePhotoInline(uploaded.publicUrl);
+      const ai = await analyzePhotoInline(uploaded.storagePath);
       setPhotos((p) =>
         p.map((ph) =>
           ph === placeholder
             ? {
-                url: uploaded.publicUrl,
+                url: uploaded.publicUrl || placeholder.url,
                 storagePath: uploaded.storagePath,
                 analyzing: false,
                 aiNotes: (ai as any) ?? undefined,
@@ -208,15 +208,6 @@ export default function PaintingCalculatorPage() {
           setInput((i) => ({ ...i, wallCondition: cond }));
         }
       }
-    }
-  }
-
-  async function handleGoogleSignIn() {
-    const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (res.error) {
-      toast.error("Connexion impossible pour le moment.");
     }
   }
 
@@ -388,6 +379,7 @@ export default function PaintingCalculatorPage() {
       <AmbientLayer category={input.category} method={input.method} />
 
       <main className="relative max-w-3xl mx-auto px-5 pt-12 pb-32">
+        <Link to="/services/peinture-interieure" className="mb-6 inline-block text-sm text-cyan-200 underline underline-offset-4">Peinture intérieure : préparer mon projet avec Clara</Link>
         {/* Hero */}
         <header className="text-center space-y-4 mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-cyan-200">
@@ -724,18 +716,7 @@ export default function PaintingCalculatorPage() {
             <div className="space-y-5">
               {!user && !authLoading && (
                 <div className="space-y-3">
-                  <Button
-                    onClick={handleGoogleSignIn}
-                    className="w-full bg-white text-[#050816] hover:bg-white/90 h-12 rounded-2xl font-medium"
-                  >
-                    Continuer avec Google
-                  </Button>
-                  <Link
-                    to={`/login?redirect=${encodeURIComponent(window.location.pathname)}`}
-                    className="block text-center text-sm text-white/70 hover:text-white"
-                  >
-                    Créer un compte gratuit ou se connecter
-                  </Link>
+                  <PasswordlessAccess />
                 </div>
               )}
 

@@ -119,6 +119,40 @@ export type FunnelEventType =
   | "sales_team_step"
   | "sales_team_submitted"
   | "sales_team_shared"
+  // Recrutement représentants (/carrieres/representants-construction) — jamais vente.
+  // /plus-de-contrats — attribution facebook_public_requests.
+  | "pdc_page_view"
+  | "pdc_cta_clicked"
+  | "rep_page_view"
+  | "rep_cta_clicked"
+  | "rep_form_started"
+  | "rep_form_error"
+  | "rep_application_submitted"
+  | "rep_contractor_cta_clicked"
+  // « Montrez vos réalisations » (palier gratuit) — jamais compté comme vente.
+  // project_submitted / project_approved sont écrits côté serveur (RPC).
+  | "project_form_started"
+  | "minimal_account_created"
+  | "project_submitted"
+  | "project_approved"
+  | "project_viewed"
+  | "owner_interest"
+  // Swipe d'inspiration (accueil) — signaux d'intérêt, jamais RDV ni vente.
+  | "swipe_passed"
+  | "swipe_liked"
+  | "open_clara_from_project"
+  | "inspiration_sort_changed"
+  | "photo_type_set"
+  | "activation_checkout_started"
+  | "appointment_plan_interest"
+  // Landing /entrepreneurs/realisations — points d'abandon (jamais vente).
+  // Le paiement confirmé est écrit UNIQUEMENT par le webhook Stripe signé
+  // (`entry_350_payment_success`); aucun type client ne peut le simuler.
+  | "photo_selected"
+  | "mandate_preferences_saved"
+  | "free_project_submitted"
+  | "moderation_pending"
+  | "upgrade_viewed"
   | "paid";
 
 export type FunnelEventSource =

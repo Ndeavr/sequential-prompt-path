@@ -5,15 +5,15 @@
   "auth": {
     "type": "oauth",
     "issuer": "https://clmaqdnphbndvmmqvpff.supabase.co/auth/v1",
+    "require_oauth_client_claim": true,
     "accepted_audiences": [
       "authenticated"
-    ],
-    "jwks_uri": "https://clmaqdnphbndvmmqvpff.supabase.co/auth/v1/.well-known/jwks.json"
+    ]
   },
   "mcp": {
     "server": {
       "name": "unpro-mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "title": "UNPRO — Home Intelligence Platform"
     },
     "tools": [
@@ -100,6 +100,295 @@
               "maximum": 200
             }
           }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "outreach_budget_status",
+        "title": "Outreach budget status",
+        "description": "Admin only. Today's atomic email/SMS usage in America/Toronto and the Gmail gate. Internal daily/monthly contact caps are abolished; actual provider limits and compliance still apply. A null cap is not provider clearance.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_outreach_candidates",
+        "title": "List outreach candidates",
+        "description": "Admin only. Never-contacted prospects ranked: 1 warm, 2 institutional partners, 3 Laval painters, 4 other; each with its email eligibility (CASL basis, opt-out) for the campaign. Admissible results only by default; follow next_offset even when a page has none. Blockers are not queue exhaustion. No contact details returned.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "campaign": {
+              "description": "Campaign key used for the CASL check.",
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{3,64}$"
+            },
+            "offset": {
+              "description": "Resume from next_offset returned by the previous scan; default 0.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "include_blocked": {
+              "description": "Include non-admissible records for human review; default false, never authorizes them.",
+              "type": "boolean"
+            },
+            "limit": {
+              "description": "Page result count, not a daily contact cap (default 10).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "check_outreach_eligibility",
+        "title": "Check outreach eligibility",
+        "description": "Admin only. Email eligibility of one prospect: prior contact, opt-out/suppression, compliance review and CASL evidence. Read-only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lead_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "contractor_leads id, or the verified_contractor_prospects id returned by import (resolved to its bridged lead)."
+            },
+            "campaign": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{3,64}$",
+              "description": "Campaign key."
+            }
+          },
+          "required": [
+            "lead_id",
+            "campaign"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "claim_email_send",
+        "title": "Reserve an email send",
+        "description": "Admin only. Before sending one first-contact email from the approved Gmail sender: rechecks every rule and atomically records one reservation (no arbitrary daily/monthly contact cap; provider limits still apply). Returns the recipient and required footer, or the refusal reason. Does not send.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lead_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Prospect (contractor lead) id."
+            },
+            "campaign": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{3,64}$",
+              "description": "Campaign key."
+            }
+          },
+          "required": [
+            "lead_id",
+            "campaign"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "settle_email_send",
+        "title": "Record an email send result",
+        "description": "Admin only. After the Gmail send attempt for a reserved slot, records sent / failed_retryable / failed_final so quota, deduplication and history stay exact.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lead_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "campaign": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{3,64}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "sent",
+                "failed_retryable",
+                "failed_final"
+              ]
+            },
+            "provider_message_id": {
+              "description": "Gmail message id when sent.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "error": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "lead_id",
+            "campaign",
+            "status"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "qualify_commercial_email_batch",
+        "title": "Qualify a batch of prospects",
+        "description": "Admin only. Runs the existing commercial email qualification (official-website evidence, at most 5 prospects, resumable), or targeted prospect_ids from add_prospects. Never sends and never signs a human review.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "offset": {
+              "description": "Evidence page offset; omitted resumes the existing ledger.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "prospect_ids": {
+              "description": "Verified imported prospect IDs (from add_prospects) to link and capture from their official site; returns lead_id when evidence exists.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "campaign_key": {
+              "description": "Optional with prospect_ids: the campaign must apply to the prospect's trade, otherwise campaign_not_applicable. Omitted = the single applicable campaign.",
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 80
+            },
+            "read_only": {
+              "description": "Inspect the queue and blockers without capture, external requests or writes.",
+              "type": "boolean"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "add_prospects",
+        "title": "Add prospects",
+        "description": "Admin only. Adds up to 25 public business prospects to the existing UNPRO CRM import with deduplication (Google place, phone, email, domain, name+city). Never overwrites, never sends; a public listing is not consent.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "rows": {
+              "minItems": 1,
+              "maxItems": 25,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "company": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Business name."
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "category": {
+                    "description": "Trade, e.g. 'peintre'.",
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "website": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "email": {
+                    "description": "Published business email.",
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "phone": {
+                    "description": "Published business phone.",
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri",
+                    "description": "Public https page where the contact was found."
+                  }
+                },
+                "required": [
+                  "company",
+                  "source_url"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "segment": {
+              "description": "Acquisition segment for traceability.",
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{2,80}$"
+            }
+          },
+          "required": [
+            "rows"
+          ]
         },
         "outputSchema": null
       }

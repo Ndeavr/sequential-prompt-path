@@ -2,6 +2,7 @@
  * FounderOfferCard — replaces the 3-plan grid when Founder slots remain.
  * Offre d'entrée UNPRO : 350 $ paiement unique · live X/10 counter.
  */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { motion } from "framer-motion";
 import { Sparkles, ArrowRight, Users, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,10 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
           Profil + 12 mois de Présence IA sur UNPRO. Aucun rendez-vous inclus par défaut. 350 $ + taxes, paiement unique.
         </p>
 
+        <ActivationDailyPrice lang="fr" className="mt-4 text-foreground" />
         <div className="mt-4 flex items-end gap-3">
           <div className="text-4xl font-bold tracking-tight text-foreground">350 $</div>
-          <div className="pb-1 text-sm text-muted-foreground">paiement unique · aucun abonnement</div>
+          <div className="pb-1 text-sm text-muted-foreground">+ taxes · paiement unique · 12 mois</div>
         </div>
 
         <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
@@ -60,7 +62,7 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
           <div>✓ Profil UNPRO complet, indexé dans l'écosystème IA</div>
           <div>✓ Jusqu'à 5 rendez-vous exclusifs garantis (nombre calculé avant le paiement)</div>
           <div>✓ Priorité de matching dans votre territoire</div>
-          <div>✓ Paiement unique — aucun engagement récurrent</div>
+          <div>✓ Couvre 12 mois — aucun prélèvement automatique</div>
         </div>
 
         <Button
@@ -73,7 +75,7 @@ export default function FounderOfferCard({ onActivate, ctaLabel = "Activer ma ga
         </Button>
 
         <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-          <Lock className="h-3 w-3" /> Paiement sécurisé Stripe · Paiement unique
+          <Lock className="h-3 w-3" /> Paiement sécurisé Stripe · paiement unique
         </div>
       </div>
     </motion.div>

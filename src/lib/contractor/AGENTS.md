@@ -1,0 +1,2 @@
+# Contractor entry
+- Public claim previews project only id, business name, city, specialty and public status from the existing published-profile RPC; ownership comes separately from the authenticated owned contractor. Why: anonymous previews must never request user_id or turn a slug into ownership proof.

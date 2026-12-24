@@ -18,6 +18,8 @@
  * when live DB values are required; this file is the static fallback + copy source.
  */
 
+import { buildAppointmentGuarantee } from "@/lib/pricing/appointmentGuarantee";
+
 export type ContractorPlanSlug =
   | "recrue"
   | "depart"
@@ -111,14 +113,14 @@ export const PUBLIC_CONTRACTOR_PLANS: ContractorPlan[] = [
     name: "Départ",
     monthlyPrice: 149,
     yearlyPrice: 1430,
-    subtitle: "Votre premier rendez-vous chaque mois",
+    subtitle: "Vos premiers rendez-vous exclusifs",
     description:
-      "Un rendez-vous exclusif garanti par mois, jamais partagé avec un autre entrepreneur.",
+      "Des rendez-vous exclusifs qualifiés pour démarrer, jamais partagés avec un autre entrepreneur.",
     cta: "Activer Départ",
     featured: false,
     appointmentsIncluded: 1,
     features: [
-      "1 rendez-vous exclusif garanti par mois",
+      buildAppointmentGuarantee(1).guaranteeLabel,
       "Profil UNPRO vérifié",
       "Visibilité locale dans votre ville",
       "Aucun lead partagé",
@@ -131,12 +133,12 @@ export const PUBLIC_CONTRACTOR_PLANS: ContractorPlan[] = [
     yearlyPrice: 2870,
     subtitle: "Un flux régulier de projets",
     description:
-      "Trois rendez-vous exclusifs garantis par mois et des statistiques pour piloter votre croissance.",
+      "Des rendez-vous exclusifs qualifiés et des statistiques pour piloter votre croissance.",
     cta: "Activer Croissance",
     featured: false,
     appointmentsIncluded: 3,
     features: [
-      "3 rendez-vous exclusifs garantis par mois",
+      buildAppointmentGuarantee(3).guaranteeLabel,
       "Demandes qualifiées par Clara",
       "Statistiques de performance",
       "Optimisation continue du profil",
@@ -150,12 +152,12 @@ export const PUBLIC_CONTRACTOR_PLANS: ContractorPlan[] = [
     subtitle: "Votre agenda se remplit",
     eyebrow: "Plan le plus populaire",
     description:
-      "Sept rendez-vous exclusifs garantis par mois, confirmés directement à votre agenda.",
+      "Des rendez-vous exclusifs qualifiés, confirmés directement à votre agenda.",
     cta: "Activer Pro",
     featured: true,
     appointmentsIncluded: 7,
     features: [
-      "7 rendez-vous exclusifs garantis par mois",
+      buildAppointmentGuarantee(7).guaranteeLabel,
       "Rendez-vous directs à l'agenda",
       "Synchronisation calendrier",
       "Priorité de répartition dans votre secteur",
@@ -169,12 +171,12 @@ export const PUBLIC_CONTRACTOR_PLANS: ContractorPlan[] = [
     yearlyPrice: 9590,
     subtitle: "Volume élevé, agenda optimisé",
     description:
-      "Douze rendez-vous exclusifs garantis par mois avec optimisation des routes et des distances.",
+      "Des rendez-vous exclusifs qualifiés avec optimisation des routes et des distances.",
     cta: "Activer Élite",
     featured: false,
     appointmentsIncluded: 12,
     features: [
-      "12 rendez-vous exclusifs garantis par mois",
+      buildAppointmentGuarantee(12).guaranteeLabel,
       "Tout le plan Pro",
       "Optimisation des routes et distances",
       "Buffers automatiques entre les rendez-vous",

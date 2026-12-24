@@ -1,5 +1,6 @@
 // Send a prospect SMS (variant A/B/C) via Twilio connector.
 // Admin only. Builds copy from the exact templates in the brief.
+import { ACTIVATION_DAILY_COPY } from "../_shared/activationDaily.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -14,43 +15,36 @@ function buildSms(variant: "A" | "B" | "C", p: { company: string; service: strin
   if (variant === "A") {
     return `${p.company} —
 
-Les propriétaires utilisent maintenant ChatGPT et les moteurs IA pour trouver des entrepreneurs locaux.
+Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?
 
-Curieux de voir comment votre entreprise ressort pour :
-« ${p.service} ${p.city} » ?
-
-UNPRO a préparé votre aperçu local.
+UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs.
 
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
   }
   if (variant === "B") {
     return `${p.company} —
 
-Voyez comment votre entreprise apparaît dans ChatGPT pour :
-« ${p.service} ${p.city} »
+Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise?
 
-Votre aperçu local est prêt :
+Les bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l’ère de l’IA.
+
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
   }
   return `${p.company} —
 
-UNPRO a détecté des opportunités de visibilité locale pour votre entreprise dans :
-- Google
-- ChatGPT
-- recherches locales IA
+UNPRO aide ton entreprise à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs pour ${p.service} à ${p.city}.
 
-Voir votre aperçu :
 ${linkLine}
 
-Activation : 350 $ (paiement unique)
+Activation : ${ACTIVATION_DAILY_COPY.fr.sms}
 
 STOP = arrêter`;
 }

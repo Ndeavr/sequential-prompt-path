@@ -1,3 +1,4 @@
+import { projectMarker } from "@/services/auth/projectResume";
 /**
  * UNPRO — Magic Link Email Form (premium dark, mobile-first)
  *
@@ -16,10 +17,12 @@ import { Mail, CheckCircle, Loader2 } from "lucide-react";
 import { authDebug } from "@/services/auth/authDebugBus";
 import { readRoleIntent } from "@/services/auth/roleIntent";
 import { issueRoleIntentToken, withIntentToken } from "@/services/auth/crossDeviceRoleIntent";
+import { clearFreeProfilePrefill, readFreeProfilePrefill } from "@/lib/forms/launchNotification";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface Props {
+  existingOnly?: boolean;
   ctaLabel?: string;
   successMessage?: string;
   label?: string;
@@ -27,12 +30,13 @@ interface Props {
 }
 
 export default function LoginMagicLinkForm({
+  existingOnly = false,
   ctaLabel = "Recevoir un lien de connexion",
   successMessage = "Lien envoyé ! Vérifiez votre courriel.",
   label,
   placeholder = "votre@courriel.com",
 }: Props) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => existingOnly ? "" : readFreeProfilePrefill()?.email || "");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -63,7 +67,10 @@ export default function LoginMagicLinkForm({
     try {
       // Cross-device: carry the public role choice in an opaque server-side
       // token so the magic link works in another browser/device.
-      const intentResult = await issueRoleIntentToken(cleaned, readRoleIntent());
+      const resume = projectMarker();
+      const callback = new URL("/auth/callback", window.location.origin);
+      if (resume) callback.searchParams.set("resume", resume);
+      const intentResult = existingOnly || resume ? { status: "none" as const } : await issueRoleIntentToken(cleaned, readRoleIntent());
       if (intentResult.status === "failed") {
         // Fail closed: never send a link that would silently lose the role.
         window.clearTimeout(safety);
@@ -73,18 +80,21 @@ export default function LoginMagicLinkForm({
         return;
       }
       const intentToken = intentResult.status === "ok" ? intentResult.token : null;
+      const prefill = existingOnly ? null : readFreeProfilePrefill();
       const { error } = await supabase.auth.signInWithOtp({
         email: cleaned,
         options: {
-          shouldCreateUser: true,
-          emailRedirectTo: withIntentToken(`${window.location.origin}/auth/callback`, intentToken),
+          shouldCreateUser: !existingOnly,
+          emailRedirectTo: withIntentToken(callback.href, intentToken),
+          ...(prefill?.email === cleaned ? { data: { first_name: prefill.first_name } } : {}),
         },
       });
       window.clearTimeout(safety);
-      if (error) throw error;
+      if (error && !(existingOnly && error.code === "signup_disabled")) throw error;
+      clearFreeProfilePrefill();
       authDebug.set({ auth_step: "magic_link_sent" });
       setSent(true);
-      toast.success(successMessage);
+      toast.success(existingOnly ? "Si ce compte existe, un lien vous sera envoyé." : successMessage);
     } catch (err: any) {
       window.clearTimeout(safety);
       authDebug.error(err, "magic_link_submitting");
@@ -99,10 +109,10 @@ export default function LoginMagicLinkForm({
       <div className="flex flex-col items-center gap-3 py-4">
         <CheckCircle className="h-10 w-10" style={{ color: "hsl(142 70% 55%)" }} />
         <p className="text-sm text-center" style={{ color: "hsl(220 20% 90%)" }}>
-          Lien envoyé à <strong style={{ color: "white" }}>{cleaned}</strong>
+          {existingOnly ? "Si votre compte existe, vérifiez la boîte de" : "Lien demandé pour"} <strong style={{ color: "white" }}>{cleaned}</strong>
         </p>
         <p className="text-xs text-center" style={{ color: "hsl(220 14% 60%)" }}>
-          Ouvrez votre boîte courriel pour terminer la connexion.
+          Ouvrez le lien du dernier courriel sur cet appareil.
         </p>
         <button
           type="button"

@@ -5,8 +5,10 @@
 import { Shield, ExternalLink } from "lucide-react";
 
 interface SignatureFooterProps {
+  english?: boolean;
   companyName: string;
   phone?: string;
+  phoneDisplay?: string;
   email?: string;
   city?: string;
   bookingUrl?: string;
@@ -14,8 +16,10 @@ interface SignatureFooterProps {
 }
 
 export function SignatureFooter({
+  english,
   companyName,
   phone,
+  phoneDisplay,
   email,
   city,
   bookingUrl,
@@ -42,7 +46,7 @@ export function SignatureFooter({
             <div className="flex flex-col gap-0.5">
               {phone && (
                 <a href={`tel:${phone}`} className="text-meta text-primary hover:underline">
-                  {phone}
+                  {phoneDisplay ?? phone}
                 </a>
               )}
               {email && (
@@ -77,9 +81,9 @@ export function SignatureFooter({
         </div>
 
         {variant === "page" && (
-          <p className="text-center text-caption text-muted-foreground/60 leading-relaxed">
-            Votre agenda ne devrait pas juste accepter des rendez-vous. Il devrait choisir les meilleurs.
-          </p>
+          <a href="/entrepreneurs" className="block py-3 text-center text-sm font-medium text-primary underline underline-offset-4">
+            {english ? "Want to fill your calendar too? Discover UNPRO for contractors" : "Vous aimeriez vous aussi remplir votre agenda ? Découvrez UNPRO pour les entrepreneurs"}
+          </a>
         )}
       </div>
     </footer>

@@ -1,8 +1,9 @@
+import { resumeProject, needsSpaceChoice } from "@/services/auth/projectResume";
 /**
  * UNPRO — useAuthReturn
  * Resolves and navigates to the post-login destination.
- * Triggers as soon as a Supabase session exists — does NOT wait for role query
- * (role can lag and would otherwise block the redirect indefinitely).
+ * Waits for the account roles (bounded by the role timeout in useAuth) so a
+ * multi-role account is never sent to the homeowner space by default.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,7 +23,9 @@ export function useAuthReturn(opts: Options = {}) {
   const { auto = true, delayMs = 350 } = opts;
   const navigate = useNavigate();
   const { session, loading: sessionLoading } = useAuthSession();
-  const { role, isAdmin } = useAuth();
+  // Explicit choice of this user if any, otherwise admin > contractor > homeowner > affiliate.
+  const { roles, activeRole: role, isAdmin, hasResolvedRole } = useAuth();
+  const rolesKey = roles.join(",");
 
   const isAuthenticated = !!session?.user;
 
@@ -35,7 +38,10 @@ export function useAuthReturn(opts: Options = {}) {
   const didNavigateRef = useRef(false);
 
   const goNow = useCallback(async () => {
-    if (didNavigateRef.current) return;
+    // A delayed SMS callback may still hold the anonymous render.
+    // Wait for the authenticated render and its resolved role list.
+    if (!session?.user || !hasResolvedRole || didNavigateRef.current) return;
+    if (resumeProject()) return;
     let intentRole: string | null = null;
     let intentReturnPath: string | null = null;
     if (session?.user) {
@@ -47,7 +53,8 @@ export function useAuthReturn(opts: Options = {}) {
       intentRole = outcome.applied ? outcome.role : null;
       intentReturnPath = outcome.returnPath;
     }
-    const dest = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const dest = !intentRole && !intentReturnPath && (roles.includes("affiliate") || needsSpaceChoice(roles)) && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
     setDestination(dest);
     didNavigateRef.current = true;
     setRedirected(true);
@@ -59,12 +66,13 @@ export function useAuthReturn(opts: Options = {}) {
       console.error("[useAuthReturn] manual navigate failed", err);
       setShowFallback(true);
     }
-  }, [navigate, role, isAdmin, session]);
+  }, [navigate, role, isAdmin, session, rolesKey, hasResolvedRole]);
 
   useEffect(() => {
     if (!auto) return;
     if (sessionLoading) return;
     if (!isAuthenticated) return;
+    if (!hasResolvedRole) return;
     if (didNavigateRef.current) return;
 
     const safeDelay = Math.min(Math.max(delayMs, 0), 500);
@@ -72,6 +80,7 @@ export function useAuthReturn(opts: Options = {}) {
     const t = window.setTimeout(async () => {
       if (didNavigateRef.current) return;
       try {
+        if (resumeProject()) return;
         let intentRole: string | null = null;
         let intentReturnPath: string | null = null;
         if (session?.user) {
@@ -83,7 +92,8 @@ export function useAuthReturn(opts: Options = {}) {
           intentRole = outcome.applied ? outcome.role : null;
           intentReturnPath = outcome.returnPath;
         }
-        const dest = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+        const next = intentReturnPath ?? resolveReturnDestination({ role: intentRole ?? role, isAdmin });
+    const dest = !intentRole && !intentReturnPath && (roles.includes("affiliate") || needsSpaceChoice(roles)) && ["/admin", "/affiliate", "/affiliate/crm", "/dashboard", "/pro", "/join/profile"].includes(next) ? "/espaces" : next;
         setDestination(dest);
         didNavigateRef.current = true;
         setRedirected(true);
@@ -106,7 +116,7 @@ export function useAuthReturn(opts: Options = {}) {
       window.clearTimeout(t);
       if (fallbackTimer.current) window.clearTimeout(fallbackTimer.current);
     };
-  }, [auto, sessionLoading, isAuthenticated, role, isAdmin, delayMs, navigate, session]);
+  }, [auto, sessionLoading, isAuthenticated, hasResolvedRole, role, rolesKey, isAdmin, delayMs, navigate, session]);
 
   return { destination, goNow, showFallback, redirected };
 }

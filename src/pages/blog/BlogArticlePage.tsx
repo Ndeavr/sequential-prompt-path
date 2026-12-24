@@ -21,6 +21,9 @@ import { useLoadingTimeout } from "@/hooks/useLoadingTimeout";
 import { RefreshCw } from "lucide-react";
 import BlogImage, { blogImageAlt, absoluteImageUrl } from "@/components/blog/BlogImage";
 import { useLanguage } from "@/components/ui/LanguageToggle";
+import HydroBillAnalysisPanel from "@/components/blog/HydroBillAnalysisPanel";
+import { HYDRO_BILL_ARTICLE_SLUG } from "@/services/clara/hydroBillAnalysisClient";
+import { BRAND } from "@/config/branding";
 
 export default function BlogArticlePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -79,7 +82,7 @@ export default function BlogArticlePage() {
     wordCount: article.word_count,
     url: `https://unpro.ca/blog/${article.slug}`,
     author: { "@type": "Organization", name: "UNPRO" },
-    publisher: { "@type": "Organization", name: "UNPRO", logo: { "@type": "ImageObject", url: "https://unpro.ca/logo.png" } },
+    publisher: { "@type": "Organization", name: "UNPRO", logo: { "@type": "ImageObject", url: BRAND.logoAbsolute } },
     mainEntityOfPage: { "@type": "WebPage", "@id": `https://unpro.ca/blog/${article.slug}` },
     ...(Array.isArray(article.schema_json?.citation) ? { citation: article.schema_json.citation } : {}),
   } : null;
@@ -197,6 +200,7 @@ export default function BlogArticlePage() {
 
         {/* Featured Image */}
         <BlogImage src={article.featured_image_url} alt={blogImageAlt(article, lang)} priority className="rounded-xl" />
+        {article.slug === HYDRO_BILL_ARTICLE_SLUG && <HydroBillAnalysisPanel />}
         {article.translation_slug && (
           <Link to={`/blog/${article.translation_slug}`} hrefLang={lang === "en" ? "fr-CA" : "en-CA"} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">
             {lang === "en" ? "Lire en français" : "Read in English"}
@@ -287,12 +291,29 @@ export default function BlogArticlePage() {
             >
               <Sparkles className="h-4 w-4" /> {lang === "en" ? "Talk to Clara" : "Parler à Clara"}
             </button>
-            <Link
-              to="/decrire-mon-projet"
-              className="inline-flex items-center gap-2 border border-border px-6 py-2.5 rounded-lg font-medium hover:bg-accent transition text-foreground"
-            >
-              {lang === "en" ? "Describe my project" : "Décrire mon projet"} <ArrowRight className="h-4 w-4" />
-            </Link>
+            {article.cta_variant === "contractor" ? (
+              <>
+                <Link
+                  to="/entrepreneurs"
+                  className="inline-flex items-center gap-2 border border-border px-6 py-2.5 rounded-lg font-medium hover:bg-accent transition text-foreground"
+                >
+                  {lang === "en" ? "Are you a contractor? Introduce your business to Clara." : "Vous êtes entrepreneur? Présentez votre entreprise à Clara."} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/entrepreneurs/audit-ia"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium text-primary underline underline-offset-4 hover:text-primary/80 transition"
+                >
+                  {lang === "en" ? "Free AI audit" : "Audit IA gratuit"} <ArrowRight className="h-4 w-4" />
+                </Link>
+              </>
+            ) : (
+              <Link
+                to="/decrire-mon-projet"
+                className="inline-flex items-center gap-2 border border-border px-6 py-2.5 rounded-lg font-medium hover:bg-accent transition text-foreground"
+              >
+                {lang === "en" ? "Describe my project" : "Décrire mon projet"} <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </motion.div>
       </article>

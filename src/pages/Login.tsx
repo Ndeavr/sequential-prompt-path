@@ -1,6 +1,6 @@
 /**
  * UNPRO — Login Page (No Password)
- * Primary: Google + Apple OAuth
+
  * Secondary: Phone OTP
  */
 import { useState, useEffect } from "react";
@@ -8,7 +8,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { motion } from "framer-motion";
-import OAuthButtons from "@/components/auth/OAuthButtons";
+import LoginMagicLinkForm from "@/components/auth/LoginMagicLinkForm";
 import AuthDivider from "@/components/auth/AuthDivider";
 import PhoneOtpForm from "@/components/auth/PhoneOtpForm";
 import { consumeAuthIntent, getDefaultRedirectForRole } from "@/services/auth/authIntentService";
@@ -94,8 +94,7 @@ const Login = () => {
               </div>
             )}
 
-            {/* OAuth buttons - primary */}
-            <OAuthButtons />
+            <LoginMagicLinkForm label="Courriel" ctaLabel="Recevoir mon lien" />
 
             <AuthDivider text="ou connectez-vous par téléphone" />
 

@@ -45,14 +45,13 @@ serve(async (req) => {
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    const { phone: rawPhone, code } = await req.json();
-    const phone = normalizePhone(rawPhone);
-    if (!phone || !/^\d{6}$/.test(String(code || ""))) {
+    const { phone: rawPhone, code, link } = await req.json();
+    const linkMode = typeof link === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(link);
+    const requestedPhone = typeof rawPhone === "string" ? normalizePhone(rawPhone) : null;
+    if (!linkMode && (!requestedPhone || !/^\d{6}$/.test(String(code || "")))) {
       return json({ error: "invalid_input" }, 400);
     }
-
-    console.log("otp_verify_started", { phone_suffix: phone.slice(-4) });
-
+    const digest = linkMode ? await sha256(`sms-link:${link}`) : "";
     const sb = createClient(SUPABASE_URL, SERVICE_ROLE, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
@@ -60,7 +59,7 @@ serve(async (req) => {
     // Latest valid unconsumed OTP
     const { data: row } = await sb.from("otp_codes")
       .select("*")
-      .eq("phone", phone)
+      .eq(linkMode ? "code_hash" : "phone", linkMode ? digest : requestedPhone!)
       .is("consumed_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
@@ -70,7 +69,8 @@ serve(async (req) => {
     if (!row) return json({ error: "expired_or_invalid" }, 401);
     if (row.attempts >= MAX_ATTEMPTS) return json({ error: "too_many_attempts" }, 429);
 
-    const expected = await sha256(`${phone}:${code}`);
+    const phone: string = row.phone;
+    const expected = linkMode ? digest : await sha256(`${phone}:${code}`);
     if (expected !== row.code_hash) {
       await sb.from("otp_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
       return json({ error: "invalid_code" }, 401);
@@ -78,7 +78,11 @@ serve(async (req) => {
 
     console.log("otp_verified", { phone_suffix: phone.slice(-4) });
 
-    await sb.from("otp_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id);
+    const now = new Date().toISOString();
+    const { data: claimed, error: conflict } = await sb.from("otp_codes")
+      .update({ consumed_at: now }).eq("id", row.id).is("consumed_at", null)
+      .gt("expires_at", now).lt("attempts", MAX_ATTEMPTS).select("id").maybeSingle();
+    if (conflict || !claimed) return json({ error: "expired_or_invalid" }, 401);
 
     // Locate or create user by phone (Supabase stores phone without '+')
     const phoneDigits = phone.replace(/\D/g, "");

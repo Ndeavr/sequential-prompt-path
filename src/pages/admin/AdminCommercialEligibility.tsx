@@ -28,6 +28,8 @@ import { format, differenceInDays } from "date-fns";
 import { fr } from "date-fns/locale";
 import CaslHumanReviewPanel from "@/components/admin/CaslHumanReviewPanel";
 import ApchqReviewSection from "@/components/admin/ApchqReviewSection";
+import CommercialQualification from "@/components/admin/CommercialQualification";
+import { commercialChannelStatus } from "@/lib/commercialChannels";
 
 const SMS_COOLDOWN_DAYS = 30;
 
@@ -68,7 +70,8 @@ function evaluate(row: EligibilityRow, meta: LeadMeta | undefined): EvaluatedRow
   const emailDest = row.email || null;
 
   // Decide preferred channel (SMS-first, mirrors gate)
-  const channel: EvaluatedRow["channel"] = smsDest ? "sms" : emailDest ? "email" : "none";
+  const emailStatus = commercialChannelStatus(row, "email");
+  const channel: EvaluatedRow["channel"] = emailStatus.status === "admissible" ? "email" : smsDest ? "sms" : emailDest ? "email" : "none";
 
   if (row.compliance_review_required) {
     reasons.push({
@@ -122,7 +125,7 @@ function evaluate(row: EligibilityRow, meta: LeadMeta | undefined): EvaluatedRow
     }
   }
 
-  const eligible = !reasons.some((r) => r.tone === "block");
+  const eligible = channel !== "none" && commercialChannelStatus(row, channel).status === "admissible";
 
   return {
     ...row,
@@ -253,8 +256,7 @@ export default function AdminCommercialEligibility() {
             Éligibilité envoi commercial
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Prévisualisation de <code>v_commercial_send_eligibility</code> — raisons de blocage / éligibilité par source.
-            Lecture seule. Aucune communication envoyée.
+            Qualification par canal. Aucune communication envoyée.
           </p>
         </div>
         <div className="flex gap-2">
@@ -270,6 +272,7 @@ export default function AdminCommercialEligibility() {
       </div>
 
       {/* KPIs */}
+      <CommercialQualification />
       <ApchqReviewSection />
       <CaslHumanReviewPanel />
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -428,7 +431,10 @@ export default function AdminCommercialEligibility() {
                   </TableCell>
                   <TableCell className="text-sm">{r.city || "—"}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{r.channel}</Badge>
+                    {(["email", "sms"] as const).map(channel => {
+                      const verdict = commercialChannelStatus(r, channel);
+                      return <div key={channel} className="text-xs mb-2"><Badge variant={verdict.status === "exclu" ? "destructive" : "secondary"}>{channel === "email" ? "Courriel" : "SMS"} · {verdict.status === "a_revoir" ? "À revoir" : verdict.status === "admissible" ? "Admissible" : "Exclu"}</Badge><p className="mt-1 text-muted-foreground">{verdict.reason}</p></div>;
+                    })}
                   </TableCell>
                   <TableCell>
                     {r.eligible ? (

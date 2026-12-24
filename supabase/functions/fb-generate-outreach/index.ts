@@ -12,7 +12,9 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const SYSTEM = `Tu es Clara d'UNPRO. Tu écris des messages d'approche en français québécois pour entrepreneurs détectés sur Facebook.
 Ton: confiant, court, respectueux, jamais agressif. Tutoiement.
-Angle UNPRO: au lieu de compétitionner avec 30 entrepreneurs dans les commentaires, UNPRO recommande directement le bon pro avant que le client publie sa demande.
+Accroche: « Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? »
+Angle UNPRO: UNPRO aide l'entreprise à se faire découvrir à l'ère de l'IA; Clara qualifie les besoins et réserve des rendez-vous exclusifs. Les bons clients, au bon moment, directement dans ton agenda.
+Ne promets jamais de placement, recommandation ou classement garanti sur ChatGPT, ni de partenariat officiel avec OpenAI.
 Retourne STRICTEMENT un JSON: {"sms": "...", "email_subject": "...", "email_body": "...", "facebook_dm": "...", "call_opener": "...", "aipp_hook": "..."}.`;
 
 Deno.serve(async (req) => {

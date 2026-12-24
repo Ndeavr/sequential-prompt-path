@@ -3,6 +3,7 @@
  * Injects Article + BreadcrumbList JSON-LD for SEO.
  */
 import { useEffect } from "react";
+import { BRAND } from "@/config/branding";
 
 interface Props {
   title: string;
@@ -34,7 +35,7 @@ export default function SectionArticleStructuredData({
         "@type": "Organization",
         name: "UNPRO",
         url: "https://unpro.ca",
-        logo: { "@type": "ImageObject", url: "https://unpro.ca/logo.png" },
+        logo: { "@type": "ImageObject", url: BRAND.logoAbsolute },
       },
       mainEntityOfPage: { "@type": "WebPage", "@id": `https://unpro.ca/articles/${slug}` },
       ...(category ? { articleSection: category } : {}),

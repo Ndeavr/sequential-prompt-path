@@ -1,0 +1,38 @@
+.contractor-public-light {
+  /* Exact existing UNPRO light palette, scoped to the public profile. */
+  --primary: 222 100% 57%;
+  --primary-foreground: 0 0% 100%;
+  --background: 220 100% 98%;
+  --foreground: 222 49% 9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 49% 9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 49% 9%;
+  --muted: 220 60% 96%;
+  --muted-foreground: 220 14% 38%;
+  --border: 222 30% 90%;
+  --ring: 222 100% 57%;
+  --text-primary: 222 49% 9%;
+  --text-body: 222 30% 18%;
+  --text-secondary: 220 13% 32%;
+  --text-muted: 220 13% 42%;
+  --success: 153 72% 30%;
+  --radius-button: 18px;
+  --font-profile-title: 'Cabinet Grotesk', 'Figtree', 'Arial', sans-serif;
+  --font-profile-body: 'Satoshi', 'Inter', system-ui, sans-serif;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family: var(--font-profile-body);
+  letter-spacing: 0;
+}
+.contractor-public-light h1,
+.contractor-public-light h2,
+.contractor-public-light h3 { font-family: var(--font-profile-title); letter-spacing: 0; }
+.contractor-public-light .profile-section { border-top: 1px solid hsl(var(--border)); padding-block: 2rem; scroll-margin-top: 7rem; }
+.contractor-public-light .profile-section h2 { font-size: 1.25rem; font-weight: 700; }
+.contractor-public-light a:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 4px; }
+.contractor-public-light button { letter-spacing: 0; }
+.contractor-public-light button:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .contractor-public-light *, .contractor-public-light *::before, .contractor-public-light *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

@@ -15,6 +15,9 @@ const SYSTEM_PROMPT = `Tu écris des SMS B2B pour UNPRO en français québécois
 Règles ABSOLUES:
 - Max 220 caractères. Pas d'emojis. Phrases courtes. AUCUNE salutation (elle est ajoutée séparément).
 - N'invente AUCUN chiffre, score, constat, rareté, nombre de places, garantie ou rendez-vous.
+- Utilise cette accroche : « Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? »
+- Explique que UNPRO aide l'entreprise à se faire découvrir à l'ère de l'IA et que Clara qualifie les besoins pour réserver des rendez-vous exclusifs.
+- Ne promets JAMAIS de placement, recommandation ou classement garanti sur ChatGPT, ni de partenariat officiel avec OpenAI.
 - Si une donnée est « inconnue », ne la mentionne pas.
 - Ne mets aucun lien (il est ajouté séparément après validation).`;
 
@@ -83,9 +86,7 @@ Deno.serve(async (req) => {
         } catch (_) { /* fallback */ }
       }
       if (!rest) {
-        rest = greeting.kind === "generic"
-          ? "Nous aidons les entrepreneurs à recevoir des rendez-vous exclusifs. Voulez-vous en savoir plus?"
-          : "UNPRO aide les entrepreneurs à recevoir des rendez-vous exclusifs. Voulez-vous en savoir plus?";
+        rest = "Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? Clara qualifie les besoins et réserve des rendez-vous exclusifs.";
       }
       const messageBody = `${greeting.text} ${rest} Répondez STOP pour ne plus recevoir de messages.`;
       const check = validateSmsBody(messageBody, { commercial: true });

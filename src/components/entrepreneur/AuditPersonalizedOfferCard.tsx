@@ -9,6 +9,7 @@
  *   ce qu'il obtient AVANT d'être envoyé vers Stripe.
  */
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { redirectToCheckout } from "@/lib/redirectToCheckout";
@@ -21,6 +22,10 @@ import {
   type ContractorPlanSlug,
 } from "@/config/pricing";
 import { buildAppointmentGuarantee } from "@/lib/pricing/appointmentGuarantee";
+import { annualPresenceLines } from "@/lib/pricing/annualPresenceView";
+import { readAttribution } from "@/config/contractorFunnel";
+import { CONTRACTOR_PLAN_ENTRY_ROUTE, CONTRACTOR_PLAN_INTAKE_ROUTE } from "@/lib/routing/contractorPlanRoute";
+import { contractorLoginPath } from "@/lib/routing/contractorAuthHandoff";
 
 export interface AuditOfferAttribution {
   ref?: string | null;
@@ -49,9 +54,8 @@ interface Props {
 const PAID_PLANS: ContractorPlan[] = PUBLIC_CONTRACTOR_PLANS.filter((p) => !p.free);
 
 /**
- * Recommandation déterministe à partir du score réel : plus la visibilité IA
- * est faible, plus il faut de rendez-vous pour compenser dès maintenant.
- * Aucune donnée d'entreprise n'est inventée.
+ * Suggestion initiale à partir du score UNPRO réel. Le parcours de devis
+ * confirme ensuite les besoins et la capacité avant tout engagement.
  */
 export function recommendPlanFromScore(score: number): ContractorPlanSlug {
   if (!Number.isFinite(score)) return getRecommendedPlanSlug();
@@ -62,13 +66,8 @@ export function recommendPlanFromScore(score: number): ContractorPlanSlug {
 
 export function recommendationReason(score: number, city: string | null): string {
   const where = city ? `à ${city}` : "dans votre secteur";
-  if (score < 35) {
-    return `Votre score de ${score} / 100 signifie que l'IA vous comprend mal : vous êtes rarement proposé ${where}. Un flux régulier de rendez-vous exclusifs compense cette invisibilité pendant que votre profil se corrige.`;
-  }
-  if (score < 70) {
-    return `Avec ${score} / 100, l'IA vous connaît partiellement : vous apparaissez parfois, mais pas en premier ${where}. Le volume de rendez-vous exclusifs vous remet devant les projets pendant la correction.`;
-  }
-  return `Avec ${score} / 100, votre présence est déjà solide ${where}. Un volume d'entrée suffit pour convertir cette visibilité en rendez-vous exclusifs.`;
+  const assessment = Number.isFinite(score) ? `Votre score UNPRO est de ${score} / 100.` : "Complétons votre dossier UNPRO.";
+  return `${assessment} Ce forfait est un point de départ. Clara vous aide à l'adapter à vos services, à vos objectifs et aux rendez-vous que vous pouvez accueillir ${where}.`;
 }
 
 export function AuditPersonalizedOfferCard({
@@ -82,6 +81,7 @@ export function AuditPersonalizedOfferCard({
   attribution,
   returnPath,
 }: Props) {
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<ContractorPlanSlug>(() => recommendPlanFromScore(score));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,34 +95,72 @@ export function AuditPersonalizedOfferCard({
     [plan.appointmentsIncluded],
   );
   const yearlySavings = Math.max(0, plan.monthlyPrice * 12 - plan.yearlyPrice);
+  const presenceNote = annualPresenceLines(plan.monthlyPrice * 100, { state: "unknown" }).note;
+
+  // Les deux choix réutilisent le même dossier et le même parcours de devis.
+  // Un choix sur mesure ne déduit aucun volume du seul score d'audit.
+  const planIntakeParams = (preferredPlan?: ContractorPlanSlug) => {
+    const previous = new URLSearchParams(returnPath.split("?")[1] ?? "");
+    const params = new URLSearchParams(readAttribution(previous.toString()));
+    for (const key of ["promo", "offer", "proposal"]) {
+      const value = previous.get(key);
+      if (value) params.set(key, value);
+    }
+    params.set("audit", auditId);
+    if (auditToken) params.set("audit_token", auditToken);
+    if (businessName) params.set("entreprise", businessName);
+    if (city) params.set("ville", city);
+    if (trade) params.set("metier", trade);
+    if (preferredPlan) params.set("plan", preferredPlan);
+    params.set("from", "audit_ia");
+    params.set("view", "personalized");
+    if (attribution?.ref) params.set("ref", attribution.ref);
+    if (attribution?.activationToken) params.set("t", attribution.activationToken);
+    if (attribution?.prospectId) params.set("prospect", attribution.prospectId);
+    if (attribution?.campaign) params.set("utm_campaign", attribution.campaign);
+    if (attribution?.source) params.set("utm_source", attribution.source);
+    return params.toString();
+  };
+  const customPlanPath = quoteId
+    ? `${CONTRACTOR_PLAN_ENTRY_ROUTE}/${encodeURIComponent(quoteId)}?${planIntakeParams()}`
+    : `${CONTRACTOR_PLAN_INTAKE_ROUTE}?${planIntakeParams()}`;
+
+  const openCustomPlan = async () => {
+    setError(null);
+    if (!quoteId) {
+      navigate(customPlanPath);
+      return;
+    }
+    setLoading(true);
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!data?.session) {
+        window.location.assign(contractorLoginPath(customPlanPath));
+        return;
+      }
+      navigate(customPlanPath);
+    } catch {
+      setError("Votre offre n'a pas pu s'ouvrir. Vos informations sont conservées; réessayez.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const startCheckout = async () => {
     setLoading(true);
     setError(null);
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session) {
-        window.location.assign(`/auth?next=${encodeURIComponent(returnPath)}`);
-        return;
-      }
       // Le serveur exige un devis personnalisé persistant avant tout abonnement.
       // Sans devis, on ouvre l'étape canonique de confirmation de capacité :
       // l'entrepreneur y confirme ses chiffres réels, puis paie au prix exact.
       if (!quoteId) {
-        const params = new URLSearchParams();
-        params.set("audit", auditId);
-        if (auditToken) params.set("audit_token", auditToken);
-        if (businessName) params.set("entreprise", businessName);
-        if (city) params.set("ville", city);
-        if (trade) params.set("metier", trade);
-        params.set("plan", plan.slug);
-        params.set("from", "audit_ia");
-        if (attribution?.ref) params.set("ref", attribution.ref);
-        if (attribution?.activationToken) params.set("t", attribution.activationToken);
-        if (attribution?.prospectId) params.set("prospect", attribution.prospectId);
-        if (attribution?.campaign) params.set("utm_campaign", attribution.campaign);
-        if (attribution?.source) params.set("utm_source", attribution.source);
-        window.location.assign(`/entrepreneur/devis-personnalise?${params.toString()}`);
+        navigate(`${CONTRACTOR_PLAN_INTAKE_ROUTE}?${planIntakeParams(plan.slug)}`);
+        return;
+      }
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session) {
+        window.location.assign(contractorLoginPath(customPlanPath));
         return;
       }
 
@@ -180,7 +218,7 @@ export function AuditPersonalizedOfferCard({
       className="rounded-[24px] border border-border bg-card p-5 shadow-sm sm:p-7"
     >
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-        Votre offre personnalisée
+        Votre forfait UNPRO
       </p>
       <h3 id="audit-offer-title" className="mt-2 text-[22px] font-bold leading-tight text-foreground sm:text-[26px]">
         {businessName ? `${businessName} — ` : ""}score IA {score} / 100
@@ -194,23 +232,32 @@ export function AuditPersonalizedOfferCard({
         </p>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Choisir un forfait">
-        {PAID_PLANS.map((p) => (
-          <button
-            key={p.slug}
-            type="button"
-            onClick={() => setSelected(p.slug)}
-            aria-pressed={p.slug === plan.slug}
-            className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition ${
-              p.slug === plan.slug
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:border-primary/50"
-            }`}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
+      <p className="mt-5 text-[16px] font-semibold text-foreground" aria-live="polite">
+        {selected === recommendPlanFromScore(score) ? "Forfait proposé" : "Votre sélection"} : {plan.name}
+      </p>
+      <details className="mt-2 rounded-2xl border border-border p-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[13.5px] font-semibold text-foreground">
+          Comparer les forfaits
+        </summary>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choisir un forfait">
+          {PAID_PLANS.map((p) => (
+            <button
+              key={p.slug}
+              type="button"
+              onClick={() => setSelected(p.slug)}
+              disabled={loading}
+              aria-pressed={p.slug === plan.slug}
+              className={`min-h-11 rounded-full border px-4 py-2 text-[13px] font-semibold transition disabled:opacity-60 ${
+                p.slug === plan.slug
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div className="mt-5 rounded-2xl border border-border bg-secondary/40 p-4">
         <div className="flex flex-wrap items-baseline gap-2">
@@ -221,6 +268,9 @@ export function AuditPersonalizedOfferCard({
         </div>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Ou {formatPrice(plan.yearlyPrice)} par année — vous économisez {formatPrice(yearlySavings)}.
+        </p>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+          {presenceNote}
         </p>
 
         <p className="mt-3 text-[15px] font-semibold text-foreground" data-testid="audit-offer-guarantee">
@@ -256,22 +306,42 @@ export function AuditPersonalizedOfferCard({
       >
         {loading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…
+            <Loader2 className="h-4 w-4 animate-spin" /> Préparation de votre offre…
           </>
         ) : (
           <>
-            Activer mon plan — {formatPrice(plan.monthlyPrice)}/mois <ArrowRight className="h-4 w-4" />
+            {quoteId ? "Activer mon plan" : `Choisir ${plan.name}`} <ArrowRight className="h-4 w-4" />
           </>
         )}
       </button>
       <p className="mt-3 text-[12.5px] text-muted-foreground">
-        Prochaine étape : confirmation de votre capacité réelle (moins d'une minute), puis paiement
-        sécurisé au prix exact de votre plan.
+        Prochaine étape : confirmer vos objectifs et votre capacité. Votre offre détaille le prix total,
+        les rendez-vous inclus et les frais d'activation applicables avant tout paiement.
       </p>
       <p className="mt-2 text-[12.5px] text-muted-foreground">
         Rendez-vous exclusifs, jamais partagés avec un autre entrepreneur. Annulable selon les
         conditions de votre entente.
       </p>
+
+      <div className="mt-6 rounded-2xl border border-primary/30 bg-secondary/40 p-4 sm:p-5" data-testid="audit-custom-plan">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Forfait personnalisé</p>
+        <h4 className="mt-2 text-[19px] font-bold text-foreground">Un forfait à votre mesure</h4>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
+          Vos services, votre territoire, votre rythme. Clara vous aide à choisir une formule adaptée
+          aux rendez-vous que votre entreprise peut accueillir.
+        </p>
+        <button
+          type="button"
+          onClick={openCustomPlan}
+          disabled={loading}
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-primary px-4 py-3 text-center text-[13.5px] font-semibold text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
+        >
+          Construire mon forfait avec Clara <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
+        <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+          Tarif et rendez-vous inclus précisés avant votre engagement. Vos informations déjà fournies sont conservées.
+        </p>
+      </div>
     </section>
   );
 }

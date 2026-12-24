@@ -12,13 +12,14 @@ import NotFound from "@/pages/NotFound";
 import { canonicals } from "@/seo/services/canonicalManager";
 import { useContractorRecommendation } from "./hooks/useContractorRecommendation";
 import { buildFaqSchema } from "./sections/SmartFAQ";
-import AIReferenceBlock from "./sections/AIReferenceBlock";
 import ContractorPublicExperience from "@/features/contractorProfile/public/ContractorPublicExperience";
 import type { ContractorPageInput } from "@/features/contractorProfile/generator/pageTypes";
+import { useContractorFullProfile } from "@/hooks/useContractorPublicPage";
 
 export default function ContractorRecommendationPage() {
   const { slug, city } = useParams<{ slug: string; city?: string }>();
   const { data, isLoading } = useContractorRecommendation(slug);
+  const { data: publicProfile } = useContractorFullProfile(slug);
 
   const canonical = useMemo(() => {
     if (!slug) return "";
@@ -41,7 +42,7 @@ export default function ContractorRecommendationPage() {
 
   if (!data) return <NotFound />;
 
-  const { contractor: c, projects, aiReference } = data;
+  const { contractor: c, projects } = data;
   const cityName = city || c.city || c.service_areas?.[0] || "Québec";
 
   const verified = (c as { public_status?: string }).public_status === "verified_active";
@@ -80,7 +81,7 @@ export default function ContractorRecommendationPage() {
       monogram: { initials: (c.business_name || "?").slice(0, 2).toUpperCase(), bg: "#0F1A2E", fg: "#F5C542" },
     },
     hero: {
-      tagline: c.description || `${c.business_name} — recommandé par UNPRO`,
+      tagline: c.description || (verified ? `${c.business_name} — recommandé par UNPRO` : `${c.business_name} — profil UNPRO`),
       territories: c.service_areas ?? [cityName],
       phone: c.phone || "N/A",
       website: c.website || undefined,
@@ -105,8 +106,9 @@ export default function ContractorRecommendationPage() {
   };
 
   return (
-    <MainLayout>
-      <SeoHead title={title} description={description} canonical={canonical} />
+    <div className="contractor-public-light"><MainLayout hideMemorySection>
+      {/* Hors index tant que la fiche n'est pas vérifiée (verified_active). */}
+      <SeoHead title={title} description={description} canonical={canonical} noindex={!verified} />
       <ContractorSchemaStack input={schemaInput} breadcrumbs={breadcrumbs} />
 
       {/* GeoCircle for service radius */}
@@ -127,19 +129,18 @@ export default function ContractorRecommendationPage() {
         }}
       />
 
-      <AIReferenceBlock reference={aiReference} />
-
-      <div className="mx-auto max-w-3xl overflow-hidden border-x border-border/60 shadow-2xl">
+      {/* Aucune recommandation de Clara avant vérification serveur. */}
+      <div className="mx-auto max-w-6xl">
         <ContractorPublicExperience
           profileData={{
-            contractor: c,
+            contractor: { ...c, unpro_registered_at: data.registeredAt },
             projects,
-            services: data.services,
+            services: publicProfile?.services ?? data.services,
             service_areas: data.serviceAreas,
-            media: gallery.map((item) => ({ public_url: item.url })),
+            media: publicProfile?.media ?? gallery.map((item) => ({ public_url: item.url })),
           }}
         />
       </div>
-    </MainLayout>
+    </MainLayout></div>
   );
 }

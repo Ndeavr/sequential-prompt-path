@@ -12,7 +12,7 @@ const ReferralLandingPage = () => {
   const { refCode } = useParams<{ refCode: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading, role } = useAuth();
+  const { isAuthenticated, isLoading, activeRole: role } = useAuth();
 
   useEffect(() => {
     if (!refCode) return;

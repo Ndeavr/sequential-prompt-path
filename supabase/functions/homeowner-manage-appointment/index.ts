@@ -30,11 +30,12 @@ serve(async (req) => {
     )
 
     const token = authHeader.replace('Bearer ', '')
-    const { data: claimsData, error: claimsError } = await (supabase.auth as any).getClaims(token)
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), { status: 401, headers: corsHeaders })
+    // Verify against Auth instead of relying on a token-claims decoding path.
+    const { data: authData, error: authError } = await supabase.auth.getUser(token)
+    if (authError || !authData?.user?.id) {
+      return new Response(JSON.stringify({ ok: false, error: 'Session expirée. Reconnectez-vous.' }), { status: 401, headers: corsHeaders })
     }
-    const userId = claimsData.claims.sub
+    const userId = authData.user.id
 
     const body = await req.json()
     const appointmentId = body?.appointmentId as string | undefined
@@ -45,10 +46,10 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: false, error: 'appointmentId and action required' }), { status: 400, headers: corsHeaders })
     }
 
-    // Verify ownership: appointment must be linked to a lead owned by this user
+    // Fetch the appointment without a fragile embedded PostgREST relationship.
     const { data: appointment, error: apptErr } = await serviceSupabase
       .from('appointments')
-      .select('*, lead:leads(*)')
+      .select('id, homeowner_user_id, lead_id, status, contractor_confirmed, homeowner_confirmed')
       .eq('id', appointmentId)
       .single()
 
@@ -56,40 +57,77 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: false, error: 'Appointment not found' }), { status: 404, headers: corsHeaders })
     }
 
-    const lead = appointment.lead
-    // Check ownership via lead or homeowner_user_id
-    if (appointment.homeowner_user_id !== userId && (!lead || lead.owner_profile_id !== userId)) {
-      return new Response(JSON.stringify({ ok: false, error: 'Forbidden' }), { status: 403, headers: corsHeaders })
+    // Keep support for legacy lead-owned appointments, without requiring an
+    // embedded relationship that can fail the entire request.
+    if (appointment.homeowner_user_id !== userId) {
+      if (!appointment.lead_id) {
+        return new Response(JSON.stringify({ ok: false, error: 'Forbidden' }), { status: 403, headers: corsHeaders })
+      }
+      const { data: lead, error: leadError } = await serviceSupabase
+        .from('leads')
+        .select('owner_profile_id')
+        .eq('id', appointment.lead_id)
+        .maybeSingle()
+      if (leadError || !lead || lead.owner_profile_id !== userId) {
+        return new Response(JSON.stringify({ ok: false, error: 'Forbidden' }), { status: 403, headers: corsHeaders })
+      }
+    }
+
+    // Terminal appointments cannot be reopened by stale buttons.
+    if (['cancelled', 'completed', 'archived_test'].includes(appointment.status)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Ce rendez-vous est terminé ou annulé. Actualisez la page.' }), { status: 409, headers: corsHeaders })
     }
 
     if (action === 'confirm') {
-      const { error } = await serviceSupabase
+      if (!appointment.contractor_confirmed || !['confirmed', 'scheduled'].includes(appointment.status)) {
+        return new Response(JSON.stringify({ ok: false, error: "L'entrepreneur doit confirmer le rendez-vous avant vous." }), { status: 409, headers: corsHeaders })
+      }
+      if (appointment.homeowner_confirmed) {
+        return new Response(JSON.stringify({ ok: true, action, already_confirmed: true }), { headers: corsHeaders })
+      }
+      const { data: changed, error } = await serviceSupabase
         .from('appointments')
         .update({ homeowner_confirmed: true, status: 'confirmed' })
         .eq('id', appointmentId)
-      if (error) return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500, headers: corsHeaders })
+        .eq('status', appointment.status)
+        .eq('contractor_confirmed', true)
+        .select('id')
+        .maybeSingle()
+      if (error) return new Response(JSON.stringify({ ok: false, error: 'Impossible de confirmer ce rendez-vous.' }), { status: 500, headers: corsHeaders })
+      if (!changed) return new Response(JSON.stringify({ ok: false, error: 'Rendez-vous modifié. Actualisez la page.' }), { status: 409, headers: corsHeaders })
       return new Response(JSON.stringify({ ok: true, action }), { headers: corsHeaders })
     }
 
     if (action === 'cancel') {
-      const { error } = await serviceSupabase
+      const { data: changed, error } = await serviceSupabase
         .from('appointments')
         .update({ status: 'cancelled', cancellation_reason: reason ?? null })
         .eq('id', appointmentId)
-      if (error) return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500, headers: corsHeaders })
+        .eq('status', appointment.status)
+        .select('id')
+        .maybeSingle()
+      if (error) return new Response(JSON.stringify({ ok: false, error: 'Impossible d’annuler la demande.' }), { status: 500, headers: corsHeaders })
+      if (!changed) return new Response(JSON.stringify({ ok: false, error: 'Rendez-vous modifié. Actualisez la page.' }), { status: 409, headers: corsHeaders })
 
-      if (lead) {
-        await serviceSupabase.from('leads').update({ status: 'contacted', matching_status: 'accepted' }).eq('id', lead.id)
+      if (appointment.lead_id) {
+        await serviceSupabase.from('leads').update({ status: 'contacted', matching_status: 'accepted' }).eq('id', appointment.lead_id)
       }
       return new Response(JSON.stringify({ ok: true, action }), { headers: corsHeaders })
     }
 
     if (action === 'reschedule_request') {
-      const { error } = await serviceSupabase
+      if (!['confirmed', 'scheduled'].includes(appointment.status)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Aucun rendez-vous confirmé à replanifier.' }), { status: 409, headers: corsHeaders })
+      }
+      const { data: changed, error } = await serviceSupabase
         .from('appointments')
         .update({ status: 'reschedule_requested', reschedule_reason: reason ?? null })
         .eq('id', appointmentId)
-      if (error) return new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500, headers: corsHeaders })
+        .eq('status', appointment.status)
+        .select('id')
+        .maybeSingle()
+      if (error) return new Response(JSON.stringify({ ok: false, error: 'Impossible de demander la replanification.' }), { status: 500, headers: corsHeaders })
+      if (!changed) return new Response(JSON.stringify({ ok: false, error: 'Rendez-vous modifié. Actualisez la page.' }), { status: 409, headers: corsHeaders })
       return new Response(JSON.stringify({ ok: true, action }), { headers: corsHeaders })
     }
 

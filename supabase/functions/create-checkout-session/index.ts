@@ -1,6 +1,7 @@
 import { contractorIdentityFromQuote, missingContractorIdentity } from "../_shared/contractorIdentity.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { ensureQuebecTaxRates, entry350TaxCollectionApproved, ENTRY350_TAX_CONTRACT } from "../_shared/entry350Tax.ts";
+import { PRESENCE_OFFERS, resolvePresenceTier } from "../_shared/presenceOffers.ts";
 import { ENTRY350_PROMO_TAX_CONTRACT, ENTRY350_PROMO_AMOUNTS, normalizePromoInput, resolveEntry350Promo } from "../_shared/entry350Promo.ts";
 import { isSessionPaid, safeRedirectUrl, isValidCheckoutSessionId, sessionMismatch, webhookConfirmationFailed, normalizeAffiliateRef } from "../_shared/checkoutGuards.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -14,6 +15,14 @@ import {
   FALLBACK_CREDIT_PRODUCT_NAME,
   assertFallbackCreditAmount,
 } from "../_shared/fallbackCredit350.ts";
+import { GUARANTEE_COPY, GUARANTEE_OFFER, GUARANTEE_OFFER_CODE } from "../_shared/contractGuarantee.ts";
+import { appointmentPlanPayable } from "../_shared/pricingModes.ts";
+import { ANNUAL_PRESENCE_CENTS, ANNUAL_PRESENCE_SESSION_METADATA, HISTORICAL_REVIEW_MESSAGE, annualPresenceLineItem, decideAnnualPresence, isPreRuleProposal } from "../_shared/annualPresence.ts";
+import {
+  acquireCheckoutReservation, attachCheckoutSession, expireUndeliverable, liveReservationDeps,
+  releaseBeforeSessionCreate, releaseIfNotCreated,
+  presencePaymentAwaitingConfirmation, purchaseFingerprint, stepKey, type ReservationDeps,
+} from "../_shared/checkoutReservation.ts";
 
 
 const corsHeaders = {
@@ -27,6 +36,13 @@ const corsHeaders = {
 // ── Taxes du Québec : TPS 5 % + TVQ 9,975 % ──
 // Source de vérité serveur. Les taux Stripe sont créés une seule fois par clé
 // (test ou live) puis retrouvés par leur metadata unpro_tax.
+
+/** Session non remise : n'affirme « aucun paiement ouvert » que si Stripe a confirmé l'expiration. */
+function undeliveredBody(outcome: "released" | "blocked") {
+  return outcome === "released"
+    ? { error: "Impossible d'enregistrer le paiement chez UNPRO. Aucun paiement n'a été ouvert; réessayez.", code: "checkout_reservation_unavailable" }
+    : { error: "Le paiement n'a pas pu être confirmé chez UNPRO. Ne payez pas deux fois : réessayez dans quelques minutes, la même demande reprend le même paiement.", code: "checkout_reconciliation_pending" };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -88,6 +104,8 @@ Deno.serve(async (req) => {
       declaredCompanyName,
       entryPromoCode,
       entryPromoPreview,
+      offerVersion,
+      presenceOffer,
       auditId,
       campaign,
       source,
@@ -316,6 +334,27 @@ Deno.serve(async (req) => {
       // client. LIVE exige en plus ENTRY350_PROMO_LIVE_RELEASED === "true".
       const entryMode = useTestMode && stripeTestKey.startsWith("sk_test_") ? "test" : "live";
       const promoInput = isEntryActivation ? normalizePromoInput(entryPromoCode) : null;
+      // ── OFFRE PRÉSENCE IA — Lancement (défaut) ou Fondateur 120 mois ─────
+      // Seul l'identifiant vient du client; montant, taxes et durée = serveur.
+      // Fondateur : prix complet seul (aucun code, devis, proposition, garantie);
+      // LIVE fermé tant que PRESENCE_FOUNDER_LIVE_RELEASED !== "true".
+      const presenceTier = resolvePresenceTier(presenceOffer);
+      const refusePresence = (code: string, error: string, status = 409) => new Response(JSON.stringify({ code, error }),
+        { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!presenceTier || (presenceTier === "founder_120m" && !isEntryActivation)) {
+        return refusePresence("presence_offer_invalid", "Cette offre n'est pas disponible. Rien n'a été facturé.", 400);
+      }
+      const founderTier = presenceTier === "founder_120m";
+      const presence = PRESENCE_OFFERS[presenceTier];
+      if (founderTier) {
+        if (promoInput || entryPromoPreview === true || (offerVersion !== undefined && offerVersion !== null && offerVersion !== "") || quoteId || affiliateProposalToken) {
+          return refusePresence("founder_offer_incompatible", "L'option Fondateur se paie seule, au prix complet, sans code ni devis. Rien n'a été facturé.");
+        }
+        if (entryMode === "live" && Deno.env.get("PRESENCE_FOUNDER_LIVE_RELEASED") !== "true") {
+          return refusePresence("founder_live_not_released", "L'option Fondateur n'est pas encore ouverte au paiement. Rien n'a été facturé.", 503);
+        }
+      }
+
       let entryPromo: { promotionCodeId: string; couponId: string; productId: string } | null = null;
       if (promoInput) {
         const promoRefuse = (code: string, status = 409) => new Response(JSON.stringify({ code, error:
@@ -331,6 +370,28 @@ Deno.serve(async (req) => {
         if (usedRow) return promoRefuse("promo_used");
         entryPromo = r;
       }
+      // ── OFFRE « 10 contrats garantis » (campagne /allume) ───────────────
+      // Version immuable lue en base; prix complet seulement (aucun code promo,
+      // aucun devis combiné). Le webhook signé crée la garantie après paiement.
+      let guaranteeOffer = false;
+      if (offerVersion !== undefined && offerVersion !== null && offerVersion !== "") {
+        const refuseOffer = (code: string, error: string, status = 409) => new Response(JSON.stringify({ code, error }),
+          { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        if (!isEntryActivation || offerVersion !== GUARANTEE_OFFER_CODE) return refuseOffer("offer_version_invalid", "Cette offre n'est pas disponible. Rien n'a été facturé.", 400);
+        if (promoInput) return refuseOffer("guarantee_promo_incompatible", "L'offre 10 contrats garantis se paie au prix complet de 350 $ + taxes; retirez le code promo. Rien n'a été facturé.");
+        if (quoteId) return refuseOffer("guarantee_quote_incompatible", "L'offre 10 contrats garantis ne se combine pas avec un devis de rendez-vous. Rien n'a été facturé.");
+        const { data: ov, error: ovErr } = await serviceClient.from("contractor_offer_versions")
+          .select("code,is_active,base_amount_cents,guaranteed_contracts,refund_per_missing_cents,refund_cap_cents,term_months,auto_renew")
+          .eq("code", GUARANTEE_OFFER_CODE).maybeSingle();
+        if (ovErr) return refuseOffer("offer_version_unverified", "Impossible de vérifier l'offre. Rien n'a été facturé.", 503);
+        if (!ov?.is_active || ov.base_amount_cents !== GUARANTEE_OFFER.baseAmountCents || ov.guaranteed_contracts !== GUARANTEE_OFFER.guaranteedContracts
+          || ov.refund_per_missing_cents !== GUARANTEE_OFFER.refundPerMissingCents || ov.refund_cap_cents !== GUARANTEE_OFFER.refundCapCents
+          || ov.term_months !== GUARANTEE_OFFER.termMonths || ov.auto_renew !== false) {
+          return refuseOffer("offer_version_invalid", "Cette offre n'est pas disponible. Rien n'a été facturé.");
+        }
+        guaranteeOffer = true;
+      }
+
       if (isEntryActivation && entryPromoPreview === true) {
         if (!entryPromo) return new Response(JSON.stringify({ code: "promo_invalid", error: "Ce code n'est pas valide." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         return new Response(JSON.stringify({ code: "promo_valid", amounts: ENTRY350_PROMO_AMOUNTS }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -408,7 +469,7 @@ Deno.serve(async (req) => {
         if (error) throw error;
       }
 
-      const amountCents = assertFallbackCreditAmount(FALLBACK_CREDIT_AMOUNT_CENTS);
+      const amountCents = founderTier ? presence.subtotal : assertFallbackCreditAmount(FALLBACK_CREDIT_AMOUNT_CENTS);
       const origin = req.headers.get("origin") ?? "https://unpro.ca";
       const isEmbeddedFallback = uiMode === "embedded";
 
@@ -416,31 +477,39 @@ Deno.serve(async (req) => {
       // uniquement depuis le devis serveur du même propriétaire.
       let entryGuaranteed: number | null = null;
       if (isEntryActivation) {
-        const { data: actRow } = await serviceClient
-          .from("contractors")
-          .select("activation_status")
-          .eq("id", fbContractor.id)
-          .maybeSingle();
-        if (actRow?.activation_status === "activated" || actRow?.activation_status === "active") {
+        // Présence encore valide (ou droit historique) = refus; expirée = renouvellement
+        // manuel permis. Décision canonique, jamais le seul activation_status.
+        const { data: entryDecision, error: entryDecisionErr } = await serviceClient.rpc("annual_presence_decision", {
+          _contractor_id: fbContractor.id, _include_test: useTestMode,
+        });
+        const entryPresence = entryDecisionErr ? null : decideAnnualPresence({ rpc: entryDecision, preRuleProposal: false });
+        if (!entryPresence) {
+          return new Response(JSON.stringify({ error: "Impossible de vérifier votre Présence IA. Aucun paiement n'a été créé.", code: "annual_presence_unverified" }), {
+            status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (entryPresence.blocked) {
+          return new Response(JSON.stringify({ error: HISTORICAL_REVIEW_MESSAGE, code: "historical_right_review_required" }), {
+            status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (!entryPresence.include) {
           return new Response(
-            JSON.stringify({ error: "Votre profil est déjà activé.", code: "already_active" }),
+            JSON.stringify({ error: "Votre profil est déjà activé.", code: "already_active", annual_presence_reason: entryPresence.reason, valid_until: entryPresence.validUntil }),
             { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
           );
         }
         // Un paiement 350 $ déjà reçu par Stripe pour cette fiche, mais pas encore
         // confirmé chez UNPRO : jamais de deuxième facturation.
         {
-          const { data: paidEvt } = await serviceClient
-            .from("stripe_webhook_events")
-            .select("stripe_event_id")
-            .eq("contractor_id", fbContractor.id)
-            .eq("event_type", "checkout.session.completed")
-            .eq("livemode", !useTestMode)
-            .eq("payload->data->object->metadata->>offer", "entry_activation_350")
-            .eq("payload->data->object->>payment_status", "paid")
-            .limit(1)
-            .maybeSingle();
-          if (paidEvt) {
+          // Seul ou avec un forfait : lecture illisible = refus (aucun paiement créé).
+          const awaiting = await presencePaymentAwaitingConfirmation(serviceClient, fbContractor.id, !useTestMode);
+          if (awaiting === null) {
+            return new Response(JSON.stringify({ error: "Impossible de vérifier vos paiements précédents. Aucun paiement n'a été créé.", code: "checkout_state_unverified" }), {
+              status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          if (awaiting) {
             return new Response(
               JSON.stringify({ error: "Votre paiement a déjà été reçu. La confirmation est en cours chez UNPRO.", code: "payment_received_pending" }),
               { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -463,8 +532,9 @@ Deno.serve(async (req) => {
               status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
           }
-          const g = Number((eq?.pricing_explanation as Record<string, unknown> | null)?.guaranteed_appointments ?? 0);
-          entryGuaranteed = Number.isFinite(g) && g > 0 ? Math.round(g) : null;
+          // L'activation 350 $ n'inclut aucun RDV par défaut : le volume d'un
+          // forfait mensuel du devis n'est jamais transféré à ce paiement unique.
+          entryGuaranteed = null;
         }
       }
 
@@ -497,7 +567,11 @@ Deno.serve(async (req) => {
               unit_amount: amountCents,
               // Promo : la ligne utilise le seul produit Stripe autorisé par le coupon.
               ...(entryPromo ? { product: entryPromo.productId } : {}),
-              ...(entryPromo ? {} : { product_data: isEntryActivation
+              ...(entryPromo ? {} : { product_data: guaranteeOffer
+                ? { name: GUARANTEE_COPY.stripeName, description: GUARANTEE_COPY.stripeDescription }
+                : founderTier
+                ? { name: presence.stripeName, description: presence.stripeDescription }
+                : isEntryActivation
                 ? {
                     name: "Activation du profil UNPRO",
                     description: entryGuaranteed
@@ -521,10 +595,12 @@ Deno.serve(async (req) => {
           ...(isEntryActivation
             ? {
                 amount_cents: String(amountCents),
-                entry_tax_contract: entryPromo ? ENTRY350_PROMO_TAX_CONTRACT : ENTRY350_TAX_CONTRACT,
+                entry_tax_contract: entryPromo ? ENTRY350_PROMO_TAX_CONTRACT : founderTier ? presence.taxContract : ENTRY350_TAX_CONTRACT,
+                ...(founderTier ? { presence_tier: presence.tier } : {}),
                 ...(entryPromo ? { promo_code: "PROMO", promo_code_id: entryPromo.promotionCodeId, promo_coupon_id: entryPromo.couponId, promo_discount_cents: String(ENTRY350_PROMO_AMOUNTS.discount) } : {}),
-                presence_ia_months: "12",
+                presence_ia_months: String(presence.months),
                 guaranteed_appointments: String(entryGuaranteed ?? 0),
+                ...(guaranteeOffer ? { offer_version: GUARANTEE_OFFER_CODE, guaranteed_contracts: String(GUARANTEE_OFFER.guaranteedContracts) } : {}),
               }
             : { credit_amount_cents: String(amountCents) }),
           ...(proposalContext && { affiliate_proposal_id: String(proposalContext.id), affiliate_prospect_id: String(proposalContext.prospect_id) }),
@@ -540,13 +616,17 @@ Deno.serve(async (req) => {
         },
       };
 
-      if (isEntryActivation) fallbackConfig.custom_text = { submit: { message: entryPromo
+      if (isEntryActivation) fallbackConfig.custom_text = { submit: { message: guaranteeOffer
+        ? GUARANTEE_COPY.stripeSubmit
+        : founderTier
+        ? presence.stripeSubmit
+        : entryPromo
         ? "350 $ CA − code PROMO 349 $ = 1,00 $ avant taxes. TPS : 0,05 $; TVQ : 0,10 $; total : 1,15 $ CA. Paiement unique."
         : "350 $ CA avant taxes. TPS : 17,50 $; TVQ : 34,91 $; total : 402,41 $ CA. Paiement unique, aucun abonnement." } };
       if (entryPromo) {
         fallbackConfig.discounts = [{ promotion_code: entryPromo.promotionCodeId }];
-        // Une session non payée expire vite : le code n'est jamais consommé par un abandon.
-        fallbackConfig.expires_at = Math.floor(Date.now() / 1800_000) * 1800 + 3720; // ≥ 31 min, stable within a 30-min bucket for idempotency
+        // Une session non payée expire vite (échéance fixée par la réservation) :
+        // le code n'est jamais consommé par un abandon.
       }
 
       if (isEmbeddedFallback) {
@@ -563,11 +643,33 @@ Deno.serve(async (req) => {
       // must resolve to the same Stripe session before any paid webhook exists.
       // Hash the complete server-built contract: never trust a client key, and
       // never reuse a key with different redirect, quote or attribution params.
+      // A different request (other quote, embedded ↔ hosted, combined plan) first
+      // expires the previous open session: one payable 350 session per contractor.
       let entryRequestOptions: { idempotencyKey: string } | undefined;
+      let entryReservation: { id: string; deps: ReservationDeps; fresh: boolean } | null = null;
       if (isEntryActivation) {
-        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fallbackConfig)));
-        const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-        entryRequestOptions = { idempotencyKey: `${entryPromo ? `entry350-promo349-v1-${entryPromo.promotionCodeId}` : "entry350-v1"}-${useTestMode ? "test" : "live"}-${fbContractor.id}-${hash}` };
+        const fingerprint = await purchaseFingerprint({ v: 1, kind: "entry_350", mode: useTestMode ? "test" : "live", config: fallbackConfig });
+        const deps = liveReservationDeps(serviceClient, stripeFallback, {
+          contractorId: fbContractor.id, stripeMode: useTestMode ? "test" : "live", kind: "entry_350",
+          includesPresence: true, quoteId: quoteId ? String(quoteId) : null, fingerprint,
+        });
+        const acquired = await acquireCheckoutReservation(deps, { embedded: isEmbeddedFallback });
+        if (acquired.kind === "refuse") {
+          return new Response(JSON.stringify({ error: acquired.message, code: acquired.code }), {
+            status: acquired.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (acquired.kind === "reuse") {
+          return new Response(JSON.stringify(isEmbeddedFallback
+            ? { clientSecret: acquired.session.client_secret, reused: true }
+            : { url: acquired.session.url, sessionId: acquired.session.id, reused: true }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        fallbackConfig.expires_at = acquired.expiresAt;
+        (fallbackConfig.metadata as Record<string, string>).checkout_reservation_id = acquired.reservationId;
+        entryRequestOptions = { idempotencyKey: stepKey(acquired.idempotencyKey, "session") };
+        entryReservation = { id: acquired.reservationId, deps, fresh: acquired.fresh };
       }
       // Preserve a real, authenticated buyer's company/contact association BEFORE
       // calling Stripe. A provider outage must not erase the attempt or prevent
@@ -584,6 +686,7 @@ Deno.serve(async (req) => {
           is_test: useTestMode,
           metadata: {
             offer: "entry_activation_350",
+            presence_tier: presenceTier,
             amount_cents: amountCents,
             ref: entryAffRef || null,
             declared_business_name: fbContractor.business_name,
@@ -598,6 +701,12 @@ Deno.serve(async (req) => {
         fbSession = await stripeFallback.checkout.sessions.create(fallbackConfig as never, entryRequestOptions);
       } catch (stripeError) {
         if (!isEntryActivation) throw stripeError;
+        // Non-création prouvée (validation 400, clé 401/403) sur une réservation
+        // neuve : libérée. Tout autre échec (réseau, 5xx, 409/429, idempotence) :
+        // conservée; la même demande reprend la même clé d'idempotence.
+        if (entryReservation) {
+          await releaseIfNotCreated(entryReservation.deps, entryReservation.id, entryReservation.fresh, stripeError, "stripe_rejected");
+        }
         const { error: recoveryError } = await serviceClient.from("contractor_funnel_events").insert({
           contractor_id: fbContractor.id,
           user_id: userId,
@@ -630,6 +739,14 @@ Deno.serve(async (req) => {
       // the OPEN session lets admin recover abandoned checkouts and reconnect
       // to the original buyer. INSERT only; an idempotent retry must never
       // downgrade a completed/paid snapshot.
+      if (entryReservation) {
+        const attached = await attachCheckoutSession(entryReservation.deps, entryReservation.id, fbSession);
+        if (!attached.ok) {
+          return new Response(JSON.stringify(undeliveredBody(attached.expired ? "released" : "blocked")), {
+            status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
       if (isEntryActivation) {
         const { error: snapshotError } = await serviceClient.from("billing_checkout_sessions").insert({
           contractor_id: fbContractor.id,
@@ -640,6 +757,7 @@ Deno.serve(async (req) => {
           payment_status: "unpaid",
           metadata_json: {
             offer: "entry_activation_350",
+            presence_tier: presenceTier,
             user_id: userId,
             amount_subtotal: fbSession.amount_subtotal ?? amountCents,
             ref: entryAffRef || null,
@@ -648,6 +766,11 @@ Deno.serve(async (req) => {
         });
         if (snapshotError && snapshotError.code !== "23505") {
           console.error("[checkout:entry350] open-session record failed", snapshotError.code);
+          // Never hand out a payable session UNPRO cannot trace.
+          const outcome = entryReservation ? await expireUndeliverable(entryReservation.deps, entryReservation.id, fbSession.id, "snapshot_failed") : "blocked";
+          return new Response(JSON.stringify(undeliveredBody(outcome)), {
+            status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
         }
       }
 
@@ -807,11 +930,12 @@ Deno.serve(async (req) => {
     // ── PERSONALIZED QUOTE OVERRIDE ──
     // When quoteId is present, the AI-recommended price becomes the single source of truth.
     let personalizedPriceCents: number | null = null;
+    let quoteIncludedAppointments = 0;
     let quoteRow: any = null;
     if (quoteId) {
       const { data: q, error: qErr } = await serviceClient
         .from("contractor_pricing_quotes")
-        .select("id, user_id, contractor_id, company_name, city, trade_primary, input_payload, recommended_plan, recommended_monthly_price, annual_price_cents, profile_fee_cents, pricing_status, pricing_mode, expires_at")
+        .select("id, user_id, contractor_id, company_name, city, trade_primary, input_payload, recommended_plan, recommended_monthly_price, annual_price_cents, profile_fee_cents, pricing_status, pricing_mode, expires_at, guaranteed_appointments")
         .eq("id", quoteId)
         .maybeSingle();
       if (qErr || !q) {
@@ -854,6 +978,17 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      // P0 2026-11-09 : jamais de forfait mensuel de rendez-vous payant sans
+      // volume POSITIF inclus sur le devis (y compris les anciens devis non payés).
+      const commitment = appointmentPlanPayable(q.recommended_monthly_price, q.guaranteed_appointments);
+      if (!commitment.payable) {
+        console.warn("[checkout:appointment_commitment_missing]", { quote_id: quoteId });
+        return new Response(JSON.stringify({
+          error: "Le nombre de rendez-vous inclus dans ce forfait n'est pas encore confirmé. Aucun paiement n'a été créé.",
+          code: "appointment_commitment_missing",
+        }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      quoteIncludedAppointments = commitment.monthly_appointments;
       if ((await serviceClient.rpc("canonical_plan_code", { _code: q.recommended_plan })).data !== resolvedPlanCode) {
         return new Response(
           JSON.stringify({
@@ -1123,6 +1258,45 @@ Deno.serve(async (req) => {
     }
 
 
+    // ── PRÉSENCE IA ANNUELLE (350 $ + taxes par année) ──
+    // Décidée ici depuis public.annual_presence_decision (droits canoniques) —
+    // jamais par un indicateur du navigateur (includeProfileFee compris).
+    // Absente ou expirée → UNE ligne 350 $ ajoutée au même paiement que le
+    // forfait; valide ou droit historique → forfait seulement.
+    let presence: ReturnType<typeof decideAnnualPresence> = null;
+    if (quoteRow) {
+      let preRuleProposal = false;
+      if (proposalContext?.id) {
+        const { data: prop, error: propErr } = await serviceClient.from("affiliate_proposals")
+          .select("created_at").eq("id", String(proposalContext.id)).maybeSingle();
+        if (propErr) presence = null; else preRuleProposal = isPreRuleProposal(prop?.created_at);
+      }
+      const { data: decisionRpc, error: decisionErr } = await serviceClient.rpc("annual_presence_decision", {
+        _contractor_id: contractor.id, _include_test: useTestMode,
+      });
+      presence = decisionErr ? null : decideAnnualPresence({ rpc: decisionRpc, preRuleProposal });
+      if (!presence) {
+        console.error("[create-checkout-session] annual presence decision failed", decisionErr?.message ?? "unreadable");
+        return new Response(JSON.stringify({ error: "Impossible de vérifier votre Présence IA. Aucun paiement n'a été créé.", code: "annual_presence_unverified" }), {
+          status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (presence.blocked) {
+        return new Response(JSON.stringify({ error: HISTORICAL_REVIEW_MESSAGE, code: "historical_right_review_required" }), {
+          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Un forfait gratuit (code 100 %) ne rend jamais la Présence gratuite.
+      if (presence.include && isZeroTotal) {
+        return new Response(JSON.stringify({
+          error: "Votre code rend le forfait gratuit, mais la Présence IA (350 $ + taxes par année) reste due. Activez d'abord votre Présence IA, puis revenez appliquer ce code.",
+          code: "annual_presence_due_with_free_plan",
+          annual_presence_cents: ANNUAL_PRESENCE_CENTS,
+        }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+    const presenceIncluded = presence?.include === true;
+
     // ── ZERO-TOTAL ACTIVATION (no Stripe needed) ──
     if (isZeroTotal) {
       // Create checkout session record
@@ -1215,27 +1389,25 @@ Deno.serve(async (req) => {
 
     // ── STRIPE CHECKOUT (paid flow) ──
     const stripe = new Stripe(activeStripeKey, { apiVersion: "2025-08-27.basil" });
+    const stripeMode: "live" | "test" = useTestMode ? "test" : "live";
 
-    // Get or create Stripe customer
-    const { data: existingSub } = await serviceClient
+    // Get existing Stripe customer (a new one is created only after the reservation).
+    const { data: existingSub, error: existingSubErr } = await serviceClient
       .from("contractor_subscriptions")
       .select("stripe_customer_id")
       .eq("contractor_id", contractor.id)
       .maybeSingle();
-
-    // Un client Stripe live n'existe pas en mode test : ne jamais le réutiliser.
-    let customerId = useTestMode ? null : existingSub?.stripe_customer_id;
-
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: userEmail,
-        metadata: { contractor_id: contractor.id, user_id: userId },
+    if (existingSubErr) {
+      return new Response(JSON.stringify({ error: "Impossible de préparer le paiement pour le moment. Aucun paiement n'a été créé.", code: "checkout_state_unverified" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      customerId = customer.id;
     }
 
+    // Un client Stripe live n'existe pas en mode test : ne jamais le réutiliser.
+    const existingCustomerId: string | null = useTestMode ? null : (existingSub?.stripe_customer_id ?? null);
+
     // Build line items — personalized quote overrides catalog price via price_data
-    const planLineItem = personalizedPriceCents
+    const planLineItem: any = personalizedPriceCents
       ? {
           price_data: {
             currency: "cad",
@@ -1283,6 +1455,10 @@ Deno.serve(async (req) => {
       }
     }
 
+    // La Présence IA comprend le profil : aucun frais de profil en plus.
+    if (presenceIncluded) profileFeeCents = 0;
+    if (presenceIncluded) lineItems.push(annualPresenceLineItem());
+
     // ── Taxes du Québec (TPS 5 % + TVQ 9,975 %) ──
     // Les taux sont créés une seule fois puis réutilisés (repérés par metadata).
     const quebecTaxRateIds = await ensureQuebecTaxRates(stripe);
@@ -1293,7 +1469,6 @@ Deno.serve(async (req) => {
     // Build checkout config
     const isEmbedded = uiMode === "embedded";
     const checkoutConfig: any = {
-      customer: customerId,
       mode: "subscription",
       locale: "fr",
       line_items: lineItems,
@@ -1309,6 +1484,8 @@ Deno.serve(async (req) => {
         ...(redemptionId && { redemption_id: redemptionId }),
         ...(promoCode && { promo_code: promoCode.toUpperCase() }),
         ...(profileFeeCents > 0 && { profile_fee_cents: String(profileFeeCents) }),
+        ...(presenceIncluded && ANNUAL_PRESENCE_SESSION_METADATA),
+        ...(presence && { annual_presence_reason: presence.reason }),
         ...(appointmentPack && {
           appointment_pack_size: String(appointmentPack.size),
           appointment_pack_total_cents: String(appointmentPack.totalPriceCents),
@@ -1351,6 +1528,15 @@ Deno.serve(async (req) => {
 
     };
 
+    // Même volume et même période que le devis, affichés sur Stripe et
+    // transmis à la confirmation de paiement (abonnement lié au quote_id).
+    if (quoteRow && quoteIncludedAppointments > 0) {
+      const commitmentMeta = { guaranteed_appointments: String(quoteIncludedAppointments), appointment_period: "month" };
+      Object.assign(checkoutConfig.metadata, commitmentMeta);
+      Object.assign(checkoutConfig.subscription_data.metadata, commitmentMeta);
+      checkoutConfig.custom_text = { submit: { message: `Forfait de rendez-vous mensuel : ${quoteIncludedAppointments} rendez-vous qualifiés exclusifs inclus par mois.${presenceIncluded ? " Présence IA 350 $ : paiement unique, profil + 12 mois, renouvellement manuel." : ""} Taxes du Québec (TPS 5 %, TVQ 9,975 %) appliquées.` } };
+    }
+
     const checkoutOrigin = req.headers.get("origin") ?? "https://unpro.ca";
     if (isEmbedded) {
       checkoutConfig.ui_mode = "embedded";
@@ -1360,24 +1546,102 @@ Deno.serve(async (req) => {
       checkoutConfig.cancel_url = cancelUrl || `${checkoutOrigin}/pro/billing?canceled=true`;
     }
 
-    // Add Stripe coupon for promo (if partial discount, not zero-total)
-    if (promoResult?.ok && !isZeroTotal) {
-      // Create a one-time Stripe coupon for this promo
-      try {
-        const couponParams: any = {
+    // Promo (partial discount): the coupon is created only after the reservation,
+    // with an idempotency key, so a retry never mints a second discount.
+    const couponIntent: Record<string, unknown> | null = promoResult?.ok && !isZeroTotal
+      ? {
           duration: "once",
           metadata: { promo_code: promoCode, redemption_id: redemptionId, affiliate_first_month_only: "true" },
-        };
-        if (promoResult.discount_type === "percentage") {
-          couponParams.percent_off = 50;
-        } else {
-          couponParams.amount_off = promoResult.discount_value;
-          couponParams.currency = "cad";
+          ...(promoResult.discount_type === "percentage"
+            ? { percent_off: 50 }
+            : { amount_off: promoResult.discount_value, currency: "cad" }),
         }
-        const coupon = await stripe.coupons.create(couponParams);
+      : null;
+
+    // A Presence payment already signed by Stripe but not yet confirmed: never a second 350.
+    if (presenceIncluded) {
+      const awaiting = await presencePaymentAwaitingConfirmation(serviceClient, contractor.id, !useTestMode);
+      if (awaiting !== false) {
+        return new Response(JSON.stringify(awaiting === null
+          ? { error: "Impossible de vérifier vos paiements précédents. Aucun paiement n'a été créé.", code: "checkout_state_unverified" }
+          : { error: "Votre paiement a déjà été reçu. La confirmation est en cours chez UNPRO.", code: "payment_received_pending" }), {
+          status: awaiting === null ? 503 : 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // ── Atomic reservation: one payable session per contractor and Stripe mode ──
+    const fingerprint = await purchaseFingerprint({
+      v: 1, kind: presenceIncluded ? "combined_presence_plan" : "plan", mode: stripeMode,
+      quote: quoteRow ? { id: String(quoteId), price: quoteRow.recommended_monthly_price ?? null, expires_at: quoteRow.expires_at ?? null } : null,
+      customer: existingCustomerId, coupon: couponIntent, config: checkoutConfig,
+    });
+    const reservationDeps = liveReservationDeps(serviceClient, stripe, {
+      contractorId: contractor.id, stripeMode, kind: presenceIncluded ? "combined_presence_plan" : "plan",
+      includesPresence: presenceIncluded, quoteId: quoteId ? String(quoteId) : null, fingerprint,
+    });
+    const acquired = await acquireCheckoutReservation(reservationDeps, { embedded: isEmbedded });
+    if (acquired.kind === "refuse") {
+      return new Response(JSON.stringify({ error: acquired.message, code: acquired.code }), {
+        status: acquired.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (acquired.kind === "reuse") {
+      return new Response(JSON.stringify(isEmbedded
+        ? { clientSecret: acquired.session.client_secret, reused: true }
+        : { url: acquired.session.url, sessionId: acquired.session.id, reused: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const reservationId = acquired.reservationId;
+    const idemKey = acquired.idempotencyKey;
+    // Avant tout appel de création de session : libérée seulement si la réservation est neuve.
+    const failReservation = async (reason: string) => {
+      await releaseBeforeSessionCreate(reservationDeps, reservationId, acquired.fresh, reason);
+    };
+
+    let customerId = existingCustomerId;
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: userEmail,
+        metadata: { contractor_id: contractor.id, user_id: userId },
+      }, { idempotencyKey: stepKey(idemKey, "customer") });
+      customerId = customer.id;
+    }
+    checkoutConfig.customer = customerId;
+    checkoutConfig.expires_at = acquired.expiresAt;
+    checkoutConfig.metadata.checkout_reservation_id = reservationId;
+    checkoutConfig.subscription_data.metadata.checkout_reservation_id = reservationId;
+
+    if (couponIntent) {
+      try {
+        const couponParams: any = { ...couponIntent };
+        // Avec la Présence IA dans le même paiement, la réduction vise le forfait
+        // seulement : la ligne 350 $ n'est jamais réduite par un code de forfait.
+        if (presenceIncluded) {
+          let planProduct: string | null = null;
+          if (planLineItem.price_data?.product) {
+            planProduct = String(planLineItem.price_data.product);
+          } else if (planLineItem.price_data) {
+            const prod = await stripe.products.create(
+              { name: `UNPRO Plan ${planName}`, metadata: { type: "appointment_plan", contractor_id: contractor.id } },
+              { idempotencyKey: stepKey(idemKey, "plan_product") },
+            );
+            planProduct = prod.id;
+            planLineItem.price_data = { ...planLineItem.price_data, product: prod.id };
+            delete (planLineItem.price_data as Record<string, unknown>).product_data;
+          } else if (resolvedPriceId) {
+            const price = await stripe.prices.retrieve(resolvedPriceId);
+            planProduct = typeof price.product === "string" ? price.product : price.product?.id ?? null;
+          }
+          if (!planProduct) throw new Error("plan_product_unresolved");
+          couponParams.applies_to = { products: [planProduct] };
+        }
+        const coupon = await stripe.coupons.create(couponParams, { idempotencyKey: stepKey(idemKey, "coupon") });
         checkoutConfig.discounts = [{ coupon: coupon.id }];
       } catch (couponErr) {
         console.error("Coupon creation failed; checkout aborted:", couponErr);
+        await failReservation("promo_application_failed");
         if (redemptionId) {
           await serviceClient.from("promo_code_redemptions").update({ status: "rejected" }).eq("id", redemptionId);
         }
@@ -1388,31 +1652,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Nouvelle tentative : réutiliser la session ouverte du même devis plutôt
-    // que d'en créer une seconde (évite deux abonnements payés).
-    if (quoteId && !isEmbedded) {
-      const { data: prev } = await serviceClient.from("checkout_sessions")
-        .select("external_checkout_id").eq("quote_id", String(quoteId))
-        .eq("contractor_profile_id", contractor.id)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (prev?.external_checkout_id) {
-        try {
-          const old = await stripe.checkout.sessions.retrieve(prev.external_checkout_id);
-          if (isSessionPaid(old)) {
-            return new Response(JSON.stringify({ error: "Paiement déjà reçu.", code: "already_paid" }), {
-              status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
-          if (old.status === "open" && old.url && old.amount_total != null) {
-            return new Response(JSON.stringify({ url: old.url, sessionId: old.id, reused: true }), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
-        } catch { /* autre mode Stripe ou session purgée : on en crée une neuve */ }
-      }
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create(checkoutConfig, { idempotencyKey: stepKey(idemKey, "session") });
+    } catch (stripeError) {
+      // Libérée seulement sur non-création prouvée; sinon la même demande reprend la même clé.
+      await releaseIfNotCreated(reservationDeps, reservationId, acquired.fresh, stripeError, "stripe_rejected");
+      throw stripeError;
     }
 
-    const session = await stripe.checkout.sessions.create(checkoutConfig);
+    // Attach BEFORE handing the session out; failure = session expired, never payable.
+    const attached = await attachCheckoutSession(reservationDeps, reservationId, session);
+    if (!attached.ok) {
+      return new Response(JSON.stringify(undeliveredBody(attached.expired ? "released" : "blocked")), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Sanitized checkout observability — never logs payment data or secrets.
     console.info("[checkout:created]", {
@@ -1425,13 +1680,12 @@ Deno.serve(async (req) => {
       expected_amount_cents: personalizedPriceCents ?? null,
       quote_id: quoteId ?? null,
       checkout_session_id: session.id,
+      checkout_reservation_id: reservationId,
       status: "pending",
     });
 
-
-
-    // Create checkout_sessions record
-    await serviceClient.from("checkout_sessions").insert({
+    // Create checkout_sessions record (an idempotent replay may already have it).
+    const { error: recordErr } = await serviceClient.from("checkout_sessions").insert({
       contractor_profile_id: contractor.id,
       selected_plan_code: resolvedPlanCode,
       selected_plan_name: planName,
@@ -1446,10 +1700,19 @@ Deno.serve(async (req) => {
       quote_id: quoteId || null,
       personalized_monthly_price_cents: personalizedPriceCents,
     });
+    if (recordErr && recordErr.code !== "23505") {
+      console.error("[create-checkout-session] checkout record failed", recordErr.code);
+      const outcome = await expireUndeliverable(reservationDeps, reservationId, session.id, "checkout_record_failed");
+      return new Response(JSON.stringify(undeliveredBody(outcome)), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (isEmbedded) {
       if (!session.client_secret) {
         console.error("Stripe returned no client_secret for embedded session", session.id);
+        await expireUndeliverable(reservationDeps, reservationId, session.id, "missing_client_secret");
+        // Si l'expiration n'est pas confirmée, la réservation reste bloquante (réconciliation).
         return new Response(
           JSON.stringify({ error: "Stripe n'a pas retourné de secret de paiement. Réessayez." }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }

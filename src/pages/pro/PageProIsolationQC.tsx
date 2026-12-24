@@ -6,6 +6,7 @@
  * (revenu potentiel, villes couvertes, demande en attente), then $1/7-day
  * trial CTA. Stats race a 800ms timeout — the landing never blocks.
  */
+import { ACTIVATION_DAILY_COPY } from "@/lib/copy/activationDaily";
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useSearchParams } from "react-router-dom";
@@ -180,7 +181,7 @@ export default function PageProIsolationQC() {
             <span className="text-[12px] text-white/60">Ce que ça inclut</span>
             <span className="text-[12.5px] text-right text-white/85 leading-tight max-w-[62%]">
               Jusqu'à 5 rendez-vous exclusifs garantis.<br/>
-              <span className="text-white/60">Paiement unique. Aucun abonnement. Nombre exact calculé avant paiement.</span>
+              <span className="text-white/60">{ACTIVATION_DAILY_COPY.fr.payment} Renouvellement non automatique. Nombre exact calculé avant paiement.</span>
             </span>
           </div>
         </div>
@@ -198,8 +199,8 @@ export default function PageProIsolationQC() {
           )}
         </button>
 
-        <p className="mt-2.5 text-[11.5px] text-center text-white/50">
-          Paiement unique de 350 $ · Aucun renouvellement automatique · Stripe
+        <p className="mt-2.5 text-[11.5px] text-center text-white/75">
+          {ACTIVATION_DAILY_COPY.fr.short} · Équivalent arrondi sur 365 jours, jamais facturé au jour · Aucun renouvellement automatique · Stripe
         </p>
 
 

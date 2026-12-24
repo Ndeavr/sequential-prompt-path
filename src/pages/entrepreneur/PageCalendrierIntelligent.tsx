@@ -3,6 +3,7 @@
  * The interactive part is a LOCAL illustrative simulation: no network, no booking, no calendar write.
  * Real capabilities linked: /calendar/connect (Google busy-time sharing, Apple send-only subscription).
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -39,7 +40,7 @@ const T = {
     fTag: "L’intelligence, c’est aussi le bon sens", fH: "Votre calendrier travaille selon vos règles.",
     f: [["01 / CONNECTER", "Un horaire cohérent.", "Connectez Google Agenda pour partager vos plages occupées, ou abonnez votre agenda Apple aux rendez-vous UNPRO."], ["02 / ORGANISER", "Des visites bien espacées.", "Le principe : respecter la durée de vos rencontres et les marges entre deux visites. Vous choisissez le rythme."], ["03 / DÉVELOPPER", "De la place pour vos objectifs.", "Votre profil est complété? Clara vous aide à préciser les projets recherchés, votre territoire et votre capacité."]],
     oTag: "Votre point de départ", oH: "Plus qu’un profil. Un outil au quotidien.",
-    oSub: "Activation unique · profil professionnel et 12 mois de présence sur UNPRO",
+    oSub: "350 $ + taxes, paiement unique · profil professionnel et 12 mois de présence sur UNPRO",
     ctaAct: "Découvrir mon activation", ctaCal: "Connecter mon agenda",
     oList: ["Votre profil professionnel UNPRO", "12 mois de présence sur UNPRO", "Connexion de votre agenda (Google : plages occupées · Apple : abonnement)", "Calendrier intelligent : en développement"],
     oFine: "Aucun rendez-vous n’est inclus par défaut. Toute quantité de rendez-vous, s’il y a lieu, est indiquée clairement avant le paiement. Les fonctions du calendrier intelligent présentées ici sont en développement.",
@@ -76,7 +77,7 @@ const T = {
     fTag: "Smart also means common sense", fH: "Your calendar works by your rules.",
     f: [["01 / CONNECT", "A coherent schedule.", "Connect Google Calendar to share your busy times, or subscribe your Apple calendar to UNPRO appointments."], ["02 / ORGANIZE", "Well-spaced visits.", "The principle: respect your meeting length and the buffers between visits. You set the pace."], ["03 / GROW", "Room for your goals.", "Profile complete? Clara helps you clarify the projects you want, your territory and your capacity."]],
     oTag: "Your starting point", oH: "More than a profile. A daily tool.",
-    oSub: "One-time activation · professional profile and 12 months of presence on UNPRO",
+    oSub: "$350 + taxes, one-time payment · professional profile and 12 months of presence on UNPRO",
     ctaAct: "Discover my activation", ctaCal: "Connect my calendar",
     oList: ["Your UNPRO professional profile", "12 months of presence on UNPRO", "Calendar connection (Google: busy times · Apple: subscription)", "Smart calendar: in development"],
     oFine: "No appointments are included by default. Any appointment quantity, if applicable, is stated clearly before payment. Smart calendar features shown here are in development.",
@@ -234,6 +235,7 @@ export default function PageCalendrierIntelligent() {
               <h2 className="my-4 text-[30px] font-bold leading-tight tracking-[-.04em] md:text-[40px]">{t.oH}</h2>
               <div className="text-[55px] font-bold leading-tight tracking-[-.05em] md:text-[64px]">350 $ <small className="text-base font-normal tracking-normal" style={{ color: "var(--muted)" }}>{lang === "fr" ? "+ taxes" : "+ tax"}</small></div>
               <p>{t.oSub}</p>
+              <ActivationDailyInline lang={lang} className="mt-2" />
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link className="cta" to={activationHref} data-testid="uci-cta-activation">{t.ctaAct} ↗</Link>
                 {isContractor && <Link className="ghost" to={calendarHref} data-testid="uci-cta-calendar">{t.ctaCal}</Link>}

@@ -1,7 +1,9 @@
 /**
  * UNPRO — AddressVerifiedInput
- * Single, mandatory-verification address capture used everywhere.
- * The user MUST select a Google Places suggestion. Free text is rejected.
+ * Address capture used everywhere. With the paid Google lookup switched on,
+ * a selected suggestion becomes a VERIFIED address. With it off (launch
+ * default) or after "Saisir manuellement", the user fills manual fields and
+ * the address stays DECLARED (never shown as verified).
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -13,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useAddressAutocomplete, type AddressPrediction } from "@/hooks/useAddressAutocomplete";
 import type { VerifiedAddress } from "@/types/address";
 import { emptyAddress, isVerified } from "@/types/address";
+import ManualAddressFields from "./ManualAddressFields";
 
 interface AddressVerifiedInputProps {
   value: VerifiedAddress | null | undefined;
@@ -22,6 +25,7 @@ interface AddressVerifiedInputProps {
   showUnitField?: boolean;
   placeholder?: string;
   className?: string;
+  locale?: "fr" | "en";
 }
 
 export default function AddressVerifiedInput({
@@ -32,7 +36,9 @@ export default function AddressVerifiedInput({
   showUnitField = true,
   placeholder = "Tapez votre adresse…",
   className,
+  locale = "fr",
 }: AddressVerifiedInputProps) {
+  const t = (fr: string, en: string) => locale === "fr" ? fr : en;
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -46,7 +52,7 @@ export default function AddressVerifiedInput({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [resolving, setResolving] = useState(false);
 
-  const { predictions, isLoading, error: serviceError, search, fetchDetails, reset } = useAddressAutocomplete();
+  const { predictions, isLoading, error: serviceError, search, fetchDetails, reset, enabled } = useAddressAutocomplete();
   const [manualMode, setManualMode] = useState(false);
 
   // Keep draft in sync if parent value changes externally (e.g. reset)
@@ -127,6 +133,14 @@ export default function AddressVerifiedInput({
     onChange({ ...value, unit: unit || undefined });
   };
 
+  if (!enabled || (manualMode && !verified)) {
+    return (
+      <div ref={containerRef} className={className}>
+        <ManualAddressFields value={value} onChange={onChange} label={label} required={required} showUnitField={showUnitField} locale={locale} />
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className={cn("space-y-2", className)}>
       {label && (
@@ -144,7 +158,7 @@ export default function AddressVerifiedInput({
                 {value.fullAddress}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                Adresse vérifiée
+                {t("Adresse vérifiée", "Verified address")}
                 {value.city && ` · ${value.city}`}
                 {value.province && `, ${value.province}`}
                 {value.postalCode && ` ${value.postalCode}`}
@@ -157,12 +171,12 @@ export default function AddressVerifiedInput({
               onClick={handleEdit}
               className="text-xs h-7 px-2"
             >
-              Modifier
+              {t("Modifier", "Edit")}
             </Button>
           </div>
           {showUnitField && (
             <Input
-              placeholder="App. / Unité (optionnel)"
+              placeholder={t("App. / Unité (optionnel)", "Apt. / unit (optional)")}
               value={value.unit || ""}
               onChange={(e) => handleUnitChange(e.target.value)}
               className="h-9 text-sm rounded-lg"
@@ -204,7 +218,7 @@ export default function AddressVerifiedInput({
               onCloseAutoFocus={(e) => e.preventDefault()}
               onInteractOutside={(e) => { if (e.target === inputRef.current) e.preventDefault(); }}
             >
-              <ul id={listId} role="listbox" aria-label="Adresses suggérées" className="overflow-y-auto overscroll-contain">
+              <ul id={listId} role="listbox" aria-label={t("Adresses suggérées", "Suggested addresses")} className="overflow-y-auto overscroll-contain">
                 {predictions.map((p, idx) => (
                   <li
                     key={p.place_id}
@@ -241,8 +255,8 @@ export default function AddressVerifiedInput({
               <div className="flex items-start gap-1.5 text-xs text-destructive">
                 <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                 <div className="flex-1">
-                  <div className="font-medium">{serviceError.code === "RATE_LIMITED" ? "Recherche d'adresse en pause" : "Service d'adresse temporairement indisponible"}</div>
-                  <div className="text-xs mt-0.5">{serviceError.code === "RATE_LIMITED" ? serviceError.message : "Conservez votre adresse à confirmer ou réessayez."}</div>
+                  <div className="font-medium">{serviceError.code === "RATE_LIMITED" ? t("Recherche d'adresse en pause", "Address search paused") : t("Service d'adresse temporairement indisponible", "Address search is currently unavailable")}</div>
+                  <div className="text-sm mt-0.5">{t("Conservez votre adresse à confirmer ou réessayez.", "Keep your address for confirmation or retry.")}</div>
                 </div>
               </div>
               <Button
@@ -256,19 +270,19 @@ export default function AddressVerifiedInput({
                   onChange({ verified: false, raw: draft });
                 }}
               >
-                Saisir manuellement
+                 {t("Saisir manuellement", "Enter manually")}
               </Button>
             </div>
           )}
           {manualMode && !verified && (
             <div className="mt-1.5 text-[11px] text-muted-foreground">
-              Mode manuel activé — l'adresse ne sera pas vérifiée par Google.
+              {t("Mode manuel activé — l'adresse ne sera pas vérifiée par Google.", "Manual entry — the address will not be verified by Google.")}
             </div>
           )}
           {!serviceError && draft && !verified && !isLoading && !resolving && predictions.length === 0 && (
             <div className="flex items-center gap-1.5 mt-1.5 text-xs text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              <span>Aucune suggestion affichée. Précisez la ville; l'adresse reste à confirmer.</span>
+              <span>{t("Aucune suggestion affichée. Précisez la ville; l'adresse reste à confirmer.", "No suggestions shown. Add the city; the address still needs confirmation.")}</span>
             </div>
           )}
         </div>

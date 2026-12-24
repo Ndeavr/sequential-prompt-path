@@ -3,6 +3,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { loadOwnedDesignBrief } from "../_shared/designBrief.ts";
 import { CLARA_EXTRACTION_MODEL } from "../_shared/claraModelSelection.ts";
+import { resolveDesignAddress, type DesignAddress } from "../_shared/designAddress.ts";
+import { qualificationQuestionLanguage } from "../_shared/qualificationLanguage.ts";
 
 import { captureInsulationTurn, nextInsulationQuestion, sanitizeInsulationContext, isPostFireSuspended } from "../_shared/insulationProject.ts";
 
@@ -197,7 +199,7 @@ Deno.serve(async (req) => {
           session_token,
           user_id: userId,
           service_category: service_category_hint ?? null,
-          graph: emptyGraph("fr"),
+          graph: emptyGraph(body.language === "en" ? "en" : "fr"),
         })
         .select("*").single();
       if (error) {
@@ -210,6 +212,7 @@ Deno.serve(async (req) => {
     }
 
     let graph: Graph = (session.graph as Graph) ?? emptyGraph("fr");
+    graph.homeowner = { ...graph.homeowner, user_id: userId };
     if (session.user_id && session.user_id !== userId) return new Response(JSON.stringify({ error: "session_owner_mismatch" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const designInput = body.design_context;
     if (designInput && typeof designInput === "object") {
@@ -223,7 +226,7 @@ Deno.serve(async (req) => {
 
     // Extract & merge
     let extracted: Partial<Graph> = {};
-    if (user_message) {
+    if (user_message && !body.address_confirmation) {
       const priorQuestion = pickNext(graph);
       const insulationContext = captureInsulationTurn(sanitizeInsulationContext(graph.project_context), user_message, priorQuestion?.q);
       extracted = await extractWithLLM(user_message, graph);
@@ -241,14 +244,13 @@ Deno.serve(async (req) => {
       if (extracted.property?.address && !graph.project_context.design_brief) graph.property.confirmed = true;
     }
 
+    if (body.language === "en" || body.language === "fr") graph.homeowner.language = body.language;
     if (graph.project_context.design_brief) {
-      const a = body.address_confirmation;
-      if (a && typeof a.address === "string" && a.address.trim() && typeof a.city === "string" && a.city.trim()
-        && typeof a.lat === "number" && Number.isFinite(a.lat) && Math.abs(a.lat) <= 90
-        && typeof a.lng === "number" && Number.isFinite(a.lng) && Math.abs(a.lng) <= 180) {
-        graph.project_context.design_address = { address: a.address.slice(0,300), city: a.city.slice(0,120), postal_code: typeof a.postalCode === "string" ? a.postalCode.slice(0,12) : null, latitude: a.lat, longitude: a.lng };
+      if (body.address_confirmation) {
+        const a = await resolveDesignAddress(body.address_confirmation, userId, supabase);
+        if (a) graph.project_context.design_address = a;
       }
-      const confirmed = graph.project_context.design_address as { address: string; city: string; postal_code: string | null } | undefined;
+      const confirmed = graph.project_context.design_address as DesignAddress | undefined;
       graph.property = { ...graph.property, ...(confirmed ?? {}), confirmed: !!confirmed };
     }
 
@@ -297,12 +299,13 @@ Deno.serve(async (req) => {
         status: "qualifying",
         score: breakdown.total,
         missing: breakdown.missing,
-        next_question: next,
+        next_question: qualificationQuestionLanguage(next, graph.homeowner.language),
         graph_summary: {
           category: graph.problem.category,
           sub_type: graph.problem.sub_type,
           address: graph.property.address,
           urgency: graph.urgency,
+          address_status: graph.project_context.design_address ? { confirmed: true, geocode_status: (graph.project_context.design_address as DesignAddress).geocode_status, provenance: (graph.project_context.design_address as DesignAddress).provenance } : null,
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -400,7 +403,7 @@ async function createDossier(
     };
   }
 
-  if (!authHeader.startsWith("Bearer ")) {
+  if (!authHeader.startsWith("Bearer ") || !graph.homeowner.user_id) {
     return { project_id: null, lead_id: null, has_matches: false, error: "auth_required" };
   }
   if (!graph.property.address) {
@@ -427,6 +430,7 @@ async function createDossier(
     source_page: "clara_qualification",
     project_context: sanitizeInsulationContext(graph.project_context),
     ...(graph.project_context.design_brief ? { design_context: graph.project_context.design_brief, ...(graph.project_context.design_address as Record<string, unknown> ?? {}) } : {}),
+    ...(graph.project_context.design_address ? { address_confirmation: graph.project_context.design_address } : {}),
   };
 
   try {

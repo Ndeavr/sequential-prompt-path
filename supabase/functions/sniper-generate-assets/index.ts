@@ -8,26 +8,26 @@ function slugify(text: string): string {
 
 const EMAIL_TEMPLATES = {
   curiosity: {
-    subject: (name: string) => `${name} : aperçu de votre visibilité IA`,
+    subject: () => `Tes prochains clients utilisent déjà ChatGPT`,
     body: (name: string, ctaUrl: string) =>
-      `Bonjour,\n\nNous avons commencé à analyser une partie de la présence numérique de ${name}.\n\nNous avons déjà détecté certains signaux publics liés à votre entreprise, et il semble qu'il y ait un vrai potentiel à débloquer.\n\nUNPRO vous montre :\n• ce qui aide déjà votre visibilité\n• ce qui peut la freiner\n• ce qu'il faudrait corriger en priorité\n\nVoir votre aperçu : ${ctaUrl}`,
+      `Bonjour,\n\nTes prochains clients utilisent déjà ChatGPT. Et ton entreprise?\n\nUNPRO aide ${name} à se faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs.\n\nLes bons clients, au bon moment, directement dans ton agenda. Bienvenue dans l’ère de l’IA.\n\nVoir mon aperçu : ${ctaUrl}`,
   },
   weak_signals: {
-    subject: () => `Votre entreprise mérite mieux que des signaux faibles`,
+    subject: () => `Les bons clients, au bon moment`,
     body: (name: string, ctaUrl: string) =>
-      `Bonjour,\n\nMême une bonne entreprise peut envoyer des signaux faibles à Google, aux IA et aux futurs clients.\n\nNous avons préparé un aperçu pour ${name} afin de montrer :\n• ce qui semble clair\n• ce qui semble bloquer votre visibilité\n• ce qu'il serait rentable de corriger maintenant\n\nVoir l'analyse : ${ctaUrl}`,
+      `Bonjour,\n\nTes prochains clients utilisent déjà ChatGPT. Et ${name}?\n\nUNPRO t’aide à te faire découvrir à l’ère de l’IA. Clara qualifie les besoins et réserve des rendez-vous exclusifs, directement dans ton agenda.\n\nVoir mon aperçu : ${ctaUrl}`,
   },
   founder_scarcity: {
     subject: (name: string, city?: string) => `Accès prioritaire possible pour ${city || name}`,
     body: (name: string, ctaUrl: string) =>
-      `Bonjour,\n\nCertaines catégories et certains territoires vont être activés plus tôt que d'autres.\n\nNous avons préparé un aperçu pour ${name} afin de vérifier si votre présence actuelle vous rend admissible à une activation prioritaire.\n\nVoir votre aperçu : ${ctaUrl}`,
+      `Bonjour,\n\nTes prochains clients utilisent déjà ChatGPT. Et ton entreprise?\n\nCertaines catégories et certains territoires vont être activés plus tôt que d'autres. L'aperçu préparé pour ${name} permet de vérifier ton admissibilité à une activation prioritaire.\n\nVoir ton aperçu : ${ctaUrl}`,
   },
 };
 
 const SMS_TEMPLATES = {
-  curiosity: (name: string, link: string) => `UNPRO a préparé un aperçu de la présence numérique de ${name}. Voir l'analyse : ${link}`,
-  weak_signals: (name: string, link: string) => `Des signaux faibles peuvent freiner la visibilité de ${name}. Voici l'aperçu préparé par UNPRO : ${link}`,
-  founder_scarcity: (name: string, link: string, city?: string) => `${city || "Votre zone"} peut se verrouiller vite. Vérifiez l'aperçu préparé pour ${name} : ${link}`,
+  curiosity: (_name: string, link: string) => `Tes prochains clients utilisent déjà ChatGPT. Et ton entreprise? Découvre UNPRO : ${link}`,
+  weak_signals: (_name: string, link: string) => `Clara qualifie les besoins et réserve des rendez-vous exclusifs. Les bons clients, directement dans ton agenda : ${link}`,
+  founder_scarcity: (name: string, link: string, city?: string) => `${city || "Ta zone"} : vérifie l’accès prioritaire préparé pour ${name} à l’ère de l’IA : ${link}`,
 };
 
 Deno.serve(async (req) => {

@@ -11,7 +11,7 @@ describe("promesse de rendez-vous — source unique", () => {
     const g = buildAppointmentGuarantee(5);
     expect(g.status).toBe("known");
     expect(g.annualGuarantee).toBe(60);
-    expect(g.cadenceLabel).toBe("Jusqu'à 5 rendez-vous par mois");
+    expect(g.cadenceLabel).toBe("5 rendez-vous par mois en moyenne sur 12 mois");
     expect(g.guaranteeLabel).toBe("60 rendez-vous qualifiés garantis sur 12 mois");
     expect(g.checkoutPrimaryLabel).toBe("60 rendez-vous garantis / 12 mois");
   });

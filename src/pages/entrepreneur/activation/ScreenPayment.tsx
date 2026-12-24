@@ -18,6 +18,7 @@ import { friendlyError } from "@/utils/friendlyErrors";
 import { CONTRACTOR_PLANS, ENTRY_OFFER } from "@/config/contractorPlans";
 import { redirectToCheckout } from "@/lib/redirectToCheckout";
 import { buildActivation350Links } from "@/lib/activation350Links";
+import { activationDailyCopy } from "@/lib/copy/activationDaily";
 
 const PLAN_DETAILS: Record<string, { name: string; monthly: number; yearly: number }> = Object.fromEntries(
   CONTRACTOR_PLANS.map((p) => [p.slug, { name: p.name, monthly: p.monthlyPrice, yearly: p.yearlyPrice }])
@@ -36,9 +37,10 @@ export default function ScreenPayment() {
   useHesitationRescue({ screenKey: "payment" });
 
   // ENTRY PACK PATH: canonical 350 $ one-time activation (the 1 $ / 7-day trial is retired).
-  const isFounder = (state.selected_plan || "").toLowerCase() === "founder";
+  // Aucun forfait explicitement choisi = activation standard, jamais un forfait par défaut.
+  const isFounder = !state.selected_plan || state.selected_plan.toLowerCase() === "founder";
 
-  const plan = PLAN_DETAILS[state.selected_plan || "pro_v2"] || PLAN_DETAILS["pro_v2"];
+  const plan = PLAN_DETAILS[state.selected_plan as string] ?? PLAN_DETAILS["pro_v2"] /* affichage seulement; sans forfait, isFounder */;
   const billingCycle = state.billing_cycle === "monthly" ? "monthly" : "yearly";
   const isAnnual = !isFounder && billingCycle === "yearly";
   const price = isFounder ? ENTRY_OFFER.priceDollars : isAnnual ? plan.yearly : plan.monthly;
@@ -60,7 +62,7 @@ export default function ScreenPayment() {
     }
     setProcessing(true);
     try {
-      const planCode = state.selected_plan || "pro_v2";
+      const planCode = state.selected_plan;
       const { data, error } = await supabase.functions.invoke("create-stripe-checkout-session", {
         body: {
           plan_code: planCode,
@@ -108,7 +110,7 @@ export default function ScreenPayment() {
             </h3>
             <div className="text-right">
               <span className="text-2xl font-bold text-foreground">{price}$</span>
-              <span className="text-xs text-muted-foreground">{isFounder ? " une seule fois" : periodLabel}</span>
+              <span className="text-xs text-muted-foreground">{isFounder ? " · paiement unique" : periodLabel}</span>
             </div>
           </div>
           {isFounder ? (
@@ -144,7 +146,7 @@ export default function ScreenPayment() {
           </div>
           {isFounder && (
             <p className="pt-1 text-[11px] text-muted-foreground">
-              Paiement unique. Aucun abonnement, aucun prélèvement récurrent.
+              {activationDailyCopy("fr").payment} {activationDailyCopy("fr").note}
             </p>
           )}
         </div>
@@ -179,7 +181,7 @@ export default function ScreenPayment() {
             <li className="flex items-center gap-1.5">
               <ArrowRight className="w-3 h-3 text-primary shrink-0" />
               {isFounder
-                ? "Paiement unique — aucun abonnement ni renouvellement automatique"
+                ? "Paiement unique de 350 $ plus taxes pour 12 mois — aucun renouvellement automatique"
                 : "Annulation libre avant le prochain renouvellement"}
             </li>
           </ul>
@@ -194,7 +196,7 @@ export default function ScreenPayment() {
             <Shield className="w-3 h-3" /> Paiement Stripe
           </div>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <CreditCard className="w-3 h-3" /> {isFounder ? "Paiement unique" : "Annulez en tout temps"}
+            <CreditCard className="w-3 h-3" /> {isFounder ? "350 $/an" : "Annulez en tout temps"}
           </div>
         </div>
 

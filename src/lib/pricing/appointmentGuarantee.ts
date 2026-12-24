@@ -2,7 +2,7 @@
  * UNPRO — Promesse de rendez-vous : SOURCE UNIQUE DE VÉRITÉ.
  *
  * Règle commerciale canonique :
- * - la cadence mensuelle est INDICATIVE (« jusqu'à X par mois ») ;
+ * - la cadence mensuelle est une MOYENNE sur 12 mois, pas un plafond ;
  * - l'engagement est ANNUEL (X × 12 rendez-vous qualifiés sur 12 mois) ;
  * - la distribution varie selon la saison, le territoire, le métier et la demande.
  *
@@ -18,7 +18,7 @@ export interface AppointmentGuarantee {
   monthlyCadence: number | null;
   /** Engagement contractuel sur 12 mois. */
   annualGuarantee: number | null;
-  /** « Jusqu'à 5 rendez-vous par mois » */
+  /** « 5 rendez-vous par mois en moyenne sur 12 mois » */
   cadenceLabel: string;
   /** « 60 rendez-vous qualifiés garantis sur 12 mois » */
   guaranteeLabel: string;
@@ -66,10 +66,10 @@ export function buildAppointmentGuarantee(
     status: "known",
     monthlyCadence: cadence,
     annualGuarantee: annual,
-    cadenceLabel: `Jusqu'à ${cadence} rendez-vous par mois`,
+    cadenceLabel: `${cadence} rendez-vous par mois en moyenne sur 12 mois`,
     guaranteeLabel: `${annual} rendez-vous qualifiés garantis sur 12 mois`,
     checkoutPrimaryLabel: `${annual} rendez-vous garantis / 12 mois`,
-    checkoutSecondaryLabel: `cadence pouvant aller jusqu'à ${cadence}/mois selon la demande`,
+    checkoutSecondaryLabel: `moyenne de ${cadence} rendez-vous/mois sur 12 mois, avec une répartition variable`,
     seasonalityNote: SEASONALITY_NOTE,
   };
 }
@@ -89,7 +89,7 @@ export function buildPriceObjectionCopy(
 
   if (guarantee.status === "known") {
     base.push(
-      `Et la garantie est calculée sur l'année : une cadence de ${guarantee.monthlyCadence} rendez-vous par mois correspond à ${guarantee.annualGuarantee} rendez-vous garantis sur 12 mois. Certains mois sont plus forts, d'autres plus tranquilles selon la saison et la demande.`,
+      `Et la garantie est calculée sur l'année : une moyenne de ${guarantee.monthlyCadence} rendez-vous par mois correspond à ${guarantee.annualGuarantee} rendez-vous garantis sur 12 mois. Certains mois sont plus forts, d'autres plus tranquilles selon la saison et la demande.`,
     );
   } else {
     base.push(

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { signedSessionPlanCode } from "../_shared/contractorCheckoutIntent.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +39,8 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const planCode = session.metadata?.plan_code || "pro";
+    // Métadonnées signées par Stripe : une activation 350 $ ne devient jamais « pro ».
+    const planCode = signedSessionPlanCode(session.metadata, "pro");
     const userId = session.metadata?.user_id;
     const onboardingSessionId = session.metadata?.onboarding_session_id;
 

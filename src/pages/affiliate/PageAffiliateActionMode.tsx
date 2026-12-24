@@ -288,7 +288,8 @@ export default function PageAffiliateActionMode() {
       <SeoHead title="Mode Action — Affiliés UNPRO" description="Trouver, appeler, envoyer l'évaluation IA, faire le suivi. UNPRO prend la relève." noindex />
 
       <header className="sticky top-0 z-20 border-b border-border/40 bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-3">
+        <div className="mx-auto max-w-lg px-5 pt-3"><Link className="inline-flex min-h-11 items-center font-semibold text-primary" to="/espaces">Changer de rôle</Link></div>
+        <div className="mx-auto flex max-w-lg flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mode Action</p>
             <p className="text-sm font-semibold text-foreground">{affiliate.first_name ?? affiliate.name}</p>

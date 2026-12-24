@@ -1,5 +1,5 @@
 /**
- * UNPRO — Activation d'entrée 350 $ (paiement unique) pour un nouvel entrepreneur.
+ * UNPRO — Présence IA 350 $ + taxes, paiement unique (profil + 12 mois) pour un nouvel entrepreneur.
  * Le montant et la garantie sont fixés côté serveur ; la page n'envoie aucun prix.
  * L'activation n'a lieu qu'après confirmation du paiement par le webhook Stripe.
  */
@@ -9,8 +9,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { redirectToCheckout } from "@/lib/redirectToCheckout";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
 import { ENTRY_350 } from "@/lib/copy/offer350";
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { toast } from "sonner";
 import { CallUnproLink } from "@/components/contact/CallUnproLink";
+import { Presence350ValueCard } from "@/components/entrepreneur/Presence350ValueCard";
 
 interface Props {
   quoteId: string;
@@ -21,7 +23,9 @@ interface Props {
   successUrl: string;
   cancelUrl: string;
   onLogin: () => void;
-  onMore: () => void;
+  onMore?: () => void;
+  /** « fallback » : carte de repli sans forfait de rendez-vous. */
+  variant?: "entry" | "fallback";
 }
 
 export function EntryActivation350Card(p: Props) {
@@ -92,9 +96,22 @@ export function EntryActivation350Card(p: Props) {
   };
 
   const g = p.guaranteedAppointments && p.guaranteedAppointments > 0 ? p.guaranteedAppointments : null;
+  const fallback = p.variant === "fallback";
+
+  if (fallback) {
+    return <Presence350ValueCard
+      theme="dark"
+      onActivate={start}
+      loading={loading}
+      error={error}
+      nextStep="Paiement sécurisé par Stripe."
+      footer={<div className="mt-2 flex justify-center"><CallUnproLink context={error ? "entry_350_checkout_error" : "entry_350_card"} label={error ? "Besoin d'aide? Appeler UNPRO" : "Une question avant d'activer? Appeler UNPRO"} compact className="text-white/80" /></div>}
+    />;
+  }
 
   return (
     <div data-testid="entry-350-card" className="w-full rounded-[28px] border border-amber-400/30 bg-white/[0.05] backdrop-blur-xl p-5 sm:p-6 mb-5">
+      <ActivationDailyPrice lang="fr" className="mb-4 text-white" />
       <p className="text-xs uppercase tracking-wider text-amber-300">{ENTRY_350.eyebrow}</p>
       <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">{ENTRY_350.title.replace("350 $", "350\u00a0$")}</h2>
       <ul className="mt-4 space-y-2 text-sm text-white/85">
@@ -115,9 +132,9 @@ export function EntryActivation350Card(p: Props) {
       >
         {loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Ouverture du paiement…</span> : error ? "Réessayer" : ENTRY_350.cta}
       </button>
-      <button type="button" onClick={p.onMore} className="mt-3 w-full min-h-11 rounded-[18px] border border-white/15 px-5 py-3 text-sm text-white/85 hover:bg-white/5">
+      {p.onMore && <button type="button" onClick={p.onMore} className="mt-3 w-full min-h-11 rounded-[18px] border border-white/15 px-5 py-3 text-sm text-white/85 hover:bg-white/5">
         {ENTRY_350.ctaMore}
-      </button>
+      </button>}
       <div className="mt-2 flex justify-center">
         <CallUnproLink
           context={error ? "entry_350_checkout_error" : "entry_350_card"}

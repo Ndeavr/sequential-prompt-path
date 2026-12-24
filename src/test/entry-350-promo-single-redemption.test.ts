@@ -64,7 +64,7 @@ describe("PROMO : un seul reçu global", { timeout: 30_000 }, () => {
             return q;
           },
           eq(key: string, value: string) { if (key === "id") contractor = value; return q; },
-          neq() { return q; }, limit() { return q; },
+          neq() { return q; }, limit() { return q; }, gte() { return q; }, in() { return q; },
           insert(value: any) { payload = value; operation = "insert"; return q; },
           upsert(value: any) { payload = value; operation = "upsert"; return q; },
           update(value: any) { payload = value; operation = "update"; return q; },
@@ -89,7 +89,7 @@ describe("PROMO : un seul reçu global", { timeout: 30_000 }, () => {
               if (table === "contractors" && operation === "update") activated.add(contractor);
               if (table === "admin_notifications" && payload.type === "entry_activation_350_promo_duplicate") alerts.push(payload);
               if (table === "stripe_webhook_events") statuses.push(payload.processing_status);
-              return { error: null };
+              return { data: operation === "read" ? [] : null, error: null };
             };
             return run().then(resolve, reject);
           },

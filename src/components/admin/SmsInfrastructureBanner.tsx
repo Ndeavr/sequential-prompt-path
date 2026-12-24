@@ -19,7 +19,7 @@ export function smsBannerState(l: Loaded): { tone: "error" | "warning" | "unknow
   if (v.status === "ERROR") return { tone: "error", msg: `SMS — taux de livraison 24 h sous le seuil (${v.delivery_rate_24h ?? "?"} %). Dernier callback ${fmt(v.last_callback_at)}.` };
   if (l.last && l.last.success === false) return { tone: "warning", msg: `SMS — dernier test E2E échoué le ${fmt(l.last.created_at)}${l.last.error ? ` : ${l.last.error.slice(0, 80)}` : ""}. Dernier succès : ${fmt(v.last_test_success_at)}.` };
   if (!v.last_test_success_at) return { tone: "warning", msg: "SMS — aucun test E2E réussi enregistré. Test absent, pas une panne prouvée." };
-  return { tone: "warning", msg: `SMS — test E2E périmé : dernier succès le ${fmt(v.last_test_success_at)} (plus de 24 h). Dernier callback ${fmt(v.last_callback_at)}.` };
+  return { tone: "warning", msg: `SMS — ancien test de livraison : dernier succès le ${fmt(v.last_test_success_at)} (plus de 24 h ; cela ne prouve pas une panne). Dernier callback ${fmt(v.last_callback_at)}.` };
 }
 
 export default function SmsInfrastructureBanner() {
@@ -44,9 +44,9 @@ export default function SmsInfrastructureBanner() {
   const tone = st.tone === "error" ? "bg-rose-500/15 border-rose-500/30 text-rose-200" : "bg-amber-500/15 border-amber-500/30 text-amber-200";
   return (
     <Link to="/admin/sms-health" className={`block border rounded-xl px-4 py-3 mb-4 ${tone}`}>
-      <div className="flex items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         <Icon className="w-4 h-4 flex-none" />
-        <span className="font-medium flex-1">{st.msg} Les envois réels restent soumis au gate.</span>
+        <span className="font-medium flex-1 min-w-0">{st.msg} Le statut des autorisations d’envoi est distinct de cet historique.</span>
         <span className="text-xs opacity-80">Voir SMS Health →</span>
       </div>
     </Link>

@@ -1,3 +1,5 @@
+import { ConversationPreference } from "./AlignmentQuestionnairePage";
+import { PaintingQuickStart } from "./PaintingQuickStart";
 /**
  * PageHomeAlexConversationalLite — V9: Live AI + Inline Voice + Mute + Transcription
  */
@@ -5,6 +7,11 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, useSearchParams } from "react-router-dom";
+import RenoBulles from "./RenoBulles";
+import { claraEntry, paintingMessage } from "@/lib/claraEntry";
+import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/cookieConsent";
+import PaintingAppointmentRequest from "@/pages/PaintingAppointmentRequest";
+import { PAINTING_PIXEL_ID, isPaintingAdLanding, isPaintingHomeownerLanding, measurePaintingRequest, paintingAttribution, paintingAttributionParams, syncPaintingPixelConsent } from "@/lib/paintingCampaign";
 import { useAlexConversationLite } from "@/hooks/useAlexConversationLite";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { audioEngine } from "@/services/audioEngineUNPRO";
@@ -56,8 +63,71 @@ import { MOCK_SLOTS, type MockContractor, type MockSlot } from "@/components/ale
 import { toast } from "sonner";
 import { useContractorMode } from "@/hooks/useContractorMode";
 import PanelContractorAdvisorAlex from "@/components/PanelContractorAdvisorAlex";
+import StandardActivationCard from "@/components/entrepreneur/StandardActivationCard";
 
 export default function PageHomeAlexConversationalLite() {
+  const [params] = useSearchParams();
+  if ((isPaintingAdLanding(params) || params.get("start") === "paint") && params.get("start") !== "chat" && !params.get("scope")) return <PaintingQuickStart params={params} />;
+  const entry = claraEntry(params);
+  if (entry) return <CampaignConversation key={JSON.stringify([entry.message, entry.scope?.id])} entry={entry} />;
+  if (isPaintingHomeownerLanding(params)) return <PaintingAppointmentRequest />;
+  return <ClaraConversation />;
+}
+
+function CampaignConversation({ entry }: { entry: NonNullable<ReturnType<typeof claraEntry>> }) {
+  const variant = "bulles";
+  const events = useRef(new Set<string>());
+  const track = useCallback((event: string) => {
+    if (events.current.has(event) || !hasConsent("analytics")) return;
+    events.current.add(event);
+    const target = window as Window & { dataLayer?: unknown[] };
+    (target.dataLayer ??= []).push({ event, experiment: "clara_direct_v2", variant });
+  }, [variant]);
+  useEffect(() => {
+    track("clara_entry");
+    const reply = () => track("clara_first_reply");
+    window.addEventListener("unpro:clara-reply", reply);
+    return () => window.removeEventListener("unpro:clara-reply", reply);
+  }, [track]);
+  const [params] = useSearchParams();
+  const en = params.get("lang") === "en";
+  const scope = entry.scope;
+  const message = !scope ? entry.message : en
+    ? "I need an interior painter for " + (scope.id === "house" ? "the whole house" : "a few rooms") + (entry.city ? " in " + entry.city : "")
+    : paintingMessage(scope.label, entry.city);
+  const paid = isPaintingAdLanding(params);
+  // Campaign labels survive sign-in: the return address keeps the UTM labels only.
+  const resume = "/conversation?" + new URLSearchParams([...Object.entries({ ab: "clara", lang: en ? "en" : "fr", service: entry.interior ? "peinture intérieure" : entry.service, ville: entry.city, scope: scope?.id ?? "" }), ...paintingAttributionParams(params)]);
+  const attribution = JSON.stringify(paintingAttribution(params));
+  useEffect(() => {
+    // Read by Réno-Bulles after sign-in, when the visitor returns outside this page (same tab, two hours).
+    try { sessionStorage.setItem("unpro:painting:campaign:v1", JSON.stringify({ paid, attribution, lang: en ? "en" : "fr", pixelId: PAINTING_PIXEL_ID, until: Date.now() + 7200000 })); } catch { /* optional storage */ }
+  }, [paid, attribution, en]);
+  useEffect(() => {
+    if (!paid) return;
+    const sync = () => { try { syncPaintingPixelConsent(hasConsent("marketing")); } catch { /* measurement never blocks the request */ } };
+    sync(); window.addEventListener(CONSENT_CHANGED_EVENT, sync); window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(CONSENT_CHANGED_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, [paid]);
+  useEffect(() => {
+    const lang = en ? "en" : "fr";
+    const onStep = (event: Event) => {
+      const detail = (event as CustomEvent<{ step?: unknown; code?: unknown; result?: unknown }>).detail;
+      const step = typeof detail?.step === "string" && /^[a-z_]{1,40}$/.test(detail.step) ? detail.step : null;
+      if (!step) return;
+      if (typeof detail.code === "string" && /^[a-z0-9_]{1,40}$/.test(detail.code))
+        window.__lovableEvents?.track?.("project.painting_error", { flow: "clara", step, code: detail.code, paid, lang });
+      else window.__lovableEvents?.track?.("project.painting_step", { flow: "clara", step, paid, lang });
+      // lead_created only for a request the server confirmed as saved.
+      if (paid && step === "lead_saved") measurePaintingRequest(detail.result, hasConsent("marketing"));
+    };
+    window.addEventListener("unpro:reno-funnel", onStep);
+    return () => window.removeEventListener("unpro:reno-funnel", onStep);
+  }, [paid, en]);
+  return <RenoBulles entry={message} resume={resume} attribution={attribution} />;
+}
+
+function ClaraConversation({ entry }: { entry?: string } = {}) {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -154,6 +224,7 @@ export default function PageHomeAlexConversationalLite() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const initRef = useRef(false);
   const intentInjectedRef = useRef(false);
+  const intentTimerRef = useRef<number | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<string>();
   const prevAuthRef = useRef(isAuthenticated);
   const [accountPromptDismissed, setAccountPromptDismissed] = useState(false);
@@ -164,7 +235,7 @@ export default function PageHomeAlexConversationalLite() {
   // ── Intent detection from URL params ──
   const urlIntent = searchParams.get("intent");
   const urlLabel = searchParams.get("label");
-  const urlQuery = searchParams.get("q");
+  const urlQuery = entry || searchParams.get("q");
 
   const detectedContext = useMemo(() => {
     if (urlIntent) {
@@ -204,9 +275,14 @@ export default function PageHomeAlexConversationalLite() {
     if (!initRef.current) {
       initRef.current = true;
       audioEngine.unlock();
-      initialize();
+      if (!entry) initialize();
     }
-  }, [initialize]);
+  }, [initialize, entry]);
+
+  useEffect(() => {
+    if (entry && alexMessageCount && userMessageCount)
+      window.dispatchEvent(new Event("unpro:clara-reply"));
+  }, [entry, alexMessageCount, userMessageCount]);
 
   // ── Inject intent context ──
   useEffect(() => {
@@ -216,15 +292,26 @@ export default function PageHomeAlexConversationalLite() {
     if (!initRef.current) return;
 
     intentInjectedRef.current = true;
-    const timer = setTimeout(() => {
+    // Le message d'accueil fait changer messages.length juste après : le
+    // minuteur ne doit pas être annulé par ce re-rendu (sinon ?q= est perdu).
+    intentTimerRef.current = window.setTimeout(() => {
+      intentTimerRef.current = null;
       if (urlQuery) {
         sendMessage(urlQuery);
       } else if (detectedContext.intentLabel) {
         sendMessage(detectedContext.intentLabel);
       }
     }, 300);
-    return () => clearTimeout(timer);
   }, [detectedContext, messages.length, sendMessage, urlQuery]);
+  useEffect(() => () => {
+    // Démontage (ou double montage en développement) avant l'envoi :
+    // on annule et on permet une nouvelle planification au remontage.
+    if (intentTimerRef.current) {
+      window.clearTimeout(intentTimerRef.current);
+      intentTimerRef.current = null;
+      intentInjectedRef.current = false;
+    }
+  }, []);
 
   // GUARD: detect auth change
   useEffect(() => {
@@ -269,7 +356,7 @@ export default function PageHomeAlexConversationalLite() {
   // Auto-start voice on /alex/voice
   const autoStartedRef = useRef(false);
   useEffect(() => {
-    if (location.pathname === "/alex/voice" && !autoStartedRef.current && !voiceActive) {
+    if (location.pathname === "/conversation/voice" && !autoStartedRef.current && !voiceActive) {
       autoStartedRef.current = true;
       setTimeout(() => {
         setVoiceConnecting(true);
@@ -355,11 +442,13 @@ export default function PageHomeAlexConversationalLite() {
           />
         );
       case "stripe_payment_inline":
+        // Sans forfait explicitement choisi : activation standard 350 $, jamais « Pro » par défaut.
+        if (cardData?.explicitPlanChoice !== true || !cardData?.planCode || typeof cardData?.price !== "number") return <StandardActivationCard />;
         return (
           <PanelAlexStripePaymentInline
-            planCode={cardData?.planCode || "pro"}
-            planName={cardData?.planName || "Pro"}
-            price={cardData?.price || 349}
+            planCode={cardData.planCode}
+            planName={cardData?.planName || cardData.planCode}
+            price={cardData.price}
             interval={cardData?.interval || "monthly"}
             onSuccess={() => sendMessage("Paiement confirmé!")}
             onError={(msg) => sendMessage(`Erreur de paiement: ${msg}`)}
@@ -387,11 +476,16 @@ export default function PageHomeAlexConversationalLite() {
     : undefined;
 
   // Contractor mode short-circuit: skip homeowner shell, mount Advisor only.
-  if (!modeLoading && isContractorMode) {
+  if (!entry && !modeLoading && isContractorMode) {
     return (
       <LayoutAlexCinematicShell>
-        <div className="px-4 pt-6 pb-12">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]"
+          style={{ WebkitOverflowScrolling: "touch" }}
+          aria-label="Conseils Clara pour entrepreneurs"
+        >
           <PanelContractorAdvisorAlex surface="chat" hideOpenChatCta />
+          {user && <ConversationPreference pro />}
         </div>
       </LayoutAlexCinematicShell>
     );
@@ -434,6 +528,7 @@ export default function PageHomeAlexConversationalLite() {
             ))}
           </AnimatePresence>
 
+          {user && !modeLoading && !isContractorMode && <ConversationPreference />}
           {isThinking && <LoaderAlexThinking label={thinkingLabel} />}
 
           {/* Voice listening indicator */}

@@ -9,7 +9,7 @@ import { resolveRouteIntent } from "@/services/navigation/routeIntentResolver";
 
 export function useSafeNavigation() {
   const navigate = useNavigate();
-  const { role, isAuthenticated } = useAuth();
+  const { activeRole: role, isAuthenticated } = useAuth();
 
   const safeNavigate = useCallback(
     (path: string, options?: { replace?: boolean }) => {

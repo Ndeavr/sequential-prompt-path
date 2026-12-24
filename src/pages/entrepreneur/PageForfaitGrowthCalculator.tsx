@@ -6,6 +6,7 @@
  * forfait recommandé (mensuel ou annuel) + frais de création de profil.
  * Toute la tarification provient de `compute-pricing-quote` (source unique).
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
@@ -497,8 +498,9 @@ export default function PageForfaitGrowthCalculator() {
             {/* Entry pack */}
             <div className="rounded-3xl border border-border/50 bg-card p-5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Autre option — paiement unique
+                Autre option — paiement unique pour 12 mois
               </p>
+              <ActivationDailyInline lang="fr" className="mt-1 text-foreground" />
               <h3 className="mt-1 text-lg font-bold text-foreground">
                 Pack d'entrée {formatPriceCents(growth.entry_pack.total_price_cents)}
               </h3>

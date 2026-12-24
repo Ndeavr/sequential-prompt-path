@@ -3,6 +3,7 @@
  * Light-blue glassmorphism theme scoped via .unicorn-theme (does NOT leak to global tokens).
  * Mobile-first, mounted at "/" and "/index" via router.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { memo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useNavigate } from "react-router-dom";
@@ -50,7 +51,7 @@ function getLogoDestination(role: UserRole | "guest"): string {
   switch (role) {
     case "homeowner": return "/dashboard";
     case "contractor": return "/pro";
-    case "admin": return "/dashboard";
+    case "admin": return "/admin";
     case "partner": return "/dashboard";
     default: return "/";
   }
@@ -573,6 +574,7 @@ function ContractorAippSplit() {
             >
               Activer mon profil
             </Link>
+            <ActivationDailyInline lang="fr" className="mt-2" />
           </div>
 
           {/* Micro benefits */}

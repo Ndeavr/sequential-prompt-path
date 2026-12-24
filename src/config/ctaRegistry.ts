@@ -14,7 +14,7 @@ export interface CTADescriptor {
 
 export const CTA_DEST: Record<CanonicalCTA, CTADescriptor> = {
   alex: {
-    href: "/alex",
+    href: "/conversation",
     label: "Parler à Clara",
     analyticsId: "cta_alex",
   },

@@ -40,14 +40,14 @@ export function AffiliateHeaderMenu({ affiliateSlug }: { affiliateSlug?: string 
 
   if (!user) return null;
 
-  const availableRoles = (roles ?? []).filter((r) => r !== "affiliate" && ROLE_LABELS[r]);
+  const availableRoles = (roles ?? []).filter((r) => r !== "affiliate" && r !== "admin" && ROLE_LABELS[r]);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="gap-2">
           <UserCircle2 className="h-4 w-4" />
-          {user.email || user.phone || "Mon compte"}
+          Mon compte
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -75,7 +75,7 @@ export function AffiliateHeaderMenu({ affiliateSlug }: { affiliateSlug?: string 
         )}
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => nav("/affiliate/login")}>
+        <DropdownMenuItem onClick={() => nav("/espaces")}>
           <RefreshCcw className="h-4 w-4 mr-2" /> Changer de compte
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut} disabled={busy} className="text-destructive">

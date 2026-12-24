@@ -17,6 +17,7 @@ import { CheckCircle, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import BrokerClaraIntake from "./BrokerClaraIntake";
 
 const ZONES = ["Montréal", "Laval", "Longueuil", "Québec", "Gatineau", "Sherbrooke", "Trois-Rivières", "Lévis", "Terrebonne", "Brossard", "Saint-Jean-sur-Richelieu", "Repentigny"];
 const SPECIALTIES = ["Résidentiel", "Condo", "Plex", "Commercial", "Luxe", "Premier acheteur", "Investissement", "Succession", "Relocalisation"];
@@ -29,6 +30,7 @@ export default function BrokerOnboardingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
+  const [classic] = useState(() => new URLSearchParams(window.location.search).get("mode") === "formulaire");
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
@@ -87,6 +89,8 @@ export default function BrokerOnboardingPage() {
       setSaving(false);
     }
   };
+
+  if (!classic) return (<MainLayout><Helmet><title>Courtier immobilier | UNPRO</title></Helmet><BrokerClaraIntake /></MainLayout>);
 
   return (
     <MainLayout>

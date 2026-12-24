@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.25.76";
 import { normalizeServiceCategory } from "../_shared/localServiceCategories.ts";
 import { requireAdminCaller } from "../_shared/requireAdminCaller.ts";
+import { resolveImportedLead } from "../enrich-official-website/qualifyImportedProspects.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -88,6 +89,23 @@ Deno.serve(async (req) => {
   let queued = 0;
   let errors = 0;
   const results: Array<Record<string, unknown>> = [];
+
+  // Resolve only through the existing qualification bridge. Imports never
+  // create a second identity pipeline or grant consent.
+  const reconcileLead = async (id: string): Promise<Record<string, unknown>> => {
+    if (segment !== "laval_peintres") return {};
+    try {
+      const found = await resolveImportedLead(supabase, id);
+      return {
+        lead_reconciliation: found.reason ?? (found.lead_id ? "existing_lead" : "pending_qualification"),
+        contractor_lead_id: found.lead_id,
+        next_action: found.reason ? "human_review" : found.lead_id ? "check_commercial_email" : "qualify_commercial_email",
+      };
+    } catch {
+      errors++;
+      return { lead_reconciliation: "retryable_error", contractor_lead_id: null };
+    }
+  };
 
   for (let i = 0; i < rows.length; i++) {
     const raw = rows[i];
@@ -184,7 +202,7 @@ Deno.serve(async (req) => {
     }
     if (dupId) {
       await supabase.from("acquisition_manual_import_rows").insert({ ...rowBase, prospect_id: dupId, status: "duplicate", error: `duplicate_${dupBy}` });
-      results.push({ row: i + 1, status: "duplicate", duplicate_by: dupBy, prospect_id: dupId });
+      results.push({ row: i + 1, status: "duplicate", duplicate_by: dupBy, prospect_id: dupId, ...await reconcileLead(dupId) });
       continue;
     }
     const write = await supabase.from("verified_contractor_prospects").insert(prospectPayload).select("id,business_name,city,category,source,verification_status").single();
@@ -233,13 +251,13 @@ Deno.serve(async (req) => {
     }
 
     await supabase.from("acquisition_manual_import_rows").insert({ ...rowBase, prospect_id: write.data.id, status: rowStatus, normalized: prospectPayload });
-    results.push({ row: i + 1, status: rowStatus, prospect_id: write.data.id });
+    results.push({ row: i + 1, status: rowStatus, prospect_id: write.data.id, ...await reconcileLead(write.data.id) });
   }
 
   let sendResult: any = auto_send
     ? { ok: true, sent: 0, blocked: true, reason: "channel_validation_required_before_outreach" }
     : null;
-  if (auto_send && queued > 0) {
+  if (auto_send && queued > 0 && segment !== "laval_peintres") {
     const res = await fetch(`${url}/functions/v1/send-verified-batch`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },

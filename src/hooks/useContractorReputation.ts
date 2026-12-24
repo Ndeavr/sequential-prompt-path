@@ -47,10 +47,7 @@ export const useContractorReputation = (slug: string) =>
     queryKey: ["contractor-reputation", slug],
     queryFn: async (): Promise<ReputationSnapshot | null> => {
       const { data, error } = await supabase
-        .from("contractor_reputation_snapshots" as never)
-        .select("*")
-        .eq("slug", slug)
-        .maybeSingle();
+        .rpc("get_public_contractor_reputation" as never, { _slug: slug } as never);
       if (error) throw error;
       return (data ?? null) as unknown as ReputationSnapshot | null;
     },

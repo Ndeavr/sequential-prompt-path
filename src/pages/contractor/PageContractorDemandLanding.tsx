@@ -1,4 +1,5 @@
 /** Existing demand landing: no unverified demand, eligibility or payment claims. */
+import ActivationDailyPrice from "@/components/entrepreneur/ActivationDailyPrice";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +41,7 @@ export default function PageContractorDemandLanding() {
         </header>
         <ClaraConversationBox forcedAudience="contractor" contractorOpening={opening} heading="Discutez avec Clara" />
         <section className="space-y-4 border-t border-border pt-6">
+          <ActivationDailyPrice lang="fr" size="hero" />
           <h2 className="text-2xl font-semibold">Activation UNPRO — 350 $ CAD + taxes applicables</h2>
           <p>Un paiement unique pour votre profil et 12 mois de présence IA sur UNPRO. Aucune garantie de visibilité sur une IA externe ni de rendez-vous.</p>
           <p className="text-sm text-muted-foreground">Aucun rendez-vous inclus par défaut. Tout droit particulier doit être vérifié et précisé avant paiement. Votre licence RBQ, lorsque requise, sa validité et votre assurance doivent être vérifiées avant toute recommandation.</p>

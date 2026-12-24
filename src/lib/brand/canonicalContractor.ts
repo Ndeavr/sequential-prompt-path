@@ -11,6 +11,37 @@ export const CANONICAL_CONTRACTORS: Record<string, { name: string; short: string
   },
 };
 
+/** Owner-approved public copy only; never changes contractor identity or booking rules. */
+export function requestedContractorDisplay(contractor: {
+  slug?: string | null; business_name?: string | null; specialty?: string | null; phone?: string | null;
+}) {
+  const painting = contractor.slug === "la-boite-a-outils";
+  return {
+    name: painting ? "Peinture intérieure — Jean-Édouard Fanfan" : contractor.business_name,
+    specialty: contractor.slug === "isolation-solution-royal"
+      ? "Isolation d’entretoit — laine en fibre de verre soufflée" : contractor.specialty,
+    phone: painting ? "4388364629" : contractor.phone,
+    phoneDisplay: painting ? "438 836-4629" : contractor.phone,
+  };
+}
+
+/** Lien d'avis Google accepté seulement s'il pointe vers Google Maps (source vérifiable). */
+export function validatedGoogleMapsUrl(value: string | null | undefined): string | undefined {
+  if (!value?.startsWith("https://www.google.com/maps/")) return undefined;
+  try {
+    const url = new URL(value);
+    return url.origin === "https://www.google.com" && url.pathname.startsWith("/maps/")
+      && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function requestedContractorCopy(slug: string | null | undefined, text: string | null | undefined) {
+  return slug === "isolation-solution-royal"
+    ? text?.replace(/laine minérale/gi, "laine en fibre de verre soufflée") : text;
+}
+
 const BLOCKED_ALIASES = [
   "Isolation Royal",
   "Royal Isolation",

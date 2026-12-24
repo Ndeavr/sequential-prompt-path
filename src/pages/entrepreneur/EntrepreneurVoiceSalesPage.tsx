@@ -11,6 +11,8 @@ import { getAllPlans, type PlanTier } from "@/services/alexEntrepreneurGuidanceE
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
+import { buildActivation350Links } from "@/lib/activation350Links";
+import { STANDARD_ACTIVATION_COPY } from "@/lib/contractor/standardActivationCopy";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 
 export default function EntrepreneurVoiceSalesPage() {
@@ -122,10 +124,12 @@ export default function EntrepreneurVoiceSalesPage() {
             <Button
               className="w-full gap-2"
               size="lg"
-              onClick={() => navigate(`/checkout?plan=${selectedPlan || planRec?.plan || "pro"}`)}
+              onClick={() => navigate(selectedPlan ? `/checkout?plan=${selectedPlan}` : buildActivation350Links(new URLSearchParams()).activate)}
             >
               <CreditCard className="w-4 h-4" />
-              {lang === "fr" ? "Activer mon plan" : "Activate my plan"}
+              {selectedPlan
+                ? (lang === "fr" ? "Activer mon plan" : "Activate my plan")
+                : STANDARD_ACTIVATION_COPY[lang].cta}
               <ArrowRight className="w-4 h-4" />
             </Button>
           </motion.div>

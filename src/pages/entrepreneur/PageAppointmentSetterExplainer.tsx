@@ -5,6 +5,7 @@
  * email, payment, or booking API calls are made from this page.
  * Use the existing logo; Clara remains UNPRO's single AI assistant.
  */
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
@@ -435,6 +436,7 @@ export default function PageAppointmentSetterExplainer() {
               </Link>
             </div>
             <p className="mx-auto mt-6 max-w-2xl text-xs leading-relaxed text-slate-300">{t.ctaFoot}</p>
+            <ActivationDailyInline lang={t.ctaFoot.startsWith("Start") ? "en" : "fr"} className="mx-auto mt-2 max-w-2xl text-slate-200" />
           </section>
 
           <footer className="mt-12 text-center text-[11px] text-slate-500">

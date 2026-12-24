@@ -1,5 +1,8 @@
+import { watchDirectReceipts } from "./lib/directPaintingReceipt";
+import { captureSignatureLinkToken } from "./lib/signatureLink";
 import React from "react";
 import { createRoot } from "react-dom/client";
+import RenoBulles from "./pages/RenoBulles";
 import App from "./app/App";
 import "./index.css";
 import "./clara-composer.css";
@@ -14,8 +17,11 @@ import { installConsoleErrorCapture } from "./lib/visualStabilityLogger";
 import { startStaticHeadDedupe } from "./seo/dedupeStaticHead";
 import { initTheme } from "./lib/theme/themeStore";
 
+// Private appointment links: take the token out of the address before anything can record it.
+captureSignatureLinkToken();
 logBoot("APP_MOUNT");
 initTheme();
+watchDirectReceipts();
 void initObservability();
 installConsoleErrorCapture();
 startStaticHeadDedupe();
@@ -34,6 +40,6 @@ window.addEventListener("unhandledrejection", (e) => {
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {/^\/reno-bulles\/?$/.test(window.location.pathname) ? <RenoBulles /> : <App />}
   </React.StrictMode>
 );

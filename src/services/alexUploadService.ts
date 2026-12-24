@@ -134,7 +134,7 @@ async function uploadWithProgress(
 
 export async function uploadAlexFile(
   file: File,
-  options?: { onProgress?: (ratio: number) => void; signal?: AbortSignal; requireRecord?: boolean },
+  options?: { onProgress?: (ratio: number) => void; signal?: AbortSignal; requireRecord?: boolean; expectedUserId?: string },
 ): Promise<UploadResult> {
   const validation = validateFile(file);
   if (!validation.ok) return { ok: false, error: validation.error };
@@ -158,6 +158,17 @@ export async function uploadAlexFile(
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData?.session?.user?.id;
   const accessToken = sessionData?.session?.access_token;
+
+  // An authenticated document flow pins the owner before any bytes leave the
+  // browser, including when the reader switches accounts during file reading.
+  if (options?.expectedUserId && userId !== options.expectedUserId) {
+    URL.revokeObjectURL(localUrl);
+    return { ok: false, error: "Votre compte a changé. Connectez-vous puis sélectionnez de nouveau votre fichier." };
+  }
+  if (options?.signal?.aborted) {
+    URL.revokeObjectURL(localUrl);
+    return { ok: false, error: "Envoi interrompu." };
+  }
 
   if (!userId || !accessToken) {
     // Visiteur non connecté — le média reste visible dans sa conversation uniquement.
@@ -224,3 +235,4 @@ export async function uploadAlexFile(
     },
   };
 }
+

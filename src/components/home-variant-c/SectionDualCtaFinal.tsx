@@ -1,3 +1,4 @@
+import { ActivationDailyInline } from "@/components/entrepreneur/ActivationDailyPrice";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Home, Briefcase } from "lucide-react";
@@ -56,7 +57,8 @@ export default function SectionDualCtaFinal({ onTrackCta }: Props) {
           >
             Activer mon profil <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
-          <p className="text-xs text-white/60 mt-3">Activation rapide en 2 minutes</p>
+          <p className="text-xs text-white/80 mt-3">Activation rapide en 2 minutes</p>
+          <ActivationDailyInline lang="fr" className="mt-1 text-white" />
         </div>
       </div>
 

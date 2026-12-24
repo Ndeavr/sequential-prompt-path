@@ -43,6 +43,13 @@ import { AlexMemoryStore, createEmptyMemory } from "@/services/alexMemoryEngine"
 import { resolveRoute, type AlexRoute } from "@/services/alexRouteEngine";
 import { computeNextBestAction, inferServiceFromProblem } from "@/services/alexNeedResolver";
 import { enforcePolicy } from "@/services/alexResponsePolicyEngine";
+import {
+  advanceSoundproofingIntake,
+  isSoundproofingTopic,
+  NO_VERIFIED_SOUNDPROOFING_PRO,
+  startSoundproofingIntake,
+  type SoundproofingIntakeState,
+} from "@/lib/clara/soundproofingIntake";
 import { diagnoseSession, applyRepairs } from "@/services/alexSessionRepairEngine";
 // V6: Intelligence Core imports
 import { resolveContext, type ResolvedContext } from "@/services/alexContextResolver";
@@ -132,8 +139,8 @@ function detectAnalysisIntent(text: string): IntentMatch | null {
   if (lower.startsWith("inscription:")) {
     return {
       intent: "stripe_payment_inline",
-        response: "Merci! Votre profil est prêt. Procédons au paiement pour activer votre plan Pro.",
-        data: { planCode: "pro", planName: "Pro", price: CONTRACTOR_PLAN_PRICES.pro, interval: "monthly" },
+        response: "Merci! Votre profil est prêt. Voici l'activation de votre profil; le récapitulatif s'affiche avant tout paiement.",
+        data: {},
     };
   }
 
@@ -230,6 +237,14 @@ const CITIES = [
   "repentigny", "brossard", "saint-jérôme", "granby",
 ];
 
+const SOUNDPROOF_BLOCKED_CARDS = new Set<string>([
+  "entrepreneur",
+  "availability",
+  "booking_scheduler",
+  "booking_confirmed",
+  "contractor_picker",
+]);
+
 function detectCity(text: string): string | null {
   const lower = text.toLowerCase();
   return CITIES.find(c => lower.includes(c)) || null;
@@ -274,6 +289,9 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
   const [lastPhotoPrompt, setLastPhotoPrompt] = useState<PhotoPromptDecision | null>(null);
   const idRef = useRef(0);
   const welcomeSentRef = useRef(false);
+  // Parcours isolation SONORE : tant qu'il est actif, aucune carte
+  // d'entrepreneur, de créneaux ou de confirmation n'est affichée.
+  const soundproofRef = useRef<SoundproofingIntakeState | null>(null);
   const sessionIdRef = useRef(`session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   const memoryRef = useRef(new AlexMemoryStore({
     resolved_role: isAuthenticated ? "homeowner" : "unknown",
@@ -290,6 +308,11 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     cardData?: any,
   ) => {
     if (role === "alex" && isInternalContent(content)) return null;
+    if (role === "alex" && soundproofRef.current && cardType && SOUNDPROOF_BLOCKED_CARDS.has(cardType)) {
+      content = NO_VERIFIED_SOUNDPROOFING_PRO;
+      cardType = undefined;
+      cardData = undefined;
+    }
     if (role === "alex" && !content.trim() && !cardType) return null;
 
     // Apply response policy
@@ -405,7 +428,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
         const recommended = plans.find((p) => p.code === planCode) || plans.find((p) => p.code === "pro") || plans[0];
         emitSafe(
           "alex",
-          `Je recommande ${recommended?.name ?? "Pro"}. Vous gardez le momentum: fiche, score, visibilité et rendez-vous qualifiés. Voulez-vous activer maintenant?`,
+          "Le point de départ est l'activation de votre profil : 350 $ + taxes, paiement unique, 12 mois, sans rendez-vous inclus par défaut. Les forfaits de rendez-vous ci-dessous restent une option distincte. Voulez-vous activer votre profil maintenant?",
           "plan_comparison" as InlineCardType,
           { plans, recommendedCode: recommended?.code ?? planCode },
         );
@@ -416,14 +439,43 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
       if (stage === "plan_offer" || /activer|payer|checkout|commencer/i.test(text)) {
         const planCode = mem.get().recommended_plan || recommendPlanCodeForObjective(text);
         mem.update({ recommended_plan: planCode, plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
-        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {
-          planCode,
-          planName: planCode.charAt(0).toUpperCase() + planCode.slice(1),
-          price: contractorPlanPrice(planCode),
-          interval: "monthly",
-        });
+        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {});
         setIsThinking(false);
         return;
+      }
+    }
+
+    // ─── ISOLATION SONORE (bruit entre logements) ───
+    // Une question à la fois; distingue thermique vs sonore; aucun pro fictif.
+    {
+      const other = detectProblem(text);
+      if (soundproofRef.current && other && other.type !== "isolation" && !isSoundproofingTopic(text)) {
+        soundproofRef.current = null; // nouveau sujet : le fil habituel reprend
+      }
+      const active = soundproofRef.current;
+      if (!active && isSoundproofingTopic(text)) {
+        const turn = startSoundproofingIntake(text, mem.get().city);
+        soundproofRef.current = turn.state;
+        emitSafe("alex", turn.reply);
+        setIsThinking(false);
+        return;
+      }
+      if (active && active.step !== "done") {
+        const turn = advanceSoundproofingIntake(active, text, city);
+        soundproofRef.current = turn.state;
+        emitSafe("alex", turn.reply);
+        setIsThinking(false);
+        return;
+      }
+      if (active && active.step === "done") {
+        const turn = advanceSoundproofingIntake(active, text, city);
+        if (turn.exited) {
+          soundproofRef.current = null;
+          emitSafe("alex", turn.reply);
+          setIsThinking(false);
+          return;
+        }
+        // Sinon : le fil habituel répond, mais les cartes de pro restent bloquées.
       }
     }
 
@@ -662,9 +714,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     }
 
     if (intent === "contractor_payment_checkout") {
-      emitSafe("alex", "Procédons au paiement. Entrez vos informations de carte ci-dessous.", "stripe_payment_inline" as InlineCardType, {
-        planCode: "pro", planName: "Pro", price: CONTRACTOR_PLAN_PRICES.pro, interval: "monthly",
-      });
+      emitSafe("alex", "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, {});
       setIsThinking(false);
       return;
     }

@@ -68,8 +68,8 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ phone: identifier }),
         });
         const out = await res.json().catch(() => ({}));
-        if (!res.ok || out?.error) {
-          console.error("[auth-otp-dispatch] send-otp failed", res.status, out?.error);
+        if (!res.ok || out?.error || out?.fallback || out?.ok !== true) {
+          console.error("[auth-otp-dispatch] send-otp failed", res.status, out?.code ?? "unconfirmed");
           return ok({ ok: false, error: "sms_unavailable" });
         }
       } catch (e) {
