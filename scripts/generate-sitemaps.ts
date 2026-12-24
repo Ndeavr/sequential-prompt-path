@@ -206,6 +206,7 @@ async function buildPages() {
   const urls = PILLAR_ROUTES.map((r) =>
     urlNode(`${BASE_URL}${r.path}`, EDITORIAL_REVISIONS[r.path], r.changefreq, r.priority),
   );
+  for (const path of ["/trouver-courtier-immobilier-intelligence-artificielle","/en/find-real-estate-broker-quebec","/courtiers/trouver-futurs-vendeurs","/en/real-estate-brokers/find-future-sellers"]) urls.push(urlNode(BASE_URL + path, undefined, "monthly", "0.8"));
   writeSitemap("sitemap-pages.xml", urls);
   return urls.length;
 }
