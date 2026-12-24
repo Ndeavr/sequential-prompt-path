@@ -1,3 +1,4 @@
+import PartnerInbox from "./PartnerInbox";
 /**
  * UNPRO — CRM Operations Console (/admin/crm)
  * Live source: v_crm_prospects. Recovery: crm-recovery-action. No mock data.
@@ -96,6 +97,7 @@ export default function PageAdminCRM() {
 
   return (
     <AdminLayout>
+      <PartnerInbox />
       <div className="space-y-4 p-3 md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>

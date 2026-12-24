@@ -30,6 +30,7 @@ const RESOURCE_LINKS: FooterLink[] = [
   { label: "Prévisions · Climat et températures", to: "/previsions" },
   { label: "Journal", to: "/journal" },
   { label: "FAQ", to: "/faq" },
+  { label: "Partenariats stratégiques", to: "/partenariats-strategiques" },
   { label: "Partenariats fournisseurs", to: "/fournisseurs" },
 ];
 
@@ -38,6 +39,7 @@ const TRUST_LINKS: FooterLink[] = [
 ];
 
 function Column({ title, items }: { title: string; items: FooterLink[] }) {
+  const { lang } = useLanguage();
   return (
     <div>
       <h3 className="text-[11px] uppercase tracking-[0.22em] font-semibold text-foreground/70 mb-5">
@@ -47,10 +49,10 @@ function Column({ title, items }: { title: string; items: FooterLink[] }) {
         {items.map((it) => (
           <li key={it.to + it.label}>
             <Link
-              to={it.to}
+              to={lang === "en" && it.to === "/partenariats-strategiques" ? "/strategic-partnerships" : it.to}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors leading-snug"
             >
-              {it.label}
+              {lang === "en" && it.to === "/partenariats-strategiques" ? "Strategic partnerships" : it.label}
             </Link>
           </li>
         ))}
