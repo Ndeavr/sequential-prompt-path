@@ -1,3 +1,4 @@
+import { PassportPhotos } from "@/components/contractor/SitePhotos";
 /**
  * UNPRO — Passeport Maison Dashboard Page (V2)
  * Full Home Passport Engine with 6 modules:
@@ -300,6 +301,7 @@ export default function PropertyPassportPage() {
         )}
 
         {/* À prévoir pour votre maison */}
+        {isOwner && id && <PassportPhotos home={id} />}
         <UpcomingMaintenanceCard propertyId={id!} />
 
         {/* Passport Modules — Tabbed */}
