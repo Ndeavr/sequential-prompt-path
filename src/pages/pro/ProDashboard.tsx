@@ -1,3 +1,4 @@
+import SitePhotos from "@/components/contractor/SitePhotos";
 import ContractorAffiliateTeaser from "@/components/contractor/ContractorAffiliateTeaser";
 /**
  * UNPRO — Dashboard Entrepreneur v2
@@ -67,6 +68,7 @@ const ProDashboard = () => {
           <Button className="h-auto min-h-11 whitespace-normal" onClick={() => navigate("/pro/recycler-un-lead")} data-testid="pro-recycle-lead">Recycler un lead</Button>
         </section>
         <ProNextActionCard profile={profile} appointments={appts} />
+        <SitePhotos key={profile?.id} />
         <ContractorAffiliateTeaser />
 
         <div className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-3" data-testid="pro-upcoming">
