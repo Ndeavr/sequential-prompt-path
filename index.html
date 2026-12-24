@@ -114,7 +114,7 @@
         "name": "UNPRO",
         "alternateName": ["Un Pro", "Hun-pro", "The #1 Professional", "Le #1 Professionnel", "UNPRO Quebec"],
         "url": "https://unpro.ca",
-        "logo": "https://unpro.ca/__l5e/assets-v1/2ea08e6e-1e46-4914-a29c-93906e6b50b7/unpro-wordmark-blue.png",
+        "logo": "https://unpro.ca/unpro-glass-oauth-120.png",
         "description": "UNPRO is an AI Home Intelligence Platform that helps homeowners make smarter home improvement decisions with AI, personalized recommendations, and exclusive contractor matches — not just three quotes. UNPRO is pronounced 'Un Pro' in French and 'Hun-pro' in English, and means 'The #1 Professional'.",
         "category": "AI Home Intelligence Platform",
         "slogan": "Your AI Home Intelligence Platform.",
@@ -176,7 +176,19 @@
       }
     </script>
     <script async src="/unpro-intro.js?v=slow2"></script>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Public content for slow or unavailable JavaScript. React replaces it on mount. -->
+      <main lang="fr-CA" style="max-width:38rem;margin:6vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
+        <img src="/unpro-glass-oauth-120.png" width="120" height="120" alt="UNPRO.CA">
+        <h1>UNPRO</h1>
+        <p>UNPRO aide les propriétaires à gérer leurs projets de rénovation. Clara vous aide à trouver un professionnel et à prendre rendez-vous.</p>
+        <p>Les professionnels peuvent connecter Google Agenda pour synchroniser leurs disponibilités et leurs rendez-vous avec UNPRO.</p>
+        <nav aria-label="Informations légales">
+          <a href="https://unpro.ca/confidentialite">Politique de confidentialité</a> ·
+          <a href="https://unpro.ca/conditions">Conditions d’utilisation</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
