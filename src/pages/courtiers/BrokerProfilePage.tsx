@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Broker Profile Edit Page
  */
@@ -92,7 +93,7 @@ export default function BrokerProfilePage() {
           <CardContent className="p-6 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div><Label>Agence</Label><Input value={form.agency_name} onChange={e => setForm(p => ({ ...p, agency_name: e.target.value }))} /></div>
-              <div><Label>Ville</Label><Input value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} /></div>
+              <div><Label>Ville</Label><SuggestedInput kind="city" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} /></div>
             </div>
             <div><Label>Licence OACIQ</Label><Input value={form.license_number} onChange={e => setForm(p => ({ ...p, license_number: e.target.value }))} /></div>
             <div className="grid grid-cols-2 gap-3">

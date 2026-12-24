@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState, useEffect } from "react";
 import AdminLayout from "@/layouts/AdminLayout";
 import { useAutonomousAcquisition } from "@/hooks/useAutonomousAcquisition";
@@ -188,7 +189,7 @@ const PageAgentAcquisitionMonitoring = () => {
                 placeholder="Domaine (ex: site.ca)"
                 className="text-sm"
               />
-              <Input
+              <SuggestedInput kind="city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="Ville"

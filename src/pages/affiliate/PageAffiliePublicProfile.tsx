@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageAffiliePublicProfile — Page publique perso d'un affilié.
  * Route: /a/:slug (et fallback pour anciens slugs directs).
@@ -357,7 +358,7 @@ function RecommendForm({
       </div>
       <div>
         <Label htmlFor="city">Ville</Label>
-        <Input
+        <SuggestedInput kind="city"
           id="city"
           className="mt-1.5"
           value={city}

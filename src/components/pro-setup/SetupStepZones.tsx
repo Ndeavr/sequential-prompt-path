@@ -1,10 +1,10 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Setup Step 3: Service areas / zones
  */
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowRight, MapPin, Plus, X } from "lucide-react";
 import { motion } from "framer-motion";
@@ -50,8 +50,8 @@ export default function SetupStepZones({ contractorId, onNext, onBack }: Props) 
     setZones(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
   };
 
-  const addCustom = () => {
-    const trimmed = custom.trim();
+  const addCustom = (value = custom) => {
+    const trimmed = value.trim();
     if (trimmed && !zones.includes(trimmed)) {
       setZones(prev => [...prev, trimmed]);
       setCustom("");
@@ -140,14 +140,14 @@ export default function SetupStepZones({ contractorId, onNext, onBack }: Props) 
         </div>
 
         <div className="flex gap-2">
-          <Input
+          <SuggestedInput onPick={addCustom} kind="city"
             value={custom}
             onChange={e => setCustom(e.target.value)}
             onKeyDown={e => e.key === "Enter" && addCustom()}
             placeholder="Autre ville…"
             className="bg-background/50 flex-1"
           />
-          <Button variant="outline" size="sm" onClick={addCustom} disabled={!custom.trim()}>
+          <Button variant="outline" size="sm" onClick={() => addCustom()} disabled={!custom.trim()}>
             <Plus className="h-4 w-4" />
           </Button>
         </div>

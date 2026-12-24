@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Manual address fields (no Google lookup).
  * Street, unit, city, postal code, province typed by the user.
@@ -71,7 +72,7 @@ export default function ManualAddressFields({ value, onChange, label = "Adresse"
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_5rem] gap-3">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-city`} className="text-sm text-muted-foreground">{t("Ville", "City")}</Label>
-          <Input id={`${id}-city`} value={parts.city} onChange={update("city")} autoComplete="address-level2"
+          <SuggestedInput kind="city" id={`${id}-city`} value={parts.city} onChange={update("city")} autoComplete="address-level2"
             placeholder="Montréal" required={required} className={field} />
         </div>
         <div className="space-y-1.5">
@@ -82,7 +83,7 @@ export default function ManualAddressFields({ value, onChange, label = "Adresse"
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-prov`} className="text-sm text-muted-foreground">Province</Label>
-          <Input id={`${id}-prov`} value={parts.province} onChange={update("province")} autoComplete="address-level1"
+          <SuggestedInput kind="province" id={`${id}-prov`} value={parts.province} onChange={update("province")} autoComplete="address-level1"
             maxLength={2} className={field} />
         </div>
       </div>

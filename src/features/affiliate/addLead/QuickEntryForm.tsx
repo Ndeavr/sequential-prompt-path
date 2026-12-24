@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * QuickEntryForm — minimal manual entry.
  */
@@ -78,11 +79,11 @@ export function QuickEntryForm({ initial, onSubmit, submitting }: Props) {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label>Ville</Label>
-          <Input value={draft.city ?? ""} onChange={(e) => set("city", e.target.value)} />
+          <SuggestedInput kind="city" value={draft.city ?? ""} onChange={(e) => set("city", e.target.value)} />
         </div>
         <div>
           <Label>Catégorie</Label>
-          <Input value={draft.category_primary ?? ""} onChange={(e) => set("category_primary", e.target.value)} placeholder="Toiture, plomberie…" />
+          <SuggestedInput kind="trade" value={draft.category_primary ?? ""} onChange={(e) => set("category_primary", e.target.value)} placeholder="Toiture, plomberie…" />
         </div>
       </div>
 

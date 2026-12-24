@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,11 +78,11 @@ export default function PageShareImageGenerate() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label>Ville</Label>
-                  <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Laval" />
+                  <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Laval" />
                 </div>
                 <div className="space-y-2">
                   <Label>Service</Label>
-                  <Input value={service} onChange={(e) => setService(e.target.value)} placeholder="Toiture" />
+                  <SuggestedInput kind="trade" value={service} onChange={(e) => setService(e.target.value)} placeholder="Toiture" />
                 </div>
               </div>
 

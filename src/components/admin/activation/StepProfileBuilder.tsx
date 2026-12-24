@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Step 3 — Profile Construction + Live Preview
  */
@@ -150,7 +151,7 @@ export default function StepProfileBuilder({ state, updateState, addEvent }: Pro
                 </div>
                 <div>
                   <Label>Spécialité</Label>
-                  <Input value={form.specialty} onChange={e => setForm(p => ({ ...p, specialty: e.target.value }))} placeholder="Plomberie, Électricité..." />
+                  <SuggestedInput kind="trade" value={form.specialty} onChange={e => setForm(p => ({ ...p, specialty: e.target.value }))} placeholder="Plomberie, Électricité..." />
                 </div>
                 <div>
                   <Label>Courriel *</Label>
@@ -176,11 +177,11 @@ export default function StepProfileBuilder({ state, updateState, addEvent }: Pro
                 </div>
                 <div>
                   <Label>Ville *</Label>
-                  <Input value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} />
+                  <SuggestedInput kind="city" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} />
                 </div>
                 <div>
                   <Label>Province</Label>
-                  <Input value={form.province} onChange={e => setForm(p => ({ ...p, province: e.target.value }))} />
+                  <SuggestedInput kind="province" value={form.province} onChange={e => setForm(p => ({ ...p, province: e.target.value }))} />
                 </div>
                 <div>
                   <Label>Code postal</Label>

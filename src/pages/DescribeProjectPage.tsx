@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Describe Project Flow (Homeowner Onboarding)
  */
@@ -169,7 +170,7 @@ export default function DescribeProjectPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label className="text-meta font-semibold">Ville</Label>
-                    <Input placeholder="Montréal" value={form.city} onChange={(e) => update("city", e.target.value)} className="rounded-xl" />
+                    <SuggestedInput kind="city" placeholder="Montréal" value={form.city} onChange={(e) => update("city", e.target.value)} className="rounded-xl" />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-meta font-semibold">Code postal</Label>

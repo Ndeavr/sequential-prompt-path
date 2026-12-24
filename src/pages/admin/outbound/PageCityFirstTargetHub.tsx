@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import AdminLayout from "@/layouts/AdminLayout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +10,6 @@ import { MapPin, Rocket, ChevronRight, Plus, Zap, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
 
 const stageLabels: Record<string, { label: string; cls: string }> = {
   draft: { label: "Brouillon", cls: "bg-muted text-muted-foreground" },
@@ -89,7 +89,7 @@ export default function PageCityFirstTargetHub() {
           <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="h-4 w-4" /> Ajouter une ville cible</CardTitle></CardHeader>
           <CardContent>
             <div className="flex gap-2">
-              <Input placeholder="Ex: Longueuil" value={newCity} onChange={(e) => setNewCity(e.target.value)} className="flex-1" />
+              <SuggestedInput kind="city" placeholder="Ex: Longueuil" value={newCity} onChange={(e) => setNewCity(e.target.value)} className="flex-1" />
               <Button onClick={() => newCity.trim() && addCity.mutate(newCity.trim())} disabled={!newCity.trim() || addCity.isPending}>
                 <Rocket className="h-4 w-4 mr-1" /> Ajouter
               </Button>

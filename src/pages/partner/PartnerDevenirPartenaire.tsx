@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -138,7 +138,7 @@ export default function PartnerDevenirPartenaire() {
               <Field label="Nom *" v={form.last_name} on={(v)=>update("last_name",v)} />
               <Field label="Courriel *" v={form.email} on={(v)=>update("email",v)} type="email" />
               <Field label="Téléphone *" v={form.phone} on={(v)=>update("phone",v)} />
-              <Field label="Ville *" v={form.city} on={(v)=>update("city",v)} />
+              <Field kind="city" label="Ville *" v={form.city} on={(v)=>update("city",v)} />
               <Field label="Entreprise" v={form.company} on={(v)=>update("company",v)} />
               <Field label="Expérience de vente" v={form.sales_experience} on={(v)=>update("sales_experience",v)} />
               <Field label="Taille de votre réseau" v={form.network_size} on={(v)=>update("network_size",v)} />
@@ -186,11 +186,11 @@ export default function PartnerDevenirPartenaire() {
   );
 }
 
-function Field({ label, v, on, type = "text" }: { label: string; v: string; on: (v: string)=>void; type?: string }) {
+function Field({ kind, label, v, on, type = "text" }: { kind?: "city" | "trade"; label: string; v: string; on: (v: string)=>void; type?: string }) {
   return (
     <div className="space-y-1.5">
       <Label className="text-white/70 text-xs">{label}</Label>
-      <Input value={v} onChange={e=>on(e.target.value)} type={type}
+      <SuggestedInput kind={kind} value={v} onChange={e=>on(e.target.value)} type={type}
         className="bg-white/5 border-white/10 text-white" />
     </div>
   );

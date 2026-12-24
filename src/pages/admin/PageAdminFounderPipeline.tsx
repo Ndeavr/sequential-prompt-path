@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageAdminFounderPipeline — /admin/founder-pipeline
  *
@@ -387,7 +388,7 @@ export default function PageAdminFounderPipeline() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
-        <input
+        <SuggestedInput kind="city" bare
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
           placeholder="Filtrer par ville"

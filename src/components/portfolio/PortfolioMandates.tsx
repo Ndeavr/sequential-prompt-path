@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Étape facultative « Mandats recherchés » — séparée du projet déjà soumis.
  * Réutilise le profil de matching canonique (edge `matching-profile`,
@@ -35,13 +36,13 @@ function ChipList({ values, onRemove, label }: { values: string[]; onRemove: (v:
   );
 }
 
-function AddChip({ placeholder, onAdd, addLabel }: { placeholder: string; onAdd: (v: string) => void; addLabel: string }) {
+function AddChip({ placeholder, onAdd, addLabel, kind }: { kind: "city" | "trade"; placeholder: string; onAdd: (v: string) => void; addLabel: string }) {
   const [v, setV] = useState("");
-  const add = () => { const s = v.trim(); if (s.length >= 2 && s.length <= 80) { onAdd(s); setV(""); } };
+  const add = (value = v) => { const s = value.trim(); if (s.length >= 2 && s.length <= 80) { onAdd(s); setV(""); } };
   return (
     <div className="mt-2 flex gap-2">
-      <Input value={v} maxLength={80} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={placeholder} className="min-h-11" aria-label={placeholder} />
-      <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={add} aria-label={addLabel}><Plus className="h-4 w-4" /></Button>
+      <SuggestedInput onPick={add} kind={kind} value={v} maxLength={80} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={placeholder} className="min-h-11" aria-label={placeholder} />
+      <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={() => add()} aria-label={addLabel}><Plus className="h-4 w-4" /></Button>
     </div>
   );
 }
@@ -109,13 +110,13 @@ export default function PortfolioMandates({ fr, serviceName, city, specialty, co
           <fieldset>
             <legend className="text-sm font-semibold text-foreground">{L("Types de projets voulus", "Project types wanted")}</legend>
             <ChipList values={m.services_wanted} onRemove={(v) => toggle("services_wanted", v, false)} label={L("Types choisis", "Selected types")} />
-            <AddChip placeholder={L("Ajouter un type de projet", "Add a project type")} addLabel={L("Ajouter", "Add")} onAdd={(v) => toggle("services_wanted", v, true)} />
+            <AddChip kind="trade" placeholder={L("Ajouter un type de projet", "Add a project type")} addLabel={L("Ajouter", "Add")} onAdd={(v) => toggle("services_wanted", v, true)} />
           </fieldset>
 
           <fieldset>
             <legend className="text-sm font-semibold text-foreground">{L("Territoires desservis", "Areas served")}</legend>
             <ChipList values={m.territories} onRemove={(v) => toggle("territories", v, false)} label={L("Territoires choisis", "Selected areas")} />
-            <AddChip placeholder={L("Ajouter une ville ou une région", "Add a city or region")} addLabel={L("Ajouter", "Add")} onAdd={(v) => toggle("territories", v, true)} />
+            <AddChip kind="city" placeholder={L("Ajouter une ville ou une région", "Add a city or region")} addLabel={L("Ajouter", "Add")} onAdd={(v) => toggle("territories", v, true)} />
           </fieldset>
 
           <fieldset>

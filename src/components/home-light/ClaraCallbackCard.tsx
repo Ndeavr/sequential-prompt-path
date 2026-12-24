@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,7 +85,7 @@ export default function ClaraCallbackCard({ lang, describe, onSaved }: Props) {
       <div><Label htmlFor="clara-callback-phone">{t("Téléphone", "Phone")}</Label>
         <Input id="clara-callback-phone" className="h-12 text-base" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
       <div><Label htmlFor="clara-callback-city">{t("Ville", "City")}</Label>
-        <Input id="clara-callback-city" className="h-12 text-base" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} /></div>
+        <SuggestedInput kind="city" id="clara-callback-city" className="h-12 text-base" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} /></div>
       <div className="home-clara-callback-consent">
         <input id="clara-callback-consent" type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <Label htmlFor="clara-callback-consent" className="font-normal leading-snug">

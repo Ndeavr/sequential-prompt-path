@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO Condos — Onboarding Flow
  * Multi-step building registration
@@ -195,7 +196,7 @@ const CondoOnboardingPage = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Label className="text-sm font-medium">Ville *</Label>
-                      <Input value={form.city} onChange={e => update("city", e.target.value)} placeholder="Montréal" className="rounded-xl mt-1" />
+                      <SuggestedInput kind="city" value={form.city} onChange={e => update("city", e.target.value)} placeholder="Montréal" className="rounded-xl mt-1" />
                     </div>
                     <div>
                       <Label className="text-sm font-medium">Code postal</Label>

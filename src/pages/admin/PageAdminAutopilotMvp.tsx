@@ -1,9 +1,9 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -216,7 +216,7 @@ export default function PageAdminAutopilotMvp() {
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <Input
+                  <SuggestedInput kind="city"
                     placeholder="Ajouter une ville…"
                     value={newCity}
                     onChange={(e) => setNewCity(e.target.value)}

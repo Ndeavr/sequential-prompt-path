@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { forwardRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -112,7 +113,7 @@ const FormApplicationCloser = forwardRef<HTMLDivElement>((_, ref) => {
 
           <div>
             <Label>Ville *</Label>
-            <Input {...register("city")} placeholder="Montréal, Québec..." />
+            <SuggestedInput kind="city" {...register("city")} placeholder="Montréal, Québec..." />
             {errors.city && <p className="text-xs text-destructive mt-1">{errors.city.message}</p>}
           </div>
 

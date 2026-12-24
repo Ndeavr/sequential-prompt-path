@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthSession } from '@/stores/authSessionStore';
@@ -77,7 +78,7 @@ export default function RenoBullesProfile() {
    {!valid ? <p role="alert">Retour à Réno-Bulles</p> : loading || !session ? <p role="status">Connexion…</p> : !window.opener ? <a className="block underline" href={shareOrigin===window.location.origin?'/reno-bulles':RENO_URL}>Retour à Réno-Bulles</a> : !adding && (!entering || status.includes('indisponible')) ? <button type="button" onClick={()=>shareProfile()} disabled={busy} className="w-full rounded-xl p-4 font-semibold" style={{background:'#efb781',color:'#17191b'}}>{busy?'Connexion…':entering?'Réessayer':'Se connecter'}</button> : null}
    {valid && session && adding && <form onSubmit={saveAddress} className="space-y-4">
     <label className="block">Adresse<input required minLength={4} maxLength={300} autoComplete="street-address" value={address} onChange={e=>{setAddress(e.target.value);savedProperty.current=null;}} className="block w-full rounded-xl p-3 text-black" /></label>
-    <label className="block">Ville<input required minLength={2} maxLength={100} autoComplete="address-level2" value={city} onChange={e=>{setCity(e.target.value);savedProperty.current=null;}} className="block w-full rounded-xl p-3 text-black" /></label>
+    <label className="block">Ville<SuggestedInput kind="city" bare required minLength={2} maxLength={100} autoComplete="address-level2" value={city} onChange={e=>{setCity(e.target.value);savedProperty.current=null;}} className="block w-full rounded-xl p-3 text-black" /></label>
     <button disabled={busy||createProperty.isPending} className="w-full rounded-xl p-4 font-semibold" style={{background:'#efb781',color:'#17191b'}}>Enregistrer</button>
    </form>}
    <p role="status">{status}</p>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Draft {
@@ -118,8 +118,8 @@ export default function PageInvitationEdit() {
           </div>
           <Field label="Site web" value={draft.website} onChange={v => update("website", v)} placeholder="https://" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Catégorie" value={draft.category} onChange={v => update("category", v)} />
-            <Field label="Ville principale" value={draft.city} onChange={v => update("city", v)} />
+            <Field kind="trade" label="Catégorie" value={draft.category} onChange={v => update("category", v)} />
+            <Field kind="city" label="Ville principale" value={draft.city} onChange={v => update("city", v)} />
           </div>
         </div>
 
@@ -135,11 +135,11 @@ export default function PageInvitationEdit() {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function Field({ kind, label, value, onChange, placeholder }: { kind?: "city" | "trade"; label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <label className="block">
       <span className="text-[11px] uppercase tracking-widest text-white/50">{label}</span>
-      <Input
+      <SuggestedInput kind={kind}
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}

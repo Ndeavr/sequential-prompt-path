@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Parcours post-1 $ : Alex pose UNE question à la fois.
  *
@@ -374,11 +375,14 @@ export default function PageActivationGoals() {
                     </div>
                   )}
                   <div className="flex gap-2">
-                    <Input
+                    <SuggestedInput
+                      key={question.key}
+                      kind={question.kind === "list" ? (question.key === "territories" ? "city" : "trade") : undefined}
+                      many={question.kind === "list"}
                       value={draft}
                       inputMode={question.kind === "number" ? "numeric" : "text"}
                       onChange={(e) => setDraft(e.target.value)}
-                      placeholder={question.kind === "list" ? "Laval, Terrebonne" : question.suffix ?? ""}
+                      placeholder={question.kind === "list" ? (question.key === "territories" ? "Laval, Terrebonne" : "Ex. Peinture, toiture") : question.suffix ?? ""}
                       className="h-12 rounded-xl"
                     />
                     <Button

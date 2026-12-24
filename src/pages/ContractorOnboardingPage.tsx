@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Contractor Onboarding (5-step conversion-optimized wizard)
  */
@@ -5,7 +6,6 @@ import { useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -221,7 +221,7 @@ export default function ContractorOnboardingPage() {
                 {!form.city ? (
                   <div className="space-y-2">
                     <Label className="text-xs font-semibold">Ville *</Label>
-                    <Input placeholder="Montréal" value={form.city} onChange={(e) => update("city", e.target.value)} className="rounded-xl h-12" />
+                    <SuggestedInput kind="city" placeholder="Montréal" value={form.city} onChange={(e) => update("city", e.target.value)} className="rounded-xl h-12" />
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 rounded-xl bg-muted/50 px-4 py-3">
@@ -285,7 +285,7 @@ export default function ContractorOnboardingPage() {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold">Ville *</Label>
-                  <Input placeholder="Laval" value={form.territoryCity} onChange={(e) => update("territoryCity", e.target.value)} className="rounded-xl h-12" />
+                  <SuggestedInput kind="city" placeholder="Laval" value={form.territoryCity} onChange={(e) => update("territoryCity", e.target.value)} className="rounded-xl h-12" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold">Rayon de service</Label>

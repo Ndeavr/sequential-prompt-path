@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * ModalAddressCaptureInline — Address capture modal that appears within
  * the chat flow when an address is needed for booking.
@@ -53,7 +54,7 @@ export default function ModalAddressCaptureInline({ onSubmit, onDismiss, prefill
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label className="text-xs text-muted-foreground">Ville</Label>
-            <Input
+            <SuggestedInput kind="city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Montréal"

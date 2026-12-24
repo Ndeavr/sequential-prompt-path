@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageAdminProspectSMS — Admin cockpit to create prospect pages and send personalized SMS.
  * URL: /admin/prospect-sms
@@ -205,11 +206,11 @@ export default function PageAdminProspectSMS() {
             </div>
             <div>
               <Label>Ville</Label>
-              <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Terrebonne" />
+              <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Terrebonne" />
             </div>
             <div>
               <Label>Service</Label>
-              <Input value={service} onChange={(e) => setService(e.target.value)} placeholder="isolation entretoit" />
+              <SuggestedInput kind="trade" value={service} onChange={(e) => setService(e.target.value)} placeholder="isolation entretoit" />
             </div>
             <div>
               <Label>Téléphone (E.164)</Label>

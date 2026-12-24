@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Admin Pricing Intelligence
  * Route: /admin/pricing-intelligence
@@ -161,13 +162,13 @@ export default function PageAdminPricingIntelligence() {
               </option>
             ))}
           </select>
-          <input
+          <SuggestedInput kind="city" bare
             placeholder="Ville"
             value={filterCity}
             onChange={(e) => setFilterCity(e.target.value)}
             className="bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm"
           />
-          <input
+          <SuggestedInput kind="trade" bare
             placeholder="Métier"
             value={filterTrade}
             onChange={(e) => setFilterTrade(e.target.value)}

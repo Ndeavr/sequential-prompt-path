@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRunFunnelTest, type TestRunResult } from "@/hooks/useFunnelDebug";
@@ -49,7 +50,7 @@ export default function TestFunnelModal({ onClose }: { onClose: () => void }) {
           </label>
           <label className="text-xs">
             Ville
-            <input value={city} onChange={(e) => setCity(e.target.value)}
+            <SuggestedInput kind="city" bare value={city} onChange={(e) => setCity(e.target.value)}
               className="mt-1 w-full rounded-lg border border-border/40 bg-background px-3 py-2 text-sm" />
           </label>
         </div>

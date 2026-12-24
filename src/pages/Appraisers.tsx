@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -357,7 +358,7 @@ export default function Appraisers() {
                   </label>
                   <label>
                     {t("Ville de la propriété", "Property city")}
-                    <input
+                    <SuggestedInput kind="city" bare
                       name="city"
                       required
                       maxLength={80}

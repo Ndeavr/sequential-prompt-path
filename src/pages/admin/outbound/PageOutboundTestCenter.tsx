@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import AdminLayout from "@/layouts/AdminLayout";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -211,11 +212,11 @@ export default function PageOutboundTestCenter() {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label className="text-xs">Ville</Label>
-                <Input value={city} onChange={(e) => setCity(e.target.value)} className="h-9" />
+                <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} className="h-9" />
               </div>
               <div>
                 <Label className="text-xs">Métier</Label>
-                <Input value={trade} onChange={(e) => setTrade(e.target.value)} className="h-9" />
+                <SuggestedInput kind="trade" value={trade} onChange={(e) => setTrade(e.target.value)} className="h-9" />
               </div>
             </div>
           </CardContent>

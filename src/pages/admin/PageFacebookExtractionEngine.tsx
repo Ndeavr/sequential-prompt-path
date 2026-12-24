@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -167,8 +168,8 @@ export default function PageFacebookExtractionEngine() {
 
               <TabsContent value="meta" className="grid sm:grid-cols-2 gap-3 pt-4">
                 <div><Label>Nom de campagne (vide = campagne active)</Label><Input value={campaignName} onChange={(e) => setCampaignName(e.target.value)} placeholder="Toiture Montréal Mai 2026" /></div>
-                <div><Label>Ville</Label><Input value={city} onChange={(e) => setCity(e.target.value)} /></div>
-                <div><Label>Catégorie / métier</Label><Input value={trade} onChange={(e) => setTrade(e.target.value)} /></div>
+                <div><Label>Ville</Label><SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} /></div>
+                <div><Label>Catégorie / métier</Label><SuggestedInput kind="trade" value={trade} onChange={(e) => setTrade(e.target.value)} /></div>
                 <div><Label>URL du post Facebook</Label><Input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} /></div>
                 <div className="sm:col-span-2"><Label>Notes</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
               </TabsContent>

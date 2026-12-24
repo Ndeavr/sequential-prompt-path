@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO AI Trust — Cinematic 9-step audit funnel.
  * Mobile-first. Each step shows value within seconds, no SEO/leads vocabulary.
@@ -194,7 +195,7 @@ export default function AiTrustAuditFunnel() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="text-xs">Ville principale</Label>
-                    <Input
+                    <SuggestedInput kind="city"
                       value={input.city ?? ""}
                       onChange={(e) => patchInput({ city: e.target.value })}
                       placeholder="Montréal"
@@ -203,7 +204,7 @@ export default function AiTrustAuditFunnel() {
                   </div>
                   <div>
                     <Label className="text-xs">Spécialité ciblée</Label>
-                    <Input
+                    <SuggestedInput kind="trade"
                       value={input.specialty ?? ""}
                       onChange={(e) => patchInput({ specialty: e.target.value })}
                       placeholder="Plomberie"

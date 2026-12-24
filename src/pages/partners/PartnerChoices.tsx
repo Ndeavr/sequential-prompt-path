@@ -1,66 +1,6 @@
 import { useState } from "react";
 
-const floridaCities = [
-  "Hallandale Beach",
-  "Hollywood",
-  "Fort Lauderdale",
-  "Pompano Beach",
-  "Miami",
-  "Miami Beach",
-  "Sunny Isles Beach",
-  "Aventura",
-  "Dania Beach",
-  "Boca Raton",
-  "Deerfield Beach",
-  "Delray Beach",
-  "Boynton Beach",
-  "West Palm Beach",
-  "Lake Worth Beach",
-  "Lauderdale-by-the-Sea",
-  "Lauderhill",
-  "North Miami",
-  "North Miami Beach",
-  "Pembroke Pines",
-  "Miramar",
-  "Davie",
-  "Plantation",
-  "Coral Springs",
-  "Margate",
-  "Tamarac",
-  "Coconut Creek",
-  "Oakland Park",
-  "Sunrise",
-  "Weston",
-  "Hialeah",
-  "Doral",
-  "Coral Gables",
-  "Homestead",
-  "Jupiter",
-  "Port St. Lucie",
-  "Fort Myers",
-  "Naples",
-  "Cape Coral",
-  "Bonita Springs",
-  "Orlando",
-  "Kissimmee",
-  "Tampa",
-  "Clearwater",
-  "St. Petersburg",
-  "Sarasota",
-  "Jacksonville",
-  "Daytona Beach",
-  "Melbourne",
-  "Key West",
-];
-const norm = (s: string) =>
-  s
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f.]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .replace(/^ft /, "fort ");
-
+import { floridaCities, normalizeChoice as norm } from "@/lib/expectedChoices";
 export function usePartnerChoices(
   step: number,
   florida: boolean,
@@ -182,7 +122,7 @@ export function usePartnerChoices(
         }
         className="w-full rounded-xl bg-white p-3 text-base text-slate-950"
         onChange={(e) => {
-          setInput(e.target.value.replaceAll("•", " "));
+          setInput(e.target.value.replace(/•/g, " "));
           highlight(0);
           warn(false);
         }}

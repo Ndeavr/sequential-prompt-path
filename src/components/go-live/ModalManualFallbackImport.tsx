@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -54,7 +55,7 @@ export default function ModalManualFallbackImport({ open, onClose, onSubmit }: P
           </div>
           <div>
             <Label className="text-sm font-medium text-muted-foreground">Ville</Label>
-            <Input value={city} onChange={(e) => setCity(e.target.value)} onBlur={() => setCity(cleanTextField(city))} placeholder="Ex: Montréal" className="h-10 mt-1" />
+            <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} onBlur={() => setCity(cleanTextField(city))} placeholder="Ex: Montréal" className="h-10 mt-1" />
           </div>
           <div>
             <Label className="text-sm font-medium text-muted-foreground">Téléphone</Label>

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Signature Plan with Supabase-connected request form
  */
@@ -150,9 +151,9 @@ export default function SignaturePlan() {
                         <Input placeholder="Nom contact *" required className="rounded-xl" value={form.contact_name} onChange={(e) => updateField("contact_name", e.target.value)} />
                         <Input type="email" placeholder="Email *" required className="rounded-xl" value={form.email} onChange={(e) => updateField("email", e.target.value)} onBlur={() => updateField("email", formatEmail(form.email))} />
                         <PhoneInput placeholder="Téléphone" className="rounded-xl" value={form.phone} onChange={(v) => updateField("phone", v)} />
-                        <Input placeholder="Ville principale *" required className="rounded-xl" value={form.city} onChange={(e) => updateField("city", e.target.value)} onBlur={() => updateField("city", cleanTextField(form.city))} />
+                        <SuggestedInput kind="city" placeholder="Ville principale *" required className="rounded-xl" value={form.city} onChange={(e) => updateField("city", e.target.value)} onBlur={() => updateField("city", cleanTextField(form.city))} />
                         <Input placeholder="Catégorie principale *" required className="rounded-xl" value={form.category} onChange={(e) => updateField("category", e.target.value)} onBlur={() => updateField("category", cleanTextField(form.category))} />
-                        <Input placeholder="Spécialité" className="rounded-xl" value={form.specialty} onChange={(e) => updateField("specialty", e.target.value)} />
+                        <SuggestedInput kind="trade" placeholder="Spécialité" className="rounded-xl" value={form.specialty} onChange={(e) => updateField("specialty", e.target.value)} />
                         <WebsiteInput placeholder="Site web" className="rounded-xl" value={form.website} onChange={(v) => updateField("website", v)} />
                         <Input placeholder="Budget mensuel souhaité" className="rounded-xl" value={form.monthly_budget} onChange={(e) => updateField("monthly_budget", e.target.value)} />
                         <div className="flex items-center gap-3 py-1">

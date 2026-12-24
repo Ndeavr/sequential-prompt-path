@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Admin: Create Manual Contractor (premium one-shot activation)
  * Route: /admin/contractors/create-manual
@@ -460,15 +461,15 @@ const PageAdminCreateContractorManual = () => {
               </div>
               <div>
                 <Label className="text-white/70">Ville principale *</Label>
-                <Input value={city} onChange={(e) => setCity(e.target.value)} className="bg-black/30 border-white/10 text-white" />
+                <SuggestedInput kind="city" value={city} onChange={(e) => setCity(e.target.value)} className="bg-black/30 border-white/10 text-white" />
               </div>
               <div className="md:col-span-2">
                 <Label className="text-white/70">Zones desservies (séparées par virgule)</Label>
-                <Input value={serviceAreas} onChange={(e) => setServiceAreas(e.target.value)} className="bg-black/30 border-white/10 text-white" />
+                <SuggestedInput kind="city" many value={serviceAreas} onChange={(e) => setServiceAreas(e.target.value)} className="bg-black/30 border-white/10 text-white" />
               </div>
               <div>
                 <Label className="text-white/70">Langues parlées</Label>
-                <Input value={languages} onChange={(e) => setLanguages(e.target.value)} className="bg-black/30 border-white/10 text-white" />
+                <SuggestedInput kind="language" many value={languages} onChange={(e) => setLanguages(e.target.value)} className="bg-black/30 border-white/10 text-white" />
               </div>
               <div>
                 <Label className="text-white/70">Années d'expérience</Label>

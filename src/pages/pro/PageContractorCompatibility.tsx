@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Profil de compatibilité (Excavation / Fondations / Drainage)
  * Parcours conversationnel, conditionnel, mobile-first, rattaché à une fiche entrepreneur existante.
@@ -102,6 +103,17 @@ export default function PageContractorCompatibility() {
 
   const [done, setDone] = useState(false);
   const [newCity, setNewCity] = useState("");
+  const addTerritory = (value: string) => {
+      const name = value.trim();
+      if (!name) return;
+      const slug = citySlug(name);
+      if (answers.territories.some((t) => t.city_slug === slug)) { setNewCity(""); return; }
+      update((a) => ({
+        ...a,
+        territories: [...a.territories, { city_name: name, city_slug: slug, tier: "normal", min_project_cents: null }],
+      }));
+      setNewCity("");
+  };
 
   const pack = useMemo(() => getCompatPack(tradePack), [tradePack]);
   const { data: detected, isLoading: detecting } = useDetectedContractorServices(contractorId);
@@ -553,24 +565,14 @@ export default function PageContractorCompatibility() {
               ))}
 
               <div className="flex gap-2">
-                <Input
+                <SuggestedInput onPick={addTerritory} kind="city"
                   placeholder="Ajouter une ville"
                   value={newCity}
                   onChange={(e) => setNewCity(e.target.value)}
                 />
                 <Button
                   variant="secondary"
-                  onClick={() => {
-                    const name = newCity.trim();
-                    if (!name) return;
-                    const slug = citySlug(name);
-                    if (answers.territories.some((t) => t.city_slug === slug)) { setNewCity(""); return; }
-                    update((a) => ({
-                      ...a,
-                      territories: [...a.territories, { city_name: name, city_slug: slug, tier: "normal", min_project_cents: null }],
-                    }));
-                    setNewCity("");
-                  }}
+                  onClick={() => addTerritory(newCity)}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>

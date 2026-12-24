@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Setup Step 1: Basic contractor profile info
  */
@@ -56,7 +57,7 @@ export default function SetupStepProfile({ profile, onSave, saving }: Props) {
           </div>
           <div className="sm:col-span-2">
             <Label className="text-xs text-muted-foreground mb-1.5 block">Spécialité principale *</Label>
-            <Input value={form.specialty} onChange={e => update("specialty", e.target.value)} placeholder="Ex: Toiture, Plomberie, Rénovation" className="bg-background/50" />
+            <SuggestedInput kind="trade" value={form.specialty} onChange={e => update("specialty", e.target.value)} placeholder="Ex: Toiture, Plomberie, Rénovation" className="bg-background/50" />
           </div>
           <div className="sm:col-span-2">
             <Label className="text-xs text-muted-foreground mb-1.5 block">Description</Label>
@@ -80,7 +81,7 @@ export default function SetupStepProfile({ profile, onSave, saving }: Props) {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Ville</Label>
-            <Input value={form.city} onChange={e => update("city", e.target.value)} placeholder="Montréal" className="bg-background/50" />
+            <SuggestedInput kind="city" value={form.city} onChange={e => update("city", e.target.value)} placeholder="Montréal" className="bg-background/50" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Province</Label>

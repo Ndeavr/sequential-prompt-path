@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Autonomous Prospection Engine Dashboard
  * Launch jobs, monitor agents, explore leads, track quality.
@@ -240,7 +241,7 @@ const PageProspectionDashboard = () => {
                 </div>
                 <div>
                   <Label>Villes (séparées par virgule)</Label>
-                  <Input
+                  <SuggestedInput kind="city" many
                     placeholder="Laval, Terrebonne, Mascouche"
                     value={newJob.cities}
                     onChange={(e) => setNewJob((p) => ({ ...p, cities: e.target.value }))}

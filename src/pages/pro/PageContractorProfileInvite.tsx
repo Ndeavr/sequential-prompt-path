@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Questionnaire entrepreneur via lien sécurisé (sans compte).
  * Route : /profil-entrepreneur/:token
@@ -133,6 +134,17 @@ export default function PageContractorProfileInvite() {
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const [patch, setPatch] = useState<Record<string, string>>({});
   const [newCity, setNewCity] = useState("");
+  const addTerritory = (value: string) => {
+      const name = value.trim();
+      if (!name) return;
+      const slug = citySlug(name);
+      if (answers.territories.some((t) => t.city_slug === slug)) { setNewCity(""); return; }
+      update((a) => ({
+        ...a,
+        territories: [...a.territories, { city_name: name, city_slug: slug, tier: "normal", min_project_cents: null }],
+      }));
+      setNewCity("");
+  };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const call = useCallback(
@@ -726,7 +738,7 @@ export default function PageContractorProfileInvite() {
               <Card><CardContent className="space-y-3 p-4">
                 <Label className="text-sm">Les 3 types de projets que vous aimeriez recevoir davantage</Label>
                 {[0, 1, 2].map((i) => (
-                  <Input
+                  <SuggestedInput kind="trade"
                     key={i}
                     placeholder={`Type de projet ${i + 1}`}
                     defaultValue={answers.critical_notes[i] ?? ""}
@@ -790,20 +802,10 @@ export default function PageContractorProfileInvite() {
                 </Card>
               ))}
               <div className="flex gap-2">
-                <Input placeholder="Ajouter une ville" value={newCity} onChange={(e) => setNewCity(e.target.value)} />
+                <SuggestedInput onPick={addTerritory} kind="city" placeholder="Ajouter une ville" value={newCity} onChange={(e) => setNewCity(e.target.value)} />
                 <Button
                   variant="secondary"
-                  onClick={() => {
-                    const name = newCity.trim();
-                    if (!name) return;
-                    const slug = citySlug(name);
-                    if (answers.territories.some((t) => t.city_slug === slug)) { setNewCity(""); return; }
-                    update((a) => ({
-                      ...a,
-                      territories: [...a.territories, { city_name: name, city_slug: slug, tier: "normal", min_project_cents: null }],
-                    }));
-                    setNewCity("");
-                  }}
+                  onClick={() => addTerritory(newCity)}
                   aria-label="Ajouter la ville"
                 >
                   <Plus className="h-4 w-4" />

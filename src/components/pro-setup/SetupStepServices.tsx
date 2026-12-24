@@ -1,10 +1,10 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Setup Step 2: Services & specialties
  */
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowRight, Wrench, Plus, X } from "lucide-react";
@@ -42,8 +42,8 @@ export default function SetupStepServices({ contractorId, onNext, onBack }: Prop
     setSelected(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
   };
 
-  const addCustom = () => {
-    const trimmed = custom.trim();
+  const addCustom = (value = custom) => {
+    const trimmed = value.trim();
     if (trimmed && !selected.includes(trimmed)) {
       setSelected(prev => [...prev, trimmed]);
       setCustom("");
@@ -109,14 +109,14 @@ export default function SetupStepServices({ contractorId, onNext, onBack }: Prop
         </div>
 
         <div className="flex gap-2">
-          <Input
+          <SuggestedInput onPick={addCustom} kind="trade"
             value={custom}
             onChange={e => setCustom(e.target.value)}
             onKeyDown={e => e.key === "Enter" && addCustom()}
             placeholder="Autre service…"
             className="bg-background/50 flex-1"
           />
-          <Button variant="outline" size="sm" onClick={addCustom} disabled={!custom.trim()}>
+          <Button variant="outline" size="sm" onClick={() => addCustom()} disabled={!custom.trim()}>
             <Plus className="h-4 w-4" />
           </Button>
         </div>

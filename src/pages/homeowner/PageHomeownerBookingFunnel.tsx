@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageHomeownerBookingFunnel — Public homeowner booking funnel.
  *
@@ -360,7 +361,7 @@ export default function PageHomeownerBookingFunnel() {
                   </div>
                   <div>
                     <label className="text-xs font-medium text-muted-foreground mb-1 block">Ville</label>
-                    <input
+                    <SuggestedInput kind="city" bare
                       type="text"
                       value={addressDraft.city}
                       onChange={(e) => {

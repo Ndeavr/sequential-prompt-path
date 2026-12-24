@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,8 +52,8 @@ export default function AffiliateOffersPanel({ prospectId, companyName, trade, c
   </div>
   {kind === "activation_350" ? <p className="text-sm text-muted-foreground">Paiement unique : 350 $ HT; 402,41 $ si TPS/TVQ applicables. Profil et présence IA UNPRO 12 mois. Publication après vérification. Aucun rendez-vous inclus par défaut.</p> : <>
    <p className="text-sm text-muted-foreground">Objectifs déclarés à confirmer par l’entreprise. Prix, volume et frais d’activation calculés par le serveur avant paiement; aucune double activation.</p>
-   <label className="block text-sm">Services / métier<Input value={inputs.trade_primary ?? ""} maxLength={160} onChange={e=>update({trade_primary:e.target.value})}/></label>
-   <label className="block text-sm">Territoire / ville<Input value={inputs.city ?? ""} maxLength={160} onChange={e=>update({city:e.target.value})}/></label>
+   <label className="block text-sm">Services / métier<SuggestedInput kind="trade" value={inputs.trade_primary ?? ""} maxLength={160} onChange={e=>update({trade_primary:e.target.value})}/></label>
+   <label className="block text-sm">Territoire / ville<SuggestedInput kind="city" value={inputs.city ?? ""} maxLength={160} onChange={e=>update({city:e.target.value})}/></label>
    {fields.map(f=><label key={f.key} className="block text-sm">{f.label}<Input type="number" inputMode="decimal" value={typeof inputs[f.key] === "number" ? Number(inputs[f.key])*(f.percent ? 100 : 1) : ""} onChange={e=>update({[f.key]:e.target.value === "" ? undefined : Number(e.target.value)/(f.percent ? 100 : 1)})}/></label>)}
    <label className="block text-sm">Types de projets (séparés par des virgules)<Input value={inputs.preferred_project_types?.join(", ") ?? ""} maxLength={500} onChange={e=>update({preferred_project_types:e.target.value.split(",").map(v=>v.trim()).filter(Boolean)})}/></label>
   </>}

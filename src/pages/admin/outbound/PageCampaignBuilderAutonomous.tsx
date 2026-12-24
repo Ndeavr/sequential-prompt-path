@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import AdminLayout from "@/layouts/AdminLayout";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -208,11 +209,11 @@ export default function PageCampaignBuilderAutonomous() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Ville</Label>
-                  <Input placeholder="ex: Laval" value={form.city} onChange={e => update("city", e.target.value)} />
+                  <SuggestedInput kind="city" placeholder="ex: Laval" value={form.city} onChange={e => update("city", e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label>Spécialité</Label>
-                  <Input placeholder="ex: Plomberie" value={form.specialty} onChange={e => update("specialty", e.target.value)} />
+                  <SuggestedInput kind="trade" placeholder="ex: Plomberie" value={form.specialty} onChange={e => update("specialty", e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

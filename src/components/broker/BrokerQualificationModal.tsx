@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Broker Qualification Modal
  * Multi-step qualification: city, specialty, volume, goals, then sector check.
@@ -6,7 +7,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, MapPin, Loader2, AlertTriangle } from "lucide-react";
@@ -103,7 +103,7 @@ export default function BrokerQualificationModal({ open, onOpenChange }: Props) 
                 </Badge>
               ))}
             </div>
-            <Input
+            <SuggestedInput kind="city"
               placeholder="Autre ville..."
               value={!CITIES.includes(city) ? city : ""}
               onChange={(e) => setCity(e.target.value)}

@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * Isolation Solution Royal — advertising landing (FR/EN) with a Clara intake
  * bound to this company only. Route: /c/isolation-solution-royal/:intentSlug
@@ -329,7 +330,7 @@ function AddressForm({ fr, initial, onSubmit }: { fr: boolean; initial: IsrAnswe
   return (
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (valid) onSubmit(address.trim().slice(0, 300), city.trim().slice(0, 120)); }}>
       <div><label htmlFor="isr-address" className="mb-1 block text-sm">{fr ? "Adresse" : "Address"}</label><Input id="isr-address" autoComplete="street-address" value={address} maxLength={300} onChange={e => setAddress(e.target.value)} className="h-12" /></div>
-      <div><label htmlFor="isr-city" className="mb-1 block text-sm">{fr ? "Ville" : "City"}</label><Input id="isr-city" autoComplete="address-level2" value={city} maxLength={120} onChange={e => setCity(e.target.value)} className="h-12" /></div>
+      <div><label htmlFor="isr-city" className="mb-1 block text-sm">{fr ? "Ville" : "City"}</label><SuggestedInput kind="city" id="isr-city" autoComplete="address-level2" value={city} maxLength={120} onChange={e => setCity(e.target.value)} className="h-12" /></div>
       <Button type="submit" disabled={!valid} className="min-h-12 w-full">{fr ? "Continuer" : "Continue"}</Button>
     </form>
   );

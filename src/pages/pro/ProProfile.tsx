@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -113,7 +114,7 @@ const ProProfile = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="specialty">Spécialité</Label>
-                <Input id="specialty" value={form.specialty} onChange={set("specialty")} placeholder="Rénovation, Plomberie…" />
+                <SuggestedInput kind="trade" id="specialty" value={form.specialty} onChange={set("specialty")} placeholder="Rénovation, Plomberie…" />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -145,10 +146,10 @@ const ProProfile = () => {
                   }}
                 />
               </div>
-              <div className="space-y-2"><Label htmlFor="city">Ville</Label><Input id="city" value={form.city} onChange={set("city")} placeholder="Montréal" /></div>
+              <div className="space-y-2"><Label htmlFor="city">Ville</Label><SuggestedInput kind="city" id="city" value={form.city} onChange={set("city")} placeholder="Montréal" /></div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2"><Label htmlFor="province">Province</Label><Input id="province" value={form.province} onChange={set("province")} /></div>
+              <div className="space-y-2"><Label htmlFor="province">Province</Label><SuggestedInput kind="province" id="province" value={form.province} onChange={set("province")} /></div>
               <div className="space-y-2"><Label htmlFor="postal_code">Code postal</Label><Input id="postal_code" value={form.postal_code} onChange={set("postal_code")} /></div>
               <div className="space-y-2"><Label>Années d'expérience</Label><Input type="number" value={form.years_experience} onChange={set("years_experience")} /></div>
             </div>

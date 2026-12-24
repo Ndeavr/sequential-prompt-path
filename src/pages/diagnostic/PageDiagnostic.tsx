@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageDiagnostic — Homeowner multimodal diagnostic canvas.
  *
@@ -221,7 +222,7 @@ export default function PageDiagnostic() {
                 placeholder="Ex : Tache d'eau au plafond de la cuisine, apparue après la pluie de la semaine passée."
                 className="w-full rounded-2xl bg-black/40 border border-white/10 px-4 py-3 text-[15px] leading-relaxed placeholder:text-white/30 focus:outline-none focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/20"
               />
-              <input
+              <SuggestedInput kind="city" bare
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}

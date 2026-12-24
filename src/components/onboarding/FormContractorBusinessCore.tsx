@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Contractor Business Core Form (onboarding)
  * Préremplie depuis compte/profil/fiche/Clara ; choix guidés pour métier,
@@ -61,8 +62,8 @@ export default function FormContractorBusinessCore({ initialData, onSave, loadin
     setForm((p) => ({ ...p, [k]: v }));
   const toggleCity = (c: string) =>
     update("service_areas", form.service_areas.includes(c) ? form.service_areas.filter((x) => x !== c) : [...form.service_areas, c]);
-  const addCity = () => {
-    const c = cleanTextField(cityDraft);
+  const addCity = (value = cityDraft) => {
+    const c = cleanTextField(value);
     if (c && !form.service_areas.includes(c)) update("service_areas", [...form.service_areas, c]);
     setCityDraft("");
   };
@@ -130,9 +131,9 @@ export default function FormContractorBusinessCore({ initialData, onSave, loadin
           ))}
         </div>
         <div className="flex gap-2">
-          <Input placeholder="Autre ville" value={cityDraft} onChange={(e) => setCityDraft(e.target.value)}
+          <SuggestedInput onPick={addCity} kind="city" placeholder="Autre ville" value={cityDraft} onChange={(e) => setCityDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCity(); } }} className="h-11 rounded-xl" />
-          <Button type="button" variant="outline" onClick={addCity} className="h-11 rounded-xl">Ajouter</Button>
+          <Button type="button" variant="outline" onClick={() => addCity()} className="h-11 rounded-xl">Ajouter</Button>
         </div>
       </div>
 

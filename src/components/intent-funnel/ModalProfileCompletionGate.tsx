@@ -1,3 +1,4 @@
+import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * ModalProfileCompletionGate — Asks for missing profile fields before booking.
  */
@@ -97,7 +98,7 @@ export default function ModalProfileCompletionGate({ open, onClose, onComplete }
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Ville</label>
-                <input
+                <SuggestedInput kind="city" bare
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
