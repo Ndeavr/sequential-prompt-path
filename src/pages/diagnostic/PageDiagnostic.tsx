@@ -1,3 +1,4 @@
+import { Helmet } from "react-helmet-async";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * PageDiagnostic — Homeowner multimodal diagnostic canvas.
@@ -145,6 +146,11 @@ export default function PageDiagnostic() {
 
   return (
     <PageShell variant="app" id="diagnostic" className="bg-[#050816] text-white min-h-[100svh]">
+      <Helmet>
+        <title>Diagnostic maison par photo | UNPRO</title>
+        <link rel="canonical" href="https://unpro.ca/diagnostic" />
+        <meta name="description" content="Envoyez une photo pour explorer les causes possibles, les coûts et les prochaines étapes avec Clara." />
+      </Helmet>
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-8">
         <header className="mb-6">
           <p className="text-xs uppercase tracking-[0.2em] text-white/50 mb-2">Diagnostic maison</p>

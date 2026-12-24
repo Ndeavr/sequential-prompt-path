@@ -5,6 +5,7 @@
  * The static HTML includes useful text even without JavaScript. When JS
  * loads, React's createRoot replaces the snapshot with the full calculator.
  */
+import floridaCopy from "../src/pages/partners/florida.json";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCalculator2026";
@@ -133,22 +134,29 @@ const origin = "https://unpro.ca";
 const suppliers = { fr: "/fournisseurs", en: "/suppliers" };
 
 function landing(path: string, lang: "fr" | "en", title: string, heading: string, summary: string,
-  links: { path: string; navLabel: string }[], pair?: { fr: string; en: string }) {
+  links: { path: string; navLabel: string }[], pair?: { fr: string; en: string }, florida?: { press: boolean; text: string[] }) {
   const url = origin + path;
+  const locale = florida && lang === "en" ? "en-US" : lang + "-CA";
+  const image = origin + "/clara-floride-2027.webp";
   const alternate = pair ? Object.entries({ ...pair, "x-default": pair.fr }).map(([key, relative]) =>
-    `<link data-rh="true" rel="alternate" hreflang="${key === "x-default" ? key : key + "-CA"}" href="${origin + relative}">`).join("") : "";
+    `<link data-rh="true" rel="alternate" hreflang="${key === "x-default" ? key : key === "en" && florida ? "en-US" : key + "-CA"}" href="${origin + relative}">`).join("") : "";
   const schema = { "@context": "https://schema.org", "@type": "WebPage", url, name: title,
-    description: summary, inLanguage: lang + "-CA", isPartOf: { "@id": origin + "/#website" } };
+    ...(florida ? { image } : {}),
+    ...(florida?.press ? { "@type": "NewsArticle", headline: heading, datePublished: "2026-12-24", author: { "@type": "Organization", name: "UNPRO", url: origin } } : {}),
+    description: summary, inLanguage: locale, isPartOf: { "@id": origin + "/#website" } };
   const head = `<link data-rh="true" rel="canonical" href="${url}">${alternate}
     <script data-rh="true" type="application/ld+json">${JSON.stringify(schema).replace(/</g, "\\u003c")}</script>`;
   const nav = links.map(link => `<li><a href="${link.path}">${escapeHtml(link.navLabel)}</a></li>`).join("");
-  const body = `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(summary)}</p><nav><ul>${nav}</ul></nav></main>`;
+  const article = florida ? `<img src="${image}" width="1122" height="1402" style="max-width:100%;height:auto" alt="Clara · ${lang === "fr" ? "Floride" : "Florida"}">` +
+    florida.text.map(text => `<p>${escapeHtml(text)}</p>`).join("") : `<p>${escapeHtml(summary)}</p>`;
+  const body = `<main><h1>${escapeHtml(heading)}</h1>${article}<nav><ul>${nav}</ul></nav></main>`;
   const metadata: Record<string, string> = {
     description: summary, "og:title": title, "og:url": url, "og:description": summary,
-    "og:locale": lang + "_CA", "og:locale:alternate": lang === "fr" ? "en_CA" : "fr_CA",
+    ...(florida ? { "og:image": image, "twitter:image": image, "og:image:width":"1122", "og:image:height":"1402", "og:image:type":"image/webp", "og:image:alt":"Clara · Florida 2027" } : {}),
+    "og:locale": locale.replace("-", "_"), "og:locale:alternate": lang === "fr" ? (florida ? "en_US" : "en_CA") : "fr_CA",
     "twitter:title": title, "twitter:description": summary,
   };
-  const html = index.replace(/<html[^>]*>/, `<html lang="${lang}-CA">`)
+  const html = index.replace(/<html[^>]*>/, `<html lang="${locale}">`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
     .replace(/<meta\b[^>]*?(?:property|name)="([^"]+)"[^>]*>/g, (tag, key: string) =>
       Object.prototype.hasOwnProperty.call(metadata, key) ? tag.replace(/content="[^"]*"/, () => `content="${escapeHtml(metadata[key])}"`) : tag)
@@ -176,3 +184,29 @@ landing("/entrepreneurs", "fr", "Entrepreneurs | Présence IA UNPRO pour un an �
   "Faites connaître votre entreprise aux propriétaires de votre région",
   "Clara compare les projets des propriétaires à vos services et à votre territoire. Un paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. Aucun renouvellement automatique. Les plans de rendez-vous sont vendus séparément.",
   [{ path: LOCAL_HUB.fr, navLabel: "Trouver plus de contrats" }, ...localContractGuidesFor("fr")]);
+
+
+const partnerships = {fr:"/partenariats-strategiques",en:"/strategic-partnerships"};
+const releases = {fr:"/communique-floride",en:"/florida-press-release"};
+const contractors = {fr:"/entrepreneurs-floride",en:"/florida-contractors"};
+for (const lang of ["fr","en"] as const) {
+  const fr = lang === "fr";
+  const t = (a:string,b:string) => fr ? a : b;
+  const c = floridaCopy.map(pair=>pair[fr?0:1]);
+  const hub = t("Partenariats stratégiques et expansion","Strategic Partnerships & Market Expansion");
+  const contact = {path: partnerships[lang],navLabel:hub};
+  const apply = {path:contractors[lang],navLabel:c[6]};
+  const news = {path:releases[lang],navLabel:c[0]};
+  landing(releases[lang],lang,c[0]+" | UNPRO",c[0],c[2],[apply,contact],releases,{press:true,text:c.slice(1)});
+  landing(contractors[lang],lang,c[6]+" | UNPRO",c[6],c[7],[news,contact],contractors,{press:false,text:[c[7],c[2],c[4]]});
+  landing(partnerships[lang],lang,hub+" | UNPRO",hub,
+    t("Associations, distributeurs, réseaux et éditeurs de logiciels peuvent proposer un partenariat avec UNPRO au Québec, en Ontario ou dans un marché en développement.",
+      "Associations, distributors, contractor networks and software providers can propose a partnership with UNPRO in Québec, Ontario or a new market."),
+    [apply,news,{path:suppliers[lang],navLabel:t("Fournisseurs","Suppliers")}],partnerships);
+}
+landing("/aipp-score","fr","Score AIPP pour entrepreneurs | UNPRO","Découvrez votre score AIPP",
+  "Évaluez le profil de votre entreprise selon votre métier et votre ville.",[{path:"/entrepreneurs",navLabel:"Profil entrepreneur"}]);
+landing("/diagnostic","fr","Diagnostic maison par photo | UNPRO","Diagnostic maison avec Clara",
+  "Envoyez une photo pour explorer les causes possibles, les coûts et les prochaines étapes avec Clara.",[{path:"/",navLabel:"UNPRO"}]);
+landing("/diagnostic-ia","fr","Diagnostic IA de croissance pour entrepreneurs | UNPRO","Diagnostic IA de croissance pour entrepreneurs",
+  "Analysez la visibilité de votre entreprise, vos conversions et les occasions manquées.",[{path:"/aipp-score",navLabel:"Score AIPP"}]);
