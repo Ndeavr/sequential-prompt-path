@@ -1,4 +1,3 @@
-import { useLanguage } from "@/components/ui/LanguageToggle";
 /**
  * SiteFooterPremium — Premium dark footer for the global public layout.
  * Replaces SiteFooterIntelligence + SmartFooter. Trust-focused, mobile-first.
