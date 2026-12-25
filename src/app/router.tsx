@@ -738,6 +738,7 @@ const PageAIPPScoreReveal = lazyWithRetry(() => import("@/pages/entrepreneur/Pag
 // Contractor Pro
 const ProDashboard = lazyWithRetry(() => import("@/pages/pro/ProDashboard"));
 const ProProfile = lazyWithRetry(() => import("@/pages/pro/ProProfile"));
+const ReferredProject = lazyWithRetry(() => import("@/pages/ReferredProject"));
 const PageRecyclerUnLead = lazyWithRetry(() => import("@/pages/pro/PageRecyclerUnLead"));
 const AdminLeadReferrals = lazyWithRetry(() => import("@/pages/admin/AdminLeadReferrals"));
 const ProAIPPScore = lazyWithRetry(() => import("@/pages/pro/ProAIPPScore"));
@@ -1608,6 +1609,7 @@ export const AppRouter = () => (
         <Route path="/pro" element={<ProtectedRoute requiredRole="contractor"><ProDashboard /></ProtectedRoute>} />
         <Route path="/pro/garantie-contrats" element={<ProtectedRoute requiredRole="contractor"><Suspense fallback={<LazyFallback />}><PageContractGuarantee /></Suspense></ProtectedRoute>} />
         <Route path="/pro/profile" element={<ProtectedRoute requiredRole="contractor"><ProProfile /></ProtectedRoute>} />
+        <Route path="/projet-refere" element={<ProtectedRoute><Suspense fallback={<LazyFallback />}><ReferredProject /></Suspense></ProtectedRoute>} />
         <Route path="/pro/recycler-un-lead" element={<ProtectedRoute requiredRole="contractor"><Suspense fallback={<LazyFallback />}><PageRecyclerUnLead /></Suspense></ProtectedRoute>} />
         <Route path="/pro/aipp-score" element={<ProtectedRoute requiredRole="contractor"><ProAIPPScore /></ProtectedRoute>} />
         <Route path="/pro/reviews" element={<ProtectedRoute requiredRole="contractor"><ProReviews /></ProtectedRoute>} />
