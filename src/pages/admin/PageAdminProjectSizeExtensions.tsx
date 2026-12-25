@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -312,11 +313,10 @@ function LiveSizingDemo() {
           onChange={e => setDesc(e.target.value)}
           className="bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500"
         />
-        <input
-          type="number"
+        <MoneyInput
           placeholder="Budget estimé ($)"
           value={budget}
-          onChange={e => setBudget(e.target.value)}
+          onAmount={raw => setBudget(raw)}
           className="bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500"
         />
       </div>

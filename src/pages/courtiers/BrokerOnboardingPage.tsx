@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Broker Onboarding Page
@@ -128,8 +129,8 @@ export default function BrokerOnboardingPage() {
                 <div><Label>Ville principale</Label><SuggestedInput kind="city" value={form.city} onChange={e => update("city", e.target.value)} /></div>
                 <div><Label>Années d'expérience</Label><Input type="number" value={form.yearsExperience} onChange={e => update("yearsExperience", e.target.value)} /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Prix moyen min ($)</Label><Input type="number" value={form.avgPriceMin} onChange={e => update("avgPriceMin", e.target.value)} /></div>
-                  <div><Label>Prix moyen max ($)</Label><Input type="number" value={form.avgPriceMax} onChange={e => update("avgPriceMax", e.target.value)} /></div>
+                  <div><Label>Prix moyen min ($)</Label><MoneyInput value={form.avgPriceMin} onAmount={raw => update("avgPriceMin", raw)} /></div>
+                  <div><Label>Prix moyen max ($)</Label><MoneyInput value={form.avgPriceMax} onAmount={raw => update("avgPriceMax", raw)} /></div>
                 </div>
               </>
             )}

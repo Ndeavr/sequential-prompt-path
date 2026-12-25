@@ -51,7 +51,9 @@ export function moneyDraft(raw: string, english = false): string {
 export function editMoney(input: HTMLInputElement, english = false): string {
   const raw = input.value;
   const end = input.selectionStart ?? raw.length;
-  const next = moneyDraft(raw, english);
+  // An existing thousands separator is no longer at a group boundary
+  // as soon as the next digit is typed (e.g. "5,0000").
+  const next = moneyDraft(english ? raw.replace(/,/g, "") : raw, english);
   if (next === raw) return next;
   const separator = english ? /[\s,$]/ : /[\s$]/;
   let remaining = [...raw.slice(0, end)].filter(c => !separator.test(c)).length;

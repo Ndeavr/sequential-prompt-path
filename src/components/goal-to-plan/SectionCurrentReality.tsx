@@ -1,6 +1,6 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { GoalInputs } from "@/hooks/useGoalToPlanEngine";
 import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -53,7 +53,7 @@ export default function SectionCurrentReality({ inputs, onUpdate, currentRevenue
           {/* Avg contract */}
           <div>
             <Label className="text-sm text-muted-foreground">Valeur moyenne d'un contrat ($)</Label>
-            <Input type="number" value={inputs.avgContractValue} onChange={e => onUpdate("avgContractValue", Number(e.target.value))} className="mt-2 bg-muted/30" />
+            <MoneyInput value={inputs.avgContractValue} onAmount={raw => onUpdate("avgContractValue", Number(raw))} className="mt-2 bg-muted/30" />
           </div>
 
           {/* Profit margin */}

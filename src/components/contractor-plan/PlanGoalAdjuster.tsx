@@ -1,3 +1,4 @@
+import { useLanguage } from "@/components/ui/LanguageToggle";
 /**
  * UNPRO — Ajuster l'objectif du plan personnalisé (route plan-personnalise).
  *
@@ -62,24 +63,30 @@ export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "tar
 }
 
 function NumField(props: { id: string; label: string; value: number | null; onChange: (v: number | null) => void; unit?: string; hint?: string; testId?: string }) {
-  const external = props.value === null ? "" : props.unit === "$" ? moneyDraft(String(props.value)) : String(props.value).replace(".", ",");
+  const { lang: uiLang } = useLanguage();
+  const englishMoney = /^\/en(?:\/|$)/.test(window.location.pathname) || uiLang === "en";
+  const en = props.unit === "$" && englishMoney;
+  const read = (s: string) => parseQuebecNumber(en ? s.replace(/,/g, "") : s);
+  const external = props.value === null ? "" : props.unit === "$" ? moneyDraft(String(props.value), en) : String(props.value).replace(".", ",");
   const [raw, setRaw] = useState(external);
   useEffect(() => {
-    const parsed = parseQuebecNumber(raw);
+    const parsed = read(raw);
     if (parsed !== props.value) setRaw(external);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.value]);
+  useEffect(() => { setRaw(external); }, [en]);
   return (
     <div>
       <label htmlFor={props.id} className="mb-1 block text-sm font-medium text-white/90">{props.label}</label>
       <div className="flex items-center gap-2">
+        {en && <span className="shrink-0 text-sm text-white/70">$</span>}
         <input id={props.id} data-testid={props.testId} inputMode="decimal" enterKeyHint="done" autoComplete="off" value={raw}
-          onChange={(e) => { const next = props.unit === "$" ? editMoney(e.currentTarget) : e.target.value;
+          onChange={(e) => { const next = props.unit === "$" ? editMoney(e.currentTarget, en) : e.target.value;
             setRaw(next);
-            props.onChange(parseQuebecNumber(next)); }}
+            props.onChange(read(next)); }}
           onBlur={() => { if (props.unit === "$" && props.value !== null) setRaw(external); }}
           className="min-h-12 min-w-0 w-full tabular-nums rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        {props.unit && <span className="shrink-0 whitespace-nowrap text-sm text-white/70">{props.unit}</span>}
+        {props.unit && !en && <span className="shrink-0 whitespace-nowrap text-sm text-white/70">{props.unit}</span>}
       </div>
       {props.hint && <p className="mt-1 text-[12px] text-white/60">{props.hint}</p>}
     </div>

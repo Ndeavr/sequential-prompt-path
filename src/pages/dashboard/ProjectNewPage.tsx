@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PropertySelect from "@/components/shared/PropertySelect";
@@ -269,21 +270,19 @@ const ProjectNewPage = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="budget_min">Budget min ($)</Label>
-                <Input
+                <MoneyInput
                   id="budget_min"
-                  type="number"
                   value={form.budget_min}
-                  onChange={(e) => setForm((f) => ({ ...f, budget_min: e.target.value }))}
+                  onAmount={raw => setForm((f) => ({ ...f, budget_min: raw }))}
                   placeholder="5 000"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="budget_max">Budget max ($)</Label>
-                <Input
+                <MoneyInput
                   id="budget_max"
-                  type="number"
                   value={form.budget_max}
-                  onChange={(e) => setForm((f) => ({ ...f, budget_max: e.target.value }))}
+                  onAmount={raw => setForm((f) => ({ ...f, budget_max: raw }))}
                   placeholder="15 000"
                 />
               </div>

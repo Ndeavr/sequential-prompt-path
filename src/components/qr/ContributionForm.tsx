@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 /**
  * UNPRO — Contractor Contribution Form
  * Submitted via QR scan. Owner must approve before it enriches the passport.
@@ -192,10 +193,9 @@ export default function ContributionForm({ propertyId, qrCodeId, userId }: Contr
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-xs">Coût estimé ($)</Label>
-                      <Input
-                        type="number"
+                      <MoneyInput
                         value={form.cost_estimate}
-                        onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
+                        onAmount={raw => setForm((f) => ({ ...f, cost_estimate: raw }))}
                         placeholder="0"
                         className="rounded-xl"
                       />
