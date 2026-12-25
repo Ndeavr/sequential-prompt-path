@@ -6,6 +6,7 @@
 import { memo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Delete, Check } from "lucide-react";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import { cn } from "@/lib/utils";
 
 type KeyId =
@@ -101,6 +102,7 @@ const CalculatorKeypad = memo(function CalculatorKeypad({
   presets = [100, 500, 1000, 5000],
   onTrack,
 }: KeypadProps) {
+  const { lang } = useLanguage();
   const handle = useCallback(
     (key: KeyId) => {
       vibrate(key === "confirm" ? 18 : 6);
@@ -140,7 +142,7 @@ const CalculatorKeypad = memo(function CalculatorKeypad({
             onClick={() => handlePreset(p)}
             className="h-9 rounded-xl text-xs font-semibold border border-primary/30 bg-primary/5 text-primary hover:bg-primary/15 active:scale-95 transition"
           >
-            {p.toLocaleString("fr-CA")} $
+            {lang === "en" ? "$" + p.toLocaleString("en-CA") : p.toLocaleString("fr-CA") + "\u00a0$"}
           </button>
         ))}
       </div>
@@ -148,7 +150,7 @@ const CalculatorKeypad = memo(function CalculatorKeypad({
       {/* Keypad grid */}
       <div className="grid grid-cols-4 gap-2">
         {KEYS.map((k) => (
-          <KeypadButton key={k.id} label={k.label} aria={k.aria} tone={k.tone} onPress={() => handle(k.id)} />
+          <KeypadButton key={k.id} label={k.id === "." && lang === "en" ? "." : k.label} aria={k.id === "." && lang === "en" ? "Decimal point" : k.aria} tone={k.tone} onPress={() => handle(k.id)} />
         ))}
       </div>
     </div>

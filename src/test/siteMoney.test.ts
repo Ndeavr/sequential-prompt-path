@@ -43,3 +43,24 @@ it("uses the chosen UI language when shared pages retain French HTML metadata", 
     document.documentElement.lang = previous;
   }
 });
+
+it("keeps the dollar when React replaces only the digits in a split price", async () => {
+  const root = document.createElement("section");
+  root.dataset.moneyLocale = "en";
+  root.innerHTML = "<button><strong>0</strong><span>$</span></button>";
+  document.body.append(root);
+  const stop = installSiteMoney(root);
+  try {
+    expect(root.textContent).toBe("$0");
+    root.querySelector("strong")!.replaceWith(Object.assign(document.createElement("strong"), { textContent: "5000000" }));
+    await Promise.resolve();
+    expect(root.textContent).toBe("$5,000,000");
+    root.dataset.moneyLocale = "fr";
+    await Promise.resolve();
+    expect(root.textContent).toBe("5\u00a0000\u00a0000\u00a0$");
+    expect(formatMoneyText("2027 $350", "en")).toBe("2027 $350");
+  } finally {
+    stop();
+    root.remove();
+  }
+});

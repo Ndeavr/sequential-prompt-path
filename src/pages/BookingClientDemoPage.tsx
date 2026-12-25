@@ -137,11 +137,11 @@ function AppointmentTypeCardUNPRO({ item, selected, onClick, isSignature }: { it
   return (
     <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }} onClick={onClick}
       className={cn(
-        "relative min-w-[260px] rounded-[24px] border p-4 text-left transition-all duration-200 md:min-w-0",
+        "relative w-full min-w-0 rounded-[24px] border p-4 text-left transition-all duration-200",
         selected ? "border-foreground bg-foreground text-background shadow-[0_18px_40px_hsl(var(--foreground)/0.15)]"
           : "border-border bg-card text-foreground shadow-sm hover:border-muted-foreground/30"
       )}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-base font-semibold">{item.title}</p>
           <p className={cn("mt-1 text-sm", selected ? "text-background/60" : "text-muted-foreground")}>{item.durationLabel}</p>
@@ -173,9 +173,9 @@ function AppointmentTypeSelector({ items, selectedId, onSelect, isSignature }: {
         <p className="text-lg font-semibold text-foreground">Choisissez le type de rendez-vous</p>
         <p className="mt-1 text-sm text-muted-foreground">Sélectionnez l'option qui correspond le mieux à votre besoin.</p>
       </div>
-      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-2 xl:grid-cols-4 md:overflow-visible">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((item) => (
-          <div key={item.id} className="snap-start">
+          <div key={item.id} className="min-w-0">
             <AppointmentTypeCardUNPRO item={item} selected={selectedId === item.id} onClick={() => onSelect(item.id)} isSignature={isSignature} />
           </div>
         ))}
@@ -573,8 +573,8 @@ export default function BookingClientDemoPage() {
           </div>
         </div>
 
-        <motion.div initial="hidden" animate="visible" variants={stagger} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-          <div className="space-y-6">
+        <motion.div initial="hidden" animate="visible" variants={stagger} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          <div className="min-w-0 space-y-6">
             <HeroBookingContractorCard profile={contractorPublicProfile} isSignature={isSignature} />
             <SignatureRecommendationBanner show={isSignature} />
             <AppointmentTypeSelector items={appointmentTypes} selectedId={selectedAppointmentTypeId} onSelect={setSelectedAppointmentTypeId} isSignature={isSignature} />
