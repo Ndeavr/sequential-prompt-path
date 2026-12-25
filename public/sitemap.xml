@@ -21,4 +21,7 @@
   <sitemap>
     <loc>https://unpro.ca/sitemap-articles.xml</loc>
   </sitemap>
+  <sitemap>
+    <loc>https://unpro.ca/sitemap-videos.xml</loc>
+  </sitemap>
 </sitemapindex>

@@ -17,6 +17,7 @@
  * read NEVER overwrites a valid artifact — the previous file is kept and the
  * error is reported. The index lists only sub-sitemaps that contain URLs.
  */
+import "./video-pages.mjs";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { LOCAL_CONTRACT_GUIDES } from "../src/data/localContracts";
 import { resolve } from "path";
@@ -84,8 +85,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/subventions/isolation-fondations", changefreq: "monthly", priority: "0.8" },
   { path: "/subventions/thermopompes-logisvert", changefreq: "monthly", priority: "0.8" },
   { path: "/subventions/calfeutrage-logisvert", changefreq: "monthly", priority: "0.8" },
-  { path: "/reno-bulles/peintre-interieur-montreal.html", changefreq: "monthly", priority: "0.7" },
-  { path: "/reno-bulles/find-a-plumber-toronto.html", changefreq: "monthly", priority: "0.7" },
+  { path: "/videos/catalogue.html", changefreq: "monthly", priority: "0.7" },
   { path: "/services/peinture-interieure", changefreq: "monthly", priority: "0.8" },
   { path: "/services", changefreq: "weekly", priority: "0.8" },
   { path: "/insonorisation", changefreq: "monthly", priority: "0.7" },
@@ -478,6 +478,7 @@ const SUB_SITEMAPS = [
   "sitemap-ai-entities.xml",
   "sitemap-problems.xml",
   "sitemap-contractors.xml",
+  "sitemap-videos.xml",
   "sitemap-seo-pages.xml",
   "sitemap-articles.xml",
 ];
