@@ -96,6 +96,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/entrepreneurs", changefreq: "monthly", priority: "0.9" },
   { path: "/entrepreneurs/comment-ca-marche", changefreq: "monthly", priority: "0.8" },
   { path: "/entrepreneurs/audit-ia", changefreq: "monthly", priority: "0.8" },
+  { path: "/scan-ia", changefreq: "monthly", priority: "0.8" },
   { path: "/entrepreneurs/realisations", changefreq: "monthly", priority: "0.8" },
   { path: "/entrepreneurs/rendez-vous-intelligents", changefreq: "monthly", priority: "0.8" },
   { path: "/prise-rendez-vous-ia-entrepreneurs.html", changefreq: "monthly", priority: "0.7" },

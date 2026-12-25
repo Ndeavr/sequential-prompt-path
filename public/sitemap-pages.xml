@@ -312,6 +312,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/scan-ia</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/entrepreneurs/realisations</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

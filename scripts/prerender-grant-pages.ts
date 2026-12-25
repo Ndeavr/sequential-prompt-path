@@ -17,6 +17,7 @@ import { AD_ALTERNATIVES } from "../src/data/adAlternatives";
 import { renderAdAlternativeSnapshot } from "../src/lib/adAlternativesSeo";
 import { LOCAL_CONTRACT_GUIDES, LOCAL_HUB, localContractGuidesFor } from "../src/data/localContracts";
 import { renderLocalContractSnapshot } from "../src/lib/localContractsSeo";
+import { scanSeoSnapshot } from "../src/features/scanIA/scanLandingCopy";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 // Keep the public introduction in dist/index.html only. Route renderers
@@ -33,6 +34,14 @@ for (const path of PREVISIONS_PATHS) {
   const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), html, 'utf8');
   process.stdout.write(`[previsions-seo] ${path} generated\n`);
+}
+{
+  // Analyse gratuite /scan-ia : contenu générique seulement, jamais un résultat d'entreprise.
+  const html = scanSeoSnapshot(index);
+  if (!html.includes('"WebApplication"') || !html.includes('FAQPage') || !html.includes('rel="canonical" href="https://unpro.ca/scan-ia"')) throw new Error('Invalid scan-ia snapshot');
+  const dir = join(root, 'scan-ia'); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), html, 'utf8');
+  process.stdout.write('[scan-ia-seo] /scan-ia generated\n');
 }
 for (const lang of ['fr', 'en'] as const) {
   const dir = join(root, GROWTH_SEO[lang].path.slice(1)); mkdirSync(dir, { recursive: true });
