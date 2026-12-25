@@ -4,7 +4,7 @@ const gap = "[ \\u00a0\\u202f\\t]";
 const number = "(?:\\d{1,3}(?:[ ,.'\\u00a0\\u202f]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?";
 const pattern = new RegExp(
   "(?<![\\d.,])(?:(CA|US|C)?\\$" + gap + "*([+−-]?" + number + ")(?!\\d)|(" +
-  number + ")" + gap + "*\\$(?:" + gap + "*(CA|US|CAD|USD)\\b)?)", "g"
+  number + ")" + gap + "*\\$(?![0-9])(?:" + gap + "*(CA|US|CAD|USD)\\b)?)", "g"
 );
 const space = "\u00a0";
 const excluded = "script,style,noscript,pre,code,kbd,samp,textarea,select,option,svg,math,[contenteditable]:not([contenteditable=false]),[data-money-raw]";
@@ -41,7 +41,11 @@ export function installSiteMoney(root: HTMLElement = document.body) {
   // Split price typography (e.g. <strong>5000</strong> $) keeps both elements.
   const splitAmount = (el: HTMLElement) => {
     if (!el.children.length || el.children.length > 3 || el.childNodes.length > 5) return false;
-    const text = el.textContent?.trim() ?? "";
+    // React may replace the digits while reusing a symbol hidden on locale reversal.
+    const text = Array.from(el.childNodes, node => {
+      const leaf = node instanceof Text ? node : node.childNodes.length === 1 ? node.firstChild : null;
+      return leaf instanceof Text ? sourceOf(leaf) : node.textContent ?? "";
+    }).join("").trim();
     return text.includes("$") && text.length <= 32 && text.replace(pattern, "") === "" && !el.querySelector("input,select,button,textarea");
   };
   const sourceOf = (node: Text) => {

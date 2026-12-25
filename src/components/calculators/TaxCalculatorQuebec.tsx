@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
-import CalculatorKeypad, { formatRaw } from "./CalculatorKeypad";
+import { useLanguage } from "@/components/ui/LanguageToggle";
+import { moneyDraft } from "@/lib/formatting";
+import CalculatorKeypad from "./CalculatorKeypad";
 
 const TPS_RATE = 0.05;
 const TVQ_RATE = 0.09975;
@@ -18,17 +20,23 @@ const COMBINED = 1 + TPS_RATE + TVQ_RATE; // 1.14975
 
 type Mode = "before" | "included";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("fr-CA", {
+const formatter = (locale: string) =>
+  new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "CAD",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(Number.isFinite(n) ? n : 0);
+  });
 
 export default function TaxCalculatorQuebec() {
   const [mode, setMode] = useState<Mode>("before");
   const [raw, setRaw] = useState<string>("");
+  const { lang } = useLanguage();
+  const english = lang === "en";
+  const currency = useMemo(() => formatter(english ? "en-CA" : "fr-CA"), [english]);
+  const fmt = (n: number) => currency.format(Number.isFinite(n) ? n : 0);
+  const draft = moneyDraft(raw || "0.00", english);
+  const display = english ? "$" + draft : draft + "\u00a0$";
   const [, setKeypadOpen] = useState(false);
   const interactionsRef = useRef(0);
   const { toast } = useToast();
@@ -122,19 +130,21 @@ export default function TaxCalculatorQuebec() {
               setKeypadOpen(true);
               (trackCopilotEvent as any)("keypad_opened", { mode });
             }}
-            aria-label="Ouvrir le clavier numérique"
-            className="relative w-full h-16 px-4 pr-12 rounded-2xl border border-border bg-background text-left flex items-center overflow-hidden"
+            aria-label={english ? `Open keypad, ${display}` : `Ouvrir le clavier numérique, ${display}`}
+            data-money-raw=""
+            style={{ containerType: "inline-size" }}
+            className="relative w-full h-16 px-3 rounded-2xl border border-border bg-background text-left flex items-center overflow-hidden"
           >
             <motion.span
               key={raw || "empty"}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.12 }}
-              className={`text-3xl font-bold tabular-nums ${raw ? "text-foreground" : "text-muted-foreground/60"}`}
+              style={{ fontSize: `clamp(13px, ${148 / display.length}cqi, 30px)` }}
+              className={`whitespace-nowrap font-bold tabular-nums ${raw ? "text-foreground" : "text-muted-foreground/60"}`}
             >
-              {raw ? formatRaw(raw) : "0,00"}
+              {display}
             </motion.span>
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-muted-foreground font-semibold">$</span>
           </button>
           {amount > 0 && (
             <p className="text-xs text-muted-foreground pl-1">Calcul instantané des taxes au Québec</p>
@@ -156,7 +166,7 @@ export default function TaxCalculatorQuebec() {
         </div>
 
         {/* Results */}
-        <div className="grid grid-cols-2 gap-2.5 mt-5">
+        <div className="grid gap-2.5 mt-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))" }}>
           <ResultCard label={mode === "before" ? "Sous-total" : "Montant avant taxes estimé"} value={fmt(result.subtotal)} />
           <ResultCard label="TPS (5%)" value={fmt(result.tps)} />
           <ResultCard label="TVQ (9,975%)" value={fmt(result.tvq)} />
