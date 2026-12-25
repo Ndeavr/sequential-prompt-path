@@ -9,7 +9,7 @@ import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { afterEach, it, expect, vi } from "vitest";
 import Page from "@/pages/pro/PageRecyclerUnLead";
-import type { ReactNode, InputHTMLAttributes } from "react";
+import type { ReactNode } from "react";
 const setup = vi.hoisted(() => ({
   eligible: true,
   invoke: vi.fn(),
@@ -21,11 +21,6 @@ vi.mock("@/layouts/ContractorLayout", () => ({
 }));
 vi.mock("@/components/ui/LanguageToggle", () => ({
   useLanguage: () => ({ lang: "fr" }),
-}));
-vi.mock("@/components/ui/SuggestedInput", () => ({
-  SuggestedInput: (props: InputHTMLAttributes<HTMLInputElement>) => (
-    <input {...props} />
-  ),
 }));
 vi.mock("@/lib/referralBenefits", () => ({
   benefitCall: setup.request,
@@ -77,16 +72,13 @@ it("submits the external project once, with source only, after authorization", a
   setup.request.mockResolvedValue({ status: "pending" });
   const { container } = show("buyback");
   fireEvent.click(screen.getByText("Facebook"));
-  for (const [key, value] of Object.entries({
-    name: "Test QA",
-    email: "qa@example.test",
-    city: "Laval",
-    service: "Isolation",
-    desc: "Isolation du grenier",
-  }))
-    fireEvent.change(container.querySelector("#lr-" + key)!, {
-      target: { value },
-    });
+  next();
+  answer("Test QA");
+  fireEvent.click(screen.getByText("Courriel"));
+  answer("qa@example.test");
+  answer("Laval");
+  answer("Isolation");
+  answer("Isolation du grenier");
   const button = screen.getByText("Faire évaluer par Clara");
   fireEvent.click(button);
   expect(setup.invoke).not.toHaveBeenCalled();
@@ -102,15 +94,49 @@ it("submits the external project once, with source only, after authorization", a
   expect(setup.refetch).toHaveBeenCalled();
   await screen.findByText("Copier le lien de consentement");
 });
-it("shows optional details on demand and focuses the first missing field", async () => {
-  const { container } = show("");
-  const name = container.querySelector("#lr-name")!;
-  expect(container.querySelectorAll("form section")).toHaveLength(3);
-  expect(container.querySelector("#lr-address")?.closest("details")?.open).toBe(false);
-  fireEvent.click(screen.getByText("Transmettre à UNPRO"));
-  expect(document.activeElement).toBe(name);
-  fireEvent.change(name, { target: { value: "Test QA" } });
-  fireEvent.click(screen.getByText("Transmettre à UNPRO"));
-  expect(document.activeElement).toBe(container.querySelector("#lr-phone"));
+
+function next() {
+  fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+}
+function answer(value: string) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value } });
+  next();
+}
+it("keeps a single question visible and restores answers after Back or History", () => {
+  show("");
+  next();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  answer("Test QA");
+  answer("invalid");
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByText("Retour"));
+  expect(screen.getByDisplayValue("Test QA")).toBeTruthy();
+  next();
+  fireEvent.click(screen.getByText("Historique"));
+  fireEvent.click(screen.getByText("Reprendre avec Clara"));
+  expect(screen.getByDisplayValue("invalid")).toBeTruthy();
+  expect(screen.getByRole("progressbar").getAttribute("value")).toBe("2");
   expect(setup.invoke).not.toHaveBeenCalled();
 });
+it.each(["", "guarantee"])(
+  "guides %s through the custom reason and optional steps",
+  (kind) => {
+    show(kind);
+    for (const v of [
+      "Test QA",
+      "5145550100",
+      "Laval",
+      "Isolation",
+      "Isolation du grenier",
+    ])
+      answer(v);
+    fireEvent.click(screen.getByText("Autre"));
+    next();
+    answer("Hors mandat");
+    fireEvent.click(screen.getByText("Préciser"));
+    next();
+    for (let i = 0; i < 4; i++) next();
+    expect(screen.getByRole("checkbox")).toBeTruthy();
+    expect(setup.invoke).not.toHaveBeenCalled();
+  },
+);

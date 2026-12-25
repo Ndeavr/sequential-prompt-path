@@ -22,7 +22,7 @@ const labels = {
   redeemed: ["Crédit utilisé", "Credit used"],
 };
 const button = "h-auto min-h-11 whitespace-normal";
-const sources = {
+export const sources = {
   website: ["Site Web", "Website"],
   facebook: ["Facebook", "Facebook"],
   referral: ["Bouche-à-oreille", "Word of mouth"],
