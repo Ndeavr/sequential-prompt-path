@@ -4,10 +4,13 @@
  * enregistré côté serveur et aucun renseignement n'est placé dans une URL.
  */
 import { buildPreviewActivation350Url } from "@/lib/activation350Links";
-import type { ScanCompanyResult, ScanCompanySource } from "../../../supabase/functions/_shared/scanIaCompany";
+import type { ScanCompanyResult as PublicScanCompanyResult, ScanCompanySource } from "../../../supabase/functions/_shared/scanIaCompany";
 
 export { classifyScanQuery, parseRbqNumber } from "../../../supabase/functions/_shared/scanIaCompany";
-export type { ScanCompanyResult, ScanCompanySource };
+export type { ScanCompanySource };
+/** Optional explicit server evidence; publication/licence status is NOT business confirmation. */
+export type BusinessConfirmation = "confirmed" | "unconfirmed" | "unknown";
+export type ScanCompanyResult = PublicScanCompanyResult & { confirmation_status?: BusinessConfirmation };
 
 export type PreviewField = "name" | "city" | "rbq" | "specialties" | "territory" | "projects";
 /** « public » = repris d'une source publique nommée; « declared » = saisi par le visiteur. */
@@ -24,6 +27,7 @@ export interface PreviewProfile {
   source: ScanCompanySource | "manual";
   sourceDate: string | null;
   profilePath: string | null;
+  confirmationStatus: BusinessConfirmation;
 }
 
 export function profileFromResult(r: ScanCompanyResult): PreviewProfile {
@@ -35,6 +39,7 @@ export function profileFromResult(r: ScanCompanyResult): PreviewProfile {
   return {
     name: r.name, city: r.city ?? "", rbq: r.rbq ?? "", specialties: r.specialties, territory: r.territory, projects: "",
     provenance, source: r.source, sourceDate: r.source_date, profilePath: r.profile_path,
+    confirmationStatus: r.confirmation_status === "confirmed" || r.confirmation_status === "unconfirmed" ? r.confirmation_status : "unknown",
   };
 }
 
@@ -44,7 +49,15 @@ export function manualProfile(typed: string, rbq = ""): PreviewProfile {
     name, city: "", rbq, specialties: [], territory: [], projects: "",
     provenance: { ...(name ? { name: "declared" as const } : {}), ...(rbq ? { rbq: "declared" as const } : {}) },
     source: "manual", sourceDate: null, profilePath: null,
+    confirmationStatus: "unknown",
   };
+}
+
+/** Red only for an existing public UNPRO profile with explicit non-confirmation. */
+export function previewConfirmationNotice(p: PreviewProfile): "unconfirmed" | "unknown" | null {
+  if (p.source === "manual" || p.confirmationStatus === "confirmed") return null;
+  if (p.source === "unpro_profile" && p.profilePath && p.confirmationStatus === "unconfirmed") return "unconfirmed";
+  return "unknown";
 }
 
 export function parseList(text: string, max = 8): string[] {
@@ -120,7 +133,8 @@ export function readPreviewDraft(): PreviewProfile | null {
   try {
     const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
     if (!raw || typeof raw.name !== "string" || !Array.isArray(raw.specialties) || !Array.isArray(raw.territory)) return null;
-    return { ...manualProfile(""), ...raw };
+    // A browser draft is not fresh server evidence of business confirmation.
+    return { ...manualProfile(""), ...raw, confirmationStatus: "unknown" };
   } catch { return null; }
 }
 

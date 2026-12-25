@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import {
   activationHref, buildSimulation, classifyScanQuery, computeCompleteness, isFilled, manualProfile, parseList,
-  profileFromResult, readPreviewDraft, rememberForActivation, savePreviewDraft,
+  profileFromResult, previewConfirmationNotice, readPreviewDraft, rememberForActivation, savePreviewDraft,
   type PreviewField, type PreviewProfile, type ScanCompanyResult,
 } from "@/features/scanIA/companyPreview";
 import { SCAN_COPY, SCAN_FAQ, SCAN_URL, scanJsonLd, type ScanLang } from "@/features/scanIA/scanLandingCopy";
@@ -114,6 +114,7 @@ export default function PageScanIALanding() {
   }
 
   const completeness = profile ? computeCompleteness(profile) : null;
+  const confirmationNotice = profile ? previewConfirmationNotice(profile) : null;
   const simulation = profile ? buildSimulation(profile, lang) : null;
   const sourceLine = (source: PreviewProfile["source"], date: string | null) => `${c.sources[source]}${date ? ` · ${c.sourceDate(date)}` : ""}`;
   const tag = (field: PreviewField) => {
@@ -197,6 +198,14 @@ export default function PageScanIALanding() {
 
         {profile && completeness && simulation && (
           <section aria-labelledby={`${ids}-preview`} className="mt-8 space-y-5" data-testid="scan-preview">
+            {confirmationNotice && (
+              <div role="status" aria-live="polite" data-testid="scan-confirmation-notice"
+                className={confirmationNotice === "unconfirmed"
+                  ? "rounded-2xl border border-red-300/30 border-t-2 border-t-red-400 bg-red-950/40 px-4 py-3 text-sm leading-relaxed text-red-100"
+                  : "rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm leading-relaxed text-white/90"}>
+                {c.confirmationNotice[confirmationNotice]}
+              </div>
+            )}
             <div className={`${glass} p-5`}>
               <h2 id={`${ids}-preview`} ref={previewRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-white focus:outline-none">{c.previewTitle}</h2>
               <p className="mt-1 text-sm text-white/80">{c.previewLead}</p>

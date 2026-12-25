@@ -29,6 +29,7 @@ export const SCAN_COPY = {
     sources: { unpro_profile: "Fiche publique UNPRO", rbq_registry: "Liste publique des licences RBQ", novoclimat_registry: "Liste publique Novoclimat", manual: "Saisie manuelle" },
     sourceDate: (d: string) => `relevé du ${d}`,
     previewTitle: "Votre aperçu",
+    confirmationNotice: { unconfirmed: "L’entreprise n’a pas encore confirmé ces renseignements.", unknown: "Aperçu à valider" },
     previewLead: "Complétez ce qui manque : le score et l'exemple se mettent à jour à chaque modification.",
     sourceNote: {
       unpro_profile: "Renseignements repris de la fiche publique UNPRO de cette entreprise.",
@@ -91,6 +92,7 @@ export const SCAN_COPY = {
     sources: { unpro_profile: "UNPRO public profile", rbq_registry: "Public RBQ licence list", novoclimat_registry: "Public Novoclimat list", manual: "Manual entry" },
     sourceDate: (d: string) => `retrieved ${d}`,
     previewTitle: "Your preview",
+    confirmationNotice: { unconfirmed: "This business has not yet confirmed these details.", unknown: "Preview to validate" },
     previewLead: "Fill in what is missing: the score and the example update with every change.",
     sourceNote: {
       unpro_profile: "Details taken from this business's public UNPRO profile.",
