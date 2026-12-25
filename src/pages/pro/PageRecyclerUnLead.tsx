@@ -22,14 +22,14 @@ type Row = { reference: string; service_requested: string; city_or_postal: strin
 
 const T = {
   fr: {
-    title: "Recycler un lead", intro: "Une demande hors de votre territoire, de votre spécialité ou de vos disponibilités? Transmettez-la à UNPRO. Nous l’évaluons pour l’orienter vers un professionnel adapté.",
-    credit: "Après l’envoi, partagez le lien de consentement avec le propriétaire. Un contrat signé et vérifié peut donner droit à un crédit interne sans valeur monétaire.",
-    name: "Nom du client", phone: "Téléphone", email: "Courriel", contactHint: "Téléphone OU courriel valide requis.",
+    title: "Transmettre un lead", intro: "Vous ne pouvez pas prendre ce projet? Clara cherche un autre entrepreneur avec l’accord du propriétaire.",
+    credit: "Un contrat signé et vérifié peut donner droit à un crédit UNPRO sans valeur en argent.",
+    name: "Nom du client", phone: "Téléphone", email: "Courriel", contactHint: "Téléphone ou courriel au choix.",
     city: "Ville ou code postal", address: "Adresse exacte (facultatif)", service: "Service recherché", desc: "Description du projet",
     timeline: "Échéancier (facultatif)", reason: "Raison du transfert", other: "Précisez la raison",
     reasons: { out_of_territory: "Hors territoire", out_of_specialty: "Hors spécialité", no_availability: "Pas de disponibilité", other: "Autre" },
-    attest: "J’atteste que ce client m’a autorisé à transmettre à UNPRO ses coordonnées et les détails nécessaires pour l’orienter vers un professionnel adapté.",
-    attestNote: "Attestation déclarée par vous; elle n’est pas une preuve de consentement vérifiée.",
+    attest: "Le propriétaire m’autorise à transmettre ses coordonnées et son projet à UNPRO.",
+    attestNote: "Après l’envoi, partagez le lien avec le propriétaire pour qu’il confirme son accord.",
     agreeDate: "Date de l’accord (facultatif)", agreeMode: "Mode de l’accord (facultatif)",
     modes: { "": "—", verbal: "En personne", phone: "Téléphone", written: "Écrit", email: "Courriel", other: "Autre" },
     submit: "Transmettre à UNPRO", sending: "Envoi…", fix: "Vérifiez les champs indiqués.",
@@ -41,14 +41,14 @@ const T = {
     back: "Retour à mon espace",
   },
   en: {
-    title: "Recycle a lead", intro: "A request outside your territory, specialty or availability? Send it to UNPRO. We review it to route it to a suitable professional.",
-    credit: "After submitting, share the consent link with the homeowner. A verified signed contract may earn one internal credit with no cash value.",
-    name: "Client name", phone: "Phone", email: "Email", contactHint: "A valid phone OR email is required.",
+    title: "Refer a lead", intro: "Can’t take this job? With the homeowner’s consent, Clara looks for another contractor.",
+    credit: "A verified signed contract may earn you a UNPRO credit with no cash value.",
+    name: "Client name", phone: "Phone", email: "Email", contactHint: "Enter a phone number or an email address.",
     city: "City or postal code", address: "Exact address (optional)", service: "Service needed", desc: "Project description",
     timeline: "Timeline (optional)", reason: "Reason for transfer", other: "Specify the reason",
     reasons: { out_of_territory: "Outside territory", out_of_specialty: "Outside specialty", no_availability: "No availability", other: "Other" },
-    attest: "I confirm this client authorized me to share their contact details and the information needed with UNPRO to route them to a suitable professional.",
-    attestNote: "This is your declaration; it is not verified proof of consent.",
+    attest: "The homeowner authorized me to share their contact details and project with UNPRO.",
+    attestNote: "After submitting, share the link with the homeowner so they can confirm consent.",
     agreeDate: "Date of agreement (optional)", agreeMode: "How agreement was given (optional)",
     modes: { "": "—", verbal: "In person", phone: "Phone", written: "Written", email: "Email", other: "Other" },
     submit: "Send to UNPRO", sending: "Sending…", fix: "Check the highlighted fields.",
@@ -117,7 +117,12 @@ export default function PageRecyclerUnLead() {
     const e = validateLeadReferral(entry);
     if(buy&&!source)e.push("source");
     setErrors(e);
-    if (e.length) return;
+    if (e.length) {
+      const ids: Record<string,string> = {client_name:"name",client_phone:"phone",client_email:"email",contact:"phone",city_or_postal:"city",service_requested:"service",project_description:"desc"};
+      const target = ids[e[0]] ? document.getElementById("lr-"+ids[e[0]]) : document.querySelector<HTMLElement>(e[0]==="attestation"?'[data-testid="lead-referral-attestation"]':e[0]==="transfer_reason_other"?'fieldset input:not([type="radio"])':'input[name="lr-reason"]');
+      target?.focus();
+      return;
+    }
     setSending(true); setFailure(null);
     const r = await submitLeadReferral(entry, keyRef.current, L);
     if (r.ok === false) { setSending(false); setFailure(r.error === "no_contractor_profile" ? t.noProfile : t.fail); return; }
@@ -136,34 +141,34 @@ export default function PageRecyclerUnLead() {
     void load();
   };
 
-  const field = "min-h-11 bg-background text-foreground";
+  const field = "min-h-11 min-w-0 max-w-full rounded-xl border-foreground/40 bg-background text-base text-foreground focus-visible:ring-primary";
+  const card = "rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-sm";
+  const heading = "flex items-center gap-2 font-semibold text-base";
+  const index = "grid place-items-center size-6 rounded-full bg-primary text-primary-foreground text-sm";
   const label = "block text-sm font-medium text-foreground mb-1";
   const err = (k: string) => (bad(k) ? "border-destructive" : "");
 
   return (
     <ContractorLayout>
       <Helmet><title>{t.title} · UNPRO</title><meta name="robots" content="noindex" /></Helmet>
-      <div className="dark max-w-xl mx-auto space-y-5 pb-24">
-        <Link to="/pro" className="text-sm text-muted-foreground underline">{t.back}</Link>
+      <div className="w-full min-w-0 max-w-xl mx-auto space-y-3 text-foreground pb-[calc(5rem+env(safe-area-inset-bottom))] [overflow-wrap:anywhere] [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_button]:min-h-11 [&_input]:scroll-m-28 [&_textarea]:scroll-m-28 [&_select]:scroll-m-28">
+        <Link to="/pro" className="inline-flex items-center gap-2 min-h-11 text-sm font-medium text-primary"><span aria-hidden>←</span>{t.back}</Link>
         <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">{program?nameFor(program,en):t.title}</h1>
-        {benefits.isError?<p role="alert">{en?"Unable to verify membership.":"Impossible de vérifier le profil."} <button className="underline" onClick={()=>void benefits.refetch()}>{t.retry}</button></p>
-        :!benefits.data?<p role="status">{t.loading}</p>
-        :!eligible?<section className="space-y-2 rounded-xl border p-4"><p>{en?"The UNPRO Guarantee and lead buyback require an active paid $350 profile.":"La Garantie UNPRO et le rachat de leads exigent un profil payé à 350 $ et actif."}</p><Link className="block py-2 text-primary underline" to="/entrepreneurs#contractor-profile-start">{en?"View activation":"Voir l’activation"}</Link>
-          {program&&<Link className="block py-2 underline" to="/pro/recycler-un-lead">{en?"Refer a project without these benefits":"Recommander un projet sans ces avantages"}</Link>}</section>
-        :<section className="rounded-xl border border-primary/30 p-4 space-y-2">
-          <p className="font-bold">{en?"Clara · Your member benefits":"Clara · Vos avantages membres"}</p>
-          <p>{!program?(en?"Select a program from the project history after referring a lead.":"Après avoir recommandé un projet, choisissez votre programme dans l’historique."):program==="guarantee"?(en?"First refer the project below. Then select your original appointment. A verified mismatch qualifies for a replacement credit, even without a signed contract.":"Recommandez le projet ci-dessous, puis choisissez le rendez-vous initial. Une incompatibilité validée donne droit à un crédit de remplacement, même sans contrat signé."):(en?"Choose the source and enter the project details below. I’ll estimate its equivalent value in UNPRO credits. No invoice or purchase required.":"Choisissez la provenance du projet et décrivez les travaux ci-dessous. J’estimerai sa valeur équivalente en crédits UNPRO. Aucun achat ni facture requis.")}</p>
-          <p>{en?"Already referred it? Use your history below. One credit program per project, subject to homeowner consent and review.":"Projet déjà recommandé? Utilisez l’historique ci-dessous. Un seul programme par projet, sous réserve du consentement du propriétaire et de la validation du dossier."}</p>
-        </section>}
-        {!program&&<p className="text-sm text-muted-foreground">{t.intro}</p>}
-        {!program&&<p className="text-sm text-muted-foreground">{t.credit}</p>}
-
-        {network && network.some(r=>r.appointment_id)&&<section className="rounded-xl border p-4">
-          <h2 className="font-semibold">{L==="en"?"Referred appointments":"Rendez-vous reçus du réseau"}</h2>
-          {network.filter(r=>r.appointment_id).map(r=><div key={r.reference} className="my-3 break-words">{r.reference} · {r.appointment_id}<Progress record={r} en={L==="en"}/></div>)}
-        </section>}
+        {!done && <>
+          <p className="text-sm leading-relaxed">{buy
+            ? en ? "Clara estimates your lead’s value in UNPRO credits. Use any source, including your website or Facebook." : "Clara estime la valeur de votre lead en crédits UNPRO. Le lead peut venir de votre site Web, de Facebook ou d’ailleurs."
+            : program ? en ? "Send the project, then select the original appointment. A confirmed mismatch qualifies for a replacement credit." : "Transmettez le projet, puis sélectionnez le rendez-vous initial. Une incompatibilité validée donne droit à un crédit de remplacement."
+            : t.intro}</p>
+          {benefits.isError ? <p role="alert">{en?"Unable to verify membership.":"Impossible de vérifier le profil."} <button className="underline" onClick={()=>void benefits.refetch()}>{t.retry}</button></p>
+          : !benefits.data ? <p role="status">{t.loading}</p>
+          : !eligible && program ? <section className={card}><p>{en?"This program requires an active paid $350 profile.":"Ce programme exige un profil actif payé à 350 $."}</p><Link className="block py-2 text-primary underline" to="/entrepreneurs#contractor-profile-start">{en?"View activation":"Voir l’activation"}</Link>
+            <Link className="block py-2 underline" to="/pro/recycler-un-lead">{en?"Refer a project without these benefits":"Transmettre sans ces avantages"}</Link></section>
+          : !program && eligible && <nav className="flex flex-wrap gap-2" aria-label={en?"Member benefits":"Avantages membres"}>
+            {(["guarantee","buyback"] as const).map(k=><Link key={k} to={"?programme="+k+"&lang="+L} className="inline-flex items-center rounded-xl bg-primary/10 text-primary text-sm font-semibold min-h-11 px-3">{nameFor(k,en)}</Link>)}
+          </nav>}
+        </>}
         {done ? (
-          <section role="status" data-testid="lead-referral-success" className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-3">
+          <section role="status" data-testid="lead-referral-success" className={card}>
             <p className="font-semibold text-foreground">{done.duplicate ? t.dup : t.ok}</p>
             <p className="text-sm text-foreground">{t.ref} : <strong>{done.reference}</strong> · {t.status.received}</p>
             {claimFailed&&!hasClaim(done.reference)&&<p role="alert">{en?"Referral saved. We couldn’t confirm the estimate. Retry below without submitting the lead again.":"Projet enregistré. Estimation non confirmée. Réessayez ci-dessous sans soumettre le projet de nouveau."}</p>}
@@ -172,24 +177,35 @@ export default function PageRecyclerUnLead() {
             <Button variant="outline" onClick={() => setDone(null)}>{t.again}</Button>
           </section>
         ) : (
-          (!program||activeProgram)&&<form className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label={t.title}>
+          (!program||activeProgram)&&<form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label={t.title}>
+            <section className={card}>
+            <h2 className={heading}><span className={index}>1</span>{en?"Homeowner":"Propriétaire"}</h2>
             {buy&&<LeadSource en={en} platform={source} setPlatform={setSource} disabled={sending}/>}
             <div><label className={label} htmlFor="lr-name">{t.name}</label><Input id="lr-name" className={`${field} ${err("client_name")}`} autoComplete="off" value={form.client_name} onChange={(e) => set({ client_name: e.target.value })} /></div>
+            <p className={`text-sm ${bad("contact") ? "text-destructive" : "text-foreground/80"}`}>{t.contactHint}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className={label} htmlFor="lr-phone">{t.phone}</label><Input id="lr-phone" type="tel" inputMode="tel" className={`${field} ${err("client_phone")} ${err("contact")}`} value={form.client_phone} onChange={(e) => set({ client_phone: e.target.value })} /></div>
               <div><label className={label} htmlFor="lr-email">{t.email}</label><Input id="lr-email" type="email" inputMode="email" className={`${field} ${err("client_email")} ${err("contact")}`} value={form.client_email} onChange={(e) => set({ client_email: e.target.value })} /></div>
             </div>
-            <p className={`text-xs ${bad("contact") ? "text-destructive" : "text-muted-foreground"}`}>{t.contactHint}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            </section>
+            <section className={card}>
+            <h2 className={heading}><span className={index}>2</span>{en?"Project":"Projet"}</h2>
+            <div className="min-w-0">
               <div><label className={label} htmlFor="lr-city">{t.city}</label><SuggestedInput kind="city" id="lr-city" className={`${field} ${err("city_or_postal")}`} value={form.city_or_postal} onChange={(e) => set({ city_or_postal: e.target.value })} /></div>
-              {!buy&&<div><label className={label} htmlFor="lr-address">{t.address}</label><Input id="lr-address" className={field} value={form.address} onChange={(e) => set({ address: e.target.value })} /></div>}
+
             </div>
             <div><label className={label} htmlFor="lr-service">{t.service}</label><SuggestedInput kind="trade" id="lr-service" className={`${field} ${err("service_requested")}`} value={form.service_requested} onChange={(e) => set({ service_requested: e.target.value })} /></div>
-            <div><label className={label} htmlFor="lr-desc">{t.desc}</label><Textarea id="lr-desc" rows={4} className={`${field} ${err("project_description")}`} value={form.project_description} onChange={(e) => set({ project_description: e.target.value })} /></div>
-              {!buy&&<div><label className={label} htmlFor="lr-timeline">{t.timeline}</label><Input id="lr-timeline" className={field} value={form.timeline} onChange={(e) => set({ timeline: e.target.value })} /></div>}
+            <div><label className={label} htmlFor="lr-desc">{t.desc}</label><Textarea id="lr-desc" rows={3} placeholder={en?"At least 10 characters":"Au moins 10 caractères"} className={`${field} ${err("project_description")}`} value={form.project_description} onChange={(e) => set({ project_description: e.target.value })} /></div>
+            {!buy&&<details>
+              <summary className="cursor-pointer py-3 text-sm font-medium text-primary">{en?"Address and timeline (optional)":"Adresse et échéancier (facultatif)"}</summary>
+              <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={label} htmlFor="lr-address">{t.address}</label><Input id="lr-address" className={field} value={form.address} onChange={(e) => set({ address: e.target.value })} /></div>
+              <div><label className={label} htmlFor="lr-timeline">{t.timeline}</label><Input id="lr-timeline" className={field} value={form.timeline} onChange={(e) => set({ timeline: e.target.value })} /></div>
+              </div>
+            </details>}
             {!buy&&<fieldset>
               <legend className={label}>{t.reason}</legend>
-              <div className={`grid grid-cols-2 gap-2 ${bad("transfer_reason") ? "rounded-lg ring-1 ring-destructive p-1" : ""}`}>
+              <div className={`grid min-[400px]:grid-cols-2 gap-2 ${bad("transfer_reason") ? "rounded-lg ring-1 ring-destructive p-1" : ""}`}>
                 {TRANSFER_REASONS.map((r) => (
                   <label key={r} className={`min-h-11 flex items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground ${form.transfer_reason === r ? "bg-primary/15 border-primary" : ""}`}>
                     <input type="radio" name="lr-reason" checked={form.transfer_reason === r} onChange={() => set({ transfer_reason: r })} /> {t.reasons[r]}
@@ -198,24 +214,31 @@ export default function PageRecyclerUnLead() {
               </div>
               {form.transfer_reason === "other" && <Input aria-label={t.other} placeholder={t.other} className={`${field} mt-2 ${err("transfer_reason_other")}`} value={form.transfer_reason_other} onChange={(e) => set({ transfer_reason_other: e.target.value })} />}
             </fieldset>}
+            </section>
+            <section className={card}>
+            <h2 className={heading}><span className={index}>3</span>{en?"Consent":"Consentement"}</h2>
             <label className={`flex items-start gap-3 text-sm text-foreground ${bad("attestation") ? "text-destructive" : ""}`}>
-              <input type="checkbox" className="mt-1 h-5 w-5" checked={form.attestation} onChange={(e) => set({ attestation: e.target.checked })} data-testid="lead-referral-attestation" />
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-primary" checked={form.attestation} onChange={(e) => set({ attestation: e.target.checked })} data-testid="lead-referral-attestation" />
               <span>{t.attest}<span className="block text-xs text-muted-foreground mt-1">{t.attestNote}</span></span>
             </label>
-            {!buy&&<div className="grid gap-3 sm:grid-cols-2">
+            {!buy&&<details>
+              <summary className="cursor-pointer py-3 text-sm font-medium text-primary">{en?"Consent details (optional)":"Détails de l’accord (facultatif)"}</summary>
+              <div className="grid gap-3 sm:grid-cols-2">
               <div><label className={label} htmlFor="lr-adate">{t.agreeDate}</label><Input id="lr-adate" type="date" className={field} value={form.declared_agreement_date} onChange={(e) => set({ declared_agreement_date: e.target.value })} /></div>
               <div><label className={label} htmlFor="lr-amode">{t.agreeMode}</label>
                 <select id="lr-amode" className={`${field} w-full rounded-md border border-input px-3`} value={form.declared_agreement_mode} onChange={(e) => set({ declared_agreement_mode: e.target.value })}>
                   {Object.entries(t.modes).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select></div>
-            </div>}
+            </div></details>}
+            </section>
+            <p className="text-sm leading-relaxed">{program ? en ? "One credit per project after homeowner consent and review." : "Un seul crédit par projet, après confirmation du propriétaire et validation du dossier." : t.credit}</p>
             {errors.length > 0 && <p role="alert" className="text-sm text-destructive">{t.fix}</p>}
             {failure && <p role="alert" data-testid="lead-referral-failure" className="text-sm text-destructive">{failure}</p>}
-            <Button type="submit" size="lg" className="w-full min-h-12" disabled={sending||(buy&&!source)}>{sending ? t.sending : buy?(en?"Ask Clara for an estimate":"Faire évaluer par Clara"):t.submit}</Button>
+            <Button type="submit" size="lg" className="w-full min-h-12 scroll-mb-28" disabled={sending||(buy&&!source)}>{sending ? t.sending : buy?(en?"Ask Clara for an estimate":"Faire évaluer par Clara"):t.submit}</Button>
           </form>
         )}
 
-        <section className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-3" aria-label={t.history} data-testid="lead-referral-history">
+        <section className={card} aria-label={t.history} data-testid="lead-referral-history">
           <h2 className="font-semibold text-foreground">{t.history}</h2>
           {loadErr ? <div role="alert" className="text-sm text-destructive space-y-2"><p>{t.loadErr}</p><Button variant="outline" size="sm" onClick={() => void load()}>{t.retry}</Button></div>
             : rows === null ? <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>

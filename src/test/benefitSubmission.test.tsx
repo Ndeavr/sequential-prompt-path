@@ -102,3 +102,15 @@ it("submits the external project once, with source only, after authorization", a
   expect(setup.refetch).toHaveBeenCalled();
   await screen.findByText("Copier le lien de consentement");
 });
+it("shows optional details on demand and focuses the first missing field", async () => {
+  const { container } = show("");
+  const name = container.querySelector("#lr-name")!;
+  expect(container.querySelectorAll("form section")).toHaveLength(3);
+  expect(container.querySelector("#lr-address")?.closest("details")?.open).toBe(false);
+  fireEvent.click(screen.getByText("Transmettre à UNPRO"));
+  expect(document.activeElement).toBe(name);
+  fireEvent.change(name, { target: { value: "Test QA" } });
+  fireEvent.click(screen.getByText("Transmettre à UNPRO"));
+  expect(document.activeElement).toBe(container.querySelector("#lr-phone"));
+  expect(setup.invoke).not.toHaveBeenCalled();
+});
