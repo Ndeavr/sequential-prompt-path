@@ -31,6 +31,19 @@ export function generate(root,out){
  const [trade,question]=categories[key]
  const path='/fiches/'+id+'.html',url=site+path
  const source=rbq?'https://www.donneesquebec.ca/recherche/dataset/licencesactives':external
+ const north=['Repentigny','Mirabel','Boisbriand','Blainville','Terrebonne','Saint-Eustache','Saint-Jérôme','Mascouche',"L'Assomption"]
+ const south=['Longueuil','Brossard','Boucherville','Varennes','Saint-Lambert','Saint-Bruno-de-Montarville']
+ const area=north.includes(city)?'sur la Rive-Nord':south.includes(city)?'sur la Rive-Sud':'à '+city
+ const service={'9':'peintre','7':'isolation',paysage:'paysagiste',toiture:'couvreur'}[key]
+ const pro={'9':'un peintre','7':'un spécialiste en isolation',paysage:'un paysagiste',toiture:'un couvreur'}[key]
+ const owner=service?`<section class="owner"><h2>Cherchez-vous ${pro} ${esc(area)} ?</h2>
+ <p>Clara vous aide à trouver un professionnel pour votre projet, parmi les entreprises validées sur UNPRO.</p>
+ <form action="/conversation" method="get">
+ <input type="hidden" name="ab" value="clara"><input type="hidden" name="start" value="chat"><input type="hidden" name="lang" value="fr"><input type="hidden" name="service" value="${service}">
+ <input type="hidden" name="source" value="fiche_entreprise">
+ <label for="city">Ville de votre projet · modifiable</label>
+ <input id="city" autocomplete="address-level2" name="ville" value="${esc(city)}" maxlength="50" pattern="[\\p{L}][\\p{L} .’'\\-]{1,49}" title="Indiquez une municipalité, sans code postal." required>
+ <button type="submit">Discutez avec Clara →</button></form></section>`:''
  const title=name+' à '+city+' | '+(rbq?'Licence RBQ '+id:trade)+' | UNPRO'
  const desc=rbq?name+' figure au registre des licences actives du '+date+' sous le numéro '+id+'. Municipalité inscrite : '+city+'.':name+' · '+trade+' · '+city+'. Source consultée le '+date+'.'
  const faq=[[rbq?'Quel est le numéro de licence de '+name+' ?':'Où se situe '+name+' ?',desc],['Cette fiche est-elle une recommandation de Clara ?','Non. Il s’agit d’un aperçu documentaire. Les disponibilités, les services et le territoire restent à confirmer.']]
@@ -39,8 +52,10 @@ export function generate(root,out){
  put('fiches/'+id+'.json',JSON.stringify(draft))
  put(path.slice(1),`<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><link rel="canonical" href="${url}"><meta name="description" content="${esc(desc)}"><script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="/fiches/style.css"></head>
 <body><main><nav><a href="/">UNPRO<span>.CA</span></a><small>FICHE ENTREPRISE</small></nav>
-<article><aside>Aperçu à valider</aside><section><small>${esc(region)} · ${esc(city)}</small><h1>${esc(name)}</h1>
-${rbq?`<b>Licence RBQ ${id}</b><p>Délivrée le ${esc(issued)} · Active au ${date}</p><p>Sous-catégories inscrites<br><strong>${codes.join(' · ')}</strong></p>`:''}
+<article><aside>Cette fiche n’a pas encore été validée par l’entreprise sur UNPRO.</aside><section><small>${esc(region)} · ${esc(city)}</small><h1>${esc(name)}</h1>
+${rbq?`<b>Licence RBQ ${id}</b><p>Délivrée le ${esc(issued)} · Active au ${date}</p>`:''}</section>
+${owner}
+<section>${rbq?`<p>Sous-catégories inscrites<br><strong>${codes.join(' · ')}</strong></p>`:''}
 <h2>${trade} · à confirmer</h2><p>Question à poser à l’entreprise</p><blockquote>${question}</blockquote>
 <p>La municipalité indiquée ne détermine pas le territoire desservi.</p></section>
 <section><h2>Vous représentez cette entreprise ?</h2><p>Complétez votre aperçu gratuit et voyez comment Clara présenterait vos services.</p>

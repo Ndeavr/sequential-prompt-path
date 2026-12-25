@@ -1,1 +1,10 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 8%,#134276,transparent 53%),#061326;color:white;font:16px/1.55 system-ui;min-height:100vh}main{max-width:760px;padding:16px;margin:auto;overflow-wrap:anywhere}nav{display:flex;justify-content:space-between;align-items:center;margin:12px 0 28px}nav a{font-weight:900;text-decoration:none;font-size:23px;color:white;letter-spacing:-1px}span,small,a,b{color:#92e1ff}small{letter-spacing:.09em;font-size:12px}article{border:1px solid #ffffff38;background:#102642c9;border-radius:26px;overflow:hidden;box-shadow:0 22px 70px #0003}aside{background:#ffffff0e;padding:12px 6%;font-weight:600}section{padding:24px 6%;border-top:1px solid #ffffff20}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.035em;line-height:1.1;margin:16px 0 24px}h2{font-size:21px;margin:18px 0 8px}p,footer{font-size:15px;color:#c3d7ec;margin:9px 0}blockquote{margin:10px 0 18px;border-left:3px solid #51ceff;padding-left:14px}#preview{display:block;border-radius:16px;background:linear-gradient(110deg,#a5edff,#76c5ff);color:#072344;padding:15px 9px;text-decoration:none;font-weight:750;text-align:center;margin:22px 0 14px}details{border-bottom:1px solid #ffffff30;padding:18px 6px}summary{cursor:pointer}footer{padding:18px 0;line-height:2}
+aside{border-top:3px solid #fc8181;background:#421d32;color:#ffe4e6;font-size:14px}
+section:first-of-type{padding-block:16px}section:first-of-type h1{margin:8px 0 12px}
+.owner{background:linear-gradient(125deg,#104165,#0b2947);padding-block:20px}
+.owner h2{margin:0;line-height:1.25;font-size:clamp(22px,4vw,30px);letter-spacing:-.025em}
+.owner label{display:block;font-size:14px;margin:14px 0 5px;color:#e0f2fe}
+.owner input,.owner button{font:inherit;border-radius:14px;width:100%;padding:12px 14px}
+.owner input{background:#071b32;color:white;border:1px solid #658aa5}
+.owner button{border:none;background:linear-gradient(110deg,#9ce8ff,#71c5ff);color:#072344;margin-top:12px;cursor:pointer;font-weight:750;min-height:52px}
+.owner button:active{transform:scale(.985)}.owner :focus-visible{outline:3px solid white;outline-offset:3px}
