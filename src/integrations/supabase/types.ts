@@ -36883,6 +36883,145 @@ export type Database = {
           },
         ]
       }
+      contractor_lead_referral_cases: {
+        Row: {
+          appointment_id: string | null
+          booked_at: string | null
+          booked_by: string | null
+          closed_at: string | null
+          closed_by: string | null
+          consent_version: string | null
+          contract_reference: string | null
+          created_at: string
+          credit_granted_at: string | null
+          credit_granted_by: string | null
+          credit_withdrawn_at: string | null
+          credit_withdrawn_by: string | null
+          decided_at: string | null
+          owner_user_id: string | null
+          referral_id: string
+          signed_at: string | null
+          signed_by: string | null
+          stage: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          booked_at?: string | null
+          booked_by?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          consent_version?: string | null
+          contract_reference?: string | null
+          created_at?: string
+          credit_granted_at?: string | null
+          credit_granted_by?: string | null
+          credit_withdrawn_at?: string | null
+          credit_withdrawn_by?: string | null
+          decided_at?: string | null
+          owner_user_id?: string | null
+          referral_id: string
+          signed_at?: string | null
+          signed_by?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          booked_at?: string | null
+          booked_by?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          consent_version?: string | null
+          contract_reference?: string | null
+          created_at?: string
+          credit_granted_at?: string | null
+          credit_granted_by?: string | null
+          credit_withdrawn_at?: string | null
+          credit_withdrawn_by?: string | null
+          decided_at?: string | null
+          owner_user_id?: string | null
+          referral_id?: string
+          signed_at?: string | null
+          signed_by?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_lead_referral_cases_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_lead_referral_cases_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: true
+            referencedRelation: "contractor_lead_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contractor_lead_referral_events: {
+        Row: {
+          action: string
+          actor_kind: string
+          actor_user_id: string
+          appointment_id: string | null
+          consent_text: string | null
+          consent_version: string | null
+          contract_reference: string | null
+          created_at: string
+          credit_status: string | null
+          from_stage: string
+          id: string
+          referral_id: string
+          to_stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_kind: string
+          actor_user_id: string
+          appointment_id?: string | null
+          consent_text?: string | null
+          consent_version?: string | null
+          contract_reference?: string | null
+          created_at?: string
+          credit_status?: string | null
+          from_stage: string
+          id?: string
+          referral_id: string
+          to_stage: string
+        }
+        Update: {
+          action?: string
+          actor_kind?: string
+          actor_user_id?: string
+          appointment_id?: string | null
+          consent_text?: string | null
+          consent_version?: string | null
+          contract_reference?: string | null
+          created_at?: string
+          credit_status?: string | null
+          from_stage?: string
+          id?: string
+          referral_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_lead_referral_events_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "contractor_lead_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contractor_lead_referrals: {
         Row: {
           address: string | null
@@ -105602,6 +105741,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      reciprocal_referral: {
+        Args: { p_action: string; p_reference: string; p_value?: string }
+        Returns: Json
+      }
       recompute_ai_entity_score: {
         Args: { p_entity: string }
         Returns: undefined
@@ -105871,6 +106014,7 @@ export type Database = {
         Returns: Json
       }
       rpc_pipeline_retry_run: { Args: { p_run_id: string }; Returns: Json }
+      rr_phone10: { Args: { p: string }; Returns: string }
       save_booking_configuration: {
         Args: { p_availability: Json; p_contractor_id: string; p_types: Json }
         Returns: Json
