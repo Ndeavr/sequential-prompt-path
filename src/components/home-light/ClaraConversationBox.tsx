@@ -1,3 +1,4 @@
+import { benefitAnswer, benefitIntent, benefitUrl } from "@/lib/benefitIntent";
 import { formatClaraPageContext, getClaraPageContext } from "@/services/clara/claraPageContext";
 import { buildClaraHistory } from "@/services/clara/claraConversationHistory";
 /**
@@ -1271,6 +1272,16 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
       const text = raw.trim();
       if (!text || busy) return;
 
+      const benefit = audienceRef.current === "contractor" && !formIntake && benefitIntent(text);
+      if (benefit) {
+        const answer = benefitAnswer(benefit, lang === "en");
+        addFlowUserMessage(text);
+        setBusy(true);
+        try { await sayClara(answer.text, [answer.label]); }
+        finally { if (mountedRef.current) setBusy(false); }
+        return;
+      }
+
       // Choix après une réalisation : intérêt NOTÉ seulement, aucun contact prétendu.
       const inspiration = inspirationRef.current;
       const inspirationChoice = inspiration && audienceRef.current !== "contractor" ? matchInspirationChoice(text) : null;
@@ -1629,7 +1640,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
         focusComposer();
       }
     },
-    [askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience, grantHandoff, offerCallback],
+    [addFlowUserMessage, askNextQualification, contractorFlow, formIntake, beginTextContractorTransition, busy, copy.fallback, focusComposer, activeCampaign, lang, messages, runOpen, sayClara, scrollToLatest, setAudience, grantHandoff, offerCallback],
   );
 
   // Handoff depuis un calculateur : le clic de l'utilisateur autorise un envoi
@@ -1663,6 +1674,14 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
     (option: string) => {
       if (busy) return;
       trackCopilotEvent("clara_quick_reply_selected", { surface: "home_clara_box", kind: /photo/i.test(option) ? "photo" : "text" });
+      if (audienceRef.current === "contractor") {
+        for (const kind of ["guarantee", "buyback"] as const) {
+          if (option === benefitAnswer(kind, lang === "en").label) {
+            navigate(benefitUrl(kind, lang === "en"));
+            return;
+          }
+        }
+      }
       // Le raccourci ouvre le même menu que Caméra+.
       // Conserver les choix si le sélecteur est annulé; acceptDirectFiles les retire après sélection.
       if (/ajouter une photo/i.test(option)) {
@@ -1692,7 +1711,7 @@ export default function ClaraConversationBox({ onConversationActiveChange, surfa
       }
       void send(option);
     },
-    [busy, focusComposer, runOpen, send],
+    [busy, focusComposer, runOpen, send, navigate, lang],
   );
 
   const chooseIntentSuggestion = useCallback(

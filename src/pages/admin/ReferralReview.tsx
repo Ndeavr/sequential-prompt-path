@@ -10,10 +10,12 @@ import { Input } from "@/components/ui/input";
 export function ReferralReview({
   record,
   accepted = true,
+  separateBenefit = false,
   refresh,
 }: {
   record: RecordView;
   accepted?: boolean;
+  separateBenefit?: boolean;
   refresh: () => void;
 }) {
   const [value, set] = useState("");
@@ -53,11 +55,13 @@ export function ReferralReview({
     <div className="space-y-3 py-3 break-words">
       <p className="font-semibold">
         {stages[stage]?.[0]} ·{" "}
-        {credit_status === "granted"
-          ? "1 crédit accordé"
-          : credit_status === "not_granted"
-            ? "Aucun crédit"
-            : "Crédit à évaluer"}
+        {separateBenefit
+          ? "Suivi du projet"
+          : credit_status === "granted"
+            ? "1 crédit accordé"
+            : credit_status === "not_granted"
+              ? "Aucun crédit"
+              : "Crédit à évaluer"}
       </p>
       {appointment_id && <p>Rendez-vous · {appointment_id}</p>}
       {contract_reference && <p>Contrat · {contract_reference}</p>}
@@ -87,9 +91,15 @@ export function ReferralReview({
       )}
       {stage === "signed" && (
         <div className="flex flex-wrap gap-2">
-          {credit_status !== "granted" &&
+          {!separateBenefit &&
+            credit_status !== "granted" &&
             action("grant", "Accorder 1 crédit interne")}
-          {action("cancel", "Annuler le contrat et retirer le crédit éventuel")}
+          {action(
+            "cancel",
+            separateBenefit
+              ? "Annuler le contrat"
+              : "Annuler le contrat et retirer le crédit éventuel",
+          )}
         </div>
       )}
       {error && (
