@@ -464,7 +464,7 @@ export default function PageContractorPersonalizedPlan() {
               {paymentConfirm === "duplicate_payment" ? (
                 <p className="text-white/80">Ce paiement s'ajoute à une activation déjà confirmée. Aucune activation en double n'a été faite; UNPRO a été avertie pour le remboursement.</p>
               ) : (
-                <p className="text-white/80">L'activation 350 $ est inscrite chez UNPRO. Aucun autre paiement n'est requis.</p>
+                <p className="text-white/80">L'activation 350&nbsp;$ est inscrite chez UNPRO. Aucun autre paiement n'est requis.</p>
               )}
               <p className="text-sm font-semibold text-amber-200">Ne payez pas une deuxième fois.</p>
               <button onClick={() => navigate("/pro", { replace: true })} className="rounded-full px-6 py-3 bg-amber-500 text-black font-semibold">
@@ -670,7 +670,7 @@ export default function PageContractorPersonalizedPlan() {
           <div className="sticky top-2 z-20 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/30 bg-[#101626]/95 p-3 shadow-lg backdrop-blur-xl" data-testid="plan-cart-summary">
             <div className="min-w-0">
               <p className="text-xs text-white/75">{canBuy ? "Forfait" : "Estimation"} · {canBuy ? quote.guaranteed_appointments : quote.target_monthly_appointments} RDV/mois</p>
-              <p className="text-xl font-bold tabular-nums text-white">{formatCADCents(baseCents)}</p>
+              <p className="text-xl font-bold tabular-nums text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span></p>
               <p className="text-xs text-white/75">par mois avant taxes</p>
             </div>
             <button type="button" onClick={() => selectCart(quote.id)} disabled={checkoutLoading}
@@ -684,7 +684,7 @@ export default function PageContractorPersonalizedPlan() {
         {quote.pricing_status !== "paid" && !entryEligible && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id && (
           isBudgetQuote ? (
             <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-5 mb-4" data-testid="budget-start-summary">
-              <h2 className="text-base font-semibold">Votre budget de départ : {formatCADCents(budgetFallback?.monthly_budget_cents ?? quote.monthly_budget ?? 0)} / mois</h2>
+              <h2 className="text-base font-semibold">Votre budget de départ : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(budgetFallback?.monthly_budget_cents ?? quote.monthly_budget ?? 0)}</span> / mois</h2>
               <p className="mt-1 text-sm text-white/75">
                 {initialTarget ? `Votre objectif initial (${initialTarget} RDV/mois) est conservé.` : "Votre objectif initial est conservé."} Le volume ci-dessous est ce que ce budget inclut réellement.
               </p>
@@ -714,7 +714,7 @@ export default function PageContractorPersonalizedPlan() {
           const forecast = commitmentReady && included && !waitlisted ? appointmentOutcome(inputs, included) : null;
           const volume = (included ?? 0) * inputs.horizonMonths;
           const gap = target ? Math.max(0, target.appointmentsTotal - volume) : 0;
-          const dollars = (n: number) => Math.round(n).toLocaleString("fr-CA") + " $";
+          const dollars = (n: number) => Math.round(n).toLocaleString("fr-CA") + "\u00a0$";
           return (
             <GlassCard className="p-6 mb-4">
               <div id="plan-volume" data-testid="starter-offer-card">
@@ -744,13 +744,13 @@ export default function PageContractorPersonalizedPlan() {
                   {target && forecast ? (
                     <div className="rounded-2xl border border-white/15 p-3" data-testid="plan-coverage">
                       <h3 className="font-semibold">Objectif et forfait sur {inputs.horizonMonths} mois</h3>
-                      <dl className="my-3 grid grid-cols-[1fr_auto] gap-2 tabular-nums [&>dd]:text-right">
-                        <dt>{inputs.kind === "profit" ? "Profit visé" : "Chiffre d’affaires visé"}</dt><dd>{dollars(inputs.amount ?? 0)}</dd>
+                      <dl className="my-3 grid grid-cols-1 gap-x-2 gap-y-1 tabular-nums min-[400px]:grid-cols-[minmax(0,1fr)_auto] [&>dt]:[overflow-wrap:anywhere] [&>dd]:text-right [&>dd]:font-semibold">
+                        <dt>{inputs.kind === "profit" ? "Profit visé" : "Chiffre d’affaires visé"}</dt><dd><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{dollars(inputs.amount ?? 0)}</span></dd>
                         <dt>RDV nécessaires</dt><dd>{target.appointmentsTotal}</dd>
                         <dt>RDV inclus à {included}/mois</dt><dd>{volume}</dd>
                         <dt>RDV à trouver ailleurs</dt><dd className="font-semibold">{gap}</dd>
-                        <dt>CA estimé du forfait</dt><dd>{dollars(forecast.horizonRevenue)}</dd>
-                        {forecast.horizonProfit !== null && <><dt>Profit estimé avant frais UNPRO</dt><dd>{dollars(forecast.horizonProfit)}</dd></>}
+                        <dt>CA estimé du forfait</dt><dd><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{dollars(forecast.horizonRevenue)}</span></dd>
+                        {forecast.horizonProfit !== null && <><dt>Profit estimé avant frais UNPRO</dt><dd><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{dollars(forecast.horizonProfit)}</span></dd></>}
                       </dl>
                       {gap > 0 && <p className="font-medium text-amber-200">Ce forfait seul ne couvre pas le besoin estimé. Il manque en moyenne {(gap / inputs.horizonMonths).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} RDV par mois.</p>}
                       <p className="mt-2 text-xs">Projection si le forfait est maintenu pendant {inputs.horizonMonths} mois, selon vos hypothèses. Aucun revenu garanti.</p>
@@ -799,11 +799,11 @@ export default function PageContractorPersonalizedPlan() {
                     </div>
                     <p className="text-sm">{quote.trade_primary} · {canBuy ? included : quote.target_monthly_appointments} RDV/mois</p>
                     {canBuy ? (
-                      <p className="mt-2 font-semibold">{formatCADCents(totalWithTaxCents)}/mois, taxes incluses</p>
+                      <p className="mt-2 font-semibold"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(totalWithTaxCents)}</span>/mois, taxes incluses</p>
                     ) : (
                       <>
-                        <p className="mt-2 text-amber-200">Estimation avec taxes · {formatCADCents(totalWithTaxCents)}/mois</p>
-                        <p className="mt-2 font-semibold">À payer pour ce forfait aujourd’hui · 0,00 $</p>
+                        <p className="mt-2 text-amber-200">Estimation avec taxes · <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(totalWithTaxCents)}</span>/mois</p>
+                        <p className="mt-2 font-semibold">À payer pour ce forfait aujourd’hui · 0,00&nbsp;$</p>
                         <p className="mt-1 text-sm text-white/75">Volume à confirmer. L’ajout au panier ne réserve aucun rendez-vous.</p>
                       </>
                     )}
@@ -815,10 +815,10 @@ export default function PageContractorPersonalizedPlan() {
                     {byVolume && volumeQuote?.volume_estimate_available && (
                       <div className="mt-3 space-y-1" data-testid="volume-estimate">
                         <p className="text-sm text-white/80">Estimation pour {quote.target_monthly_appointments} RDV/mois</p>
-                        <p className="text-3xl font-semibold tabular-nums text-amber-200">{formatCADCents(baseCents)}</p>
+                        <p className="text-[clamp(1rem,5.8vw,1.875rem)] font-semibold tabular-nums text-amber-200"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span></p>
                         <p className="text-sm">par mois avant taxes</p>
                         {volumeQuote.mode_outcome === "capacity_limited" && <p>Ce volume dépasse la capacité du territoire.</p>}
-                        {showCart && !inCart && <button type="button" onClick={() => selectCart(quote.id)} className="mt-3 min-h-12 w-full rounded-xl bg-amber-400 px-3 py-2 font-semibold text-black">Ajouter au panier · {formatCADCents(baseCents)}/mois</button>}
+                        {showCart && !inCart && <button type="button" onClick={() => selectCart(quote.id)} className="mt-3 min-h-12 w-full rounded-xl bg-amber-400 px-3 py-2 font-semibold text-black">Ajouter au panier · <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span>/mois</button>}
                         {showCart && inCart && <button type="button" onClick={() => openAlex("contractor_plan", "user_tapped_plan_clara", "floating")} className="mt-3 min-h-12 w-full rounded-xl bg-amber-400 px-3 py-2 font-semibold text-black">Vérifier le volume avec Clara</button>}
                       </div>
                     )}
@@ -828,7 +828,7 @@ export default function PageContractorPersonalizedPlan() {
                     )}
                     {!promotionGranted && !activationConfirmed && presenceDecision.state !== "covered" && (
                       <button type="button" onClick={openPresence} data-testid="pending-presence-only" className="mt-5 w-full min-h-14 rounded-[18px] border border-white/25 px-4 text-white font-medium">
-                        Présence IA seule — 350 $ + taxes, paiement unique
+                        Présence IA seule — 350&nbsp;$ + taxes, paiement unique
                       </button>
                     )}
                     <div className="mt-3 grid grid-cols-2 gap-2">
@@ -839,26 +839,26 @@ export default function PageContractorPersonalizedPlan() {
                 ) : (<>
                 <div className="mt-6 border-t border-white/10 pt-5" data-testid="price-block">
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <div className="text-3xl font-semibold tracking-[-0.04em]" data-testid="plan-price">{formatCADCents(quote.recommended_monthly_price)}</div>
+                    <div className="text-[clamp(1rem,5.8vw,1.875rem)] font-semibold tracking-[-0.04em]" data-testid="plan-price"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(quote.recommended_monthly_price)}</span></div>
                     <div className="text-white/60">/ mois, avant taxes</div>
                   </div>
-                  <div className="mt-3 space-y-2 text-sm text-white/75 tabular-nums [&>div]:gap-2 [&>div>span:last-child]:whitespace-nowrap" data-testid="tax-breakdown">
+                  <div className="mt-3 space-y-2 text-sm text-white/75 tabular-nums [&>div]:flex-wrap [&>div]:gap-x-2 [&>div]:gap-y-0.5 [&>div>span:first-child]:flex-[1_1_7rem] [&>div>span:last-child]:ml-auto [&>div>span:last-child]:whitespace-nowrap" data-testid="tax-breakdown">
                     {presenceLines.includePresence && (
-                      <div className="flex justify-between gap-3" data-testid="presence-line"><span>Présence IA — paiement unique (profil + 12 mois)</span><span>{formatCADCents(35000)}</span></div>
+                      <div className="flex justify-between gap-3" data-testid="presence-line"><span>Présence IA — paiement unique (profil + 12 mois)</span><span><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(35000)}</span></span></div>
                     )}
-                    <div className="flex justify-between gap-3" data-testid="plan-line"><span>Forfait de rendez-vous — abonnement mensuel{included && included > 0 ? ` (${included} RDV inclus/mois)` : ""}</span><span>{formatCADCents(quote.recommended_monthly_price)}</span></div>
-                    <div className="flex justify-between border-t border-white/10 pt-2"><span>Sous-total aujourd’hui</span><span>{formatCADCents(presenceLines.today.total - presenceLines.today.gst - presenceLines.today.qst)}</span></div>
-                    <div className="flex justify-between"><span>TPS (5 %)</span><span data-testid="gst-today">{formatCADCents(presenceLines.today.gst)}</span></div>
-                    <div className="flex justify-between"><span>TVQ (9,975 %)</span><span data-testid="qst-today">{formatCADCents(presenceLines.today.qst)}</span></div>
+                    <div className="flex justify-between gap-3" data-testid="plan-line"><span>Forfait de rendez-vous — abonnement mensuel{included && included > 0 ? ` (${included} RDV inclus/mois)` : ""}</span><span><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(quote.recommended_monthly_price)}</span></span></div>
+                    <div className="flex justify-between border-t border-white/10 pt-2"><span>Sous-total aujourd’hui</span><span><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.total - presenceLines.today.gst - presenceLines.today.qst)}</span></span></div>
+                    <div className="flex justify-between"><span>TPS (5 %)</span><span data-testid="gst-today"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.gst)}</span></span></div>
+                    <div className="flex justify-between"><span>TVQ (9,975 %)</span><span data-testid="qst-today"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.qst)}</span></span></div>
                     <div className="flex justify-between border-t border-white/10 pt-1 font-semibold text-white">
-                      <span>À payer aujourd'hui</span><span data-testid="total-with-tax">{formatCADCents(presenceLines.today.total)}</span>
+                      <span>À payer aujourd'hui</span><span data-testid="total-with-tax"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.total)}</span></span>
                     </div>
                     <div className="flex justify-between gap-3 font-semibold text-white" data-testid="recurring-total">
-                      <span>Ensuite par mois (forfait, taxes incluses)</span><span>{formatCADCents(totalWithTaxCents)}</span>
+                      <span>Ensuite par mois (forfait, taxes incluses)</span><span><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(totalWithTaxCents)}</span></span>
                     </div>
                   </div>
                   <p className="text-[11px] text-white/60 mt-2">Les dates de facturation sont celles confirmées par Stripe au paiement.</p>
-                  <p className="text-[11px] text-white/70 mt-1" data-testid="presence-note">{presenceLines.note}</p>
+                  <p className="text-[11px] text-white/70 mt-1" data-testid="presence-note">{presenceLines.note.replace(/(\d) \$/g, "$1\u00a0$$")}</p>
                 </div>
 
                 {checkoutError && (
@@ -871,7 +871,7 @@ export default function PageContractorPersonalizedPlan() {
                   data-testid="activate-offer"
                   className="mt-5 w-full min-h-14 px-3 py-2 rounded-[18px] bg-amber-500 text-black font-semibold flex items-center justify-center disabled:opacity-60"
                 >
-                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? <span>Continuer vers le paiement<span className="block text-lg tabular-nums">{formatCADCents(presenceLines.today.total)}{presenceDecision.state === "unknown" ? " estimés" : " aujourd’hui"}</span></span> : "Activer mon offre gratuite"}
+                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? <span>Continuer vers le paiement<span className="block text-lg tabular-nums"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.total)}</span>{presenceDecision.state === "unknown" ? " estimés" : " aujourd’hui"}</span></span> : "Activer mon offre gratuite"}
                 </button>
                 </>)}
                 {(entryTier || byVolume) && entryTiers && !waitlisted && (
@@ -889,7 +889,7 @@ export default function PageContractorPersonalizedPlan() {
                             onClick={() => chooseTier(t.cents)}
                             className={`rounded-[18px] border px-3 py-3 text-left text-sm ${t.cents === entryTier?.cents ? "border-amber-400 bg-amber-500/10" : "border-white/15 bg-white/5"}`}
                           >
-                            <div className="font-semibold text-white">{formatCAD(t.cents)} / mois</div>
+                            <div className="font-semibold text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCAD(t.cents)}</span> / mois</div>
                             <div className="text-white/70">{tierLoading === t.cents ? "Chargement…" : t.label}</div>
                           </button>
                         ))}
