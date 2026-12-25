@@ -89,9 +89,13 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
   onQuote: (q: PricingQuote) => void;
   onState: (s: GoalAdjusterState) => void;
 }) {
+  const explicitTier = typeof quote.input_payload?.entry_tier_cents === "number";
+  const legacy = !explicitTier && quote.input_payload?.personalized_volume !== true;
+  const [requestedTier, requestVolume] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [inputs, setInputs] = useState<GoalInputs>(() => {
     const i = inputsFromQuote(quote);
-    return { ...i, appointmentsPerMonth: initialAppointments(i) };
+    return { ...i, appointmentsPerMonth: initialAppointments(legacy && goalNeeds(i) ? { ...i, appointmentsPerMonth: null } : i) };
   });
   const [recomputing, setRecomputing] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -115,7 +119,7 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
   const patch = useMemo(() => (valid && appts ? goalQuotePatch(inputs, appts) : null), [inputs, appts, valid]);
   const wanted = patch ? goalSignature(patch) : null;
   const current = goalSignature(quote.input_payload as Record<string, unknown>);
-  const dirty = !!wanted && wanted !== current;
+  const dirty = !!wanted && (wanted !== current || legacy || requestedTier === quote.id && explicitTier);
 
   useEffect(() => { onState({ dirty: dirty || !valid, recomputing, valid, error: serverError }); }, [dirty, valid, recomputing, serverError, onState]);
 
@@ -125,28 +129,41 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
     setServerError(null);
     setRecomputing(false);
     if (!dirty || !patch) return;
+    const timeout = setTimeout(() => {
+      if (id !== reqId.current) return;
+      reqId.current++;
+      setServerError("Le calcul prend trop de temps. Réessayez.");
+      setRecomputing(false);
+    }, 20000);
     const t = setTimeout(async () => {
       setRecomputing(true);
       setServerError(null);
       try {
         const { data, error } = await supabase.functions.invoke("compute-pricing-quote", {
-          body: { ...(quote.input_payload ?? {}), ...patch, entry_tier_cents: undefined, quote_id: undefined },
+          body: { ...(quote.input_payload ?? {}), ...patch, personalized_volume: true, entry_tier_cents: undefined, quote_id: undefined },
         });
         const newId = (data as { quote_id?: string } | null)?.quote_id;
         if (error || !newId) throw new Error("quote");
         const q = await fetchPricingQuote(newId);
         if (id !== reqId.current) return; // réponse périmée : ignorée
-        if (!q) throw new Error("quote");
+        if (!q || q.pricing_explanation?.entry_tier ||
+            (q.pricing_explanation as { personalized_volume?: boolean } | null)?.personalized_volume !== true ||
+            q.input_payload?.personalized_volume !== true || goalSignature(q.input_payload) !== wanted ||
+            q.target_monthly_appointments !== patch.target_monthly_appointments ||
+            (q.guaranteed_appointments && q.guaranteed_appointments !== patch.target_monthly_appointments)) {
+          throw new Error("quote");
+        }
         onQuote(q);
       } catch {
         if (id === reqId.current) setServerError("La proposition n'a pas pu être recalculée. Vos valeurs sont conservées; réessayez.");
       } finally {
+        clearTimeout(timeout);
         if (id === reqId.current) setRecomputing(false);
       }
     }, 600);
-    return () => { clearTimeout(t); reqId.current++; };
+    return () => { clearTimeout(timeout); clearTimeout(t); reqId.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted]);
+  }, [wanted, retry, dirty]);
 
   const cap = inputs.capacityPerMonth ?? 0;
   const setSize = (code: ProjectSizeCode, p: Partial<ProjectSizeEntry>) => {
@@ -282,6 +299,11 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
         )}
       </div>
 
+      {(serverError || (explicitTier && !dirty && valid)) && (
+        <button type="button" className="mt-3 min-h-11 rounded-xl border border-white/25 px-3" onClick={() => { requestVolume(quote.id); setRetry(r => r + 1); }}>
+          {serverError ? "Réessayer le calcul" : "Calculer le tarif personnalisé"}
+        </button>
+      )}
       <p className="mt-4 text-[12px] text-white/70" role="status" data-testid="quote-sync">
         {recomputing ? <span className="inline-flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />Recalcul de la proposition…</span>
           : serverError ? <span className="text-red-200">{serverError}</span>
