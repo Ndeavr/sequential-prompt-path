@@ -223,6 +223,7 @@ function ResultCard({ label, value, highlight }: { label: string; value: string;
       initial={{ scale: 0.98, opacity: 0.7 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.18 }}
+      style={{ containerType: "inline-size" }}
       className={`rounded-2xl p-4 border ${
         highlight
           ? "bg-primary/15 border-primary/40 shadow-md"
@@ -230,7 +231,7 @@ function ResultCard({ label, value, highlight }: { label: string; value: string;
       }`}
     >
       <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{label}</div>
-      <div className={`mt-1 font-bold tabular-nums ${highlight ? "text-xl text-foreground" : "text-lg text-foreground/90"}`}>
+      <div style={{ fontSize: `min(${highlight ? 1.25 : 1.125}rem, ${150 / value.length}cqi)` }} className={`mt-1 font-bold tabular-nums ${highlight ? "text-xl text-foreground" : "text-lg text-foreground/90"}`}>
         {value}
       </div>
     </motion.div>

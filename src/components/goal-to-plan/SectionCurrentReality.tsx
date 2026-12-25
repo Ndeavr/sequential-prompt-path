@@ -88,7 +88,7 @@ export default function SectionCurrentReality({ inputs, onUpdate, currentRevenue
 
         {/* Live results */}
         {currentRevenue != null && currentRevenue > 0 && (
-          <div className="grid grid-cols-3 gap-3 mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
             <div className="rounded-xl border border-border/50 bg-card/60 p-4 text-center">
               <p className="text-xs text-muted-foreground mb-1">Revenu / mois</p>
               <p className="text-xl font-bold text-foreground">{fmt(currentRevenue)}</p>

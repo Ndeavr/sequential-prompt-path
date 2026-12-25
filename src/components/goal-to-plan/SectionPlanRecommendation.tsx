@@ -99,7 +99,7 @@ export default function SectionPlanRecommendation({ results, onActivate }: Props
             {results.extraRdvNeeded > 0 && results.suggestedAddonPackage && (
               <div className="border-t border-border/30 pt-4">
                 <p className="text-xs text-muted-foreground mb-3">Forfaits de rendez-vous supplémentaires</p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {ADDON_PACKAGES.map(pkg => {
                     const isSuggested = pkg.count === results.suggestedAddonPackage;
                     const total = pkg.count * pkg.pricePerRdv;
@@ -135,7 +135,7 @@ export default function SectionPlanRecommendation({ results, onActivate }: Props
         {/* Projection */}
         <div className="mt-6 rounded-xl border border-border/50 bg-card/60 p-6 max-w-lg mx-auto">
           <p className="text-sm text-muted-foreground mb-2">Projection avec ce plan</p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-muted-foreground">Revenus projetés</p>
               <p className="font-bold text-success">{fmt(results.projectedRevenueMin)} — {fmt(results.projectedRevenueMax)}</p>

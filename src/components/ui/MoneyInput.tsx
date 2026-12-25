@@ -21,9 +21,16 @@ export function MoneyInput({ value, onAmount, monetary = true, locale, ...props 
     (raw !== "" && draft.raw !== "" && Number(draft.raw) === Number(raw)));
   const format = (s: string) => moneyDraft(s, english);
   const placeholder = props.placeholder;
-  return <Input {...props} type="text" inputMode={props.inputMode ?? "decimal"} data-money-input=""
+  const shown = same && draft ? draft.display : format(raw);
+  const dollar = <span aria-hidden="true" className="shrink-0">$</span>;
+  return <span className="flex w-full min-w-0 flex-nowrap items-baseline gap-1" style={{ containerType: "inline-size" }}>
+    {english && dollar}
+    <Input {...props} type="text" inputMode={props.inputMode ?? "decimal"} data-money-input=""
     placeholder={placeholder && /^[\d .,\u00a0]+$/.test(placeholder) ? format(placeholder) : placeholder}
-    value={same && draft ? draft.display : format(raw)}
+    value={shown}
+    style={{ minWidth: 0, ...props.style, ...(shown.length > 7 ? {
+      fontSize: `clamp(12px, calc((100cqi - 3rem) / ${shown.length * 0.63}), 16px)`
+    } : {}) }}
     onBlur={e => { setDraft(null); props.onBlur?.(e); }}
     onChange={e => {
       const display = editMoney(e.currentTarget, english);
@@ -35,5 +42,7 @@ export function MoneyInput({ value, onAmount, monetary = true, locale, ...props 
       setDraft({ raw: amount, display, english });
       onAmount(amount);
     }}
-  />;
+    />
+    {!english && dollar}
+  </span>;
 }
