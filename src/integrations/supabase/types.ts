@@ -44092,6 +44092,7 @@ export type Database = {
           requested_by: string
           status: string
           updated_at: string
+          valuation_basis: string | null
         }
         ComputedFields: never
         Insert: {
@@ -44114,6 +44115,7 @@ export type Database = {
           requested_by: string
           status?: string
           updated_at?: string
+          valuation_basis?: string | null
         }
         Update: {
           appointment_id?: string | null
@@ -44135,6 +44137,7 @@ export type Database = {
           requested_by?: string
           status?: string
           updated_at?: string
+          valuation_basis?: string | null
         }
         Relationships: [
           {
@@ -44230,6 +44233,7 @@ export type Database = {
           note: string
           profile_verified: boolean | null
           to_status: string
+          valuation_basis: string | null
         }
         ComputedFields: never
         Insert: {
@@ -44245,6 +44249,7 @@ export type Database = {
           note: string
           profile_verified?: boolean | null
           to_status: string
+          valuation_basis?: string | null
         }
         Update: {
           action?: string
@@ -44259,6 +44264,7 @@ export type Database = {
           note?: string
           profile_verified?: boolean | null
           to_status?: string
+          valuation_basis?: string | null
         }
         Relationships: [
           {
@@ -105932,12 +105938,25 @@ export type Database = {
         }[]
       }
       qc_now: { Args: Record<PropertyKey, never>; Returns: string }
+      rb_active_benchmarks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category_slug: string
+          cents: number
+          market_slug: string
+        }[]
+      }
       rb_any_test_user: { Args: { _ids: string[] }; Returns: boolean }
       rb_claim_json: { Args: { _claim_id: string }; Returns: Json }
+      rb_external_project_value: {
+        Args: { _city: string; _service: string }
+        Returns: Json
+      }
       rb_live_profile_350: {
         Args: { _contractor_id: string }
         Returns: boolean
       }
+      rb_slug: { Args: { p: string }; Returns: string }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {

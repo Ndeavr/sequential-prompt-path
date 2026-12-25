@@ -526,6 +526,13 @@
       "when": 1798239232019,
       "tag": "0074_referral_benefit_guarantee_buyback",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798239584696,
+      "tag": "0075_referral_benefit_external_prospect_valuation",
+      "breakpoints": true
     }
   ]
 }

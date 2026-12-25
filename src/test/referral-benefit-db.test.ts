@@ -8,7 +8,8 @@ const dir = "drizzle/migrations";
 const find = (re: RegExp) => readdirSync(dir).find((f) => re.test(f));
 const base = readFileSync(`${dir}/0038_contractor_lead_referrals.sql`, "utf8");
 const reciprocal = readFileSync(`${dir}/${find(/reciprocal_referral.*\.sql$/)}`, "utf8");
-const migration = readFileSync(process.env.RB_SQL ?? `${dir}/${find(/referral_benefit.*\.sql$/)}`, "utf8");
+const migrations = [...readdirSync(dir).filter((f) => /referral_benefit.*\.sql$/.test(f)).sort().map((f) => `${dir}/${f}`),
+  ...(process.env.RB_SQL ? [process.env.RB_SQL] : [])].map((f) => readFileSync(f, "utf8"));
 
 const id = (n: number) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
 const ISSUER = id(1), OWNER = id(2), RECIPIENT = id(3), ADMIN = id(4), STRANGER = id(5), QA = id(6);
@@ -40,12 +41,12 @@ async function appointment(homeowner = OWNER, contractor = C_ISSUER, status = "c
      VALUES ($1,$2,$3,${created},${created},'isolation') RETURNING id`, [homeowner, contractor, status]))[0].id;
 }
 async function referral(reference: string, o: Record<string, unknown> = {}) {
-  const v = { client_email: "owner@example.test", client_phone: "514 555-0100", status: "accepted", is_synthetic: false, contractor: C_ISSUER, by: ISSUER, ...o };
+  const v = { client_email: "owner@example.test", client_phone: "514 555-0100", status: "accepted", is_synthetic: false, contractor: C_ISSUER, by: ISSUER, service: "Isolation", city: "Laval", ...o };
   await root(
     `INSERT INTO public.contractor_lead_referrals(reference, contractor_id, submitted_by, idempotency_key, dedupe_hash, client_name,
        client_phone, client_email, city_or_postal, service_requested, project_description, transfer_reason, attestation_text, attestation_version, status, is_synthetic)
-     VALUES ($1,$2,$3,$1,$1,'Client synthétique',$4,$5,'Laval','Isolation','Projet synthétique de test.','out_of_territory','x','v1',$6,$7)`,
-    [reference, v.contractor, v.by, v.client_phone, v.client_email, v.status, v.is_synthetic]);
+     VALUES ($1,$2,$3,$1,$1,'Client synthétique',$4,$5,$8,$9,'Projet synthétique de test.','out_of_territory','x','v1',$6,$7)`,
+    [reference, v.contractor, v.by, v.client_phone, v.client_email, v.status, v.is_synthetic, v.city, v.service]);
 }
 /** Preuve de paiement : ligne du registre + événement Stripe signé. */
 async function paid(contractor: string, o: Record<string, unknown> = {}) {
@@ -60,7 +61,8 @@ async function paid(contractor: string, o: Record<string, unknown> = {}) {
   return { sid, pi };
 }
 const guarantee = async (ref = REF, appt?: string) => rb(ISSUER, "request", ref, { kind: "guarantee", reason: REASON, appointment_id: appt ?? await appointment() });
-const buyback = (ref = REF, o: Record<string, unknown> = {}) => rb(ISSUER, "request", ref, { kind: "buyback", reason: REASON, platform: "Plateforme Test", proof: "INV-2026-0001", paid_cents: 12500, ...o });
+const buyback = (ref = REF, o: Record<string, unknown> = {}) => rb(ISSUER, "request", ref, { kind: "buyback", platform: "website", ...o });
+const PENDING = { status: "pending", credit_cents: null, valuation_basis: null };
 /** Consentement du propriétaire puis rendez-vous lié par 0073 avec une autre entreprise. */
 async function consentAndBook(ref = REF, status = "completed") {
   await rr(OWNER, "consent", ref);
@@ -91,12 +93,18 @@ beforeEach(async () => {
       scheduled_at timestamptz, project_category text, notes text);
     CREATE TABLE public.contractor_activation_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contractor_id uuid, action text, source text,
       metadata jsonb, created_at timestamptz NOT NULL DEFAULT now());
+    CREATE TABLE public.appointment_pricing_benchmarks(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), category_slug text NOT NULL, market_slug text NOT NULL,
+      final_appointment_price_cents integer NOT NULL, effective_from date NOT NULL DEFAULT current_date - 30, effective_to date, is_active boolean NOT NULL DEFAULT true);
+    INSERT INTO public.appointment_pricing_benchmarks(category_slug, market_slug, final_appointment_price_cents) VALUES
+      ('isolation','laval',8450), ('isolation','montreal',9360), ('isolation','quebec',7800), ('toiture','montreal',11050), ('tonte-pelouse','montreal',2860);
+    INSERT INTO public.appointment_pricing_benchmarks(category_slug, market_slug, final_appointment_price_cents, is_active) VALUES ('isolation','laval',99999,false), ('excavation','laval',0,true);
+    INSERT INTO public.appointment_pricing_benchmarks(category_slug, market_slug, final_appointment_price_cents, effective_to) VALUES ('isolation','laval',88888,current_date - 1);
     CREATE TABLE public.stripe_webhook_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), stripe_event_id text, event_type text, session_id text,
       payment_intent_id text, livemode boolean, payload jsonb);
   `);
   await db.exec(base);
   await db.exec(reciprocal);
-  await db.exec(migration);
+  for (const sql of migrations) await db.exec(sql);
   const users: [string, string, string | null][] = [
     [ISSUER, "issuer@example.test", null], [OWNER, "Owner@Example.test", null], [RECIPIENT, "recipient@example.test", null],
     [ADMIN, "admin@example.test", null], [STRANGER, "stranger@example.test", "+1 (514) 555-0100"], [QA, "e2e+x@unpro.ca", null]];
@@ -150,7 +158,7 @@ describe("referral_benefit", () => {
     await paid(C_QA);
     expect((await rb(QA, "overview")).eligible).toBe(false);
     await referral(REF2, { contractor: C_RECIPIENT, by: RECIPIENT });
-    await expect(rb(RECIPIENT, "request", REF2, { kind: "buyback", reason: REASON, platform: "Plateforme", proof: "A-100", paid_cents: 100 })).rejects.toThrow(/RB_NOT_ELIGIBLE/);
+    await expect(rb(RECIPIENT, "request", REF2, { kind: "buyback", platform: "facebook" })).rejects.toThrow(/RB_NOT_ELIGIBLE/);
   });
 
   it("returns only the caller company's recent held appointments and claims, without contact details", async () => {
@@ -158,13 +166,13 @@ describe("referral_benefit", () => {
     await appointment(OWNER, C_ISSUER, "requested");
     await appointment(OWNER, C_ISSUER, "completed", "now() - interval '13 months'");
     await appointment(OWNER, C_RECIPIENT);
-    expect(await guarantee(REF, mine)).toEqual({ status: "pending" });
+    expect(await guarantee(REF, mine)).toEqual(PENDING);
     const o = await rb(ISSUER, "overview");
     expect(o.appointments).toHaveLength(1);
     expect(Object.keys(o.appointments[0]).sort()).toEqual(["id", "project_category", "scheduled_at"]);
     expect(o.appointments[0]).toMatchObject({ id: mine, project_category: "isolation" });
     expect(o.claims).toEqual([{ reference: REF, kind: "guarantee", status: "pending", appointment_id: mine, platform: null, proof: null,
-      paid_cents: null, credit_cents: null, reason: REASON, decision: null }]);
+      paid_cents: null, credit_cents: null, valuation_basis: null, reason: REASON, decision: null }]);
     expect(JSON.stringify(o)).not.toMatch(/example\.test|555/);
     expect((await rb(RECIPIENT, "overview")).claims).toEqual([]);
     expect((await rb(OWNER, "overview")).claims).toEqual([]);
@@ -184,7 +192,7 @@ describe("referral_benefit", () => {
     await expect(guarantee()).rejects.toThrow(/RB_APPOINTMENT_INVALID/);
     // Téléphone confirmé identique après normalisation.
     const byPhone = await appointment(STRANGER);
-    expect(await guarantee(REF, byPhone)).toEqual({ status: "pending" });
+    expect(await guarantee(REF, byPhone)).toEqual(PENDING);
     await expect(guarantee()).rejects.toThrow(/RB_CLAIM_EXISTS/);
     await referral(REF3);
     await expect(guarantee(REF3, byPhone)).rejects.toThrow(/RB_APPOINTMENT_TAKEN/);
@@ -198,18 +206,35 @@ describe("referral_benefit", () => {
     await expect(buyback("LR-DECL0001")).rejects.toThrow(/RB_NOT_ELIGIBLE/);
   });
 
-  it("accepts a buyback only with a platform, a unique receipt number and a positive whole amount in cents", async () => {
-    for (const bad of [{ platform: "" }, { platform: "https://exemple.test" }, { proof: "https://exemple.test/recu" }, { proof: "client@example.test" },
-      { proof: "514-555-0100" }, { proof: "" }, { paid_cents: 0 }, { paid_cents: -5 }, { paid_cents: 12.5 }, { paid_cents: "12500" },
-      { appointment_id: id(0) }]) {
+  it("accepts any external prospect without proof or price and freezes a server-computed value", async () => {
+    for (const bad of [{ platform: "" }, { platform: "https://exemple.test" }, { platform: "Facebook" }, { platform: undefined },
+      { proof: "INV-1" }, { paid_cents: 12500 }, { credit_cents: 999999 }, { valuation_basis: "local" }, { appointment_id: id(0) }, { reason: "court" }]) {
       await expect(buyback(REF, bad)).rejects.toThrow(/RB_INVALID_INPUT/);
     }
-    expect(await buyback()).toEqual({ status: "pending" });
-    await expect(buyback()).rejects.toThrow(/RB_CLAIM_EXISTS/);
-    await referral(REF2);
-    await expect(buyback(REF2, { platform: "plateforme  test", proof: "inv-2026-0001" })).rejects.toThrow(/RB_PROOF_TAKEN/);
-    expect(await buyback(REF2, { platform: "Autre Plateforme" })).toEqual({ status: "pending" });
-    expect((await rb(ISSUER, "overview")).claims.map((x: any) => x.reference)).toEqual(expect.arrayContaining([REF, REF2]));
+    // Service + ville : tarif local (les tarifs inactifs, échus ou nuls sont ignorés).
+    expect(await buyback()).toEqual({ status: "pending", credit_cents: 8450, valuation_basis: "local" });
+    await expect(buyback(REF, { platform: "facebook" })).rejects.toThrow(/RB_CLAIM_EXISTS/);
+    // Service connu (EN), ville hors barème : médiane du service.
+    await referral(REF2, { service: "Attic insulation", city: "Terrebonne" });
+    expect(await buyback(REF2, { platform: "referral", reason: REASON })).toEqual({ status: "pending", credit_cents: 8450, valuation_basis: "category" });
+    // Service hors barème : médiane globale.
+    await referral(REF3, { service: "Plomberie", city: "Montréal, Québec" });
+    expect(await buyback(REF3, { platform: "other" })).toEqual({ status: "pending", credit_cents: 8450, valuation_basis: "median" });
+    await referral("LR-ROOF0001", { service: "Réfection de toiture", city: "Montréal, Québec" });
+    expect(await buyback("LR-ROOF0001", { platform: "platform" })).toEqual({ status: "pending", credit_cents: 11050, valuation_basis: "local" });
+    const claims = (await rb(ISSUER, "overview")).claims;
+    expect(claims.find((x: any) => x.reference === REF)).toMatchObject({ kind: "buyback", platform: "website", proof: null, paid_cents: null,
+      credit_cents: 8450, valuation_basis: "local", decision: null });
+    expect(claims.find((x: any) => x.reference === REF).reason).toMatch(/^Prospect externe \(website\)/);
+    expect(claims.find((x: any) => x.reference === REF2).reason).toBe(REASON);
+    // Valeur figée : un changement de barème ou une écriture directe ne la modifie pas.
+    await root("UPDATE public.appointment_pricing_benchmarks SET final_appointment_price_cents = 1");
+    expect((await rb(ISSUER, "overview")).claims.find((x: any) => x.reference === REF).credit_cents).toBe(8450);
+    await expect(root("UPDATE public.contractor_referral_benefit_claims SET credit_cents = 999999")).rejects.toThrow(/RB_VALUATION_FROZEN/);
+    // Aucun tarif : refus, jamais de valeur inventée.
+    await root("UPDATE public.appointment_pricing_benchmarks SET is_active = false");
+    await referral("LR-NONE0001");
+    await expect(buyback("LR-NONE0001")).rejects.toThrow(/RB_VALUATION_UNAVAILABLE/);
   });
 
   it("never combines with the 0073 referral credit, in either direction", async () => {
@@ -226,9 +251,9 @@ describe("referral_benefit", () => {
     await rr(ADMIN, "book", REF2, await appointment(OWNER, C_RECIPIENT, "confirmed", "now() + interval '2 minutes'"));
     await rr(ADMIN, "sign", REF2, "CT-2026-002");
     await rr(ADMIN, "grant", REF2);
-    await expect(buyback(REF2, { proof: "INV-2026-0002" })).rejects.toThrow(/RB_CUMUL_FORBIDDEN/);
-    await expect(root(`INSERT INTO public.contractor_referral_benefit_claims(referral_id, contractor_id, requested_by, kind, reason, platform, proof, paid_cents)
-      SELECT id, contractor_id, submitted_by, 'buyback', $2, 'P', 'X-1', 100 FROM public.contractor_lead_referrals WHERE reference = $1`, [REF2, REASON])).rejects.toThrow(/RB_CUMUL_FORBIDDEN/);
+    await expect(buyback(REF2, { platform: "facebook" })).rejects.toThrow(/RB_CUMUL_FORBIDDEN/);
+    await expect(root(`INSERT INTO public.contractor_referral_benefit_claims(referral_id, contractor_id, requested_by, kind, reason, platform, credit_cents, valuation_basis)
+      SELECT id, contractor_id, submitted_by, 'buyback', $2, 'other', 100, 'median' FROM public.contractor_lead_referrals WHERE reference = $1`, [REF2, REASON])).rejects.toThrow(/RB_CUMUL_FORBIDDEN/);
   });
 
   it("approves a guarantee only for an accepted file with the owner's active v1 consent, then redeems it once", async () => {
@@ -245,7 +270,7 @@ describe("referral_benefit", () => {
     await expect(rb(ADMIN, "redeem", REF, { decision: NOTE })).rejects.toThrow(/RB_STATUS_INVALID/);
     // Aucun nouveau rendez-vous ni contrat requis.
     expect(await rb(ADMIN, "approve", REF, { decision: NOTE })).toEqual({ reference: REF, kind: "guarantee", status: "approved", appointment_id: appt,
-      platform: null, proof: null, paid_cents: null, credit_cents: null, reason: REASON, decision: NOTE });
+      platform: null, proof: null, paid_cents: null, credit_cents: null, valuation_basis: null, reason: REASON, decision: NOTE });
     await expect(rb(ADMIN, "approve", REF, { decision: NOTE })).rejects.toThrow(/RB_STATUS_INVALID/);
     await expect(rb(ADMIN, "reject", REF, { decision: NOTE })).rejects.toThrow(/RB_STATUS_INVALID/);
     await expect(rb(ADMIN, "redeem", REF, {})).rejects.toThrow(/RB_DECISION_REQUIRED/);
@@ -269,22 +294,26 @@ describe("referral_benefit", () => {
     await consentAndBook(REF2);
     await root("INSERT INTO public.stripe_webhook_events(stripe_event_id, event_type, livemode, payload) VALUES ('evt_r','charge.refunded',true,$1::jsonb)",
       [JSON.stringify({ data: { object: { payment_intent: "pi_1" } } })]);
-    await expect(rb(ADMIN, "approve", REF2, { decision: NOTE, credit_cents: 100 })).rejects.toThrow(/RB_NOT_ELIGIBLE/);
+    await expect(rb(ADMIN, "approve", REF2, { decision: NOTE })).rejects.toThrow(/RB_NOT_ELIGIBLE/);
   });
 
-  it("approves a buyback up to the amount paid only once the linked new appointment was held, without a signature", async () => {
+  it("approves an external prospect at its frozen value after the owner's consent, without any appointment or contract", async () => {
+    await root("UPDATE public.contractor_lead_referrals SET status = 'in_review' WHERE reference = $1", [REF]);
     await buyback();
+    await expect(rb(ADMIN, "approve", REF, { decision: NOTE })).rejects.toThrow(/RB_NOT_ELIGIBLE/);
+    await root("UPDATE public.contractor_lead_referrals SET status = 'accepted' WHERE reference = $1", [REF]);
+    await expect(rb(ADMIN, "approve", REF, { decision: NOTE })).rejects.toThrow(/RB_CONSENT_REQUIRED/);
     await rr(OWNER, "consent", REF);
-    await expect(rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 5000 })).rejects.toThrow(/RB_CONSENT_REQUIRED/);
-    const appt = await appointment(OWNER, C_RECIPIENT, "confirmed", "now() + interval '1 minute'");
-    await rr(ADMIN, "book", REF, appt);
-    await expect(rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 5000 })).rejects.toThrow(/RB_APPOINTMENT_NOT_COMPLETED/);
-    await root("UPDATE public.appointments SET status = 'completed' WHERE id = $1", [appt]);
-    await expect(rb(ADMIN, "approve", REF, { decision: NOTE })).rejects.toThrow(/RB_INVALID_INPUT/);
-    await expect(rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 0 })).rejects.toThrow(/RB_INVALID_INPUT/);
-    await expect(rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 12501 })).rejects.toThrow(/RB_CREDIT_OVER_CAP/);
-    expect(await rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 5000 })).toMatchObject({ kind: "buyback", status: "approved", paid_cents: 12500, credit_cents: 5000, appointment_id: null });
-    expect((await rr(ADMIN, "list", "")).find((x: any) => x.reference === REF).stage).toBe("booked");
-    expect(await rb(ADMIN, "redeem", REF, { decision: "Crédit appliqué manuellement." })).toMatchObject({ status: "redeemed", credit_cents: 5000 });
+    // Aucun montant accepté du navigateur, même pour un admin.
+    await expect(rb(ADMIN, "approve", REF, { decision: NOTE, credit_cents: 5000 })).rejects.toThrow(/RB_INVALID_INPUT/);
+    expect(await rb(ADMIN, "approve", REF, { decision: NOTE })).toEqual({ reference: REF, kind: "buyback", status: "approved", appointment_id: null,
+      platform: "website", proof: null, paid_cents: null, credit_cents: 8450, valuation_basis: "local", reason: expect.stringMatching(/^Prospect externe/), decision: NOTE });
+    expect((await rr(ADMIN, "list", "")).find((x: any) => x.reference === REF)).toMatchObject({ stage: "consented", appointment_id: null, credit_status: "to_evaluate" });
+    await expect(rb(ADMIN, "approve", REF, { decision: NOTE })).rejects.toThrow(/RB_STATUS_INVALID/);
+    expect(await rb(ADMIN, "redeem", REF, { decision: "Crédit appliqué manuellement." })).toMatchObject({ status: "redeemed", credit_cents: 8450 });
+    await expect(rb(ADMIN, "redeem", REF, { decision: NOTE })).rejects.toThrow(/RB_STATUS_INVALID/);
+    const events = await root<any>("SELECT action, credit_cents, valuation_basis FROM public.contractor_referral_benefit_events");
+    expect(events).toHaveLength(3);
+    expect(events.every((e: any) => e.credit_cents === 8450 && e.valuation_basis === "local")).toBe(true);
   });
 });
