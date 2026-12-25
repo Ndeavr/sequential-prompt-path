@@ -36,6 +36,7 @@ export function generate(root,out){
  const faq=[[rbq?'Quel est le numéro de licence de '+name+' ?':'Où se situe '+name+' ?',desc],['Cette fiche est-elle une recommandation de Clara ?','Non. Il s’agit d’un aperçu documentaire. Les disponibilités, les services et le territoire restent à confirmer.']]
  const schema={'@context':'https://schema.org','@type':'FAQPage',url,name:title,description:desc,dateModified:date,citation:source,mainEntity:faq.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
  const draft={name,city,rbq:rbq?id:'',specialties:[],territory:[],projects:'',source:rbq?'rbq_registry':'manual',sourceDate:date,provenance:{name:'public',city:'public',...(rbq?{rbq:'public'}:{})}}
+ put('fiches/'+id+'.json',JSON.stringify(draft))
  put(path.slice(1),`<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><link rel="canonical" href="${url}"><meta name="description" content="${esc(desc)}"><script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script><link rel="stylesheet" href="/fiches/style.css"></head>
 <body><main><nav><a href="/">UNPRO<span>.CA</span></a><small>FICHE ENTREPRISE</small></nav>
 <article><aside>Aperçu à valider</aside><section><small>${esc(region)} · ${esc(city)}</small><h1>${esc(name)}</h1>
@@ -43,7 +44,7 @@ ${rbq?`<b>Licence RBQ ${id}</b><p>Délivrée le ${esc(issued)} · Active au ${da
 <h2>${trade} · à confirmer</h2><p>Question à poser à l’entreprise</p><blockquote>${question}</blockquote>
 <p>La municipalité indiquée ne détermine pas le territoire desservi.</p></section>
 <section><h2>Vous représentez cette entreprise ?</h2><p>Complétez votre aperçu gratuit et voyez comment Clara présenterait vos services.</p>
-<a id="preview" data-profile="${esc(JSON.stringify(draft))}" href="/scan-ia?lang=fr">Voir mon aperçu avec Clara →</a>
+<a id="preview" data-profile="${esc(JSON.stringify(draft))}" href="/scan-ia?lang=fr#fiche=${id}">Valider ma fiche avec Clara →</a>
 <p>Activation facultative · 350 $ CA + taxes en un paiement pour le profil et 12 mois de présence IA sur UNPRO. Aucun rendez-vous inclus.</p></section></article>
 ${faq.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')}
 <footer><a href="${esc(source)}">${rbq?'RBQ · Données Québec':'Source professionnelle'}</a> · ${date} ${rbq?'· Extrait adapté sous <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>':''}<br><a href="/contact">Demander une correction ou un retrait</a></footer>

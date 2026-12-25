@@ -42,13 +42,42 @@ export default function PageScanIALanding() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [message, setMessage] = useState<string | null>(null);
-  const [profile, setProfile] = useState<PreviewProfile | null>(() => readPreviewDraft());
+  const [entry] = useState(() => {
+    const id = /^#fiche=([a-z0-9-]{1,140})$/.exec(window.location.hash)?.[1];
+    const draft = readPreviewDraft();
+    return { id, draft: !id || draft?.rbq === id ? draft : null };
+  });
+  const [profile, setProfile] = useState<PreviewProfile | null>(entry.draft);
+  const [loadingEntry, setLoadingEntry] = useState(Boolean(entry.id && !entry.draft));
+  const [failedEntry, setFailedEntry] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const intro = useRef<HTMLHeadingElement>(null);
   const [listText, setListText] = useState(() => ({ specialties: profile?.specialties.join(", ") ?? "", territory: profile?.territory.join(", ") ?? "" }));
   const requestRef = useRef(0);
   const previewRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => { if (explicit && explicit !== siteLang) setLang(explicit); }, [explicit, siteLang, setLang]);
-  useEffect(() => { savePreviewDraft(profile); }, [profile]);
+  useEffect(() => { if (!loadingEntry && !failedEntry) savePreviewDraft(profile); }, [profile, loadingEntry, failedEntry]);
+  useEffect(() => {
+    if (!entry.id || entry.draft) return;
+    const controller = new AbortController();
+    fetch('/fiches/' + entry.id + '.json', { signal: controller.signal })
+      .then(async r => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!data.name || !Array.isArray(data.specialties) || !Array.isArray(data.territory)) throw Error();
+        if (!controller.signal.aborted) setProfile({ ...data, confirmationStatus: "unknown" });
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailedEntry(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingEntry(false); });
+    return () => controller.abort();
+  }, [entry]);
+
+  function changeCompany() {
+    setAccepted(false); setFailedEntry(false); setProfile(null); setQ(""); setOpen(false);
+    if (window.location.hash.startsWith("#fiche=")) history.replaceState(history.state, "", location.pathname + location.search);
+    window.scrollTo({ top: 0 });
+  }
 
   const query = useMemo(() => classifyScanQuery(q), [q]);
   /** Dernière option : la saisie manuelle est toujours offerte, même quand des résultats existent. */
@@ -78,10 +107,10 @@ export default function PageScanIALanding() {
   }, [q]);
 
   function show(next: PreviewProfile) {
-    setProfile(next);
+    setAccepted(false); setProfile(next);
     setListText({ specialties: next.specialties.join(", "), territory: next.territory.join(", ") });
     setOpen(false); setActive(-1);
-    requestAnimationFrame(() => previewRef.current?.focus());
+    requestAnimationFrame(() => { window.scrollTo(0, 0); intro.current?.focus({ preventScroll: true }); });
   }
   function choose(index: number) {
     if (index < results.length) show(profileFromResult(results[index]));
@@ -103,6 +132,7 @@ export default function PageScanIALanding() {
   }
 
   function edit(field: PreviewField, value: string) {
+    if (field === "name" || field === "rbq") setAccepted(false);
     setProfile((p) => {
       if (!p) return p;
       const next: PreviewProfile = { ...p, provenance: { ...p.provenance } };
@@ -144,6 +174,31 @@ export default function PageScanIALanding() {
           <Link to={toggleHref} hrefLang={lang === "fr" ? "en" : "fr"} className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">{c.other}</Link>
         </div>
 
+        {loadingEntry ? <p role="status">{lang === "fr" ? "Ouverture de votre fiche…" : "Opening your profile…"}</p> :
+        failedEntry ? <section role="alert">
+          <p>{lang === "fr" ? "Impossible de charger la fiche." : "Could not load this profile."}</p>
+          <button onClick={() => location.reload()} className="p-4 underline">{lang === "fr" ? "Réessayer" : "Retry"}</button>
+          <button onClick={changeCompany} className="p-4 underline">{c.change}</button>
+        </section> : profile ? (
+          <section className={glass + " mt-5 p-5 text-center"} data-testid="company-validation">
+            <p className="text-sm text-sky-200">{lang === "fr" ? "Votre fiche avec Clara" : "Your profile with Clara"}</p>
+            <h1 ref={intro} tabIndex={-1} className="my-3 text-2xl font-semibold leading-tight text-white [overflow-wrap:anywhere]">{profile.name.trim() || c.previewTitle}</h1>
+            <p className="text-white/85">{[profile.city, profile.rbq && "RBQ " + profile.rbq].filter(Boolean).join(" · ")}</p>
+            {!accepted && profile.name.trim() && <>
+              <p className="mt-5">{lang === "fr" ? "Est-ce bien votre entreprise ?" : "Is this your business?"}</p>
+              <button className="mt-3 min-h-12 w-full rounded-2xl bg-sky-300 px-3 py-3 font-semibold text-slate-950" onClick={() => {
+                setAccepted(true);
+                requestAnimationFrame(() => {
+                  const field = document.getElementById(ids + "-specialties");
+                  field?.closest("div")?.scrollIntoView({ block: "center" });
+                  field?.focus({ preventScroll: true });
+                });
+              }}>{lang === "fr" ? "Oui, continuer avec cette entreprise" : "Yes, continue with this business"}</button>
+            </>}
+            {accepted && <p role="status" className="mt-4 text-sky-200">{lang === "fr" ? "Entreprise sélectionnée" : "Business selected"}</p>}
+            <button onClick={changeCompany} className="mt-2 min-h-11 text-sm text-sky-200 underline">{c.change}</button>
+          </section>
+        ) : (
         <section className="relative pt-8 text-center sm:pt-12">
           <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs text-white/80 backdrop-blur">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />{c.eyebrow}
@@ -194,7 +249,7 @@ export default function PageScanIALanding() {
               </div>
             )}
           </form>
-        </section>
+        </section>)}
 
         {profile && completeness && simulation && (
           <section aria-labelledby={`${ids}-preview`} className="mt-8 space-y-5" data-testid="scan-preview">
@@ -234,7 +289,7 @@ export default function PageScanIALanding() {
                   );
                 })}
               </div>
-              <button type="button" onClick={() => { setProfile(null); setQ(""); window.scrollTo({ top: 0 }); }} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-sky-300 underline underline-offset-4">{c.change}</button>
+
             </div>
 
             <div className={`${glass} p-5`}>
