@@ -39,7 +39,7 @@ export function Decision({
       if (!/^LR-[A-F0-9]{8}$/.test(reference)) throw Error();
       if (action !== "inspect") await referral(action, reference);
       const p = await referral("inspect", reference);
-      if (Array.isArray(p) || !Object.hasOwn(stages, p.stage)) throw Error();
+      if (Array.isArray(p) || !Object.prototype.hasOwnProperty.call(stages, p.stage)) throw Error();
       set(p);
       check(false);
       open(launch && p.stage === "consented");

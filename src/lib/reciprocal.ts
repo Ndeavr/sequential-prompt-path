@@ -48,10 +48,11 @@ export async function referral(action: Action, reference = "", value = "") {
     p_reference: reference,
     p_value: value.trim(),
   };
-  const { data, error } = await supabase.rpc(
+  const { data: raw, error } = await supabase.rpc(
     "reciprocal_referral" as never,
     args as never,
   );
+  const data = raw as unknown as Record<string, unknown> | null;
   if (
     error ||
     data == null ||
