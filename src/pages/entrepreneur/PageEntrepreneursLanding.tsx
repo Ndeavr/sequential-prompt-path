@@ -1,3 +1,4 @@
+import { BenefitOffer } from "@/components/entrepreneur/BenefitOffer";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
 import { localContractGuidesFor } from "@/data/localContracts";
 import { Link, useLocation } from "react-router-dom";
@@ -78,6 +79,7 @@ const PageEntrepreneursLanding = () => {
               </div>
             ))}
           </dl>
+          <BenefitOffer fr={fr} />
           <section id="references" className="my-8 rounded-3xl border border-primary/30 bg-primary/5 p-5">
             <p className="text-sm font-semibold text-primary">{fr ? "Référencement réciproque" : "Reciprocal referrals"}</p>
             <h2 className="mt-2 text-2xl font-bold">{fr ? "Le projet que vous refusez pourrait faire le bonheur d’un autre pro." : "A project you turn down could be another pro’s perfect fit."}</h2>
@@ -90,7 +92,7 @@ const PageEntrepreneursLanding = () => {
           <h2 className="mt-8 text-2xl font-bold">{fr ? "Et si votre prochain rendez-vous se réservait pendant que vous êtes sur un chantier?" : "What if your next appointment came in while you were on the job?"}</h2>
           <p className="my-4">{fr ? "Cinq, dix ou vingt nouveaux clients à rencontrer par mois? Des plages à combler près de chez vous ou des vacances à prévoir? Clara s’adapte à votre horaire. Nos plans sur mesure de rendez-vous exclusifs et garantis vous aident à réduire le temps consacré à la prospection." : "Looking to meet five, ten or twenty new customers a month? Filling gaps close to home or planning a vacation? Clara adapts to your schedule. Our custom plans for guaranteed, exclusive appointments help you spend less time prospecting."}</p>
           <Button asChild className="h-auto min-h-12 max-w-full whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Découvrir les plans sur mesure" : "Explore custom plans"}</Link></Button>
-          <h2 className="mt-10 text-2xl font-bold">{fr ? "Vous préférez une formule 100 % à commission?" : "Prefer a commission-only partnership?"}</h2>
+          <h2 className="mt-10 text-2xl font-bold">{fr ? "Vous préférez une formule " : "Prefer a "}<span className="whitespace-nowrap">{fr ? "100 %" : "100%"}</span>{fr ? " à commission?" : " commission-based partnership?"}</h2>
           <p className="my-4">{fr ? "Votre succès devient le nôtre. Selon votre admissibilité, nous pouvons convenir par écrit d’un partenariat basé sur les contrats que vous décrochez, adapté à votre secteur et à votre territoire." : "When you succeed, so do we. Eligible businesses can arrange a written partnership based on the contracts they win, tailored to their trade and service area."}</p>
           <a className="inline-block py-3 font-semibold underline" href="tel:+14503286776">{fr ? "Parler à un conseiller" : "Talk to an advisor"} · 450-328-6776</a>
           <p className="mt-3 text-base text-muted-foreground">{fr ? "Professions réglementées : inscription et demande d’information sous examen. Aucune recommandation rémunérée avant autorisation et vérification appropriées." : "Regulated professions: registration and information requests subject to review. No paid recommendation before appropriate authorization and verification."}</p>
@@ -125,9 +127,9 @@ const PageEntrepreneursLanding = () => {
           </details>
           <details className="mt-4 rounded-2xl border border-border bg-card px-5 py-4">
             <summary className="cursor-pointer text-base font-semibold">{fr ? "Est-ce qu’UNPRO fonctionne aussi à commission?" : "Does UNPRO also work on commission?"}</summary>
-            <p className="mt-3 text-base text-muted-foreground">{fr ? "Oui. UNPRO peut fonctionner à 100 % à commission selon une entente personnalisée. Le taux fixe ou variable, le territoire, l’exclusivité éventuelle et les modalités sont convenus par écrit avant tout engagement. Prenez rendez-vous pour discuter de la formule adaptée à votre entreprise." : "Yes. UNPRO can work on a 100% commission basis under a custom agreement. The fixed or variable rate, the territory, any exclusivity and the terms are agreed in writing before any commitment. Book an appointment to discuss the right formula for your business."}</p>
+            <p className="mt-3 text-base text-muted-foreground">{fr ? "Oui. UNPRO peut fonctionner à 100 % à commission selon une entente personnalisée. Le taux fixe ou variable, le territoire, l’exclusivité éventuelle et les modalités sont convenus par écrit avant tout engagement. Prenez rendez-vous pour discuter de la formule adaptée à votre entreprise." : "Yes. UNPRO can work on a 100% commission basis under a custom agreement. The fixed or variable rate, the territory, any exclusivity and the terms are agreed in writing before any commitment. Book an appointment to discuss the right formula for your business."}</p>
             <Button asChild variant="outline" className="mt-4 h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={buildCommissionClaraLink(fr)} onClick={() => trackCta("commission_partnership", "faq")}>{fr ? "Prendre rendez-vous pour en discuter" : "Book an appointment to discuss it"}</Link></Button>
-            <Link to={fr ? "/commission" : "/en/commission"} className="mt-3 block text-sm font-semibold text-primary underline underline-offset-4">{fr ? "En savoir plus sur la formule 100 % à la commission" : "Learn more about the 100% commission formula"}</Link>
+            <Link to={fr ? "/commission" : "/en/commission"} className="mt-3 block text-sm font-semibold text-primary underline underline-offset-4">{fr ? "En savoir plus sur la formule 100 % à la commission" : "Learn more about the 100% commission formula"}</Link>
           </details>
         </section>
         <section className="mx-auto max-w-4xl px-5 pb-10">
@@ -237,7 +239,7 @@ function Strategy2027({ fr }: { fr: boolean }) {
           <label className="block font-semibold">{questions[step]}
             <input autoFocus className="my-3 block min-h-12 w-full rounded-xl border bg-background px-3 text-base text-foreground" maxLength={step===4?60:22} inputMode={step===4?"text":step===3?"numeric":"decimal"} placeholder={["500 000","10 000","40","12","Laval"][step]} value={answers[step]} onChange={e=>save(answers.map((v,i)=>i===step?(step<2?editMoney(e.currentTarget,!fr):e.target.value):v))}/>
           </label>
-          {answers[step] && !valid && <p role="alert" className="mb-2 text-sm">{step===2?"0,01–100 %":step===4?(fr?"Ville ou région":"City or region"):step===3?(fr?"Entrez un nombre entier positif.":"Enter a positive whole number."):(fr?"Entrez un montant positif en chiffres.":"Enter a positive amount in digits.")}</p>}
+          {answers[step] && !valid && <p role="alert" className="mb-2 text-sm">{step===2?"0,01–100 %":step===4?(fr?"Ville ou région":"City or region"):step===3?(fr?"Entrez un nombre entier positif.":"Enter a positive whole number."):(fr?"Entrez un montant positif en chiffres.":"Enter a positive amount in digits.")}</p>}
           <Button disabled={!valid} type="submit">{step===4?(fr?"Voir ma projection":"See my projection"):(fr?"Continuer":"Continue")}</Button>
         </form> : <div className="mt-4 space-y-3 break-words" aria-live="polite">
           <h3 className="text-lg font-bold">{fr?"Votre projection 2027":"Your 2027 projection"} · {area}</h3>

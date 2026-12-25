@@ -102,7 +102,7 @@ export default function PageAdminCRM() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl md:text-2xl font-bold">CRM Acquisition</h1>
-            <a className="inline-block py-3 text-primary underline" href="/admin/leads-recycles">Référencement réciproque · Contrats et crédits</a>
+            <a className="inline-block py-3 text-primary underline" href="/admin/leads-recycles">Garantie UNPRO · Rachat de leads · Contrats et crédits</a>
             <p className="text-xs text-muted-foreground">
               Qui a besoin d'attention, pourquoi, et quoi faire — actualisé aux 10 secondes.
             </p>

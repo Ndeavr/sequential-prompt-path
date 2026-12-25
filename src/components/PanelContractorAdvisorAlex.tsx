@@ -1,3 +1,4 @@
+import { benefitUrl } from "@/lib/benefitIntent";
 /**
  * PanelContractorAdvisorAlex — Shared autonomous contractor advisor.
  *
@@ -194,6 +195,11 @@ export default function PanelContractorAdvisorAlex({
           </h2>
         </div>
       </motion.div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={()=>navigate(benefitUrl("guarantee",lang==="en"))}>{lang==="en"?"UNPRO Guarantee":"Garantie UNPRO"}</Button>
+        <Button variant="outline" onClick={()=>navigate(benefitUrl("buyback",lang==="en"))}>{lang==="en"?"Lead buyback":"Rachat de leads"}</Button>
+      </div>
 
       {/* Input — site / RBQ / NEQ / phone / name */}
       {(!isReturning || !displayedScore) && (

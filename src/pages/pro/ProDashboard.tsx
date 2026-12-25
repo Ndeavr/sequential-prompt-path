@@ -64,6 +64,10 @@ const ProDashboard = () => {
           <h2 className="font-semibold text-foreground">Recycler un lead</h2>
           <p className="text-sm text-muted-foreground">Une demande hors territoire, spécialité ou disponibilité? Transmettez-la à UNPRO pour évaluation.</p>
           <Button className="h-auto min-h-11 whitespace-normal" onClick={() => navigate("/pro/recycler-un-lead")} data-testid="pro-recycle-lead">Recycler un lead</Button>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link className="py-2 underline" to="/pro/recycler-un-lead?programme=guarantee">Garantie UNPRO</Link>
+            <Link className="py-2 underline" to="/pro/recycler-un-lead?programme=buyback">Rachat de leads</Link>
+          </div>
         </section>
         <ProNextActionCard profile={profile} appointments={appts} />
         <ContractorAffiliateTeaser />
