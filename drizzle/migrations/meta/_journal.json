@@ -519,6 +519,13 @@
       "when": 1798238034576,
       "tag": "0073_reciprocal_referral_consent_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798239232019,
+      "tag": "0074_referral_benefit_guarantee_buyback",
+      "breakpoints": true
     }
   ]
 }

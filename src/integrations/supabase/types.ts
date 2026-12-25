@@ -44071,6 +44071,205 @@ export type Database = {
           },
         ]
       }
+      contractor_referral_benefit_claims: {
+        Row: {
+          appointment_id: string | null
+          contractor_id: string
+          created_at: string
+          credit_cents: number | null
+          decided_at: string | null
+          decided_by: string | null
+          decision: string | null
+          id: string
+          kind: string
+          paid_cents: number | null
+          platform: string | null
+          proof: string | null
+          reason: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          referral_id: string
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          contractor_id: string
+          created_at?: string
+          credit_cents?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          id?: string
+          kind: string
+          paid_cents?: number | null
+          platform?: string | null
+          proof?: string | null
+          reason: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          referral_id: string
+          requested_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          contractor_id?: string
+          created_at?: string
+          credit_cents?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          id?: string
+          kind?: string
+          paid_cents?: number | null
+          platform?: string | null
+          proof?: string | null
+          reason?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          referral_id?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_alex_eligible"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_eag_monthly"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_full_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_plan_state"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_public_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_recommendation_score"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_contractor_trust_summary"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["contractor_id"]
+          },
+          {
+            foreignKeyName: "contractor_referral_benefit_claims_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: true
+            referencedRelation: "contractor_lead_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contractor_referral_benefit_events: {
+        Row: {
+          action: string
+          actor_kind: string
+          actor_user_id: string
+          claim_id: string
+          consent_version: string | null
+          created_at: string
+          credit_cents: number | null
+          from_status: string
+          id: string
+          note: string
+          profile_verified: boolean | null
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_kind: string
+          actor_user_id: string
+          claim_id: string
+          consent_version?: string | null
+          created_at?: string
+          credit_cents?: number | null
+          from_status: string
+          id?: string
+          note: string
+          profile_verified?: boolean | null
+          to_status: string
+        }
+        Update: {
+          action?: string
+          actor_kind?: string
+          actor_user_id?: string
+          claim_id?: string
+          consent_version?: string | null
+          created_at?: string
+          credit_cents?: number | null
+          from_status?: string
+          id?: string
+          note?: string
+          profile_verified?: boolean | null
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_referral_benefit_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "contractor_referral_benefit_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contractor_referrals: {
         Row: {
           contractor_email: string | null
@@ -105733,6 +105932,12 @@ export type Database = {
         }[]
       }
       qc_now: { Args: Record<PropertyKey, never>; Returns: string }
+      rb_any_test_user: { Args: { _ids: string[] }; Returns: boolean }
+      rb_claim_json: { Args: { _claim_id: string }; Returns: Json }
+      rb_live_profile_350: {
+        Args: { _contractor_id: string }
+        Returns: boolean
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -105848,6 +106053,10 @@ export type Database = {
       }
       recover_blocked_launch_leads: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      referral_benefit: {
+        Args: { p_action: string; p_data?: Json; p_reference?: string }
         Returns: Json
       }
       refresh_appointment_value_matrix: {
