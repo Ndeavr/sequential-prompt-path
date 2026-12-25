@@ -798,7 +798,7 @@ export default function PageContractorPersonalizedPlan() {
                       <span>À payer aujourd'hui</span><span data-testid="total-with-tax">{formatCADCents(presenceLines.today.total)}</span>
                     </div>
                     <div className="flex justify-between gap-3 font-semibold text-white" data-testid="recurring-total">
-                      <span>Par mois ensuite, taxes incluses</span><span>{formatCADCents(totalWithTaxCents)}</span>
+                      <span>Ensuite par mois (forfait, taxes incluses)</span><span>{formatCADCents(totalWithTaxCents)}</span>
                     </div>
                   </div>
                   <p className="text-[11px] text-white/60 mt-2">Les dates de facturation sont celles confirmées par Stripe au paiement.</p>
