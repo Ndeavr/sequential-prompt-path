@@ -1,3 +1,5 @@
+import {ShareConsent,Progress} from "./ReferralProgress";
+import {historyRows,type RecordView} from "@/lib/reciprocal";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -18,7 +20,7 @@ type Row = { reference: string; service_requested: string; city_or_postal: strin
 const T = {
   fr: {
     title: "Recycler un lead", intro: "Une demande hors de votre territoire, de votre spécialité ou de vos disponibilités? Transmettez-la à UNPRO. Nous l’évaluons pour l’orienter vers un professionnel adapté.",
-    credit: "Les crédits futurs sont évalués par UNPRO pour chaque demande acceptée. Aucun montant n’est garanti.",
+    credit: "Après l’envoi, partagez le lien de consentement avec le propriétaire. Un contrat signé et vérifié peut donner droit à un crédit interne sans valeur monétaire.",
     name: "Nom du client", phone: "Téléphone", email: "Courriel", contactHint: "Téléphone OU courriel valide requis.",
     city: "Ville ou code postal", address: "Adresse exacte (facultatif)", service: "Service recherché", desc: "Description du projet",
     timeline: "Échéancier (facultatif)", reason: "Raison du transfert", other: "Précisez la raison",
@@ -37,7 +39,7 @@ const T = {
   },
   en: {
     title: "Recycle a lead", intro: "A request outside your territory, specialty or availability? Send it to UNPRO. We review it to route it to a suitable professional.",
-    credit: "Future credits are assessed by UNPRO for each accepted request. No amount is guaranteed.",
+    credit: "After submitting, share the consent link with the homeowner. A verified signed contract may earn one internal credit with no cash value.",
     name: "Client name", phone: "Phone", email: "Email", contactHint: "A valid phone OR email is required.",
     city: "City or postal code", address: "Exact address (optional)", service: "Service needed", desc: "Project description",
     timeline: "Timeline (optional)", reason: "Reason for transfer", other: "Specify the reason",
@@ -71,6 +73,7 @@ export default function PageRecyclerUnLead() {
   const [done, setDone] = useState<{ reference: string; duplicate?: boolean } | null>(null);
   const keyRef = useRef(newKey());
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [network,setNetwork]=useState<RecordView[]|null>(null);
   const [loadErr, setLoadErr] = useState(false);
 
   useEffect(() => {
@@ -81,6 +84,7 @@ export default function PageRecyclerUnLead() {
 
   const load = useCallback(async () => {
     setLoadErr(false); setRows(null);
+    void historyRows().then(setNetwork).catch(()=>setNetwork(null));
     const { data, error } = await supabase.from("contractor_lead_referrals")
       .select("reference, service_requested, city_or_postal, status, credit_status, created_at")
       .order("created_at", { ascending: false }).limit(50);
@@ -120,10 +124,15 @@ export default function PageRecyclerUnLead() {
         <p className="text-sm text-muted-foreground">{t.intro}</p>
         <p className="text-sm text-muted-foreground">{t.credit}</p>
 
+        {network && network.some(r=>r.appointment_id)&&<section className="rounded-xl border p-4">
+          <h2 className="font-semibold">{L==="en"?"Referred appointments":"Rendez-vous reçus du réseau"}</h2>
+          {network.filter(r=>r.appointment_id).map(r=><div key={r.reference} className="my-3 break-words">{r.reference} · {r.appointment_id}<Progress record={r} en={L==="en"}/></div>)}
+        </section>}
         {done ? (
           <section role="status" data-testid="lead-referral-success" className="rounded-2xl border border-border/50 bg-card/70 p-5 space-y-3">
             <p className="font-semibold text-foreground">{done.duplicate ? t.dup : t.ok}</p>
             <p className="text-sm text-foreground">{t.ref} : <strong>{done.reference}</strong> · {t.status.received}</p>
+            <ShareConsent reference={done.reference} en={L==="en"}/>
             <Button variant="outline" onClick={() => setDone(null)}>{t.again}</Button>
           </section>
         ) : (
@@ -178,6 +187,8 @@ export default function PageRecyclerUnLead() {
                 <li key={r.reference} className="text-sm text-foreground border-b border-border/40 pb-2">
                   <strong>{r.reference}</strong> · {r.service_requested} · {r.city_or_postal}
                   <span className="block text-muted-foreground">{t.status[r.status as keyof typeof t.status] ?? r.status} · {t.creditS[r.credit_status as keyof typeof t.creditS] ?? r.credit_status} · {new Date(r.created_at).toLocaleDateString(L === "fr" ? "fr-CA" : "en-CA")}</span>
+                  {network?.filter(n=>n.reference===r.reference).map(n=><Progress key={n.reference} record={n} en={L==="en"}/>)}
+                  {r.status!=="refused"&&network?.some(n=>n.reference===r.reference&&n.stage==="pending")&&<ShareConsent reference={r.reference} en={L==="en"}/>}
                 </li>))}</ul>}
         </section>
       </div>

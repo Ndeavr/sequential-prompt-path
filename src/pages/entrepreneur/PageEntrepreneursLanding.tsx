@@ -78,6 +78,13 @@ const PageEntrepreneursLanding = () => {
               </div>
             ))}
           </dl>
+          <section id="references" className="my-8 rounded-3xl border border-primary/30 bg-primary/5 p-5">
+            <p className="text-sm font-semibold text-primary">{fr ? "Référencement réciproque" : "Reciprocal referrals"}</p>
+            <h2 className="mt-2 text-2xl font-bold">{fr ? "Le projet que vous refusez pourrait faire le bonheur d’un autre pro." : "A project you turn down could be another pro’s perfect fit."}</h2>
+            <p className="my-4 leading-relaxed">{fr ? "Votre agenda est plein? Avec l’accord du propriétaire, Clara cherche un autre entrepreneur disponible. Et quand un autre pro doit dire non, le prochain rendez-vous pourrait être pour vous." : "Fully booked? With the homeowner’s consent, Clara looks for another available contractor. When another pro has to pass, the next appointment could be yours."}</p>
+            <p className="mb-4 text-sm text-muted-foreground">{fr ? "Suivez la demande dans votre espace pro. Un contrat signé et vérifié peut vous donner droit à un crédit de référencement sans valeur monétaire." : "Track the request in your dashboard. A verified signed contract may earn you one referral credit with no cash value."}</p>
+            <Button asChild className="h-auto min-h-12 whitespace-normal"><Link to={"/pro/recycler-un-lead?lang=" + (fr ? "fr" : "en")}>{fr ? "Recommander un projet" : "Refer a project"}</Link></Button>
+          </section>
           <Strategy2027 fr={fr} />
           <p className="my-4 text-sm">{fr ? "Avec l’activation à 350 $, vous pouvez recevoir des rendez-vous, mais aucun n’est garanti. Les plans sont vendus séparément. Vous connaissez le tarif, le nombre de rendez-vous garantis et les conditions avant tout engagement." : "You can receive appointments with the $350 activation, but none are guaranteed. Plans are sold separately. You’ll see the price, guaranteed appointment count and terms before you commit."}</p>
           <h2 className="mt-8 text-2xl font-bold">{fr ? "Et si votre prochain rendez-vous se réservait pendant que vous êtes sur un chantier?" : "What if your next appointment came in while you were on the job?"}</h2>
