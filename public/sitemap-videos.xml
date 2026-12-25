@@ -104,4 +104,84 @@
     <video:duration>20</video:duration>
     <video:publication_date>2026-09-16T00:28:20Z</video:publication_date>
   </video:video></url>
+  <url><loc>https://unpro.ca/videos/visibilite-ia.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/visibilite-ia.jpg</video:thumbnail_loc>
+    <video:title>Comment apparaître dans ChatGPT ?</video:title>
+    <video:description>Publiez une page accessible qui précise le service, le secteur et un exemple réel. Une entreprise qui répare le plâtre à Laval peut montrer le mur avant et après les travaux. Aucune présence dans une réponse de ChatGPT n’est garantie.</video:description>
+    <video:content_loc>https://unpro.ca/videos/visibilite-ia.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/google-maps.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/google-maps.jpg</video:thumbnail_loc>
+    <video:title>Comment être visible sur Google Maps ?</video:title>
+    <video:description>Validez votre fiche Google, choisissez la catégorie la plus précise et indiquez les villes desservies. Ajoutez des photos autorisées et demandez des avis authentiques aux clients.</video:description>
+    <video:content_loc>https://unpro.ca/videos/google-maps.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/soumission-peinture.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/soumission-peinture.jpg</video:thumbnail_loc>
+    <video:title>Comment comparer deux soumissions de peinture ?</video:title>
+    <video:description>Comparez les mêmes surfaces, la préparation des murs, les produits et le nombre de couches. Demandez si les plafonds, les portes, les moulures et les matériaux sont compris dans chaque prix.</video:description>
+    <video:content_loc>https://unpro.ca/videos/soumission-peinture.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/affiliation.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/affiliation.jpg</video:thumbnail_loc>
+    <video:title>Comment débuter en affiliation ?</video:title>
+    <video:description>Répondez à une question que votre public pose déjà. Expliquez votre lien commercial avant de partager le lien affilié et précisez si vous pouvez recevoir une commission.</video:description>
+    <video:content_loc>https://unpro.ca/videos/affiliation.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/partenariats.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/partenariats.jpg</video:thumbnail_loc>
+    <video:title>Comment trouver un partenaire local ?</video:title>
+    <video:description>Choisissez une entreprise qui reçoit déjà les questions de vos clients. Un fournisseur de peinture peut tester pendant 30 jours une carte de recommandation au comptoir et compter les rendez-vous obtenus.</video:description>
+    <video:content_loc>https://unpro.ca/videos/partenariats.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/clients-renovation.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/clients-renovation.jpg</video:thumbnail_loc>
+    <video:title>Comment trouver des clients en rénovation ?</video:title>
+    <video:description>Publiez un chantier avec la permission du client. Décrivez le problème, les travaux réalisés, la ville et le délai. Indiquez ensuite où demander un rendez-vous.</video:description>
+    <video:content_loc>https://unpro.ca/videos/clients-renovation.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/prix-peinture.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/prix-peinture.jpg</video:thumbnail_loc>
+    <video:title>Combien coûte la peinture d’un 4 ½ ?</video:title>
+    <video:description>Le nombre de pièces ne suffit pas à établir un prix. Mesurez les murs, photographiez les réparations et demandez un montant pour les murs seuls, puis un prix distinct pour les plafonds et les moulures.</video:description>
+    <video:content_loc>https://unpro.ca/videos/prix-peinture.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/choisir-entrepreneur.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/choisir-entrepreneur.jpg</video:thumbnail_loc>
+    <video:title>Comment choisir un entrepreneur ?</video:title>
+    <video:description>Demandez une référence pour un chantier comparable, identifiez le responsable sur place et faites préciser par écrit comment vous approuverez les frais imprévus.</video:description>
+    <video:content_loc>https://unpro.ca/videos/choisir-entrepreneur.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/isolation-entretoit.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/isolation-entretoit.jpg</video:thumbnail_loc>
+    <video:title>Quel est le prix pour isoler un entretoit ?</video:title>
+    <video:description>Pour comparer les coûts, partez de la surface réelle de l’entretoit. Demandez des montants distincts pour le retrait éventuel de l’isolant, le nouvel isolant, le calfeutrage et la trappe.</video:description>
+    <video:content_loc>https://unpro.ca/videos/isolation-entretoit.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
+  <url><loc>https://unpro.ca/videos/recommandations.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/recommandations.jpg</video:thumbnail_loc>
+    <video:title>Comment obtenir plus de recommandations ?</video:title>
+    <video:description>Après le chantier, proposez au client une photo du résultat et un lien vers votre fiche. Ajoutez une phrase facile à transmettre qui nomme votre métier et le secteur desservi.</video:description>
+    <video:content_loc>https://unpro.ca/videos/recommandations.mp4</video:content_loc>
+    <video:duration>30</video:duration>
+    <video:publication_date>2026-12-24T19:40:00-05:00</video:publication_date>
+  </video:video></url>
 </urlset>
