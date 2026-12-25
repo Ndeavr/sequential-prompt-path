@@ -2,6 +2,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, D
 import { localContractGuidesFor } from "@/data/localContracts";
 import { Link, useLocation } from "react-router-dom";
 import { contractorProfileEntryPath } from "@/lib/contractorProfileEntry";
+import { editMoney } from "@/lib/formatting";
 import { campaignLink } from "@/lib/contractorCampaignLinks";
 import { FREE_PORTFOLIO_PATH } from "@/lib/portfolio/freePortfolio";
 import { Button } from "@/components/ui/button";
@@ -198,7 +199,7 @@ function Strategy2027({ fr }: { fr: boolean }) {
     "How many additional appointments can you take each month?",
     "Which area do you want to serve?"
   ];
-  const [target, average, rate, capacity] = answers.slice(0,4).map(v => Number(v.replace(/\s/g,"").replace(",", ".")));
+  const [target, average, rate, capacity] = answers.slice(0,4).map((v,i) => Number(!fr && i < 2 ? v.replace(/,/g,"") : v.replace(/\s/g,"").replace(",", ".")));
   const contracts = Math.ceil(target / average);
   const annual = Math.ceil(contracts * 100 / rate);
   const monthly = Math.ceil(annual / 12);
@@ -227,7 +228,7 @@ function Strategy2027({ fr }: { fr: boolean }) {
         {step < 5 ? <form key={step} onSubmit={e=>{e.preventDefault(); if(valid) move(step+1);}}>
           <p className="my-3 text-sm">Clara · {step+1}/5</p>
           <label className="block font-semibold">{questions[step]}
-            <input autoFocus className="my-3 block min-h-12 w-full rounded-xl border bg-background px-3 text-base text-foreground" maxLength={step===4?60:16} inputMode={step===4?"text":step===3?"numeric":"decimal"} placeholder={["500 000","10 000","40","12","Laval"][step]} value={answers[step]} onChange={e=>save(answers.map((v,i)=>i===step?e.target.value:v))}/>
+            <input autoFocus className="my-3 block min-h-12 w-full rounded-xl border bg-background px-3 text-base text-foreground" maxLength={step===4?60:22} inputMode={step===4?"text":step===3?"numeric":"decimal"} placeholder={["500 000","10 000","40","12","Laval"][step]} value={answers[step]} onChange={e=>save(answers.map((v,i)=>i===step?(step<2?editMoney(e.currentTarget,!fr):e.target.value):v))}/>
           </label>
           {answers[step] && !valid && <p role="alert" className="mb-2 text-sm">{step===2?"0,01–100 %":step===4?(fr?"Ville ou région":"City or region"):step===3?(fr?"Entrez un nombre entier positif.":"Enter a positive whole number."):(fr?"Entrez un montant positif en chiffres.":"Enter a positive amount in digits.")}</p>}
           <Button disabled={!valid} type="submit">{step===4?(fr?"Voir ma projection":"See my projection"):(fr?"Continuer":"Continue")}</Button>
