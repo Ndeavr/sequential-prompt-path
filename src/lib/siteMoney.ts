@@ -54,11 +54,14 @@ export function installSiteMoney(root: HTMLElement = document.body) {
     if (local && local !== document.documentElement) return local.lang.startsWith("en") ? "en" : "fr";
     if (/^\/en(?:\/|$)/.test(location.pathname)) return "en";
     if (/^\/fr(?:\/|$)/.test(location.pathname)) return "fr";
+    // Shared routes such as /entrepreneurs retain the shell's fr-CA metadata.
+    // Prefer the active UI language, including immediately after a toggle.
+    const pref = root.dataset.moneyLocale;
+    if (pref === "en" || pref === "fr") return pref;
     const page = document.documentElement.lang;
     if (/^en\b/i.test(page)) return "en";
     if (/^fr-/i.test(page)) return "fr";
-    const pref = root.dataset.moneyLocale;
-    return pref === "en" || pref === "fr" ? pref : undefined;
+    return undefined;
   };
   const setText = (n: Text, source: string, shown: string) => {
     if (source !== shown) originals.set(n, { source, shown });

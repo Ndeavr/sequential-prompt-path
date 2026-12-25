@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { formatMoneyText } from "@/lib/siteMoney";
+import { formatMoneyText, installSiteMoney } from "@/lib/siteMoney";
 
 describe("Montants UNPRO", () => {
   it("groups without rounding cents or breaking before the dollar sign", () => {
@@ -17,4 +18,28 @@ describe("Montants UNPRO", () => {
       expect(formatMoneyText(once, lang)).toBe(once);
     }
   });
+});
+
+it("uses the chosen UI language when shared pages retain French HTML metadata", async () => {
+  const root = document.createElement("section");
+  const previous = document.documentElement.lang;
+  document.documentElement.lang = "fr-CA";
+  root.dataset.moneyLocale = "en";
+  root.textContent = "One payment of $350 CAD";
+  document.body.append(root);
+  const stop = installSiteMoney(root);
+  try {
+    expect(root.textContent).toBe("One payment of $350 CAD");
+    root.dataset.moneyLocale = "fr";
+    root.textContent = "5000000 $";
+    await Promise.resolve();
+    expect(root.textContent).toBe("5\u00a0000\u00a0000\u00a0$");
+    root.dataset.moneyLocale = "en";
+    await Promise.resolve();
+    expect(root.textContent).toBe("$5,000,000");
+  } finally {
+    stop();
+    root.remove();
+    document.documentElement.lang = previous;
+  }
 });
