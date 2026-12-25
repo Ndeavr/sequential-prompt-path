@@ -1,3 +1,4 @@
+import { installSiteMoney } from "./lib/siteMoney";
 import { watchDirectReceipts } from "./lib/directPaintingReceipt";
 import { captureSignatureLinkToken } from "./lib/signatureLink";
 import React from "react";
@@ -43,3 +44,6 @@ createRoot(document.getElementById("root")!).render(
     {/^\/reno-bulles\/?$/.test(window.location.pathname) ? <RenoBulles /> : <App />}
   </React.StrictMode>
 );
+
+const stopSiteMoney = installSiteMoney();
+if (import.meta.hot) import.meta.hot.dispose(stopSiteMoney);

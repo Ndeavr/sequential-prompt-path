@@ -2967,3 +2967,14 @@ html[data-theme-ready="true"] .glass-btn {
 @media (prefers-reduced-motion: reduce) {
   .contractor-entry-field[data-empty="true"]:not(:focus) { animation: none; box-shadow: 0 0 0 4px hsl(var(--accent) / 0.35); }
 }
+
+/* Prices can move as a unit while the surrounding sentence keeps wrapping. */
+[data-money-layout] { word-break: normal !important; overflow-wrap: normal !important; hyphens: none; }
+[data-money-layout="amount"], [data-cad="amount"] {
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+[data-money-layout="amount"][style*="--unpro-price-size"] {
+  font-size: var(--unpro-price-size) !important;
+}

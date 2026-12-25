@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/layouts/DashboardLayout";
@@ -71,7 +72,7 @@ const QuoteUploadPage = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="amount">Montant ($)</Label>
-              <Input id="amount" type="number" step="0.01" value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} placeholder="15000" />
+              <MoneyInput id="amount"  step="0.01" value={form.amount} onAmount={raw => setForm((f) => ({ ...f, amount: raw }))} placeholder="15000" />
             </div>
             <div className="space-y-2">
               <Label>Fichier (PDF, image)</Label>

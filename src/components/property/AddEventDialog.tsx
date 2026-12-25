@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,7 +108,7 @@ export default function AddEventDialog({ propertyId }: { propertyId: string }) {
             </div>
             <div className="space-y-1.5">
               <Label>Coût ($)</Label>
-              <Input type="number" value={form.cost} onChange={set("cost")} placeholder="0" />
+              <MoneyInput value={form.cost} onAmount={raw => setForm(f => ({ ...f, cost: raw }))} placeholder="0" />
             </div>
           </div>
 

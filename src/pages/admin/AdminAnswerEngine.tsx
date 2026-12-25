@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -122,11 +123,11 @@ function TemplateEditor({ template, onSave, onCancel }: { template: any; onSave:
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
           <label className="text-[10px] text-slate-500 uppercase mb-1 block">Coût min ($)</label>
-          <Input type="number" value={form.cost_min} onChange={e => updateField("cost_min", e.target.value)} className="bg-white/5 border-white/10 text-white" />
+          <MoneyInput value={form.cost_min} onAmount={raw => updateField("cost_min", raw)} className="bg-white/5 border-white/10 text-white" />
         </div>
         <div>
           <label className="text-[10px] text-slate-500 uppercase mb-1 block">Coût max ($)</label>
-          <Input type="number" value={form.cost_max} onChange={e => updateField("cost_max", e.target.value)} className="bg-white/5 border-white/10 text-white" />
+          <MoneyInput value={form.cost_max} onAmount={raw => updateField("cost_max", raw)} className="bg-white/5 border-white/10 text-white" />
         </div>
         <div>
           <label className="text-[10px] text-slate-500 uppercase mb-1 block">Confiance (0-1)</label>

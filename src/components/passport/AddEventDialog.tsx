@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 /**
  * UNPRO — Add Event Dialog
  * Allows homeowners to log inspections, maintenance, repairs, upgrades.
@@ -99,7 +100,7 @@ export default function AddEventDialog({ open, onOpenChange, propertyId }: Props
             </div>
             <div>
               <Label>Coût ($)</Label>
-              <Input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} placeholder="0" />
+              <MoneyInput value={form.cost} onAmount={raw => setForm({ ...form, cost: raw })} placeholder="0" />
             </div>
           </div>
           <div>

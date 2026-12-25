@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 /**
  * UNPRO Condos — Financials Page (wired to Supabase)
  */
@@ -109,7 +110,7 @@ export default function CondoFinancialsPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1 block">Montant ($)</label>
-                  <Input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="1200.00" />
+                  <MoneyInput  step="0.01" value={form.amount} onAmount={raw => setForm({ ...form, amount: raw })} placeholder="1200.00" />
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1 block">Catégorie</label>

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 import { canonicalProfileRows, contactFirstName } from "@/lib/contractor/profileCarryover";
 import { getMatchingSessionKey as getSessionKey } from "@/lib/matching/sessionKey";
@@ -1411,8 +1412,13 @@ export function NumberInput({
   hint?: string;
   unit?: "$" | "%";
 }) {
+  const { lang: uiLang } = useLanguage();
+  const englishMoney = /^\/en(?:\/|$)/.test(window.location.pathname) || uiLang === "en";
+  const en = unit === "$" && englishMoney;
+  const read = (s: string) => parseQuebecNumber(en ? s.replace(/^\$/, "").replace(/,/g, "") : s);
+  const display = (n: number) => en ? new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 20 }).format(n) : unit ? formatQuebecNumber(n, unit) : String(n);
   const external = typeof value === "number" && Number.isFinite(value)
-    ? unit ? formatQuebecNumber(value, unit) : String(value)
+    ? display(value)
     : "";
   const [draft, setDraft] = useState(external);
   const [focused, setFocused] = useState(false);
@@ -1428,7 +1434,7 @@ export function NumberInput({
     if (unit) {
       // Keep the exact draft and caret; only the calculation gets a number.
       setDraft(raw);
-      onChange(parseQuebecNumber(raw));
+      onChange(read(raw));
       return;
     }
     const cleaned = raw.replace(/[^\d.]/g, "");
@@ -1463,14 +1469,14 @@ export function NumberInput({
           setFocused(false);
           const raw = e.currentTarget.value.trim();
           if (raw === "") return;
-          let parsed = unit ? parseQuebecNumber(raw) : Number(raw.replace(/^0+(?=\d)/, ""));
+          let parsed = unit ? read(raw) : Number(raw.replace(/^0+(?=\d)/, ""));
           if (parsed === null || !Number.isFinite(parsed)) { onChange(null); setDraft(""); return; }
           if (typeof min === "number" && parsed < min) parsed = min;
           if (typeof max === "number" && parsed > max) parsed = max;
-          setDraft(unit ? formatQuebecNumber(parsed, unit) : String(parsed));
+          setDraft(display(parsed));
           onChange(parsed);
         }}
-        onChange={(e) => commit(unit === "$" ? editMoney(e.currentTarget) : e.target.value)}
+        onChange={(e) => commit(unit === "$" ? editMoney(e.currentTarget, en) : e.target.value)}
         className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-400"
       />
       {hint && <span className="mt-1 block text-[11px] text-white/45">{hint}</span>}

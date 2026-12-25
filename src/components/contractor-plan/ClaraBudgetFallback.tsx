@@ -1,3 +1,4 @@
+import { useLanguage } from "@/components/ui/LanguageToggle";
 /**
  * Clara — repli budgétaire du forfait de rendez-vous, sur la page du plan.
  * Même tunnel, même Clara : une seule question, budget libre, recalcul serveur
@@ -21,6 +22,8 @@ export function ClaraBudgetFallback({ quote, initialTarget, onQuote, onPresence 
   onQuote: (q: PricingQuote) => void;
   onPresence: () => void;
 }) {
+  const { lang: uiLang } = useLanguage();
+  const englishMoney = /^\/en(?:\/|$)/.test(window.location.pathname) || uiLang === "en";
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -36,7 +39,7 @@ export function ClaraBudgetFallback({ quote, initialTarget, onQuote, onPresence 
   const submit = async () => {
     const text = draft.trim();
     if (!text || busy) return;
-    const budget = parseMonthlyBudget(text);
+    const budget = parseMonthlyBudget(englishMoney ? text.replace(/(\d),(?=\d{3}\b)/g, "$1") : text);
     if (budget === null) {
       setDraft("");
       if (isBudgetHesitation(text) && !open) return ask(text);
@@ -88,7 +91,7 @@ export function ClaraBudgetFallback({ quote, initialTarget, onQuote, onPresence 
           <form className="flex items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             <label htmlFor="clara-budget-input" className="sr-only">Budget mensuel</label>
             <input id="clara-budget-input" data-testid="clara-budget-input" inputMode="decimal" enterKeyHint="send" autoComplete="off" value={draft}
-              onChange={(e) => setDraft(editMoney(e.currentTarget))} placeholder="Ex. 250 $ par mois"
+              onChange={(e) => setDraft(editMoney(e.currentTarget, englishMoney))} placeholder="Ex. 250 $ par mois"
               className="min-h-12 min-w-0 w-full rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400" />
             <button type="submit" disabled={busy || !draft.trim()} data-testid="clara-budget-submit"
               className="min-h-12 shrink-0 rounded-[18px] bg-amber-500 px-4 text-sm font-semibold text-black disabled:opacity-70">

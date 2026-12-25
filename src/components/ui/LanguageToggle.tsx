@@ -1,4 +1,4 @@
-import { useState, useRef, createContext, useContext, type ReactNode } from "react";
+import { useEffect, useState, useRef, createContext, useContext, type ReactNode } from "react";
 import { motion } from "framer-motion";
 
 const STORAGE_KEY = "unpro-lang";
@@ -27,6 +27,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {}
     return detectBrowserLang();
   });
+
+  useEffect(() => { document.body.dataset.moneyLocale = lang; }, [lang]);
 
   const setLang = (l: "fr" | "en") => {
     setLangState(l);

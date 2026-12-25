@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { motion } from "framer-motion";
 import { DollarSign, Calculator } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -42,21 +43,19 @@ export default function RevenueGoalInputCard({ inputs, onChange }: Props) {
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Objectif annuel ($)</Label>
-          <Input
-            type="number"
+          <MoneyInput
             placeholder="250000"
             value={inputs.targetRevenue || ""}
-            onChange={e => update("targetRevenue", e.target.value)}
+            onAmount={raw => update("targetRevenue", raw)}
             className="h-10 rounded-xl"
           />
         </div>
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Valeur moy. contrat ($)</Label>
-          <Input
-            type="number"
+          <MoneyInput
             placeholder="8000"
             value={inputs.avgJobValue || ""}
-            onChange={e => update("avgJobValue", e.target.value)}
+            onAmount={raw => update("avgJobValue", raw)}
             className="h-10 rounded-xl"
           />
         </div>

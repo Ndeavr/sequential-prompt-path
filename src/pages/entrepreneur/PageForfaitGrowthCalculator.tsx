@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 /**
  * UNPRO — Calculateur de forfait de croissance
  * Route: /entrepreneur/calculateur-forfait
@@ -233,11 +234,10 @@ export default function PageForfaitGrowthCalculator() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Chiffre d'affaires annuel ($)</Label>
-              <Input
-                type="number"
+              <MoneyInput
                 inputMode="numeric"
                 value={inputs.annualRevenue || ""}
-                onChange={(e) => update("annualRevenue", parseFloat(e.target.value) || 0)}
+                onAmount={raw => update("annualRevenue", parseFloat(raw) || 0)}
                 placeholder="750000"
                 className="h-11 rounded-xl"
               />
@@ -255,11 +255,10 @@ export default function PageForfaitGrowthCalculator() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Valeur moyenne d'un contrat ($)</Label>
-              <Input
-                type="number"
+              <MoneyInput
                 inputMode="numeric"
                 value={inputs.avgProjectValue || ""}
-                onChange={(e) => update("avgProjectValue", parseFloat(e.target.value) || 0)}
+                onAmount={raw => update("avgProjectValue", parseFloat(raw) || 0)}
                 placeholder="8000"
                 className="h-11 rounded-xl"
               />
@@ -295,11 +294,11 @@ export default function PageForfaitGrowthCalculator() {
                 </button>
               ))}
             </div>
-            <Input
-              type="number"
+            <MoneyInput
+              monetary={inputs.growthMode !== "percent"}
               inputMode="numeric"
               value={inputs.growthValue || ""}
-              onChange={(e) => update("growthValue", parseFloat(e.target.value) || 0)}
+              onAmount={raw => update("growthValue", parseFloat(raw) || 0)}
               placeholder={inputs.growthMode === "percent" ? "20" : "150000"}
               className="h-11 rounded-xl"
             />

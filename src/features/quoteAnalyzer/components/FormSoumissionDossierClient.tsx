@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,11 +82,10 @@ export default function FormSoumissionDossierClient({ properties = [], onSubmit,
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label>Montant ($)</Label>
-          <Input
-            type="number"
+          <MoneyInput
             step="0.01"
             value={form.quote_amount}
-            onChange={(e) => setForm((f) => ({ ...f, quote_amount: e.target.value }))}
+            onAmount={raw => setForm((f) => ({ ...f, quote_amount: raw }))}
             placeholder="15 000"
           />
         </div>

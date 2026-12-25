@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SuggestedInput } from "@/components/ui/SuggestedInput";
 /**
  * UNPRO — Broker Profile Edit Page
@@ -101,8 +102,8 @@ export default function BrokerProfilePage() {
               <div><Label>Style</Label><Input value={form.style} onChange={e => setForm(p => ({ ...p, style: e.target.value }))} /></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Prix min ($)</Label><Input type="number" value={form.avg_price_min} onChange={e => setForm(p => ({ ...p, avg_price_min: e.target.value }))} /></div>
-              <div><Label>Prix max ($)</Label><Input type="number" value={form.avg_price_max} onChange={e => setForm(p => ({ ...p, avg_price_max: e.target.value }))} /></div>
+              <div><Label>Prix min ($)</Label><MoneyInput value={form.avg_price_min} onAmount={raw => setForm(p => ({ ...p, avg_price_min: raw }))} /></div>
+              <div><Label>Prix max ($)</Label><MoneyInput value={form.avg_price_max} onAmount={raw => setForm(p => ({ ...p, avg_price_max: raw }))} /></div>
             </div>
             <div>
               <Label>Spécialités</Label>
