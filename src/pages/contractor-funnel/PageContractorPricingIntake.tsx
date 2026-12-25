@@ -41,7 +41,7 @@ import { detectTrade, useTradeTaxonomy } from "@/hooks/useTradeTaxonomy";
 import { setActiveActivationToken } from "@/lib/checkoutUrl";
 import { getKnownContractorContext } from "@/lib/contractorKnownContext";
 import { avgTicketFor, closeRateFor } from "@/config/scanCapacityTickets";
-import { formatQuebecNumber, parseQuebecNumber } from "@/lib/formatting";
+import { editMoney, formatQuebecNumber, parseQuebecNumber } from "@/lib/formatting";
 import { useProposalContext } from "@/features/affiliate/components/ProposalContext";
 import { Button } from "@/components/ui/button";
 import { saveClaraQualification, flushClaraQualification } from "@/services/clara/claraContractorQualification";
@@ -1470,7 +1470,7 @@ export function NumberInput({
           setDraft(unit ? formatQuebecNumber(parsed, unit) : String(parsed));
           onChange(parsed);
         }}
-        onChange={(e) => commit(e.target.value)}
+        onChange={(e) => commit(unit === "$" ? editMoney(e.currentTarget) : e.target.value)}
         className="mt-1.5 w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-400"
       />
       {hint && <span className="mt-1 block text-[11px] text-white/45">{hint}</span>}
