@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPricingQuote, type PricingQuote } from "@/services/contractorPricingQuoteService";
-import { formatQuebecNumber, parseQuebecNumber } from "@/lib/formatting";
+import { editMoney, moneyDraft, formatQuebecNumber, parseQuebecNumber } from "@/lib/formatting";
 import {
   SIZE_LABELS, activeMix, appointmentOutcome, goalNeeds, goalQuotePatch, goalSignature, initialAppointments, normalizeSizeMix, sizeMixTotal, validateGoal, weightedEconomics,
   type GoalError, type GoalInputs, type ProjectSizeCode, type ProjectSizeEntry, type SizeStance,
@@ -62,10 +62,11 @@ export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "tar
 }
 
 function NumField(props: { id: string; label: string; value: number | null; onChange: (v: number | null) => void; unit?: string; hint?: string; testId?: string }) {
-  const [raw, setRaw] = useState(props.value === null ? "" : String(props.value).replace(".", ","));
+  const external = props.value === null ? "" : props.unit === "$" ? moneyDraft(String(props.value)) : String(props.value).replace(".", ",");
+  const [raw, setRaw] = useState(external);
   useEffect(() => {
     const parsed = parseQuebecNumber(raw);
-    if (parsed !== props.value) setRaw(props.value === null ? "" : String(props.value).replace(".", ","));
+    if (parsed !== props.value) setRaw(external);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.value]);
   return (
@@ -73,8 +74,11 @@ function NumField(props: { id: string; label: string; value: number | null; onCh
       <label htmlFor={props.id} className="mb-1 block text-sm font-medium text-white/90">{props.label}</label>
       <div className="flex items-center gap-2">
         <input id={props.id} data-testid={props.testId} inputMode="decimal" enterKeyHint="done" autoComplete="off" value={raw}
-          onChange={(e) => { setRaw(e.target.value); const v = e.target.value.trim() ? parseQuebecNumber(e.target.value) : null; props.onChange(v); }}
-          className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          onChange={(e) => { const next = props.unit === "$" ? editMoney(e.currentTarget) : e.target.value;
+            setRaw(next);
+            props.onChange(parseQuebecNumber(next)); }}
+          onBlur={() => { if (props.unit === "$" && props.value !== null) setRaw(external); }}
+          className="min-h-12 min-w-0 w-full tabular-nums rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         {props.unit && <span className="text-sm text-white/70">{props.unit}</span>}
       </div>
       {props.hint && <p className="mt-1 text-[12px] text-white/60">{props.hint}</p>}
