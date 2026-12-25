@@ -1,3 +1,4 @@
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
 import { localContractGuidesFor } from "@/data/localContracts";
 import { Link, useLocation } from "react-router-dom";
 import { contractorProfileEntryPath } from "@/lib/contractorProfileEntry";
@@ -60,19 +61,19 @@ const PageEntrepreneursLanding = () => {
             {(fr ? [
               ["Votre fiche professionnelle intelligente", "Présentez vos spécialités, votre territoire et vos réalisations. Les données structurées JSON-LD aident les moteurs de recherche et de réponse à comprendre votre fiche (SEO et AEO)."],
               ["Votre présence dans Réno-Bulles", "Clara peut vous recommander aux propriétaires dont le projet correspond à vos services et à votre territoire."],
-              ["Votre agenda connecté", "Clara propose des rendez-vous selon vos disponibilités, vos préférences et vos temps de déplacement. Vous gardez le contrôle de votre horaire."],
+              ["Encore en train de courir après des leads souvent partagés avec vos concurrents?", "Avec UNPRO, inversez les rôles. C’est le client qui souhaite vous rencontrer. Clara qualifie son projet, évalue votre score de compatibilité et réserve un rendez-vous exclusif directement dans votre agenda, selon vos disponibilités et vos déplacements."],
               ["Votre vitrine évolutive", "Ajoutez des photos, des vidéos, de nouveaux services et vos dernières réalisations tout au long de l’année."],
               ["Accès prioritaire aux plans de rendez-vous garantis", "Confiez-nous une partie de votre prospection grâce à un plan adapté à vos objectifs, à votre capacité et à votre territoire."]
             ] : [
               ["Your AI-ready business profile", "Showcase your specialties, service area and work. Structured JSON-LD data helps search and answer engines understand your profile (SEO and AEO)."],
               ["Matching through Réno-Bulles", "Clara can recommend your business to homeowners whose projects match your services and location."],
-              ["Your connected calendar", "Clara suggests appointments based on your availability, preferences and travel time. You stay in control of your schedule."],
+              ["Still chasing leads that are often shared with your competitors?", "With UNPRO, homeowners choose to meet you. Clara qualifies the project, calculates your match score and books an exclusive appointment directly in your calendar, taking your availability and travel time into account."],
               ["A portfolio that grows with you", "Add photos, videos, new services and completed projects throughout the year."],
               ["Priority access to guaranteed appointment plans", "Let us handle part of your prospecting with a plan tailored to your goals, capacity and service area."]
-            ]).map(([title, body]) => (
+            ]).map(([title, body], index) => (
               <div key={title} className="rounded-2xl border border-primary/20 p-5 last:sm:col-span-2">
                 <dt className="text-lg font-semibold">{title}</dt>
-                <dd className="mt-2 leading-relaxed text-muted-foreground">{body}</dd>
+                <dd className="mt-2 leading-relaxed text-muted-foreground">{body}{index === 2 && <AppointmentDetails fr={fr} />}</dd>
               </div>
             ))}
           </dl>
@@ -142,3 +143,33 @@ const PageEntrepreneursLanding = () => {
 };
 
 export default PageEntrepreneursLanding;
+
+function AppointmentDetails({ fr }: { fr: boolean }) {
+  const question = fr ? "Qu’est-ce qu’un rendez-vous UNPRO?" : "What is a UNPRO appointment?";
+  const terms = fr ? "L’activation à 350 $ n’inclut aucun rendez-vous. Les plans de rendez-vous garantis sont offerts séparément." : "The $350 activation includes no appointments. Guaranteed appointment plans are sold separately.";
+  return (
+    <>
+      <ul className="mt-4 space-y-1 text-foreground">
+        {(fr ? ["Un propriétaire sérieux", "Un projet qui correspond à votre expertise", "Une demande de soumission", "Un rendez-vous confirmé et exclusif"] :
+          ["A homeowner ready to meet", "A project that fits your expertise", "A request for a quote", "A confirmed, exclusive appointment"]).map(item =>
+          <li key={item} className="flex gap-2"><span aria-hidden="true" className="text-emerald-400">✓</span>{item}</li>)}
+      </ul>
+      <p className="mt-4 font-semibold text-foreground">{fr ? "Moins de prospection. Plus de temps pour signer des contrats." : "Less time chasing leads. More time closing deals."}</p>
+      <Dialog>
+        <DialogTrigger className="my-2 min-h-12 text-left font-semibold text-primary underline underline-offset-4">{question} ⓘ</DialogTrigger>
+        <DialogContent className="max-h-[85dvh] w-[92vw] max-w-md overflow-y-auto rounded-3xl border-white/20 bg-slate-950/90 p-6 text-white shadow-2xl backdrop-blur-xl">
+          <DialogTitle className="pr-7 leading-snug">{question}</DialogTitle>
+          <DialogDescription className="text-base text-slate-100">{fr ? "Un propriétaire vous a choisi et a confirmé une heure pour vous rencontrer, discuter de ses travaux et obtenir votre soumission." : "A homeowner has chosen you and confirmed a time to meet, discuss the project and get your quote."}</DialogDescription>
+          <div className="space-y-3 text-sm leading-relaxed text-slate-200">
+            <p>{fr ? "Clara précise les travaux, le budget et les délais avec le propriétaire. Le score de compatibilité indique dans quelle mesure le projet correspond à vos spécialités et à votre territoire." : "Clara asks about the work, budget and timeline. The match score shows how closely the project fits your specialties and service area."}</p>
+            <p>{fr ? "Clara propose des heures qui conviennent aux deux parties en tenant compte de vos déplacements. Le propriétaire choisit son créneau." : "Clara suggests times that work for both of you, allowing for travel. The homeowner picks a time."}</p>
+            <p>{fr ? "Ce rendez-vous vous est réservé. Le propriétaire reste libre de consulter d’autres entrepreneurs. Aucun contrat n’est garanti." : "The appointment is yours alone. The homeowner can still consult other contractors. A signed contract is never guaranteed."}</p>
+            <p className="border-t border-white/20 pt-3">{terms}</p>
+          </div>
+          <DialogClose className="min-h-12 rounded-xl bg-white/15 font-semibold hover:bg-white/25">{fr ? "Fermer" : "Close"}</DialogClose>
+        </DialogContent>
+      </Dialog>
+      <p className="text-sm">{terms}</p>
+    </>
+  );
+}
