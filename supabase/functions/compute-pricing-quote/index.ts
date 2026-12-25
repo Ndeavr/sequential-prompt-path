@@ -43,8 +43,7 @@ interface Input {
   /** "goal" = appointments in → budget out. "budget" = budget in → guarantee out. */
   pricing_mode?: PricingMode;
   personalized_volume?: boolean;
-  /** Optional manual entry-tier choice (whitelisted cents). */
-  entry_tier_cents?: number;
+  entry_tier_cents?: number; // Optional manual tier, whitelisted cents.
   /** Required when pricing_mode = "budget" (CAD cents). */
   monthly_budget_cents?: number;
   /** Required when pricing_mode = "pack" — one-time amount (CAD cents). */
