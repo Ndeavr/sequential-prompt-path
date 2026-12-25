@@ -105159,6 +105159,10 @@ export type Database = {
         Returns: boolean
       }
       is_system_live: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_unpro_sales_test_20261225: {
+        Args: { em: string; phones: string[] }
+        Returns: boolean
+      }
       is_within_send_window: {
         Args: { _at?: string; _channel: string }
         Returns: boolean
