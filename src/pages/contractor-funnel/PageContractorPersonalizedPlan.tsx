@@ -160,6 +160,8 @@ export default function PageContractorPersonalizedPlan() {
   const waitlisted = quote?.pricing_status === "waitlisted";
   const entryTier = quote?.pricing_explanation?.entry_tier ?? null;
   const entryTiers = quote?.pricing_explanation?.entry_tiers ?? null;
+  const volumeQuote = quote?.pricing_explanation as { personalized_volume?: boolean; volume_estimate_available?: boolean; mode_outcome?: string } | null | undefined;
+  const byVolume = volumeQuote?.personalized_volume === true;
   const planLabel = entryTier?.label ?? PLAN_LABEL[quote?.recommended_plan ?? ""] ?? "Pro";
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [tierLoading, setTierLoading] = useState<number | null>(null);
@@ -168,7 +170,7 @@ export default function PageContractorPersonalizedPlan() {
     setTierLoading(cents);
     try {
       const { data, error } = await supabase.functions.invoke("compute-pricing-quote", {
-        body: { ...(quote.input_payload ?? {}), entry_tier_cents: cents, quote_id: undefined },
+        body: { ...(quote.input_payload ?? {}), personalized_volume: false, entry_tier_cents: cents, quote_id: undefined },
       });
       const newId = (data as { quote_id?: string } | null)?.quote_id;
       if (error || !newId) throw new Error("tier");
@@ -669,7 +671,7 @@ export default function PageContractorPersonalizedPlan() {
           // Nombre EXACT du contrat serveur : jamais la cible ni la capacité.
           const included = typeof quote.guaranteed_appointments === "number" ? quote.guaranteed_appointments : null;
           // Un forfait mensuel payant n'est proposé qu'avec un volume inclus positif (même règle que le serveur).
-          if (checkoutBlocked && !isBudgetQuote && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id) {
+          if ((checkoutBlocked || (!byVolume && typeof quote.input_payload?.entry_tier_cents !== "number")) && !isBudgetQuote && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id) {
             return <p role="status" className="p-4 text-sm text-white/80">{goalState.error || (goalState.valid ? "Mise à jour du forfait et du prix…" : "Vérifiez les valeurs de votre objectif pour afficher le devis.")}</p>;
           }
           const commitmentReady = appointmentPlanPayable(quote.recommended_monthly_price, included).payable;
@@ -686,7 +688,7 @@ export default function PageContractorPersonalizedPlan() {
                   <Sparkles className="w-4 h-4 text-amber-400" />
                   <span className="text-xs uppercase tracking-wider text-amber-300/80">{personalizedView ? "Votre proposition actualisée" : "Votre forfait de départ"}</span>
                 </div>
-                <p className="text-2xl font-semibold tracking-[-0.03em]" data-testid="plan-name">{entryTier ? planLabel : `Forfait ${planLabel}`}</p>
+                <p className="text-2xl font-semibold tracking-[-0.03em]" data-testid="plan-name">{byVolume ? "Forfait personnalisé" : entryTier ? planLabel : `Forfait ${planLabel}`}</p>
                 {typeof quote.input_payload?.monthly_capacity === "number" && (
                   <p className="mt-2 text-sm text-white/80" data-testid="plan-capacity">Votre capacité déclarée : {quote.input_payload.monthly_capacity} rendez-vous par mois.</p>
                 )}
@@ -724,7 +726,7 @@ export default function PageContractorPersonalizedPlan() {
 
                 <div className="mt-5 space-y-2 text-sm text-white/85">
                   <p className="text-xs uppercase tracking-wider text-white/50">Ce qui est inclus</p>
-                  <p className="flex gap-2" data-testid="included-appointments"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{commitmentReady && included ? (entryTier ? `Rendez-vous inclus selon votre entente : ${included} par mois (qualifiés, exclusifs)` : guarantee.checkoutPrimaryLabel) : "Forfait de rendez-vous à confirmer : le nombre de rendez-vous inclus n'est pas encore établi."}</p>
+                  <p className="flex gap-2" data-testid="included-appointments"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{commitmentReady && included ? (entryTier || byVolume ? `Rendez-vous inclus selon votre entente : ${included} par mois (qualifiés, exclusifs)` : guarantee.checkoutPrimaryLabel) : "Forfait de rendez-vous à confirmer : le nombre de rendez-vous inclus n'est pas encore établi."}</p>
                   {(initialTarget ?? 0) > 0 && (
                     <p className="pl-6 text-xs text-white/65" data-testid="target-appointments">Volume demandé : {initialTarget} RDV/mois. C'est un objectif, pas un nombre inclus.</p>
                   )}
@@ -743,7 +745,7 @@ export default function PageContractorPersonalizedPlan() {
 
                 <div className="mt-5 space-y-1 text-xs text-white/60 leading-relaxed">
                   <p className="text-xs uppercase tracking-wider text-white/50">Conditions</p>
-                  {entryTier ? (
+                  {entryTier || byVolume ? (
                     <p>Facturation mensuelle, sans engagement annuel.</p>
                   ) : (
                     <>
@@ -755,9 +757,15 @@ export default function PageContractorPersonalizedPlan() {
                   {waitlisted && <p className="text-amber-200/90">Votre métier est en forte demande dans ce territoire : une place d'attente vous est proposée.</p>}
                 </div>
 
-                {!commitmentReady && !waitlisted ? (
+                {!commitmentReady && (!waitlisted || byVolume) ? (
                   <div className="mt-6 border-t border-white/10 pt-5" data-testid="appointment-plan-pending">
                     <p className="text-lg font-semibold text-white">Forfait de rendez-vous à confirmer</p>
+                    {byVolume && volumeQuote?.volume_estimate_available && (
+                      <p className="mt-2 text-sm text-amber-200" data-testid="volume-estimate">
+                        Estimation pour {quote.target_monthly_appointments} RDV/mois · {formatCADCents(baseCents)}/mois avant taxes.
+                        {volumeQuote.mode_outcome === "capacity_limited" ? " Ce volume dépasse la capacité du territoire." : " Volume à valider avant paiement."}
+                      </p>
+                    )}
                     <p className="mt-2 text-sm text-white/80">Nous ne pouvons pas encore confirmer un nombre de rendez-vous inclus pour votre métier, votre territoire et votre capacité. Aucun forfait mensuel ne vous est facturé.</p>
                     {checkoutError && (
                       <div role="alert" className="mt-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">{checkoutError}</div>
@@ -810,7 +818,7 @@ export default function PageContractorPersonalizedPlan() {
                   {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? (activationConfirmed ? "Choisir ce forfait mensuel" : "Continuer vers le paiement") : "Activer mon offre gratuite"}
                 </button>
                 </>)}
-                {entryTier && entryTiers && !waitlisted && (
+                {(entryTier || byVolume) && entryTiers && !waitlisted && (
                   <div className="mt-3 text-center">
                     <button type="button" onClick={() => setOptionsOpen((o) => !o)} className="text-sm text-white/70 underline underline-offset-4" data-testid="other-options">
                       Voir les autres options
@@ -823,7 +831,7 @@ export default function PageContractorPersonalizedPlan() {
                             type="button"
                             disabled={tierLoading !== null}
                             onClick={() => chooseTier(t.cents)}
-                            className={`rounded-[18px] border px-3 py-3 text-left text-sm ${t.cents === entryTier.cents ? "border-amber-400 bg-amber-500/10" : "border-white/15 bg-white/5"}`}
+                            className={`rounded-[18px] border px-3 py-3 text-left text-sm ${t.cents === entryTier?.cents ? "border-amber-400 bg-amber-500/10" : "border-white/15 bg-white/5"}`}
                           >
                             <div className="font-semibold text-white">{formatCAD(t.cents)} / mois</div>
                             <div className="text-white/70">{tierLoading === t.cents ? "Chargement…" : t.label}</div>
@@ -855,7 +863,7 @@ export default function PageContractorPersonalizedPlan() {
         })()}
 
         {/* Temps 2 : si l'entrepreneur hésite, Clara demande son budget (une seule question). */}
-        {quote.pricing_status !== "paid" && !entryEligible && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id && (
+        {quote.pricing_status !== "paid" && !entryEligible && !waitlisted && !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id && !checkoutBlocked && (
           <ClaraBudgetFallback quote={quote} initialTarget={initialTarget} onQuote={adoptBudgetQuote} onPresence={openPresence} />
         )}
 
