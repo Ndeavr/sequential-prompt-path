@@ -24,7 +24,7 @@ export default function SectionLostRevenue({ results }: Props) {
         </p>
 
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 backdrop-blur-sm p-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="text-center">
               <p className="text-xs text-muted-foreground mb-1">Revenu actuel</p>
               <p className="text-lg font-bold text-foreground">{fmt(results.currentMonthlyRevenue)}</p>

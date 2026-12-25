@@ -1,0 +1,35 @@
+/* Article price lists retain their native table structure and column headers. */
+@media (max-width: 639px) {
+  .unpro-article table[data-price-cards] {
+    display: block;
+    min-width: 0;
+  }
+  .unpro-article table[data-price-cards] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .unpro-article table[data-price-cards] :is(tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .unpro-article table[data-price-cards] td {
+    padding: 6px 12px;
+    border: 0;
+  }
+  .unpro-article table[data-price-cards] td:first-child {
+    background: hsl(var(--muted));
+    font-weight: 600;
+  }
+  .unpro-article table[data-price-cards] td::before {
+    content: attr(data-column-label);
+    display: block;
+    white-space: normal;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+  }
+  .unpro-article table[data-price-cards] td:last-child { padding-bottom: 14px; }
+}
