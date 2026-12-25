@@ -79,7 +79,7 @@ function NumField(props: { id: string; label: string; value: number | null; onCh
             props.onChange(parseQuebecNumber(next)); }}
           onBlur={() => { if (props.unit === "$" && props.value !== null) setRaw(external); }}
           className="min-h-12 min-w-0 w-full tabular-nums rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        {props.unit && <span className="text-sm text-white/70">{props.unit}</span>}
+        {props.unit && <span className="shrink-0 whitespace-nowrap text-sm text-white/70">{props.unit}</span>}
       </div>
       {props.hint && <p className="mt-1 text-[12px] text-white/60">{props.hint}</p>}
     </div>
@@ -208,8 +208,8 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
 
       {needs && (
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/85" data-testid="goal-needs">
-          <p>Pour {money(inputs.amount ?? 0)} sur {inputs.horizonMonths} mois : <strong data-testid="needs-contracts">{needs.contractsTotal} contrats</strong>, <strong data-testid="needs-appointments">{needs.appointmentsTotal} rendez-vous</strong>, soit {(needs.appointmentsTotal / inputs.horizonMonths).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} RDV/mois en moyenne. Pour un rythme fixe, prévoyez <strong data-testid="needs-monthly">{needs.appointmentsPerMonthNeeded} rendez-vous par mois</strong>.</p>
-          <p className="mt-1 text-white/70">Valeur commerciale attendue d'un rendez-vous selon vos hypothèses : {money(needs.expectedValuePerAppointment)} ({inputs.kind === "profit" ? "panier × conversion × marge" : "panier × conversion"}). Ce n'est pas le tarif UNPRO.</p>
+          <p>Pour <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(inputs.amount ?? 0)}</span> sur {inputs.horizonMonths} mois : <strong data-testid="needs-contracts">{needs.contractsTotal} contrats</strong>, <strong data-testid="needs-appointments">{needs.appointmentsTotal} rendez-vous</strong>, soit {(needs.appointmentsTotal / inputs.horizonMonths).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} RDV/mois en moyenne. Pour un rythme fixe, prévoyez <strong data-testid="needs-monthly">{needs.appointmentsPerMonthNeeded} rendez-vous par mois</strong>.</p>
+          <p className="mt-1 text-white/70">Valeur commerciale attendue d'un rendez-vous selon vos hypothèses : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(needs.expectedValuePerAppointment)}</span> ({inputs.kind === "profit" ? "panier × conversion × marge" : "panier × conversion"}). Ce n'est pas le tarif UNPRO.</p>
           {appts !== Math.min(cap, needs.appointmentsPerMonthNeeded) && (
             <button type="button" className="mt-2 min-h-11 rounded-xl border border-amber-300/50 px-3 text-amber-200"
               onClick={() => set({ appointmentsPerMonth: Math.min(cap, needs.appointmentsPerMonthNeeded) })}>
@@ -248,7 +248,7 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
           <p className="mt-1 text-[12px] text-white/60">Plafonné à votre capacité déclarée ({cap} RDV/mois).</p>
           {outcome && (
             <p className="mt-2 text-sm text-white/85" data-testid="goal-outcome">
-              Avec {outcome.appointmentsPerMonth} RDV/mois : environ <strong data-testid="outcome-contracts">{new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 1 }).format(outcome.contractsPerMonth)} contrats/mois</strong> et <strong data-testid="outcome-revenue">{money(outcome.estimatedRevenuePerMonth)}</strong> de chiffre d'affaires estimé par mois{outcome.estimatedProfitPerMonth !== null ? <>, profit estimé {money(outcome.estimatedProfitPerMonth)}/mois</> : null}.
+              Avec {outcome.appointmentsPerMonth} RDV/mois : environ <strong data-testid="outcome-contracts">{new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 1 }).format(outcome.contractsPerMonth)} contrats/mois</strong> et <strong data-testid="outcome-revenue"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(outcome.estimatedRevenuePerMonth)}</span></strong> de chiffre d'affaires estimé par mois{outcome.estimatedProfitPerMonth !== null ? <>, profit estimé <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(outcome.estimatedProfitPerMonth)}</span>/mois</> : null}.
             </p>
           )}
         </div>

@@ -686,8 +686,8 @@ export default function PageContractorPricingIntake() {
   /* Étape 2 — Votre objectif financier, calcul transparent, capacité du mois prochain. */
   const simSummary = growthHandoff ? (
     <div className="border border-border bg-card p-4 space-y-2 text-foreground">
-      <p>Votre objectif 2027 : {formatQuebecNumber(growthHandoff.goal_amount, "$")} de chiffre d’affaires supplémentaire.</p>
-      <p>Contrat moyen : {formatQuebecNumber(growthHandoff.avg_sale ?? 0, "$")} · Conversion : {formatQuebecNumber(growthHandoff.conversion_pct ?? 0, "%")}</p>
+      <p>Votre objectif 2027 : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatQuebecNumber(growthHandoff.goal_amount, "$")}</span> de chiffre d’affaires supplémentaire.</p>
+      <p>Contrat moyen : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatQuebecNumber(growthHandoff.avg_sale ?? 0, "$")}</span> · Conversion : {formatQuebecNumber(growthHandoff.conversion_pct ?? 0, "%")}</p>
       {growthConflict && <><p>Vos valeurs enregistrées sont conservées.</p><Button variant="outline" onClick={() => { setData(d => ({ ...d, ...growthHandoff })); setGrowthConflict(false); }}>Utiliser mon objectif 2027</Button></>}
     </div>
   ) : simHandoff && (() => {
@@ -705,12 +705,12 @@ export default function PageContractorPricingIntake() {
                   </div>
                 )}
                 <ul className="space-y-1">
-                  <li data-testid="sim-h-objective">Objectif annuel de chiffre d'affaires ajouté : <strong className="text-white">{m(h.objective)}</strong> (CAD HT / an)</li>
-                  <li data-testid="sim-h-ticket">Panier moyen : <strong className="text-white">{m(h.avgTicket)}</strong> HT</li>
+                  <li data-testid="sim-h-objective">Objectif annuel de chiffre d'affaires ajouté : <strong className="text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{m(h.objective)}</span></strong> (CAD HT / an)</li>
+                  <li data-testid="sim-h-ticket">Panier moyen : <strong className="text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{m(h.avgTicket)}</span></strong> HT</li>
                   <li data-testid="sim-h-rates">Conversion RDV tenus → vente : <strong className="text-white">{formatQuebecNumber(h.conversionPct, "%")}</strong> · Présence : <strong className="text-white">{formatQuebecNumber(h.showRatePct, "%")}</strong> · {h.weeks} semaines travaillées</li>
                   <li data-testid="sim-h-appointments"><strong className="text-white">{n(h.sales)} ventes</strong>, <strong className="text-white">{n(h.plannedAppointments)} RDV planifiés / an</strong>, ≈ <strong className="text-white">{n(h.monthlyAppointments)} / mois</strong></li>
                   {h.preferences && <li data-testid="sim-h-prefs">Centrale {pl[h.preferences.central]}, murale {pl[h.preferences.wall]}, réparation {pl[h.preferences.repair]}</li>}
-                  <li data-testid="sim-h-costs">Hypothèses de coût : {m(h.costPerAppointment)} / RDV, abonnement {m(h.monthlySubscription)} / mois — non tarifaires, le prix réel est calculé dans votre proposition</li>
+                  <li data-testid="sim-h-costs">Hypothèses de coût : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{m(h.costPerAppointment)}</span> / RDV, abonnement <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{m(h.monthlySubscription)}</span> / mois — non tarifaires, le prix réel est calculé dans votre proposition</li>
                   {h.alreadyActivatedDeclared && <li data-testid="sim-h-activated">Profil déjà activé : déclaré, vérifié avant paiement</li>}
                 </ul>
                 <p className="text-[11px] text-white/55">Modifiez l'objectif, le panier et la conversion ci-dessus; la présence et les coûts restent des hypothèses de simulation.</p>
@@ -800,16 +800,16 @@ export default function PageContractorPricingIntake() {
                 <div data-testid="objective-calc" className="space-y-1.5">
                   <p>
                     {calc.kind === "profit"
-                      ? <>{money(calc.amount)} ÷ ({money(calc.avgSale)} × {Math.round((calc.margin ?? 0) * 100)} %) → </>
-                      : <>{money(calc.amount)} ÷ {money(calc.avgSale)} → </>}
+                      ? <><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.amount)}</span> ÷ (<span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.avgSale)}</span> × {Math.round((calc.margin ?? 0) * 100)} %) → </>
+                      : <><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.amount)}</span> ÷ <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.avgSale)}</span> → </>}
                     <strong className="text-white">{calc.contracts} contrats</strong> →{" "}
                     <strong className="text-white">{calc.appointmentsTotal} rendez-vous</strong> sur {calc.months} mois
                     (≈ {calc.cadence}/mois).
                   </p>
-                  <p data-testid="objective-revenue">Chiffre d'affaires supplémentaire estimé : <strong className="text-white">{money(calc.estimatedRevenue)}</strong></p>
+                  <p data-testid="objective-revenue">Chiffre d'affaires supplémentaire estimé : <strong className="text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.estimatedRevenue)}</span></strong></p>
                   <p data-testid="objective-profit">
                     Profit estimé avant frais UNPRO :{" "}
-                    <strong className="text-white">{calc.estimatedProfit === null ? "indiquez votre marge" : money(calc.estimatedProfit)}</strong>
+                    <strong className="text-white">{calc.estimatedProfit === null ? "indiquez votre marge" : <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{money(calc.estimatedProfit)}</span>}</strong>
                   </p>
                 </div>
               ) : (
