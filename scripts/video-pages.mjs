@@ -9,7 +9,7 @@ for(const slug of ['peintre-interieur-montreal','find-a-plumber-toronto']){
  if(!data) throw Error(path)
  items.push({...data,url:base+path})
 }
-function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',lang='fr'){
+function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',lang='fr',guide=null){
  const url=base+'/videos/'+id+'.html'
  const video={'@context':'https://schema.org','@type':'VideoObject',name,description,url,thumbnailUrl:base+poster,contentUrl:base+src,uploadDate:date,duration:'PT'+duration+'S',inLanguage:lang+'-CA',publisher:{'@type':'Organization',name:'UNPRO',url:base}}
  items.push(video)
@@ -22,7 +22,7 @@ function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',l
 <link rel="stylesheet" href="/videos/watch.css"><script type="application/ld+json">${JSON.stringify(video)}</script></head>
 <body><header><a href="/">UNPRO.CA</a><a href="/videos/catalogue.html">${en?'All videos':'Toutes les vidéos'} ↗</a></header>
 <main><h1>${esc(name)}</h1><video controls playsinline preload="metadata" aria-label="${esc(name)}" poster="${poster}" src="${src}">${existsSync('public'+track)?`<track kind="captions" src="${track}" srclang="${lang}" default>`:''}<a href="${src}">MP4</a></video>
-<p>${esc(description)}</p><a class="cta" href="${cta}">${cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a></main></body></html>\n`)
+<p>${esc(description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>Lire la transcription</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>À voir aussi</h2><a href="/videos/${guide.next.id}.html">${esc(guide.next.title)}</a>`:''}</main></body></html>\n`)
 }
 for(const l of ['FR','EN']){
  const fr=l==='FR'
@@ -44,6 +44,12 @@ for(const [id,file,title,desc,seconds] of [
  add(id,title,desc,seconds,asset.created_at,asset.url,'/videos/'+file+'.jpg')
 }
 const unique=new Set()
+const guides=JSON.parse(read('scripts/guides-video.json'))
+for (const [i,g] of guides.entries()) {
+ const path='/videos/'+g.id
+ if(!existsSync('public'+path+'.mp4')) throw Error('Missing '+path)
+ add(g.id,g.title,g.answer,30,'2026-12-24T19:40:00-05:00',path+'.mp4',path+'.jpg',g.cta,'fr',{...g,next:guides[[1,5,6,4,3,9,2,8,7,0][i]]})
+}
 const nodes=items.map(v=>{
  if(unique.has(v.contentUrl)||!existsSync('public'+new URL(v.thumbnailUrl).pathname)||!Number.isFinite(Date.parse(v.uploadDate)))throw Error(v.url)
  unique.add(v.contentUrl)
