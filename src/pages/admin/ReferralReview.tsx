@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 export function ReferralReview({
   record,
+  accepted = true,
   refresh,
 }: {
   record: RecordView;
+  accepted?: boolean;
   refresh: () => void;
 }) {
   const [value, set] = useState("");
@@ -59,14 +61,18 @@ export function ReferralReview({
       </p>
       {appointment_id && <p>Rendez-vous · {appointment_id}</p>}
       {contract_reference && <p>Contrat · {contract_reference}</p>}
-      {stage === "consented" && (
+      {stage === "consented" && !accepted && (
+        <p>Acceptez le dossier vérifié pour lier un rendez-vous.</p>
+      )}
+      {stage === "consented" && accepted && (
         <>
           <label>
             Après vérification du projet, saisir l’identifiant du rendez-vous
             confirmé
             <Input value={value} onChange={(e) => set(e.target.value.trim())} />
           </label>
-          {action("book", "Lier le rendez-vous", true)}
+          {action("book", "Lier le rendez-vous", true)}{" "}
+          {action("lose", "Clore sans contrat")}
         </>
       )}
       {stage === "booked" && (

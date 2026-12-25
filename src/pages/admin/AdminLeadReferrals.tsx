@@ -37,9 +37,9 @@ export default function AdminLeadReferrals() {
             <p>{r.client_name} · {r.client_phone ?? "—"} · {r.client_email ?? "—"} · {r.transfer_reason} · {new Date(r.created_at).toLocaleString("fr-CA")}</p>
             <p>{r.project_description}</p>
             <div className="flex flex-wrap gap-2">
-              <select aria-label="Statut" value={r.status} onChange={(e) => void update(r.id, { status: e.target.value })} className="rounded border border-input bg-background px-2 py-1">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+              <select disabled={network.some(n=>n.reference===r.reference&&["booked","signed"].includes(n.stage))} aria-label="Statut" value={r.status} onChange={(e) => void update(r.id, { status: e.target.value })} className="rounded border border-input bg-background px-2 py-1">{STATUSES.map((s) => <option key={s} value={s}>{{received:"Reçu",in_review:"En révision",accepted:"Accepté",refused:"Refusé"}[s]}</option>)}</select>
             </div>
-            {network.filter(n=>n.reference===r.reference).map(n=><ReferralReview key={n.reference} record={n} refresh={load}/>)}
+            {network.filter(n=>n.reference===r.reference).map(n=><ReferralReview key={n.reference} record={n} accepted={r.status==="accepted"} refresh={load}/>)}
           </article>
         ))}
       </div>

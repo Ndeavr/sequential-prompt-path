@@ -95,6 +95,22 @@ export function Decision({
         {project && !busy && (
           <>
             <p role="status">{stages[project.stage][en ? 1 : 0]}</p>
+            {project.stage === "booked" && (
+              <>
+                <p>
+                  {en
+                    ? "Withdrawing stops referral tracking. Your existing appointment stays scheduled."
+                    : "Le retrait met fin au suivi du référencement. Votre rendez-vous reste prévu."}
+                </p>
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  onClick={() => decide("withdraw")}
+                >
+                  {en ? "Withdraw consent" : "Retirer mon accord"}
+                </Button>
+              </>
+            )}
             {["pending", "consented"].includes(project.stage) && (
               <>
                 <p>

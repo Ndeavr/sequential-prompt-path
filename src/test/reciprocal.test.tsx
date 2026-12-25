@@ -52,6 +52,7 @@ it("requires affirmative consent and a fresh server decision before Clara", asyn
 it.each([
   ["pending", "Decline", "declined"],
   ["consented", "Withdraw consent", "withdrawn"],
+  ["booked", "Withdraw consent", "withdrawn"],
 ])("stops after %s decision", async (stage, label, end) => {
   rpc.mockResolvedValueOnce(data(stage)).mockResolvedValue(data(end));
   show(true);
