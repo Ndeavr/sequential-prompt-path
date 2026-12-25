@@ -36,3 +36,31 @@ export const formatDate = (dateStr: string, locale = "en-CA"): string => {
 export const formatScore = (score: number): string => {
   return `${Math.round(score)}/100`;
 };
+
+/** Group digits while preserving a trailing decimal separator and cents in progress. */
+export function moneyDraft(raw: string, english = false): string {
+  let value = raw.trim().replace(/^\$\s*|\s*\$$/g, "").replace(/\s/g, "");
+  if ((english || value.includes(".") || value.split(",").length > 2) && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(value)) value = value.replace(/,/g, "");
+  if (!/^[-+]?\d*([.,]\d*)?$/.test(value)) return raw;
+  const [whole, fraction] = value.split(/[.,]/);
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, english ? "," : "\u00a0");
+  return grouped + (fraction === undefined ? "" : (english ? "." : ",") + fraction);
+}
+
+/** Restore the caret by significant character count after React updates the field. */
+export function editMoney(input: HTMLInputElement, english = false): string {
+  const raw = input.value;
+  const end = input.selectionStart ?? raw.length;
+  const next = moneyDraft(raw, english);
+  if (next === raw) return next;
+  const separator = english ? /[\s,$]/ : /[\s$]/;
+  let remaining = [...raw.slice(0, end)].filter(c => !separator.test(c)).length;
+  let caret = 0;
+  while (caret < next.length && remaining > 0) {
+    if (!separator.test(next[caret++])) remaining--;
+  }
+  if (end === raw.length) caret = next.length;
+  input.value = next;
+  input.setSelectionRange(caret, caret);
+  return next;
+}
