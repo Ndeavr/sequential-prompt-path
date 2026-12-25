@@ -77,7 +77,7 @@ const PageEntrepreneursLanding = () => {
               </div>
             ))}
           </dl>
-          <p className="my-4 text-sm">{fr ? "L’activation de 350 $ ne garantit aucun nombre de rendez-vous. Les plans sont vendus séparément. Vous connaissez le tarif, le nombre de rendez-vous garantis et les conditions avant tout engagement." : "The $350 activation does not guarantee any appointments. Plans are sold separately. You’ll see the price, guaranteed appointment count and terms before you commit."}</p>
+          <p className="my-4 text-sm">{fr ? "Avec l’activation à 350 $, vous pouvez recevoir des rendez-vous, mais aucun n’est garanti. Les plans sont vendus séparément. Vous connaissez le tarif, le nombre de rendez-vous garantis et les conditions avant tout engagement." : "You can receive appointments with the $350 activation, but none are guaranteed. Plans are sold separately. You’ll see the price, guaranteed appointment count and terms before you commit."}</p>
           <h2 className="mt-8 text-2xl font-bold">{fr ? "Et si votre prochain rendez-vous se réservait pendant que vous êtes sur un chantier?" : "What if your next appointment came in while you were on the job?"}</h2>
           <p className="my-4">{fr ? "Cinq, dix ou vingt nouveaux clients à rencontrer par mois? Des plages à combler près de chez vous ou des vacances à prévoir? Clara s’adapte à votre horaire. Nos plans sur mesure de rendez-vous exclusifs et garantis vous aident à réduire le temps consacré à la prospection." : "Looking to meet five, ten or twenty new customers a month? Filling gaps close to home or planning a vacation? Clara adapts to your schedule. Our custom plans for guaranteed, exclusive appointments help you spend less time prospecting."}</p>
           <Button asChild className="h-auto min-h-12 max-w-full whitespace-normal"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Découvrir les plans sur mesure" : "Explore custom plans"}</Link></Button>
@@ -146,7 +146,9 @@ export default PageEntrepreneursLanding;
 
 function AppointmentDetails({ fr }: { fr: boolean }) {
   const question = fr ? "Qu’est-ce qu’un rendez-vous UNPRO?" : "What is a UNPRO appointment?";
-  const terms = fr ? "L’activation à 350 $ n’inclut aucun rendez-vous. Les plans de rendez-vous garantis sont offerts séparément." : "The $350 activation includes no appointments. Guaranteed appointment plans are sold separately.";
+  const terms = fr
+    ? "Avec l’activation à 350 $, vous pouvez recevoir des rendez-vous, mais aucun rendez-vous n’est garanti. Vous voulez des rendez-vous garantis? Faites part de vos objectifs à Clara. Elle peut vous bâtir un plan sur mesure, offert séparément."
+    : "With the $350 activation, you can receive appointments, but no minimum is guaranteed. Want guaranteed appointments? Tell Clara your goals. She can build a custom plan for you, available separately.";
   return (
     <>
       <ul className="mt-4 space-y-1 text-foreground">
@@ -165,6 +167,7 @@ function AppointmentDetails({ fr }: { fr: boolean }) {
             <p>{fr ? "Clara propose des heures qui conviennent aux deux parties en tenant compte de vos déplacements. Le propriétaire choisit son créneau." : "Clara suggests times that work for both of you, allowing for travel. The homeowner picks a time."}</p>
             <p>{fr ? "Ce rendez-vous vous est réservé. Le propriétaire reste libre de consulter d’autres entrepreneurs. Aucun contrat n’est garanti." : "The appointment is yours alone. The homeowner can still consult other contractors. A signed contract is never guaranteed."}</p>
             <p className="border-t border-white/20 pt-3">{terms}</p>
+            <p className="italic">{fr ? "Exemple d’objectif à donner à Clara — « J’aimerais rencontrer 5 propriétaires par mois à Laval pour des travaux de peinture intérieure, de préférence le matin. »" : "Example goal for Clara — “I’d like to meet 5 homeowners a month in Laval for interior painting projects, preferably in the morning.”"}</p>
           </div>
           <DialogClose className="min-h-12 rounded-xl bg-white/15 font-semibold hover:bg-white/25">{fr ? "Fermer" : "Close"}</DialogClose>
         </DialogContent>
