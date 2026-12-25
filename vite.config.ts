@@ -1,3 +1,4 @@
+import { generate } from "./scripts/fiches-rbq.mjs";
 // @ts-ignore — vite types resolved at build time
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
@@ -16,7 +17,7 @@ export default defineConfig(({ mode }: { mode: string }) => ({
       clientPort: 443,
     },
   },
-  plugins: [react(), mcpPlugin(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [{ name: "unpro-fiches", apply: "build" as const, writeBundle(opts: { dir?: string }) { generate(__dirname, opts.dir || path.resolve(__dirname, "dist")); } }, react(), mcpPlugin(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
