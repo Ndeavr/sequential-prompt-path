@@ -6,7 +6,7 @@ import { campaignLink } from "@/lib/contractorCampaignLinks";
 import { FREE_PORTFOLIO_PATH } from "@/lib/portfolio/freePortfolio";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/ui/LanguageToggle";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { buildCommissionClaraLink } from "@/lib/commissionPartnershipIntake";
@@ -77,6 +77,7 @@ const PageEntrepreneursLanding = () => {
               </div>
             ))}
           </dl>
+          <Strategy2027 fr={fr} />
           <p className="my-4 text-sm">{fr ? "Avec l’activation à 350 $, vous pouvez recevoir des rendez-vous, mais aucun n’est garanti. Les plans sont vendus séparément. Vous connaissez le tarif, le nombre de rendez-vous garantis et les conditions avant tout engagement." : "You can receive appointments with the $350 activation, but none are guaranteed. Plans are sold separately. You’ll see the price, guaranteed appointment count and terms before you commit."}</p>
           <h2 className="mt-8 text-2xl font-bold">{fr ? "Et si votre prochain rendez-vous se réservait pendant que vous êtes sur un chantier?" : "What if your next appointment came in while you were on the job?"}</h2>
           <p className="my-4">{fr ? "Cinq, dix ou vingt nouveaux clients à rencontrer par mois? Des plages à combler près de chez vous ou des vacances à prévoir? Clara s’adapte à votre horaire. Nos plans sur mesure de rendez-vous exclusifs et garantis vous aident à réduire le temps consacré à la prospection." : "Looking to meet five, ten or twenty new customers a month? Filling gaps close to home or planning a vacation? Clara adapts to your schedule. Our custom plans for guaranteed, exclusive appointments help you spend less time prospecting."}</p>
@@ -174,5 +175,74 @@ function AppointmentDetails({ fr }: { fr: boolean }) {
       </Dialog>
       <p className="text-sm">{terms}</p>
     </>
+  );
+}
+
+function Strategy2027({ fr }: { fr: boolean }) {
+  const [goals, select] = useState<number[]>([0]);
+  const [step, move] = useState(-1);
+  const [answers, save] = useState(["", "", "", "", ""]);
+  const labels = fr
+    ? ["Augmenter mon chiffre d’affaires", "Améliorer ma rentabilité", "Rencontrer plus de clients sérieux", "Faire moins de soumissions dans le vide", "Gérer moins de publicité", "Remplir mon agenda en basse saison", "Signer de plus gros contrats", "Travailler moins et gagner davantage"]
+    : ["Grow revenue", "Improve profitability", "Meet more serious clients", "Spend less time on dead-end quotes", "Spend less time managing ads", "Fill my calendar in slow months", "Win larger contracts", "Work less and earn more"];
+  const questions = fr ? [
+    "Quel chiffre d’affaires supplémentaire visez-vous en 2027 ($ CA)?",
+    "Combien vaut un contrat moyen pour vous ($ CA)?",
+    "Quel pourcentage de vos rendez-vous mène à un contrat signé?",
+    "Combien de rendez-vous supplémentaires pouvez-vous prendre par mois?",
+    "Quel territoire souhaitez-vous desservir?"
+  ] : [
+    "How much additional revenue are you targeting in 2027 (CAD)?",
+    "What is your average contract value (CAD)?",
+    "What percentage of appointments turn into signed contracts?",
+    "How many additional appointments can you take each month?",
+    "Which area do you want to serve?"
+  ];
+  const [target, average, rate, capacity] = answers.slice(0,4).map(v => Number(v.replace(/\s/g,"").replace(",", ".")));
+  const contracts = Math.ceil(target / average);
+  const annual = Math.ceil(contracts * 100 / rate);
+  const monthly = Math.ceil(annual / 12);
+  const amount = new Intl.NumberFormat(fr ? "fr-CA" : "en-CA",{style:"currency",currency:"CAD",maximumFractionDigits:0});
+  const area = answers[4].trim();
+  const current = [target,average,rate,capacity][step];
+  const valid = step === 4 ? area.length > 1 : current > 0 && current <= [1e10,1e10,100,100000][step] && (step !== 3 || Number.isInteger(current)) && (step !== 2 || rate >= 0.01);
+  const selected = goals.map(i=>labels[i]).join(", ") || labels[0];
+  const requested = Math.min(monthly,capacity);
+  const prompt = fr
+    ? `Je suis entrepreneur. Mes priorités 2027 sont les suivantes : ${selected}. Territoire : ${area}. Ma projection est de ${annual} rendez-vous par an, ma capacité de ${capacity} par mois. Peux-tu me proposer un plan sur mesure de rendez-vous garantis pour environ ${requested} par mois, selon la faisabilité? Demande-moi ma spécialité si nécessaire.`
+    : `I’m a contractor. My 2027 priorities are ${selected}. Service area: ${area}. My projection is ${annual} appointments per year and my capacity is ${capacity} per month. Can you propose a custom guaranteed appointment plan for about ${requested} per month, subject to feasibility? Ask about my trade if needed.`;
+  return (
+    <section aria-labelledby="strategy-title" className="my-8 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 to-transparent p-5 shadow-lg backdrop-blur-xl">
+      <h2 id="strategy-title" className="text-2xl font-bold">{fr ? "Discutez de votre stratégie 2027 avec Clara" : "Discuss your 2027 strategy with Clara"}</h2>
+      {step === -1 ? <>
+        <p className="my-4">{fr ? "Quels sont vos objectifs financiers et vos priorités pour 2027? Choisissez tout ce qui vous intéresse." : "What are your financial goals and priorities for 2027? Select all that apply."}</p>
+        <div className="grid gap-2 sm:grid-cols-2">{labels.map((label,i)=>
+          <button key={i} type="button" aria-pressed={goals.includes(i)} onClick={()=>select(goals.includes(i)?goals.filter(g=>g!==i):[...goals,i])}
+            className="min-h-12 rounded-xl border border-primary/30 p-3 text-left aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+            {goals.includes(i) ? "✓ " : "+ "}{label}
+          </button>)}</div>
+        <p className="my-4 text-sm">{fr ? "Exemple : pour viser 500 000 $ de plus avec des contrats de 10 000 $ et un taux de conversion de 40 %, prévoyez 50 contrats, soit 125 rendez-vous par an ou environ 11 par mois." : "Example: targeting $500,000 more with $10,000 contracts and a 40% close rate takes 50 contracts, or 125 appointments a year, about 11 a month."}</p>
+        <Button type="button" className="h-auto min-h-12 w-full whitespace-normal" disabled={!goals.length} onClick={()=>move(0)}>{fr ? "Bâtir ma stratégie 2027 avec Clara" : "Build my 2027 strategy with Clara"}</Button>
+      </> : <>
+        {step < 5 ? <form key={step} onSubmit={e=>{e.preventDefault(); if(valid) move(step+1);}}>
+          <p className="my-3 text-sm">Clara · {step+1}/5</p>
+          <label className="block font-semibold">{questions[step]}
+            <input autoFocus className="my-3 block min-h-12 w-full rounded-xl border bg-background px-3 text-base text-foreground" maxLength={step===4?60:16} inputMode={step===4?"text":step===3?"numeric":"decimal"} placeholder={["500 000","10 000","40","12","Laval"][step]} value={answers[step]} onChange={e=>save(answers.map((v,i)=>i===step?e.target.value:v))}/>
+          </label>
+          {answers[step] && !valid && <p role="alert" className="mb-2 text-sm">{step===2?"0,01–100 %":step===4?(fr?"Ville ou région":"City or region"):step===3?(fr?"Entrez un nombre entier positif.":"Enter a positive whole number."):(fr?"Entrez un montant positif en chiffres.":"Enter a positive amount in digits.")}</p>}
+          <Button disabled={!valid} type="submit">{step===4?(fr?"Voir ma projection":"See my projection"):(fr?"Continuer":"Continue")}</Button>
+        </form> : <div className="mt-4 space-y-3 break-words" aria-live="polite">
+          <h3 className="text-lg font-bold">{fr?"Votre projection 2027":"Your 2027 projection"} · {area}</h3>
+          <p>{selected}</p>
+          <p>{fr ? `Pour viser ${amount.format(target)} de plus avec un contrat moyen de ${amount.format(average)} et un taux de conversion de ${rate} % :` : `To target an extra ${amount.format(target)} at ${amount.format(average)} per contract and a ${rate}% close rate:`}</p>
+          <p className="font-semibold">{fr ? `${contracts} contrat${contracts>1?"s":""} · ${annual} rendez-vous/an · ≈ ${monthly}/mois` : `${contracts} contract${contracts>1?"s":""} · ${annual} appointments/year · ≈ ${monthly}/month`}</p>
+          <p>{monthly>capacity ? (fr?`Il manque ${annual-capacity*12} créneaux par an. Commencez par ${capacity} rendez-vous par mois et discutez avec Clara des moyens d’augmenter la valeur moyenne de vos contrats.`:`You’re short by ${annual-capacity*12} slots a year. Start with ${capacity} appointments per month and ask Clara how to increase average contract value.`) : (fr?`Votre capacité de ${capacity} rendez-vous par mois couvre cette projection.`:`Your capacity of ${capacity} appointments a month covers this projection.`)}</p>
+          <p className="text-sm">{fr?"Simulation sans garantie de revenus. Clara recevra vos priorités, votre territoire et vos volumes de rendez-vous pour étudier un plan de rendez-vous garantis vendu séparément.":"Illustration only. Revenue is not guaranteed. Clara will receive your priorities, area and appointment volumes to discuss a separately priced guaranteed appointment plan."}</p>
+          <Button asChild className="h-auto min-h-12 w-full whitespace-normal"><Link to={"/alex?q="+encodeURIComponent(prompt)}>{fr?"Demander mon plan à Clara":"Ask Clara for my plan"}</Link></Button>
+        </div>}
+        <button type="button" className="mt-2 min-h-12 underline" onClick={()=>move(step-1)}>{fr?"Retour":"Back"}</button>
+        <button type="button" className="ml-4 min-h-12 underline" onClick={()=>{save(["","","","",""]);select([0]);move(-1)}}>{fr?"Recommencer":"Start over"}</button>
+      </>}
+    </section>
   );
 }
