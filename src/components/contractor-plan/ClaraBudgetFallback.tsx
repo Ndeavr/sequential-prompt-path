@@ -3,6 +3,7 @@
  * Même tunnel, même Clara : une seule question, budget libre, recalcul serveur
  * (mode budget), réponse construite uniquement à partir du devis retourné.
  */
+import { editMoney } from "@/lib/formatting";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -87,8 +88,8 @@ export function ClaraBudgetFallback({ quote, initialTarget, onQuote, onPresence 
           <form className="flex items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             <label htmlFor="clara-budget-input" className="sr-only">Budget mensuel</label>
             <input id="clara-budget-input" data-testid="clara-budget-input" inputMode="decimal" enterKeyHint="send" autoComplete="off" value={draft}
-              onChange={(e) => setDraft(e.target.value)} placeholder="Ex. 250 $ par mois"
-              className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              onChange={(e) => setDraft(editMoney(e.currentTarget))} placeholder="Ex. 250 $ par mois"
+              className="min-h-12 min-w-0 w-full rounded-xl border border-white/25 bg-white/[0.06] px-4 text-[16px] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400" />
             <button type="submit" disabled={busy || !draft.trim()} data-testid="clara-budget-submit"
               className="min-h-12 shrink-0 rounded-[18px] bg-amber-500 px-4 text-sm font-semibold text-black disabled:opacity-70">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Calcul en cours" /> : "Calculer"}

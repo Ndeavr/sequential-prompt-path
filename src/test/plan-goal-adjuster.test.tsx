@@ -20,6 +20,20 @@ const quote = (id: string, appts: number) => ({
 describe("plan personnalisé : curseur, saisie, devis périmé", () => {
   beforeEach(() => { invoke.mockReset(); fetchPricingQuote.mockReset(); });
 
+  it("groupe les montants pendant la saisie et conserve les cents dans le devis", async () => {
+    invoke.mockImplementation(() => new Promise(() => {}));
+    render(<PlanGoalAdjuster quote={quote("q0", 14)} onQuote={vi.fn()} onState={vi.fn()} />);
+    const amount = screen.getByTestId("goal-amount") as HTMLInputElement;
+    const basket = screen.getByTestId("goal-basket") as HTMLInputElement;
+    expect(amount.value).toBe("120\u00a0000");
+    fireEvent.change(amount, { target: { value: "5000000" } });
+    fireEvent.change(basket, { target: { value: "6000,50 $" } });
+    expect(amount.value).toBe("5\u00a0000\u00a0000");
+    expect(basket.value).toBe("6\u00a0000,50");
+    await waitFor(() => expect(invoke).toHaveBeenCalled(), { timeout: 2200 });
+    expect(invoke.mock.calls.at(-1)?.[1].body).toMatchObject({ goal_amount: 5000000, avg_sale: 6000.5 });
+  });
+
   it("affiche le calcul exact et ignore une réponse serveur tardive", async () => {
     const onQuote = vi.fn();
     const states: GoalAdjusterState[] = [];
