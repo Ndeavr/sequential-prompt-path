@@ -42,6 +42,7 @@ interface Input {
   service_radius_km?: number;
   /** "goal" = appointments in → budget out. "budget" = budget in → guarantee out. */
   pricing_mode?: PricingMode;
+  personalized_volume?: boolean;
   /** Optional manual entry-tier choice (whitelisted cents). */
   entry_tier_cents?: number;
   /** Required when pricing_mode = "budget" (CAD cents). */
@@ -1000,9 +1001,25 @@ Deno.serve(async (req) => {
       status = "offered";
     }
 
-    // ENTRY LADDER (approved 2026-10-07): the first agreement is always one of
-    // 100/200/350/500 $/month. The full computed price is kept internally only
-    // (future upgrade). The tier's included volume is resolved just below.
+    // Only the personalized editor opts into the canonical monthly chain.
+    // Never substitute a smaller commitment for a full-volume price.
+    const personalized = pricingMode === "goal" && body.personalized_volume === true &&
+      body.entry_tier_cents == null && !proposalContext;
+    const missingUnit = effectiveTarget > (plan.appointments_included ?? 0) &&
+      chain.appointment_unit_price_cents === null;
+    if (personalized && status === "offered") {
+      const territoryLimit = territoryOverride?.max_guaranteed_appointments;
+      if (effectiveTarget < 1 || effectiveTarget > body.monthly_capacity) {
+        modeOutcome = "contractor_capacity_limited";
+      } else if (capacityCeiling === null || missingUnit || !Number.isSafeInteger(finalPrice) ||
+          finalPrice <= 0 || !evaluateMargin(finalPrice, effectiveTarget, marginCfg).meets_minimum) {
+        modeOutcome = "analysis_required";
+      } else if (effectiveTarget > capacityCeiling ||
+          (territoryLimit != null && effectiveTarget > territoryLimit)) {
+        modeOutcome = "capacity_limited";
+      }
+    }
+
     const internalTargetCents = finalPrice;
     let entryTier: { cents: number; label: string } | null = null;
     if (pricingMode === "budget" && status === "offered") {
@@ -1016,7 +1033,7 @@ Deno.serve(async (req) => {
       } else {
         modeOutcome = "budget_below_floor";
       }
-    } else if (pricingMode !== "pack" && status === "offered") {
+    } else if (!personalized && pricingMode !== "pack" && status === "offered") {
       const requested = ENTRY_TIERS.find((t) => t.cents === Number(body.entry_tier_cents));
       entryTier = requested ?? snapToEntryTier(finalPrice);
       finalPrice = entryTier.cents;
@@ -1045,7 +1062,9 @@ Deno.serve(async (req) => {
         )
       : null;
 
-    const guaranteedAppointments = entryTier ? (tierCommitment?.monthly_appointments ?? 0) :
+    const guaranteedAppointments = personalized
+      ? (status === "offered" && modeOutcome === "goal_resolved" ? effectiveTarget : 0)
+      : entryTier ? (tierCommitment?.monthly_appointments ?? 0) :
       status === "waitlisted" ||
       status === "analysis_required" ||
       modeOutcome === "analysis_required" ||
@@ -1209,7 +1228,9 @@ Deno.serve(async (req) => {
       pricing_mode: pricingMode,
       mode_outcome: modeOutcome,
       entry_tier: entryTier,
-      entry_tiers: entryTier ? ENTRY_TIERS : null,
+      entry_tiers: entryTier || personalized ? ENTRY_TIERS : null,
+      personalized_volume: personalized,
+      volume_estimate_available: personalized && !missingUnit && status === "offered",
       appointment_commitment: tierCommitment
         ?? (pricingMode === "pack" ? null : {
           status: guaranteedAppointments > 0 ? "resolved" : "unresolved",
