@@ -7,10 +7,11 @@
  * indicateur du navigateur, aucun « code de plan non vide », aucun simple
  * `activation_status` ne vaut preuve.
  *
- * Achat d'un forfait de rendez-vous :
- * - Présence valide (ou droit historique) → forfait seulement;
- * - sinon → UNE ligne 350 $ unique ajoutée au même paiement (aucune deuxième
- *   facturation avant expiration; renouvellement MANUEL, jamais automatique).
+ * Achat d'un forfait de rendez-vous PAYANT (décision du 25 déc. 2026) :
+ * le profil et 12 mois de Présence IA (valeur 350 $) sont INCLUS, sans aucune
+ * ligne ni frais supplémentaires. La ligne 350 $ combinée n'est plus jamais
+ * créée; sa vérification reste pour les anciennes sessions déjà signées.
+ * L'offre « profil seul » (350 $ + taxes, paiement unique) est inchangée.
  */
 export const ANNUAL_PRESENCE_CENTS = 35000;
 export const ANNUAL_PRESENCE_LINE_TYPE = "annual_presence_350";
@@ -131,4 +132,36 @@ export function verifyCombinedPresenceLine(session: {
 /** Le garde SQL a refusé un deuxième 350 $ pendant une Présence encore valide. */
 export function isPresenceOverlapError(message: string | null | undefined): boolean {
   return !!message && /annual_presence_still_valid/.test(message);
+}
+
+
+/** Forfait payant : Présence IA incluse sans frais. Jamais « included » (ancienne ligne 350 $ vérifiée par le webhook). */
+export const PLAN_PRESENCE_SESSION_METADATA = {
+  annual_presence: "bundled_with_plan",
+  annual_presence_cents: "0",
+  presence_ia_months: "12",
+  presence_value_cents: String(ANNUAL_PRESENCE_CENTS),
+} as const;
+
+export const PLAN_PRESENCE_STRIPE_NOTE = "Profil et 12 mois de Présence IA (valeur 350 $) inclus sans supplément.";
+
+/** Premier paiement d'un forfait : taxes par ligne comme Stripe (TPS 5 %, TVQ 9,975 %). */
+export function planFirstPaymentCents(planCents: number): { subtotal: number; gst: number; qst: number; total: number } {
+  const subtotal = Math.max(0, Math.round(Number(planCents) || 0));
+  const gst = Math.round(subtotal * 0.05);
+  const qst = Math.round(subtotal * 0.09975);
+  return { subtotal, gst, qst, total: subtotal + gst + qst };
+}
+
+/**
+ * Parité écran ↔ serveur : le total affiché doit être celui que Stripe prélèvera.
+ * Seule tolérance : un ancien écran qui ajoutait encore la Présence (350 $ + taxes) —
+ * le client paie alors MOINS que le montant affiché, jamais plus.
+ */
+export function planCheckoutParity(displayedTodayCents: unknown, planCents: number): { ok: true } | { ok: false; expected_today_cents: number } {
+  if (typeof displayedTodayCents !== "number" || !Number.isFinite(displayedTodayCents)) return { ok: true };
+  const expected = planFirstPaymentCents(planCents).total;
+  const legacy = expected + planFirstPaymentCents(ANNUAL_PRESENCE_CENTS).total;
+  const d = Math.round(displayedTodayCents);
+  return Math.abs(d - expected) <= 1 || Math.abs(d - legacy) <= 1 ? { ok: true } : { ok: false, expected_today_cents: expected };
 }

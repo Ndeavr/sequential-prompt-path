@@ -17,7 +17,7 @@ import {
 } from "../_shared/fallbackCredit350.ts";
 import { GUARANTEE_COPY, GUARANTEE_OFFER, GUARANTEE_OFFER_CODE } from "../_shared/contractGuarantee.ts";
 import { appointmentPlanPayable } from "../_shared/pricingModes.ts";
-import { ANNUAL_PRESENCE_CENTS, ANNUAL_PRESENCE_SESSION_METADATA, HISTORICAL_REVIEW_MESSAGE, annualPresenceLineItem, decideAnnualPresence, isPreRuleProposal } from "../_shared/annualPresence.ts";
+import { ANNUAL_PRESENCE_CENTS, HISTORICAL_REVIEW_MESSAGE, PLAN_PRESENCE_SESSION_METADATA, PLAN_PRESENCE_STRIPE_NOTE, decideAnnualPresence, isPreRuleProposal, planCheckoutParity } from "../_shared/annualPresence.ts";
 import {
   acquireCheckoutReservation, attachCheckoutSession, expireUndeliverable, liveReservationDeps,
   releaseBeforeSessionCreate, releaseIfNotCreated,
@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
       quoteId,
       action,
       displayedPriceCents,
+      displayedTodayCents,
       displayedGuaranteedAppointments,
       includeProfileFee,
       ref: rawRef,
@@ -498,6 +499,28 @@ Deno.serve(async (req) => {
             JSON.stringify({ error: "Votre profil est déjà activé.", code: "already_active", annual_presence_reason: entryPresence.reason, valid_until: entryPresence.validUntil }),
             { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
           );
+        }
+        // Un forfait de rendez-vous payant actif comprend déjà le profil et la
+        // Présence IA : jamais de 350 $ en plus. Lecture illisible = refus.
+        {
+          const { data: activePlan, error: activePlanErr } = await serviceClient
+            .from("contractor_subscriptions")
+            .select("id")
+            .eq("contractor_id", fbContractor.id)
+            .in("status", ["active", "trialing", "past_due"])
+            .not("stripe_subscription_id", "is", null)
+            .limit(1);
+          if (activePlanErr) {
+            return new Response(JSON.stringify({ error: "Impossible de vérifier votre forfait actuel. Aucun paiement n'a été créé.", code: "checkout_state_unverified" }), {
+              status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          if ((activePlan ?? []).length) {
+            return new Response(
+              JSON.stringify({ error: "Votre forfait comprend déjà votre profil et la Présence IA. Aucun paiement n'a été créé.", code: "already_active", annual_presence_reason: "bundled_with_plan" }),
+              { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+            );
+          }
         }
         // Un paiement 350 $ déjà reçu par Stripe pour cette fiche, mais pas encore
         // confirmé chez UNPRO : jamais de deuxième facturation.
@@ -1258,44 +1281,52 @@ Deno.serve(async (req) => {
     }
 
 
-    // ── PRÉSENCE IA ANNUELLE (350 $ + taxes par année) ──
-    // Décidée ici depuis public.annual_presence_decision (droits canoniques) —
-    // jamais par un indicateur du navigateur (includeProfileFee compris).
-    // Absente ou expirée → UNE ligne 350 $ ajoutée au même paiement que le
-    // forfait; valide ou droit historique → forfait seulement.
+    // ── PRÉSENCE IA INCLUSE DANS TOUT FORFAIT PAYANT (décision 25 déc. 2026) ──
+    // Profil + 12 mois de Présence IA (valeur 350 $) : inclus, aucune ligne ni
+    // frais en plus. La décision canonique sert seulement à la traçabilité et
+    // au cas d'un forfait rendu gratuit par un code (la Présence reste alors due).
     let presence: ReturnType<typeof decideAnnualPresence> = null;
     if (quoteRow) {
       let preRuleProposal = false;
       if (proposalContext?.id) {
         const { data: prop, error: propErr } = await serviceClient.from("affiliate_proposals")
           .select("created_at").eq("id", String(proposalContext.id)).maybeSingle();
-        if (propErr) presence = null; else preRuleProposal = isPreRuleProposal(prop?.created_at);
+        if (!propErr) preRuleProposal = isPreRuleProposal(prop?.created_at);
       }
       const { data: decisionRpc, error: decisionErr } = await serviceClient.rpc("annual_presence_decision", {
         _contractor_id: contractor.id, _include_test: useTestMode,
       });
       presence = decisionErr ? null : decideAnnualPresence({ rpc: decisionRpc, preRuleProposal });
-      if (!presence) {
-        console.error("[create-checkout-session] annual presence decision failed", decisionErr?.message ?? "unreadable");
-        return new Response(JSON.stringify({ error: "Impossible de vérifier votre Présence IA. Aucun paiement n'a été créé.", code: "annual_presence_unverified" }), {
-          status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (presence.blocked) {
-        return new Response(JSON.stringify({ error: HISTORICAL_REVIEW_MESSAGE, code: "historical_right_review_required" }), {
-          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      if (!presence) console.warn("[create-checkout-session] annual presence decision unreadable", decisionErr?.message ?? "unreadable");
       // Un forfait gratuit (code 100 %) ne rend jamais la Présence gratuite.
-      if (presence.include && isZeroTotal) {
-        return new Response(JSON.stringify({
-          error: "Votre code rend le forfait gratuit, mais la Présence IA (350 $ + taxes par année) reste due. Activez d'abord votre Présence IA, puis revenez appliquer ce code.",
-          code: "annual_presence_due_with_free_plan",
-          annual_presence_cents: ANNUAL_PRESENCE_CENTS,
-        }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (isZeroTotal && (!presence || presence.blocked || presence.include)) {
+        return new Response(JSON.stringify(!presence
+          ? { error: "Impossible de vérifier votre Présence IA. Aucun paiement n'a été créé.", code: "annual_presence_unverified" }
+          : presence.blocked
+          ? { error: HISTORICAL_REVIEW_MESSAGE, code: "historical_right_review_required" }
+          : {
+            error: "Votre code rend le forfait gratuit, mais la Présence IA (350 $ + taxes, paiement unique) reste due. Activez d'abord votre Présence IA, puis revenez appliquer ce code.",
+            code: "annual_presence_due_with_free_plan",
+            annual_presence_cents: ANNUAL_PRESENCE_CENTS,
+          }), { status: !presence ? 503 : 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      // Parité écran ↔ Stripe : jamais plus que le total affiché (sans code promo,
+      // dont la remise est calculée par Stripe).
+      if (!isZeroTotal && personalizedPriceCents && !promoResult?.ok) {
+        const parity = planCheckoutParity(displayedTodayCents, personalizedPriceCents);
+        if (!parity.ok) {
+          console.error("[checkout_total_mismatch]", { quoteId, expected: parity.expected_today_cents });
+          return new Response(JSON.stringify({
+            error: "Le montant affiché ne correspond plus au montant à payer. Aucun paiement n'a été créé.",
+            code: "checkout_total_mismatch",
+            expected_today_cents: parity.expected_today_cents,
+          }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
       }
     }
-    const presenceIncluded = presence?.include === true;
+    // Plus aucune ligne 350 $ ajoutée à un forfait.
+    const presenceIncluded = false as boolean;
+    const presenceBundled = !!quoteRow && !isZeroTotal;
 
     // ── ZERO-TOTAL ACTIVATION (no Stripe needed) ──
     if (isZeroTotal) {
@@ -1455,9 +1486,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    // La Présence IA comprend le profil : aucun frais de profil en plus.
-    if (presenceIncluded) profileFeeCents = 0;
-    if (presenceIncluded) lineItems.push(annualPresenceLineItem());
+    // Le forfait comprend le profil et la Présence IA : aucun frais de profil,
+    // aucune ligne 350 $ (ni maintenant ni sur la première facture).
+    if (quoteRow) profileFeeCents = 0;
 
     // ── Taxes du Québec (TPS 5 % + TVQ 9,975 %) ──
     // Les taux sont créés une seule fois puis réutilisés (repérés par metadata).
@@ -1484,7 +1515,7 @@ Deno.serve(async (req) => {
         ...(redemptionId && { redemption_id: redemptionId }),
         ...(promoCode && { promo_code: promoCode.toUpperCase() }),
         ...(profileFeeCents > 0 && { profile_fee_cents: String(profileFeeCents) }),
-        ...(presenceIncluded && ANNUAL_PRESENCE_SESSION_METADATA),
+        ...(presenceBundled && PLAN_PRESENCE_SESSION_METADATA),
         ...(presence && { annual_presence_reason: presence.reason }),
         ...(appointmentPack && {
           appointment_pack_size: String(appointmentPack.size),
@@ -1534,7 +1565,8 @@ Deno.serve(async (req) => {
       const commitmentMeta = { guaranteed_appointments: String(quoteIncludedAppointments), appointment_period: "month" };
       Object.assign(checkoutConfig.metadata, commitmentMeta);
       Object.assign(checkoutConfig.subscription_data.metadata, commitmentMeta);
-      checkoutConfig.custom_text = { submit: { message: `Forfait de rendez-vous mensuel : ${quoteIncludedAppointments} rendez-vous qualifiés exclusifs inclus par mois.${presenceIncluded ? " Présence IA 350 $ : paiement unique, profil + 12 mois, renouvellement manuel." : ""} Taxes du Québec (TPS 5 %, TVQ 9,975 %) appliquées.` } };
+      if (presenceBundled) Object.assign(checkoutConfig.subscription_data.metadata, PLAN_PRESENCE_SESSION_METADATA);
+      checkoutConfig.custom_text = { submit: { message: `Forfait de rendez-vous ${interval === "year" ? "annuel" : "mensuel"} : ${quoteIncludedAppointments} rendez-vous qualifiés exclusifs inclus par mois. ${PLAN_PRESENCE_STRIPE_NOTE} Abonnement renouvelé automatiquement jusqu'à l'annulation. Taxes du Québec (TPS 5 %, TVQ 9,975 %) appliquées.` } };
     }
 
     const checkoutOrigin = req.headers.get("origin") ?? "https://unpro.ca";

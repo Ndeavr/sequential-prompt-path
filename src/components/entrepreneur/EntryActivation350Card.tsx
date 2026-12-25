@@ -82,6 +82,13 @@ export function EntryActivation350Card(p: Props) {
         setLoading(false);
         return;
       }
+      if (payload?.error && ["checkout_reconciliation_pending", "checkout_in_progress", "checkout_reservation_unavailable", "checkout_state_unverified"].includes(payload.code ?? "")) {
+        // Message serveur exact : aucun paiement n'a été créé, quand réessayer.
+        recordQuoteCardEvent("entry_350_checkout_failed");
+        setError(payload.error);
+        setLoading(false);
+        return;
+      }
       if (payload?.error) throw new Error(payload.error);
       if (fnErr) throw fnErr;
       if (!payload?.url) throw new Error("url_manquante");

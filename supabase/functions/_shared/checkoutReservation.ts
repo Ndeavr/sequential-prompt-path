@@ -193,6 +193,20 @@ export async function releaseBeforeSessionCreate(deps: ReservationDeps, reservat
   return s.error ? "kept" : "released";
 }
 
+/**
+ * Le client de base de données retourne un objet « thenable » sans `.catch` :
+ * l'appeler tel quel faisait planter le rattachement après la création de la
+ * session Stripe (session payable orpheline, réservation bloquée). Toujours
+ * une vraie promesse; une exception devient une erreur lisible (échec fermé).
+ */
+function rpcPromise(call: () => PromiseLike<RpcResult>): Promise<RpcResult> {
+  try {
+    return Promise.resolve(call()).catch((e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : "rpc_threw" } }));
+  } catch (e) {
+    return Promise.resolve({ data: null, error: { message: e instanceof Error ? e.message : "rpc_threw" } });
+  }
+}
+
 /** Dépendances réelles : RPC SQL (service) + API Stripe de la clé du même mode. */
 // deno-lint-ignore no-explicit-any
 export function liveReservationDeps(db: any, stripe: any, req: {
@@ -200,14 +214,14 @@ export function liveReservationDeps(db: any, stripe: any, req: {
   includesPresence: boolean; quoteId: string | null; fingerprint: string; ttlSeconds?: number;
 }): ReservationDeps {
   return {
-    reserve: () => db.rpc("reserve_contractor_checkout", {
+    reserve: () => rpcPromise(() => db.rpc("reserve_contractor_checkout", {
       _contractor_id: req.contractorId, _stripe_mode: req.stripeMode, _kind: req.kind,
       _includes_presence: req.includesPresence, _quote_id: req.quoteId, _fingerprint: req.fingerprint,
       _ttl_seconds: req.ttlSeconds ?? 3600,
-    }),
-    settle: (id, status, sessionId, reason) => db.rpc("settle_contractor_checkout", {
+    })),
+    settle: (id, status, sessionId, reason) => rpcPromise(() => db.rpc("settle_contractor_checkout", {
       _reservation_id: id, _status: status, _stripe_session_id: sessionId, _reason: reason,
-    }),
+    })),
     retrieve: (id) => stripe.checkout.sessions.retrieve(id),
     expire: (id) => stripe.checkout.sessions.expire(id),
   };
@@ -223,13 +237,13 @@ export function liveProspectReservationDeps(db: any, stripe: any, req: {
   stripeMode: "live" | "test"; fingerprint: string; ttlSeconds?: number;
 }): ReservationDeps {
   return {
-    reserve: () => db.rpc("reserve_prospect_checkout", {
+    reserve: () => rpcPromise(() => db.rpc("reserve_prospect_checkout", {
       _prospect_table: req.prospectTable, _prospect_id: req.prospectId, _stripe_mode: req.stripeMode,
       _fingerprint: req.fingerprint, _ttl_seconds: req.ttlSeconds ?? 3600,
-    }),
-    settle: (id, status, sessionId, reason) => db.rpc("settle_contractor_checkout", {
+    })),
+    settle: (id, status, sessionId, reason) => rpcPromise(() => db.rpc("settle_contractor_checkout", {
       _reservation_id: id, _status: status, _stripe_session_id: sessionId, _reason: reason,
-    }),
+    })),
     retrieve: (id) => stripe.checkout.sessions.retrieve(id),
     expire: (id) => stripe.checkout.sessions.expire(id),
   };

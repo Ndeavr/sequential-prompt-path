@@ -45,12 +45,13 @@ import { appointmentOutcome, goalNeeds, quebecTaxes } from "@/lib/pricing/planGo
 import { ENTRY_350 } from "@/lib/copy/offer350";
 import { needsFromExplanation } from "@/lib/pricing/planNeedsView";
 import { EntryActivation350Card } from "@/components/entrepreneur/EntryActivation350Card";
-import { annualPresenceLines, readPresenceDecision, type PresenceDecisionView } from "@/lib/pricing/annualPresenceView";
+import { annualPresenceLines, PLAN_PRESENCE_INCLUDED, readPresenceDecision, type PresenceDecisionView } from "@/lib/pricing/annualPresenceView";
 import {
   CONTRACTOR_OBJECTIVE_CTA,
   isContractorObjective,
 } from "@/lib/routing/contractorPlanRoute";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 
 const PLAN_LABEL: Record<string, string> = {
@@ -103,21 +104,11 @@ export default function PageContractorPersonalizedPlan() {
   const [loading, setLoading] = useState(true);
   const [activationConfirmed, setActivationConfirmed] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [cartId, setCartId] = useState<string | null>(() => {
-    try { return sessionStorage.getItem("unpro:plan-cart"); } catch { return null; }
-  });
-  const selectCart = (id: string | null) => {
-    setCartId(id);
-    try {
-      if (id) sessionStorage.setItem("unpro:plan-cart", id);
-      else sessionStorage.removeItem("unpro:plan-cart");
-    } catch { /* Keep in-memory selection when session storage is unavailable. */ }
-    if (id) requestAnimationFrame(() => {
-      const cart = document.getElementById("plan-cart");
-      cart?.focus({ preventScroll: true });
-      cart?.scrollIntoView({ block: "start" });
-    });
-  };
+  const { lang } = useLanguage();
+  const en = lang === "en";
+  // Entente payable confirmée par le serveur quand le volume demandé ne l'est pas.
+  const [altQuote, setAltQuote] = useState<PricingQuote | null>(null);
+  const [altState, setAltState] = useState<"idle" | "loading" | "ready" | "none">("idle");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(true);
@@ -222,7 +213,7 @@ export default function PageContractorPersonalizedPlan() {
     })();
     return () => { alive = false; };
   }, [quote?.id, presenceRefresh]);
-  const presenceLines = annualPresenceLines(quote && quote.pricing_status !== "paid" ? baseCents : 0, presenceDecision);
+  const presenceLines = annualPresenceLines(quote && quote.pricing_status !== "paid" ? baseCents : 0, presenceDecision, lang);
   const checkoutBlocked = goalState.dirty || goalState.recomputing || !goalState.valid;
   // Repli budgétaire (Clara) : l'objectif initial reste celui du devis d'origine.
   const budgetFallback = (quote?.input_payload as Record<string, unknown> | undefined)?.budget_fallback as
@@ -330,7 +321,8 @@ export default function PageContractorPersonalizedPlan() {
     navigate(`/entrepreneur/plan-personnalise/${quoteId}${qs ? `?${qs}` : ""}`, { replace: true });
   };
 
-  const handleActivate = async () => {
+  const handleActivate = (target?: PricingQuote) => payFor(target ?? quote, !!target);
+  const payFor = async (quote: PricingQuote | null, isAlt: boolean) => {
     if (!quote || checkoutBlocked || checkoutLoading || waitlisted ||
         !appointmentPlanPayable(quote.recommended_monthly_price, quote.guaranteed_appointments).payable) return;
     setCheckoutLoading(true);
@@ -358,8 +350,9 @@ export default function PageContractorPersonalizedPlan() {
             displayedPriceCents: quote.recommended_monthly_price,
             // Contrôle de parité : le serveur refuse si sa Présence IA ou le
             // total du premier paiement diffère de ce qui est affiché.
-            displayedTodayCents: presenceLines.today.total,
-            ...(presenceDecision.state !== "unknown" && { displayedPresenceIncluded: presenceLines.includePresence }),
+            // Profil + Présence IA inclus : le premier paiement est le forfait et ses taxes.
+            displayedTodayCents: quebecTaxes(quote.recommended_monthly_price).total,
+            displayedPresenceIncluded: false,
             ...(promoCode && { promoCode }),
             ...(affiliateRef && { ref: affiliateRef }),
             ...(offerId && { offerId }),
@@ -378,7 +371,14 @@ export default function PageContractorPersonalizedPlan() {
         // Ancien devis sans volume inclus : jamais facturé; on montre la reprise.
         setCheckoutError(payload.error ?? "Le nombre de rendez-vous inclus n'est pas encore confirmé. Aucun paiement n'a été créé.");
         setCheckoutLoading(false);
-        setQuote((q) => (q ? { ...q, guaranteed_appointments: 0 } : q));
+        if (isAlt) { setAltQuote(null); setAltState("none"); }
+        else setQuote((q) => (q ? { ...q, guaranteed_appointments: 0 } : q));
+        return;
+      }
+      if (payload?.error && ["checkout_reconciliation_pending", "checkout_in_progress", "checkout_reservation_unavailable", "checkout_state_unverified", "payment_received_pending", "already_paid"].includes(payload.code ?? "")) {
+        // Message serveur exact : aucun paiement en double n'est créé.
+        setCheckoutError(payload.error);
+        setCheckoutLoading(false);
         return;
       }
       if (payload?.code === "presence_mismatch" || payload?.code === "checkout_total_mismatch") {
@@ -416,13 +416,50 @@ export default function PageContractorPersonalizedPlan() {
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);
       void trackFunnelFailure("checkout_created", reason, { subjectId: quote.id });
-      setCheckoutError(
+      setCheckoutError(en ? "Payment could not start. Nothing was charged. Please try again." :
         "Le paiement n'a pas pu démarrer. Réessayez, ou écrivez à Clara pour terminer avec un humain.",
       );
       toast.error("Le paiement n'a pas pu démarrer.");
       setCheckoutLoading(false);
     }
   };
+
+  // Volume demandé non confirmé : on demande au serveur l'entente de départ
+  // réellement payable (règles existantes), une seule fois par devis.
+  const altSourceId = quote && !entryEligible && byVolume && !waitlisted && quote.pricing_status !== "paid" && !checkoutBlocked &&
+    !promotionGranted && !offerId && !(quote.input_payload as Record<string, unknown> | undefined)?.affiliate_proposal_id &&
+    !appointmentPlanPayable(quote.recommended_monthly_price, quote.guaranteed_appointments).payable ? quote.id : null;
+  useEffect(() => {
+    setAltQuote(null);
+    if (!altSourceId || !quote) { setAltState("idle"); return; }
+    let alive = true;
+    setAltState("loading");
+    void (async () => {
+      const key = `unpro:plan-alt:${altSourceId}`;
+      try {
+        let altId: string | null = null;
+        try { altId = sessionStorage.getItem(key); } catch { /* stockage indisponible */ }
+        if (!altId) {
+          const { data, error } = await supabase.functions.invoke("compute-pricing-quote", {
+            body: { ...(quote.input_payload ?? {}), personalized_volume: false, entry_tier_cents: undefined, quote_id: undefined },
+          });
+          altId = (data as { quote_id?: string } | null)?.quote_id ?? null;
+          if (error || !altId) throw new Error("alt");
+          try { sessionStorage.setItem(key, altId); } catch { /* stockage indisponible */ }
+        }
+        const alt = await fetchPricingQuote(altId);
+        if (!alive) return;
+        const ok = !!alt && alt.pricing_status === "offered" && (alt.recommended_monthly_price ?? 0) > 0 &&
+          appointmentPlanPayable(alt.recommended_monthly_price, alt.guaranteed_appointments).payable;
+        setAltQuote(ok ? alt : null);
+        setAltState(ok ? "ready" : "none");
+      } catch {
+        if (alive) setAltState("none");
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [altSourceId]);
 
   if (paymentConfirm !== "idle") {
     return (
@@ -577,10 +614,13 @@ export default function PageContractorPersonalizedPlan() {
 
 
   const canBuy = appointmentPlanPayable(baseCents, quote.guaranteed_appointments).payable;
-  const showCart = !entryEligible && quote.pricing_status !== "paid" && !waitlisted && !checkoutBlocked &&
-    !tierLoading && (byVolume || entryTier || isBudgetQuote) &&
-    (canBuy || volumeQuote?.volume_estimate_available);
-  const inCart = cartId === quote.id;
+  const showPayBar = !entryEligible && quote.pricing_status !== "paid" && !waitlisted && !checkoutBlocked &&
+    !tierLoading && !!(byVolume || entryTier || isBudgetQuote);
+  // Entente réellement payable : le devis affiché s'il est confirmé, sinon
+  // l'alternative confirmée par le serveur. Jamais une estimation.
+  const payQuote = canBuy ? quote : altQuote;
+  const payTotals = payQuote ? quebecTaxes(payQuote.recommended_monthly_price) : null;
+  const payLabel = payQuote ? (payQuote.pricing_explanation?.entry_tier?.label ?? null) : null;
   return (
     <div data-clara-page="contractor-plan" data-clara-step="Proposition personnalisée" className="min-h-screen bg-[#050816] text-white relative overflow-clip pb-8">
       <Helmet>
@@ -666,18 +706,52 @@ export default function PageContractorPersonalizedPlan() {
             }}
           />
         )}
-        {showCart && (
-          <div className="sticky top-2 z-20 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/30 bg-[#101626]/95 p-3 shadow-lg backdrop-blur-xl" data-testid="plan-cart-summary">
-            <div className="min-w-0">
-              <p className="text-xs text-white/75">{canBuy ? "Forfait" : "Estimation"} · {canBuy ? quote.guaranteed_appointments : quote.target_monthly_appointments} RDV/mois</p>
-              <p className="text-xl font-bold tabular-nums text-white"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span></p>
-              <p className="text-xs text-white/75">par mois avant taxes</p>
-            </div>
-            <button type="button" onClick={() => selectCart(quote.id)} disabled={checkoutLoading}
-              className="min-h-11 grow rounded-xl bg-amber-400 px-3 py-2 text-sm font-semibold text-black" data-testid="add-plan-cart">
-              {inCart ? "Voir le panier" : "Ajouter au panier"}
-            </button>
-          </div>
+        {showPayBar && (
+          <section className="mb-4 rounded-2xl border border-amber-300/40 bg-[#101626]/95 p-4 shadow-lg" data-testid="plan-cart-summary" aria-label={en ? "Accept and pay" : "Accepter et payer"}>
+            {!canBuy && (
+              <p className="mb-3 text-sm text-amber-100" data-testid="volume-not-confirmed">
+                {en
+                  ? `${quote.target_monthly_appointments} appointments a month is an estimate: this volume is not confirmed for your territory yet, so it is never charged.`
+                  : `${quote.target_monthly_appointments} RDV/mois est une estimation : ce volume n’est pas encore confirmé pour votre territoire et n’est jamais facturé.`}
+                {payQuote && (en ? " Confirmed agreement available now:" : " Entente confirmée, disponible maintenant :")}
+              </p>
+            )}
+            {payQuote && payTotals ? (
+              <>
+                <p className="text-sm text-white/85" data-testid="pay-contract-volume">
+                  {payLabel ? `${en ? "Plan" : "Forfait"} ${payLabel} · ` : ""}
+                  <strong className="text-white">{payQuote.guaranteed_appointments} {en ? "exclusive appointments a month, in your contract" : "RDV exclusifs par mois, inscrits au contrat"}</strong>
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-white" data-testid="pay-total">
+                  <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(payTotals.total)}</span>
+                  <span className="text-base font-semibold"> {en ? "a month, taxes included" : "par mois, taxes incluses"}</span>
+                </p>
+                <p className="text-xs text-white/75 tabular-nums" data-testid="pay-tax-detail">
+                  <span className="inline-block whitespace-nowrap" data-cad="amount">{formatCADCents(payQuote.recommended_monthly_price)}</span> + {en ? "GST" : "TPS"} <span className="inline-block whitespace-nowrap" data-cad="amount">{formatCADCents(payTotals.gst)}</span> + {en ? "QST" : "TVQ"} <span className="inline-block whitespace-nowrap" data-cad="amount">{formatCADCents(payTotals.qst)}</span>
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-white/85">
+                  <li data-testid="pay-recurrence">{en ? "Monthly subscription, charged today then every month until you cancel. No annual commitment." : "Abonnement mensuel : prélevé aujourd’hui, puis chaque mois jusqu’à l’annulation. Sans engagement annuel."}</li>
+                  <li data-testid="pay-presence-included">{PLAN_PRESENCE_INCLUDED[lang].replace(/(\d) \$/g, "$1\u00a0$$")}</li>
+                </ul>
+                {checkoutError && <div role="alert" className="mt-3 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-100">{checkoutError}</div>}
+                <button type="button" onClick={() => void handleActivate(payQuote)} disabled={checkoutLoading}
+                  className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-400 px-3 py-2 text-base font-semibold text-black disabled:opacity-60" data-testid="add-plan-cart">
+                  {checkoutLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : en ? "I accept and pay with Stripe" : "J’accepte et je paie avec Stripe"}
+                </button>
+              </>
+            ) : altState === "loading" ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-white/80"><Loader2 className="h-4 w-4 animate-spin" />{en ? "Checking the agreement available now…" : "Vérification de l’entente disponible maintenant…"}</p>
+            ) : (
+              <>
+                <p className="text-sm text-white/85" data-testid="no-payable-plan">{en ? "No appointment plan can be confirmed for payment yet. Nothing is charged." : "Aucun forfait de rendez-vous ne peut encore être confirmé pour paiement. Rien n’est facturé."}</p>
+                {!promotionGranted && !activationConfirmed && presenceDecision.state !== "covered" && (
+                  <button type="button" onClick={openPresence} className="mt-3 min-h-12 w-full rounded-xl border border-white/25 px-3 py-2 text-sm font-semibold text-white">
+                    {en ? "Profile only — $350 + tax, one payment" : "Profil seul — 350\u00a0$ + taxes, paiement unique"}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
         )}
         {/* Une seule carte : offre → prestations → conditions → prix → action */}
         {/* Une proposition affiliée ou promotionnelle reste liée à son devis : pas de recalcul ici. */}
@@ -775,6 +849,7 @@ export default function PageContractorPersonalizedPlan() {
                   })()}
                   <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Chaque rendez-vous est exclusif, jamais partagé avec d'autres entrepreneurs</p>
                   <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Profil UNPRO pour {quote.trade_primary}, publié après vérification</p>
+                  <p className="flex gap-2" data-testid="included-presence"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{PLAN_PRESENCE_INCLUDED[lang].replace(/(\d) \$/g, "$1\u00a0$$")}</p>
                 </div>
 
                 <div className="mt-5 space-y-1 text-xs text-white/60 leading-relaxed">
@@ -791,24 +866,6 @@ export default function PageContractorPersonalizedPlan() {
                   {waitlisted && <p className="text-amber-200/90">Votre métier est en forte demande dans ce territoire : une place d'attente vous est proposée.</p>}
                 </div>
 
-                {showCart && inCart && (
-                  <section id="plan-cart" tabIndex={-1} className="mt-5 scroll-mt-44 rounded-2xl border border-amber-300/40 bg-amber-300/5 p-4" aria-label="Votre panier">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-xl font-semibold">Votre panier</h2>
-                      <button type="button" disabled={checkoutLoading} className="min-h-11 text-sm underline" onClick={() => selectCart(null)}>Retirer</button>
-                    </div>
-                    <p className="text-sm">{quote.trade_primary} · {canBuy ? included : quote.target_monthly_appointments} RDV/mois</p>
-                    {canBuy ? (
-                      <p className="mt-2 font-semibold"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(totalWithTaxCents)}</span>/mois, taxes incluses</p>
-                    ) : (
-                      <>
-                        <p className="mt-2 text-amber-200">Estimation avec taxes · <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(totalWithTaxCents)}</span>/mois</p>
-                        <p className="mt-2 font-semibold">À payer pour ce forfait aujourd’hui · 0,00&nbsp;$</p>
-                        <p className="mt-1 text-sm text-white/75">Volume à confirmer. L’ajout au panier ne réserve aucun rendez-vous.</p>
-                      </>
-                    )}
-                  </section>
-                )}
                 {!commitmentReady && (!waitlisted || byVolume) ? (
                   <div className="mt-6 border-t border-white/10 pt-5" data-testid="appointment-plan-pending">
                     <p className="text-lg font-semibold text-white">Forfait de rendez-vous à confirmer</p>
@@ -818,8 +875,6 @@ export default function PageContractorPersonalizedPlan() {
                         <p className="text-[clamp(1rem,5.8vw,1.875rem)] font-semibold tabular-nums text-amber-200"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span></p>
                         <p className="text-sm">par mois avant taxes</p>
                         {volumeQuote.mode_outcome === "capacity_limited" && <p>Ce volume dépasse la capacité du territoire.</p>}
-                        {showCart && !inCart && <button type="button" onClick={() => selectCart(quote.id)} className="mt-3 min-h-12 w-full rounded-xl bg-amber-400 px-3 py-2 font-semibold text-black">Ajouter au panier · <span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(baseCents)}</span>/mois</button>}
-                        {showCart && inCart && <button type="button" onClick={() => openAlex("contractor_plan", "user_tapped_plan_clara", "floating")} className="mt-3 min-h-12 w-full rounded-xl bg-amber-400 px-3 py-2 font-semibold text-black">Vérifier le volume avec Clara</button>}
                       </div>
                     )}
                     <p className="mt-2 text-sm text-white/80">Nous ne pouvons pas encore confirmer un nombre de rendez-vous inclus pour votre métier, votre territoire et votre capacité. Aucun forfait mensuel ne vous est facturé.</p>
@@ -861,17 +916,17 @@ export default function PageContractorPersonalizedPlan() {
                   <p className="text-[11px] text-white/70 mt-1" data-testid="presence-note">{presenceLines.note.replace(/(\d) \$/g, "$1\u00a0$$")}</p>
                 </div>
 
-                {checkoutError && (
+                {checkoutError && !showPayBar && (
                   <div role="alert" className="mt-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">{checkoutError}</div>
                 )}
                 <button
-                  onClick={() => (waitlisted ? navigate("/entrepreneur/devis-personnalise?status=waitlisted") : handleActivate())}
+                  onClick={() => (waitlisted ? navigate("/entrepreneur/devis-personnalise?status=waitlisted") : void handleActivate())}
                   disabled={checkoutLoading || (!waitlisted && checkoutBlocked)}
                   aria-describedby="quote-sync"
                   data-testid="activate-offer"
                   className="mt-5 w-full min-h-14 px-3 py-2 rounded-[18px] bg-amber-500 text-black font-semibold flex items-center justify-center disabled:opacity-60"
                 >
-                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? <span>Continuer vers le paiement<span className="block text-lg tabular-nums"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.total)}</span>{presenceDecision.state === "unknown" ? " estimés" : " aujourd’hui"}</span></span> : "Activer mon offre gratuite"}
+                  {checkoutLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : waitlisted ? "Modifier mes objectifs" : checkoutBlocked ? "Proposition en mise à jour…" : totalWithTaxCents > 0 ? <span>Continuer vers le paiement<span className="block text-lg tabular-nums"><span className="inline-block whitespace-nowrap tabular-nums" data-cad="amount">{formatCADCents(presenceLines.today.total)}</span>{" aujourd’hui"}</span></span> : "Activer mon offre gratuite"}
                 </button>
                 </>)}
                 {(entryTier || byVolume) && entryTiers && !waitlisted && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ANNUAL_PRESENCE_LINE_TYPE, annualPresenceLineItem, decideAnnualPresence, isPreRuleProposal, isPresenceOverlapError, sessionMatchesPresence, verifyCombinedPresenceLine } from "../../supabase/functions/_shared/annualPresence";
+import { ANNUAL_PRESENCE_LINE_TYPE, PLAN_PRESENCE_SESSION_METADATA, annualPresenceLineItem, decideAnnualPresence, isPreRuleProposal, isPresenceOverlapError, planCheckoutParity, planFirstPaymentCents, sessionMatchesPresence, verifyCombinedPresenceLine } from "../../supabase/functions/_shared/annualPresence";
 import { annualPresenceLines, readPresenceDecision } from "@/lib/pricing/annualPresenceView";
 import { ENTRY_350, OFFER_350 } from "@/lib/copy/offer350";
 import { homeFin3 } from "@/lib/copy/homeFin3";
@@ -67,16 +67,17 @@ describe("Présence IA annuelle : décision serveur, achat combiné, aucune doub
     expect(verifyCombinedPresenceLine({ ...session, metadata: {} }, [line()])).toEqual({ ok: false, reason: "not_tagged" });
     expect(isPresenceOverlapError('new row violates: annual_presence_still_valid')).toBe(true);
   });
-  it("checkout : décision serveur avant Stripe, ligne ajoutée, aucun refus « payer séparément », indicateur client ignoré", () => {
+  it("checkout : forfait payant = profil + Présence IA inclus, aucune ligne 350 $ ni frais de profil", () => {
     const src = readFileSync("supabase/functions/create-checkout-session/index.ts", "utf8");
-    const decision = src.indexOf('rpc("annual_presence_decision"');
-    const create = src.indexOf("session = await stripe.checkout.sessions.create(checkoutConfig, { idempotencyKey");
-    expect(decision).toBeGreaterThan(0);
-    expect(decision).toBeLessThan(create);
-    expect(src).toContain("if (presenceIncluded) lineItems.push(annualPresenceLineItem());");
-    expect(src).not.toContain('code: "annual_presence_required"');
-    expect(src).not.toMatch(/quoteRow && !includeProfileFee/);
+    expect(src).not.toContain("annualPresenceLineItem");
+    expect(src).not.toContain("ANNUAL_PRESENCE_SESSION_METADATA");
+    expect(src).toContain("const presenceIncluded = false as boolean;");
+    expect(src).toContain("if (quoteRow) profileFeeCents = 0;");
+    expect(src).toContain("...(presenceBundled && PLAN_PRESENCE_SESSION_METADATA)");
+    expect(src).toContain("planCheckoutParity(displayedTodayCents, personalizedPriceCents)");
     expect(src).toContain("couponParams.applies_to = { products: [planProduct] }");
+    // L'offre profil seule à 350 $ + taxes reste en place.
+    expect(src).toContain('offer: isEntryActivation ? "entry_activation_350"');
   });
   it("webhook : renouvellement après expiration permis, doublon < 12 mois refusé par garde SQL", () => {
     const src = readFileSync("supabase/functions/stripe-webhook/index.ts", "utf8");
@@ -87,23 +88,35 @@ describe("Présence IA annuelle : décision serveur, achat combiné, aucune doub
   });
 });
 
-describe("plan personnalisé : lignes distinctes et total dû aujourd'hui", () => {
-  it("Présence requise : 500 $ + 350 $ → TPS 42,50 $, TVQ 84,79 $, total 977,29 $", () => {
+describe("plan personnalisé : Présence IA incluse dans tout forfait payant (décision 2026-12-25)", () => {
+  it("Présence absente : 500 $ → TPS 25,00 $, TVQ 49,88 $, total 574,88 $, aucun 350 $ ajouté", () => {
     const v = annualPresenceLines(50000, readPresenceDecision({ required: true, reason: "annual_presence_required" }));
-    expect(v.includePresence).toBe(true);
-    expect(v.today).toEqual({ gst: 4250, qst: 8479, total: 97729 });
-    expect(v.note).toContain("jamais automatique");
+    expect(v.includePresence).toBe(false);
+    expect(v.bundled).toBe(true);
+    expect(v.today).toEqual({ gst: 2500, qst: 4988, total: 57488 });
+    expect(v.note).toContain("inclus dans ce forfait, sans supplément");
   });
   it("Présence valide : forfait seul 574,88 $, date d'échéance réelle", () => {
     const v = annualPresenceLines(50000, readPresenceDecision({ required: false, reason: "valid_annual_presence", valid_until: "2027-06-15T16:00:00Z" }));
-    expect(v.includePresence).toBe(false);
     expect(v.today.total).toBe(57488);
     expect(v.note).toContain("15 juin 2027");
   });
-  it("décision inconnue (non connecté) : rien n'est présumé payé ni facturé à l'affichage", () => {
-    const v = annualPresenceLines(50000, readPresenceDecision(undefined));
-    expect(v.includePresence).toBe(false);
-    expect(v.note).toContain("UNPRO le vérifie avant le paiement");
+  it("décision inconnue et anglais : même total, même inclusion", () => {
+    expect(annualPresenceLines(50000, readPresenceDecision(undefined)).today.total).toBe(57488);
+    const en = annualPresenceLines(50000, readPresenceDecision(undefined), "en");
+    expect(en.note).toBe("Profile and 12 months of AI Presence ($350 value) included with this plan at no extra charge.");
+  });
+  it("serveur : parité du premier paiement et métadonnées sans fausse activation 350", () => {
+    expect(planFirstPaymentCents(50000)).toEqual({ subtotal: 50000, gst: 2500, qst: 4988, total: 57488 });
+    expect(planCheckoutParity(57488, 50000)).toEqual({ ok: true });
+    expect(planCheckoutParity(undefined, 50000)).toEqual({ ok: true });
+    // Ancien écran (forfait + 350 $ taxes incluses) : le client paie moins, jamais plus.
+    expect(planCheckoutParity(97729, 50000)).toEqual({ ok: true });
+    expect(planCheckoutParity(50000, 50000)).toEqual({ ok: false, expected_today_cents: 57488 });
+    expect(PLAN_PRESENCE_SESSION_METADATA.annual_presence).toBe("bundled_with_plan");
+    expect(PLAN_PRESENCE_SESSION_METADATA.annual_presence_cents).toBe("0");
+    // Le webhook n'inscrit une activation 350 $ que pour une ligne 350 $ réellement payée.
+    expect(verifyCombinedPresenceLine({ payment_status: "paid", currency: "cad", metadata: { ...PLAN_PRESENCE_SESSION_METADATA } }, [])).toEqual({ ok: false, reason: "not_tagged" });
   });
 });
 

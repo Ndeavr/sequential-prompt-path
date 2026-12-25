@@ -24,20 +24,26 @@ export function readPresenceDecision(rpc: unknown): PresenceDecisionView {
   return { state: "unknown" };
 }
 
-const dateFr = (iso: string) => new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+const dateLabel = (iso: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-CA" : "fr-CA", { timeZone: "America/Toronto", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
-export function annualPresenceLines(planCents: number, d: PresenceDecisionView) {
-  const includePresence = d.state === "required";
-  const plan = quebecTaxes(planCents);
-  const pres = includePresence ? quebecTaxes(ANNUAL_PRESENCE_CENTS) : { gst: 0, qst: 0, total: 0 };
-  const today = { gst: plan.gst + pres.gst, qst: plan.qst + pres.qst, total: plan.total + pres.total };
+export const PLAN_PRESENCE_INCLUDED = {
+  fr: "Profil et 12 mois de Présence IA (valeur de 350 $) inclus dans ce forfait, sans supplément.",
+  en: "Profile and 12 months of AI Presence ($350 value) included with this plan at no extra charge.",
+} as const;
+
+/**
+ * Décision du 25 déc. 2026 : tout forfait de rendez-vous payant comprend le
+ * profil et 12 mois de Présence IA. Aucune ligne 350 $ n'est ajoutée : le
+ * premier paiement est le forfait et ses taxes, rien d'autre.
+ */
+export function annualPresenceLines(planCents: number, d: PresenceDecisionView, lang: "fr" | "en" = "fr") {
+  const today = quebecTaxes(planCents);
+  const en = lang === "en";
   const note =
-    d.state === "required"
-      ? `${d.expired ? "Votre Présence IA est expirée : elle" : "La Présence IA (350 $ + taxes, 12 mois)"} est ajoutée une seule fois à ce paiement. Renouvellement manuel dans 12 mois, jamais automatique.`
-      : d.state === "covered"
-        ? d.reason === "valid_annual_presence" && d.validUntil
-          ? `Présence IA déjà valide jusqu'au ${dateFr(d.validUntil)} : non facturée de nouveau.`
-          : "Vos droits actuels couvrent la Présence IA : non facturée de nouveau."
-        : "Si votre Présence IA (350 $ + taxes, 12 mois) n'est pas déjà valide, elle est ajoutée une seule fois à ce paiement; UNPRO le vérifie avant le paiement.";
-  return { includePresence, today, note };
+    d.state === "covered"
+      ? d.reason === "valid_annual_presence" && d.validUntil
+        ? en ? `AI Presence already valid until ${dateLabel(d.validUntil, "en")}: nothing added to this plan.` : `Présence IA déjà valide jusqu'au ${dateLabel(d.validUntil, "fr")} : rien n'est ajouté à ce forfait.`
+        : en ? "Your current rights already cover AI Presence: nothing added to this plan." : "Vos droits actuels couvrent déjà la Présence IA : rien n'est ajouté à ce forfait."
+      : PLAN_PRESENCE_INCLUDED[lang];
+  return { includePresence: false as const, bundled: d.state !== "covered", today, note };
 }

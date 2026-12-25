@@ -10,6 +10,7 @@
  * Aucune nouvelle table : la file de prospection existante est réutilisée.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { alertPlanPrice, latestQuotePerCompany } from "./alertFormat.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +30,8 @@ type Quote = {
   trade_primary: string | null;
   recommended_plan: string | null;
   recommended_monthly_price: number | null;
+  guaranteed_appointments: number | null;
+  user_id: string | null;
   pricing_status: string | null;
   input_payload: Record<string, unknown> | null;
   source: string | null;
@@ -188,10 +191,11 @@ Deno.serve(async (req) => {
     let query = supabase
       .from("contractor_pricing_quotes")
       .select(
-        "id, contractor_id, company_name, city, trade_primary, recommended_plan, recommended_monthly_price, pricing_status, input_payload, source, created_at, updated_at, abandoned_at",
+        "id, contractor_id, user_id, company_name, city, trade_primary, recommended_plan, recommended_monthly_price, guaranteed_appointments, pricing_status, input_payload, source, created_at, updated_at, abandoned_at",
       )
       .is("abandoned_at", null)
       .not("pricing_status", "in", "(paid,accepted)")
+      .order("created_at", { ascending: false })
       .limit(50);
 
     query = explicitQuoteId ? query.eq("id", explicitQuoteId) : query.lt("updated_at", cutoff);
@@ -201,7 +205,7 @@ Deno.serve(async (req) => {
 
     // `queued` = accepté dans la file d'envoi, PAS livré. Les échecs sont persistés
     // sur le lead (metadata_json.admin_alert) et réessayés (max 3) aux prochains passages.
-    const summary = { candidates: quotes?.length ?? 0, created: 0, skipped: 0, queued: 0, alert_failed: 0, alert_retried: 0, contact_missing: 0 };
+    const summary = { candidates: quotes?.length ?? 0, created: 0, skipped: 0, superseded: 0, queued: 0, alert_failed: 0, alert_retried: 0, contact_missing: 0 };
     const MAX_ALERT_ATTEMPTS = 3;
     const sendAlert = async (leadId: string, meta: Record<string, unknown>, templateData: Record<string, unknown>, quoteId: string) => {
       const prev = (meta.admin_alert ?? {}) as Record<string, unknown>;
@@ -226,7 +230,17 @@ Deno.serve(async (req) => {
       if (queued) summary.queued++; else { summary.alert_failed++; console.error("[relance] alert", admin_alert.last_error); }
     };
 
-    for (const quote of (quotes ?? []) as Quote[]) {
+    // Une entreprise qui a recalculé plusieurs devis = un seul dossier, sur le
+    // DERNIER devis présenté. Les plus anciens sont fermés sans lead ni alerte.
+    const { latest, superseded } = latestQuotePerCompany((quotes ?? []) as Quote[]);
+    summary.superseded = superseded.length;
+    if (!dryRun && superseded.length) {
+      await supabase.from("contractor_pricing_quotes")
+        .update({ abandoned_at: new Date().toISOString() })
+        .in("id", superseded.map((q) => q.id));
+    }
+
+    for (const quote of latest) {
       // Déduplication : un seul lead de relance actif par devis.
       const { data: existing } = await supabase
         .from("contractor_leads")
@@ -267,6 +281,8 @@ Deno.serve(async (req) => {
         prospect_id: str(input.prospect_id) ?? str(attribution.prospect_id),
         plan: quote.recommended_plan,
         plan_price_monthly: quote.recommended_monthly_price,
+        plan_price_monthly_cents: quote.recommended_monthly_price,
+        guaranteed_appointments: quote.guaranteed_appointments ?? 0,
         abandon_step: "plan_personnalise_sans_paiement",
         resume_url: resumeUrl,
         ref,
@@ -276,6 +292,37 @@ Deno.serve(async (req) => {
       };
 
       if (dryRun) { summary.skipped++; continue; }
+
+      // Dossier d'abandon déjà ouvert pour cette entreprise (autre devis) : on le
+      // met à jour avec le dernier devis, sans deuxième lead ni deuxième alerte.
+      if (quote.contractor_id) {
+        const { data: open } = await supabase
+          .from("contractor_leads")
+          .select("id, metadata_json")
+          .eq("source_type", "checkout_abandon")
+          .eq("contractor_id", quote.contractor_id)
+          .eq("payment_status", "abandoned")
+          .order("created_at", { ascending: false })
+          .limit(1);
+        const prev = (open ?? [])[0] as { id: string; metadata_json: Record<string, unknown> | null } | undefined;
+        if (prev) {
+          await supabase.from("contractor_leads").update({
+            recommended_plan_slug: quote.recommended_plan,
+            metadata_json: {
+              ...(prev.metadata_json ?? {}),
+              latest_quote_id: quote.id,
+              latest_plan: quote.recommended_plan,
+              latest_plan_price_monthly_cents: quote.recommended_monthly_price,
+              latest_guaranteed_appointments: quote.guaranteed_appointments ?? 0,
+              latest_resume_url: resumeUrl,
+              latest_quote_at: quote.created_at,
+            },
+          }).eq("id", prev.id);
+          await supabase.from("contractor_pricing_quotes").update({ abandoned_at: new Date().toISOString() }).eq("id", quote.id);
+          summary.skipped++;
+          continue;
+        }
+      }
 
       // Coordonnées : devis d'abord, sinon fiche entrepreneur liée. Jamais inventées.
       let email = str(input.email);
@@ -330,9 +377,7 @@ Deno.serve(async (req) => {
             tradePrimary: quote.trade_primary,
             tradeSecondary: str(input.trade_secondary),
             planName: quote.recommended_plan,
-            planPrice: quote.recommended_monthly_price
-              ? `${quote.recommended_monthly_price} $/mois`
-              : undefined,
+            planPrice: alertPlanPrice(quote),
             abandonStep: "Plan présenté, paiement non complété",
             source: quote.source,
             affiliate: ref,

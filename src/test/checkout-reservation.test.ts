@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   acquireCheckoutReservation, attachCheckoutSession, expireUndeliverable, provenNotCreated, purchaseFingerprint,
-  releaseIfNotCreated, stableStringify, stepKey,
+  liveReservationDeps, releaseIfNotCreated, stableStringify, stepKey,
   type ReservationDeps, type SessionLike,
 } from "../../supabase/functions/_shared/checkoutReservation";
 
@@ -334,5 +334,29 @@ describe("nettoyage incertain : la réservation reste bloquante tant que Stripe 
     expect(await releaseIfNotCreated(deps, "r1", false, validation, "x")).toBe("kept");
     expect(await releaseIfNotCreated(deps, "r1", true, conflict, "x")).toBe("kept");
     expect(calls).toEqual(["failed"]);
+  });
+});
+
+
+describe("client réel : la réponse de la base est « thenable » sans .catch (panne du 25 déc. 2026)", () => {
+  // Miroir du client de base de données : `then` seulement, comme en production.
+  const thenable = (result: unknown) => ({ then: (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok) });
+  it("rattache la session créée au lieu de planter et de laisser une réservation orpheline", async () => {
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const db = { rpc: (fn: string, args: Record<string, unknown>) => { calls.push({ fn, args }); return thenable({ data: { ok: true, status: args._status }, error: null }); } };
+    const deps = liveReservationDeps(db, { checkout: { sessions: { retrieve: async () => ({ id: "cs_x" }), expire: async () => ({ id: "cs_x", status: "expired" }) } } }, {
+      contractorId: "c1", stripeMode: "test", kind: "entry_350", includesPresence: true, quoteId: null, fingerprint: "f".repeat(64),
+    });
+    await expect(attachCheckoutSession(deps, "res-1", { id: "cs_x", status: "open", url: "https://stripe.test/x" })).resolves.toEqual({ ok: true });
+    expect(calls).toEqual([{ fn: "settle_contractor_checkout", args: { _reservation_id: "res-1", _status: "open", _stripe_session_id: "cs_x", _reason: "attached" } }]);
+  });
+  it("une exception de la base devient une erreur lisible : la session non rattachée est expirée", async () => {
+    let expired = 0;
+    const db = { rpc: () => { throw new Error("boom"); } };
+    const deps = liveReservationDeps(db, { checkout: { sessions: { retrieve: async () => ({ id: "cs_y", status: "expired" }), expire: async () => { expired++; return { id: "cs_y", status: "expired", payment_status: "unpaid" }; } } } }, {
+      contractorId: "c1", stripeMode: "test", kind: "plan", includesPresence: false, quoteId: "q1", fingerprint: "f".repeat(64),
+    });
+    await expect(attachCheckoutSession(deps, "res-2", { id: "cs_y", status: "open", url: "u" })).resolves.toEqual({ ok: false, expired: false });
+    expect(expired).toBe(1);
   });
 });

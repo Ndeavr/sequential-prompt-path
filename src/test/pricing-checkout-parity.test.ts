@@ -67,8 +67,9 @@ describe("benchmark alias (internal lookup only)", () => {
 describe("one-time 350 $ + monthly plan: screen = Stripe", () => {
   it("Montréal 500 $/mois + Présence due: 977,29 $ today, 574,88 $ after", () => {
     expect(quoteCheckoutTotals({ planCents: 50000, presenceIncluded: true, presenceCents: 35000 })).toEqual({ today_cents: 97729, recurring_cents: 57488 });
+    // Décision 2026-12-25 : l'écran n'ajoute plus jamais la Présence à un forfait payant.
     const screen = annualPresenceLines(50000, { state: "required", expired: false });
-    expect(screen.today.total).toBe(97729);
+    expect(screen.today.total).toBe(57488);
   });
   it("Présence already paid: 350 $ never charged again", () => {
     expect(quoteCheckoutTotals({ planCents: 50000, presenceIncluded: false, presenceCents: 35000 }).today_cents).toBe(57488);
@@ -83,7 +84,7 @@ describe("one-time 350 $ + monthly plan: screen = Stripe", () => {
   });
   it("the plan page sends the displayed total and Présence to the server", () => {
     const ui = readFileSync("src/pages/contractor-funnel/PageContractorPersonalizedPlan.tsx", "utf8");
-    expect(ui).toContain("displayedTodayCents: presenceLines.today.total");
+    expect(ui).toContain("displayedTodayCents: quebecTaxes(quote.recommended_monthly_price).total");
     expect(ui).toContain("À payer aujourd'hui");
     expect(ui).toContain("Ensuite par mois (forfait, taxes incluses)");
   });
