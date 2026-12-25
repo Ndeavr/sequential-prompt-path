@@ -12,7 +12,9 @@ import { goalQuotePatch } from "@/lib/pricing/planGoalModel";
 const inputs = { kind: "sales" as const, amount: 120000, horizonMonths: 12, basket: 3000, conversionPct: 25, marginPct: null, capacityPerMonth: 20, appointmentsPerMonth: 14, sizes: [] };
 const quote = (id: string, appts: number) => ({
   id, target_monthly_appointments: appts, recommended_monthly_price: 50000, recommended_plan: "pro_v2",
-  input_payload: { ...goalQuotePatch(inputs, appts) },
+  input_payload: { ...goalQuotePatch(inputs, appts), personalized_volume: true },
+  pricing_explanation: { personalized_volume: true, entry_tier: null },
+  guaranteed_appointments: appts,
 }) as never;
 
 describe("plan personnalisé : curseur, saisie, devis périmé", () => {
@@ -45,6 +47,23 @@ describe("plan personnalisé : curseur, saisie, devis périmé", () => {
     await act(async () => { releaseSlow({ data: { quote_id: "q-slow" }, error: null }); await Promise.resolve(); });
     await new Promise((r) => setTimeout(r, 50));
     expect(onQuote).toHaveBeenCalledTimes(1); // la réponse périmée n'est jamais appliquée
+  });
+
+  it("recalcule un ancien palier et refuse de substituer 3 RDV à la demande", async () => {
+    const onQuote = vi.fn();
+    const states: GoalAdjusterState[] = [];
+    const old = { id: "old", target_monthly_appointments: 3, input_payload: goalQuotePatch(inputs, 3),
+      guaranteed_appointments: 3, pricing_explanation: { entry_tier: { cents: 50000 } } };
+    invoke.mockResolvedValue({ data: { quote_id: "stale" }, error: null });
+    fetchPricingQuote.mockResolvedValue(old);
+    render(<PlanGoalAdjuster quote={old as never} onQuote={onQuote} onState={s => states.push(s)} />);
+    await waitFor(() => expect(screen.getByText("Réessayer le calcul")).toBeTruthy(), { timeout: 2500 });
+    expect(invoke.mock.calls[0][1].body).toMatchObject({ personalized_volume: true, target_monthly_appointments: 14 });
+    expect(onQuote).not.toHaveBeenCalled();
+    expect(states.at(-1)?.dirty).toBe(true);
+    fireEvent.change(screen.getByTestId("goal-horizon"), { target: { value: "120" } });
+    expect(states.at(-1)?.valid).toBe(false);
+    expect(screen.getByTestId("goal-errors").textContent).toContain("36 mois");
   });
 
   it("saisie mobile : valeur plafonnée à la capacité; objectif de profit sans marge bloque", async () => {

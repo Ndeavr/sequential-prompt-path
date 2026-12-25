@@ -46,7 +46,7 @@ export function inputsFromQuote(quote: Pick<PricingQuote, "input_payload" | "tar
   const conv = num(p.conversion_pct) ?? (num(p.close_rate_estimate) && (p.close_rate_estimate as number) > 0 ? Math.round((p.close_rate_estimate as number) * 10000) / 100 : null);
   const basket = num(p.avg_sale) ?? (num(p.average_project_value) && (p.average_project_value as number) > 0 ? (p.average_project_value as number) : null);
   const yearEnd = Math.max(1, 12 - now.getMonth());
-  const capacity = num(qual.capacity_max) ?? num(p.monthly_capacity);
+  const capacity = num(p.monthly_capacity) ?? num(qual.capacity_max);
   const mix = (p.project_size_mix as { sizes?: ProjectSizeEntry[] } | undefined)?.sizes;
   return {
     kind: p.goal_kind === "profit" ? "profit" : "sales",
@@ -89,15 +89,26 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
   onQuote: (q: PricingQuote) => void;
   onState: (s: GoalAdjusterState) => void;
 }) {
+  const explicitTier = typeof quote.input_payload?.entry_tier_cents === "number";
+  const legacy = !explicitTier && quote.input_payload?.personalized_volume !== true;
+  const [requestedTier, requestVolume] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [inputs, setInputs] = useState<GoalInputs>(() => {
     const i = inputsFromQuote(quote);
-    return { ...i, appointmentsPerMonth: initialAppointments(i) };
+    return { ...i, appointmentsPerMonth: initialAppointments(legacy && goalNeeds(i) ? { ...i, appointmentsPerMonth: null } : i) };
   });
   const [recomputing, setRecomputing] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [sizesOpen, setSizesOpen] = useState((inputs.sizes ?? []).length > 0);
   const reqId = useRef(0);
-  const set = (p: Partial<GoalInputs>) => setInputs((cur) => ({ ...cur, ...p }));
+  const set = (p: Partial<GoalInputs>) => setInputs((cur) => {
+    const next = { ...cur, ...p };
+    // A financial edit requests the required pace. A direct slider edit stays explicit.
+    if (!("appointmentsPerMonth" in p) && goalNeeds(next)) {
+      next.appointmentsPerMonth = initialAppointments({ ...next, appointmentsPerMonth: null });
+    }
+    return next;
+  });
 
   const errors = validateGoal(inputs);
   const needs = goalNeeds(inputs);
@@ -108,36 +119,51 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
   const patch = useMemo(() => (valid && appts ? goalQuotePatch(inputs, appts) : null), [inputs, appts, valid]);
   const wanted = patch ? goalSignature(patch) : null;
   const current = goalSignature(quote.input_payload as Record<string, unknown>);
-  const dirty = !!wanted && wanted !== current;
+  const dirty = !!wanted && (wanted !== current || legacy || requestedTier === quote.id && explicitTier);
 
   useEffect(() => { onState({ dirty: dirty || !valid, recomputing, valid, error: serverError }); }, [dirty, valid, recomputing, serverError, onState]);
 
   // Recalcul serveur (anti-rebond) : seule la dernière demande peut s'appliquer.
   useEffect(() => {
-    if (!dirty || !patch) return;
     const id = ++reqId.current;
+    setServerError(null);
+    setRecomputing(false);
+    if (!dirty || !patch) return;
+    const timeout = setTimeout(() => {
+      if (id !== reqId.current) return;
+      reqId.current++;
+      setServerError("Le calcul prend trop de temps. Réessayez.");
+      setRecomputing(false);
+    }, 20000);
     const t = setTimeout(async () => {
       setRecomputing(true);
       setServerError(null);
       try {
         const { data, error } = await supabase.functions.invoke("compute-pricing-quote", {
-          body: { ...(quote.input_payload ?? {}), ...patch, entry_tier_cents: undefined, quote_id: undefined },
+          body: { ...(quote.input_payload ?? {}), ...patch, personalized_volume: true, entry_tier_cents: undefined, quote_id: undefined },
         });
         const newId = (data as { quote_id?: string } | null)?.quote_id;
         if (error || !newId) throw new Error("quote");
         const q = await fetchPricingQuote(newId);
         if (id !== reqId.current) return; // réponse périmée : ignorée
-        if (!q) throw new Error("quote");
+        if (!q || q.pricing_explanation?.entry_tier ||
+            (q.pricing_explanation as { personalized_volume?: boolean } | null)?.personalized_volume !== true ||
+            q.input_payload?.personalized_volume !== true || goalSignature(q.input_payload) !== wanted ||
+            q.target_monthly_appointments !== patch.target_monthly_appointments ||
+            (q.guaranteed_appointments && q.guaranteed_appointments !== patch.target_monthly_appointments)) {
+          throw new Error("quote");
+        }
         onQuote(q);
       } catch {
         if (id === reqId.current) setServerError("La proposition n'a pas pu être recalculée. Vos valeurs sont conservées; réessayez.");
       } finally {
+        clearTimeout(timeout);
         if (id === reqId.current) setRecomputing(false);
       }
     }, 600);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(timeout); clearTimeout(t); reqId.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted]);
+  }, [wanted, retry, dirty]);
 
   const cap = inputs.capacityPerMonth ?? 0;
   const setSize = (code: ProjectSizeCode, p: Partial<ProjectSizeEntry>) => {
@@ -167,7 +193,7 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
         <NumField id="goal-basket" testId="goal-basket" label="Panier moyen (hypothèse)" value={inputs.basket} unit="$" onChange={(v) => set({ basket: v })} hint={eco.source === "declared_mix" ? `Remplacé par votre répartition : ${eco.basket ? `${money(eco.basket)} par contrat gagné` : "répartition à corriger"}` : undefined} />
         <NumField id="goal-conversion" testId="goal-conversion" label="Conversion rendez-vous → contrat (hypothèse)" value={inputs.conversionPct} unit="%" onChange={(v) => set({ conversionPct: v })} hint={eco.source === "declared_mix" ? `Remplacée par votre répartition : ${eco.conversionPct !== null ? `${new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 2 }).format(eco.conversionPct)} %` : "répartition à corriger"}` : undefined} />
         <NumField id="goal-margin" testId="goal-margin" label={inputs.kind === "profit" ? "Marge bénéficiaire (requise)" : "Marge bénéficiaire (facultative)"} value={inputs.marginPct} unit="%" onChange={(v) => set({ marginPct: v })} />
-        <NumField id="goal-capacity" testId="goal-capacity" label="Capacité déclarée (rendez-vous par mois)" value={inputs.capacityPerMonth} unit="RDV/mois" onChange={(v) => set({ capacityPerMonth: v === null ? null : Math.round(v), appointmentsPerMonth: v && appts && appts > v ? Math.max(1, Math.round(v)) : appts })} hint="Des rencontres avec des clients, pas des contrats ni des chantiers." />
+        <NumField id="goal-capacity" testId="goal-capacity" label="Capacité déclarée (rendez-vous par mois)" value={inputs.capacityPerMonth} unit="RDV/mois" onChange={(v) => set({ capacityPerMonth: v === null ? null : Math.round(v),...(!inputs.amount ? { appointmentsPerMonth: v && appts && appts > v ? Math.max(1, Math.round(v)) : appts } : {}) })} hint="Des rencontres avec des clients, pas des contrats ni des chantiers." />
       </div>
 
       {errors.length > 0 && (
@@ -178,8 +204,14 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
 
       {needs && (
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/85" data-testid="goal-needs">
-          <p>Pour {money(inputs.amount ?? 0)} sur {inputs.horizonMonths} mois : <strong data-testid="needs-contracts">{needs.contractsTotal} contrats</strong>, <strong data-testid="needs-appointments">{needs.appointmentsTotal} rendez-vous</strong>, soit environ <strong data-testid="needs-monthly">{needs.appointmentsPerMonthNeeded} rendez-vous par mois</strong>.</p>
+          <p>Pour {money(inputs.amount ?? 0)} sur {inputs.horizonMonths} mois : <strong data-testid="needs-contracts">{needs.contractsTotal} contrats</strong>, <strong data-testid="needs-appointments">{needs.appointmentsTotal} rendez-vous</strong>, soit {(needs.appointmentsTotal / inputs.horizonMonths).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} RDV/mois en moyenne. Pour un rythme fixe, prévoyez <strong data-testid="needs-monthly">{needs.appointmentsPerMonthNeeded} rendez-vous par mois</strong>.</p>
           <p className="mt-1 text-white/70">Valeur commerciale attendue d'un rendez-vous selon vos hypothèses : {money(needs.expectedValuePerAppointment)} ({inputs.kind === "profit" ? "panier × conversion × marge" : "panier × conversion"}). Ce n'est pas le tarif UNPRO.</p>
+          {appts !== Math.min(cap, needs.appointmentsPerMonthNeeded) && (
+            <button type="button" className="mt-2 min-h-11 rounded-xl border border-amber-300/50 px-3 text-amber-200"
+              onClick={() => set({ appointmentsPerMonth: Math.min(cap, needs.appointmentsPerMonthNeeded) })}>
+              Recalculer le devis pour {Math.min(cap, needs.appointmentsPerMonthNeeded)} RDV/mois
+            </button>
+          )}
           {needs.capacityGap > 0 && (
             <div className="mt-2 space-y-2" data-testid="capacity-gap">
               <p className="text-amber-200">Votre capacité déclarée ({cap} RDV/mois) est inférieure au besoin ({needs.appointmentsPerMonthNeeded} RDV/mois). Écart : {needs.capacityGap} RDV/mois.</p>
@@ -267,6 +299,11 @@ export function PlanGoalAdjuster({ quote, onQuote, onState }: {
         )}
       </div>
 
+      {(serverError || (explicitTier && !dirty && valid)) && (
+        <button type="button" className="mt-3 min-h-11 rounded-xl border border-white/25 px-3" onClick={() => { requestVolume(quote.id); setRetry(r => r + 1); }}>
+          {serverError ? "Réessayer le calcul" : "Calculer le tarif personnalisé"}
+        </button>
+      )}
       <p className="mt-4 text-[12px] text-white/70" role="status" data-testid="quote-sync">
         {recomputing ? <span className="inline-flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />Recalcul de la proposition…</span>
           : serverError ? <span className="text-red-200">{serverError}</span>
