@@ -4,7 +4,7 @@
  */
 
 import { useParams, Link } from "react-router-dom";
-import { useEffect } from "react";
+import NotFound from "@/pages/NotFound";
 import MainLayout from "@/layouts/MainLayout";
 import SeoHead from "@/seo/components/SeoHead";
 import SeoCta from "@/seo/components/SeoCta";
@@ -50,7 +50,9 @@ const WaveDivider = () => (
 );
 
 const ProblemPage = () => {
-  const { slug } = useParams<{ slug: string }>();
+  const params = useParams<"slug" | "problem" | "city">();
+  const slug = params.slug ?? params.problem;
+  const city = SEO_CITIES.find(c => c.slug === params.city);
   const { data: dbProblem, isLoading } = useHomeProblem(slug);
   const { data: solutions } = useProblemSolutions(dbProblem?.id);
   const { data: images } = useProblemImages(dbProblem?.id);
@@ -76,6 +78,7 @@ const ProblemPage = () => {
 
   // If neither DB nor static data found
   if (!problem && !sp) {
+    if (city) return <NotFound />;
     return (
       <MainLayout>
         <div className="max-w-3xl mx-auto px-5 py-24 text-center">
@@ -87,6 +90,7 @@ const ProblemPage = () => {
   }
 
   const name = problem?.name_fr ?? sp?.name ?? "";
+  const heading = city ? `${name} à ${city.name}` : name;
   const description = problem?.description_fr ?? sp?.shortDescription ?? "";
   const costLow = problem?.cost_estimate_low ?? sp?.costEstimate.low ?? 0;
   const costHigh = problem?.cost_estimate_high ?? sp?.costEstimate.high ?? 0;
@@ -145,7 +149,7 @@ const ProblemPage = () => {
   return (
     <MainLayout>
       <SeoHead
-        title={`${name} — Causes, solutions et coûts | UNPRO`}
+        title={`${heading} — Causes, solutions et coûts | UNPRO`}
         description={description.slice(0, 155)}
       />
 
@@ -164,7 +168,7 @@ const ProblemPage = () => {
             <motion.div initial="hidden" animate="visible" variants={fadeUp} className="space-y-4">
               <div className="flex items-start gap-3 flex-wrap">
                 <h1 className="text-2xl md:text-[2.5rem] font-extrabold text-foreground leading-tight tracking-[-0.02em]">
-                  {name}
+                  {heading}
                 </h1>
                 <Badge className={`${urgencyColor[urgency] ?? ""} rounded-full mt-1`}>
                   Urgence : {urgencyLabel[urgency]}
@@ -238,8 +242,9 @@ const ProblemPage = () => {
                 <DollarSign className="h-4 w-4 text-primary" />
                 Estimation des coûts
               </h2>
-              <div className="flex items-baseline gap-2 mb-2">
-                <span className="text-2xl font-bold text-foreground">{fmt(costLow)} $ — {fmt(costHigh)} $</span>
+              <div className="flex flex-wrap items-baseline gap-x-2 mb-2 text-xl sm:text-2xl font-bold text-foreground">
+                <span>{fmt(costLow)} $</span>
+                <span className="inline-flex items-baseline gap-2">– <span>{fmt(costHigh)} $</span></span>
               </div>
               <p className="text-xs text-muted-foreground">
                 Coût moyen pour résoudre ce problème au Québec. Le prix varie selon la gravité, l'accessibilité et les matériaux requis.
@@ -365,7 +370,7 @@ const ProblemPage = () => {
           </section>
 
           {/* Growth CTAs */}
-          <GrowthCtaBlock showAlex />
+          <GrowthCtaBlock showAlex cityName={city?.name} />
 
           {/* FAQ */}
           <SeoFaqSection faqs={faqs} />
