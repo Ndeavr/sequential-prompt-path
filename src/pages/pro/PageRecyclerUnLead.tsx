@@ -1,3 +1,5 @@
+import LeadBatch from "./LeadBatch";
+import { FileUp } from "lucide-react";
 import ReferralVoice, { matchChoice, spokenContact } from "./ReferralVoice";
 import { useSearchParams } from "react-router-dom";
 import { useBenefits, benefitCall } from "@/lib/referralBenefits";
@@ -438,7 +440,8 @@ export default function PageRecyclerUnLead() {
       "May I send this project to UNPRO?",
     ],
   };
-  const wizard = !history && !done && (!program || activeProgram);
+  const [batch, setBatch] = useState(false);
+  const wizard = !batch && !history && !done && (!program || activeProgram);
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!wizard) return;
@@ -603,6 +606,51 @@ export default function PageRecyclerUnLead() {
       ))}
     </div>
   );
+  if (batch)
+    return (
+      <LeadBatch
+        en={en}
+        close={() => setBatch(false)}
+        open={(lead) => {
+          if (
+            Object.entries(form).some(
+              ([key, value]) => key !== "attestation" && value,
+            ) &&
+            !confirm(
+              en
+                ? "Replace your current draft?"
+                : "Remplacer le brouillon en cours?",
+            )
+          )
+            return;
+          const {
+            client_name,
+            client_phone,
+            client_email,
+            city_or_postal,
+            service_requested,
+            address,
+            project_description,
+          } = lead;
+          setForm({
+            ...EMPTY_LEAD_REFERRAL,
+            client_name,
+            client_phone,
+            client_email,
+            city_or_postal,
+            service_requested,
+            address,
+            project_description,
+          });
+          setEmail(!client_phone && !!client_email);
+          showExtras(!!address);
+          setSource("");
+          keyRef.current = newKey();
+          go(0);
+          setBatch(false);
+        }}
+      />
+    );
   if (wizard)
     return (
       <div className="lr-guide" ref={frame} lang={L}>
@@ -619,6 +667,15 @@ export default function PageRecyclerUnLead() {
             <Link to="/pro" aria-label={t.back}>
               ← UNPRO
             </Link>
+            <button
+              type="button"
+              className="lb-open"
+              disabled={sending}
+              onClick={() => setBatch(true)}
+            >
+              <FileUp size={16} />
+              {en ? "Import" : "Importer"}
+            </button>
             <button
               type="button"
               disabled={sending}
@@ -692,8 +749,8 @@ export default function PageRecyclerUnLead() {
                     ? "After submission, choose the original appointment."
                     : "Après l’envoi, choisissez le rendez-vous initial."
                   : en
-                    ? "I’ll fill in the referral as we go."
-                    : "Je remplis la fiche au fil de vos réponses."}
+                    ? "I’ll fill in the referral. Use Import for past leads, won or lost."
+                    : "Je remplis la fiche. Pour vos anciens leads, vendus ou non, touchez « Importer »."}
               </p>
             )}
             {step === "source" ? (
