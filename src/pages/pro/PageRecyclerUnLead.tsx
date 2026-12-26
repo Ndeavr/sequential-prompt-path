@@ -67,7 +67,7 @@ const T = {
     attest:
       "Le propriétaire m’autorise à transmettre ses coordonnées et son projet à UNPRO.",
     attestNote:
-      "Après l’envoi, partagez le lien avec le propriétaire pour qu’il confirme son accord.",
+      "Partagez le lien pour que le propriétaire confirme son accord et crée son profil gratuit sur UNPRO.",
     agreeDate: "Date de l’accord (facultatif)",
     agreeMode: "Mode de l’accord (facultatif)",
     modes: {
@@ -131,7 +131,7 @@ const T = {
     attest:
       "The homeowner authorized me to share their contact details and project with UNPRO.",
     attestNote:
-      "After submitting, share the link with the homeowner so they can confirm consent.",
+      "Share the link so the homeowner can confirm consent and create a free UNPRO profile.",
     agreeDate: "Date of agreement (optional)",
     agreeMode: "How agreement was given (optional)",
     modes: {

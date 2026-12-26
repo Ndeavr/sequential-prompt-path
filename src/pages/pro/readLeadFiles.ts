@@ -8,6 +8,8 @@ export const fields = [
   "address",
   "date",
   "status",
+  "invitation_proof",
+  "invitation_lang",
 ] as const;
 export type Lead = Record<(typeof fields)[number], string>;
 export const empty = (): Lead =>
@@ -46,6 +48,8 @@ const aliases = [
   "address|adresse|street|adresse du projet",
   "date|date du lead|lead date|created at",
   "vendu|sold|statut|status|issue|resultat|vente|outcome|stage",
+  "preuve invitation unpro|unpro invitation proof",
+  "langue|language|lang",
 ];
 export function tableRows(rows: string[][]) {
   const head = rows

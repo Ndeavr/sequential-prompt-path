@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { useState, useEffect, useRef } from "react";
 import { Camera, FileUp, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +20,21 @@ export default function LeadBatch({
   open: (lead: Lead) => void;
 }) {
   const t = (fr: string, eng: string) => (en ? eng : fr);
+  const [qr, setQr] = useState("");
+  const link = "https://unpro.ca/signup?lang=" + (en ? "en" : "fr");
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(link, { margin: 4, width: 220 })
+      .then((value) => {
+        if (active) setQr(value);
+      })
+      .catch(() => {
+        if (active) setQr("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [link]);
   const [items, set] = useState<Draft[]>([]);
   const [saved, show] = useState<Entry[]>([]);
   const [page, move] = useState(0);
@@ -44,6 +60,8 @@ export default function LeadBatch({
         "Address",
         "Date",
         "Outcome",
+        "UNPRO invitation proof (date and reference)",
+        "Language (FR/EN)",
       ]
     : [
         "Nom",
@@ -55,6 +73,8 @@ export default function LeadBatch({
         "Adresse",
         "Date",
         "Résultat",
+        "Preuve invitation UNPRO (date et référence)",
+        "Langue (FR/EN)",
       ];
   const status: Record<string, string> = {
     unknown: t("À vérifier", "To review"),
@@ -277,10 +297,42 @@ export default function LeadBatch({
           </small>
           <p>
             {t(
-              "Lecture sur cet appareil. Seules les fiches choisies seront sauvegardées dans vos archives privées. Aucun envoi automatique.",
-              "Files are read on this device. Only selected records are saved to your private archive. No automatic outreach.",
+              "Vendus ou non, tous vos leads seront examinés. UNPRO invitera par courriel les propriétaires admissibles à créer leur profil gratuit, après vérification de leur autorisation.",
+              "We review every lead, won or lost. Once permission is verified, UNPRO will email eligible homeowners an invitation to create their free profile.",
             )}
           </p>
+        </section>
+        <section>
+          <strong>{t("Inviter un propriétaire", "Invite a homeowner")}</strong>
+          <p>
+            {t(
+              "Ajoutez la colonne « Preuve invitation UNPRO » ou complétez-la dans « Vérifier et corriger ». Indiquez la date et la référence de l’accord du propriétaire pour recevoir cette invitation par courriel. Sans preuve vérifiable, la fiche reste archivée.",
+              "Add the “UNPRO invitation proof” column or use “Review and edit”. Include the date and reference of the homeowner’s permission to receive this email invitation. Records without verified permission stay archived.",
+            )}
+          </p>
+          <details>
+            <summary>
+              {t("Afficher le code QR en personne", "Show QR code in person")}
+            </summary>
+            <p>
+              {t(
+                "Créez votre profil gratuit sur UNPRO.CA. Clara vous aide à organiser vos projets de rénovation.",
+                "Create your free UNPRO.CA profile. Clara helps you organize your home projects.",
+              )}
+            </p>
+            {qr && (
+              <img
+                width={220}
+                height={220}
+                style={{ maxWidth: "100%", height: "auto" }}
+                src={qr}
+                alt={t("Code QR d’inscription", "Sign-up QR code")}
+              />
+            )}
+            <a href={link} className="underline">
+              unpro.ca/signup
+            </a>
+          </details>
         </section>
         <div role="status">{busy || notice}</div>
         {current.current && (
@@ -436,11 +488,22 @@ export default function LeadBatch({
             </strong>
             <p>
               {fields
-                .slice(1, -1)
+                .slice(1, fields.indexOf("status"))
                 .map((k) => l[k])
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            <small>
+              {l.invitation_proof?.trim()
+                ? t(
+                    "Invitation · référence fournie, sous réserve de validation",
+                    "Invitation · reference provided, subject to verification",
+                  )
+                : t(
+                    "Invitation · aucune preuve jointe",
+                    "Invitation · no proof attached",
+                  )}
+            </small>
             {l.status !== "sold" && (
               <button
                 disabled={!!busy || !!items.length}
