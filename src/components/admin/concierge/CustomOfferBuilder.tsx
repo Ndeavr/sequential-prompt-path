@@ -19,7 +19,7 @@ const PLANS = [
   { key: "premium", label: "Premium · 599$/mo" },
   { key: "elite", label: "Élite · 999$/mo" },
   { key: "signature", label: "Signature · 1 799$/mo" },
-  { key: "founder_elite", label: "Founder Élite · 19 995$" },
+  { key: "founder_elite", label: "Founder Élite · 19 980 $" },
   { key: "founder_signature", label: "Founder Signature · 29 995$" },
 ];
 

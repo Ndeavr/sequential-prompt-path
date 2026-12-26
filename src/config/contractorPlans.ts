@@ -338,7 +338,7 @@ export const FOUNDER_OFFERS: FounderOffer[] = [
     slug: "premium-founder",
     name: "Premium Fondateur",
     basePlanSlug: "premium",
-    priceOneTime: 19995,
+    priceOneTime: 19980,
     termYears: 10,
     billingType: "one_time",
     inventoryLimited: true,

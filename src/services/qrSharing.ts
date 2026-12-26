@@ -69,21 +69,12 @@ export async function getAmbassadorOfferStatus(): Promise<{
   remaining: number;
   isActive: boolean;
 }> {
-  const { data } = await supabase
-    .from("ambassador_offers" as any)
-    .select("total_slots, claimed_count, is_active")
-    .eq("intent_slug", "ambassador-lifetime")
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (!data) return { totalSlots: 50, claimedCount: 0, remaining: 50, isActive: false };
-  const d = data as any;
-  return {
-    totalSlots: d.total_slots,
-    claimedCount: d.claimed_count,
-    remaining: d.total_slots - d.claimed_count,
-    isActive: d.is_active,
-  };
+  const { data, error } = await supabase.rpc("pioneer_ten_year_remaining" as never);
+  const remaining = Number(data);
+  if (error || data == null || !Number.isInteger(remaining) || remaining < 0 || remaining > 49) {
+    throw new Error("Pioneer availability unavailable");
+  }
+  return { totalSlots: 50, claimedCount: 50 - remaining, remaining, isActive: remaining > 0 };
 }
 
 export async function getUserQrStats(userId: string): Promise<{

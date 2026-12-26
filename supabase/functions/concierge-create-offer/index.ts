@@ -14,7 +14,7 @@ const corsHeaders = {
 import { resolvePlan, planLineItem, planMetadata, planErrorResponse } from "../_shared/planCatalog.ts";
 
 const FOUNDER_ONE_TIME: Record<string, { amount: number; label: string }> = {
-  founder_elite: { amount: 1999500, label: "UNPRO Founder Élite" },
+  founder_elite: { amount: 1998000, label: "UNPRO Founder Élite" },
   founder_signature: { amount: 2999500, label: "UNPRO Founder Signature" },
 };
 
