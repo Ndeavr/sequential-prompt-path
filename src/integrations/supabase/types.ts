@@ -36830,6 +36830,39 @@ export type Database = {
         }
         Relationships: []
       }
+      contractor_lead_archive: {
+        Row: {
+          created_at: string
+          fingerprint: string
+          id: string
+          owner_id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fingerprint: string
+          id?: string
+          owner_id?: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          owner_id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_lead_archive_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_free_service_registrations_canonical"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       contractor_lead_compliance_notes: {
         Row: {
           contractor_lead_id: string
