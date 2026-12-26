@@ -1,0 +1,110 @@
+.lb-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lb-body {
+  max-width: 36rem;
+  margin: auto;
+  padding: max(14px, env(safe-area-inset-top)) 16px 90px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.lb-body h1,
+.lb-body h2 {
+  font-weight: 750;
+  line-height: 1.2;
+  margin: 20px 0 10px;
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.lb-body h2 {
+  font-size: 20px;
+}
+.lb-body section {
+  padding: 16px;
+  background: hsl(var(--card) / 0.88);
+  border: 1px solid hsl(var(--foreground) / 0.12);
+  border-radius: 18px;
+  margin: 14px 0;
+}
+.lb-body p,
+.lb-body details {
+  margin: 10px 0;
+}
+.lb-body small {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+.lb-body button,
+.lr-guide header button.lb-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 24px;
+  background: hsl(var(--primary) / 0.11);
+  padding: 8px 14px;
+  font-weight: 650;
+  min-height: 44px;
+}
+.lr-guide header button.lb-open {
+  padding: 5px 9px;
+  color: hsl(var(--primary));
+}
+.lb-body button.lb-primary {
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+}
+.lb-body label,
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  flex-wrap: wrap;
+}
+.lb-body fieldset {
+  min-width: 0;
+}
+.lb-body label {
+  margin: 8px 0;
+  flex-wrap: nowrap;
+}
+.lb-body details label {
+  display: block;
+}
+.lb-body summary {
+  color: hsl(var(--primary));
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.lb-body input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.lb-body details :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  font-size: 16px;
+  padding: 8px;
+}
+@media (max-width: 380px) {
+  .lr-guide header {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .lr-guide header button.lb-open {
+    padding: 4px 7px;
+  }
+  .lb-open svg {
+    display: none;
+  }
+}
