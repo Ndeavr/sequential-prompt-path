@@ -8,6 +8,7 @@ import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/components/ui/LanguageToggle";
 import MainLayout from "@/layouts/MainLayout";
 import { QR_INTENTS, type QrIntent } from "@/config/qrIntents";
 import { logQrScan, getAmbassadorOfferStatus } from "@/services/qrSharing";
@@ -15,7 +16,7 @@ import { captureAttribution } from "@/hooks/useReferralAttribution";
 import { useAuth } from "@/hooks/useAuth";
 import { saveAuthIntent } from "@/services/auth/authIntentService";
 import {
-  Crown, Shield, Star, Zap, TrendingUp, Check,
+  Crown, Shield, Zap, Check,
   ChefHat, Bath, Search, AlertTriangle, Palette, Building2, UserPlus, Award, Sparkles,
   ArrowRight, Lock,
 } from "lucide-react";
@@ -50,15 +51,25 @@ const UnlockPage = () => {
 
   // Fetch ambassador scarcity
   useEffect(() => {
-    if (isAmbassador) {
-      getAmbassadorOfferStatus().then(setOfferStatus);
-    }
+    if (!isAmbassador) return;
+    let active = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      getAmbassadorOfferStatus().then(value => { if (active) setOfferStatus(value); })
+        .catch(() => { if (active) setOfferStatus(null); });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [isAmbassador]);
 
   const handleCTA = () => {
-    const destination = isAmbassador
-      ? "/contractor-onboarding?offer=ambassador-lifetime"
-      : intent.destinationPath;
+    const destination = intent.destinationPath;
     if (user) {
       navigate(destination);
     } else {
@@ -73,7 +84,7 @@ const UnlockPage = () => {
   };
 
   if (isAmbassador) {
-    return <AmbassadorLanding intent={intent} offerStatus={offerStatus} onCTA={handleCTA} isAuthenticated={!!user} />;
+    return <AmbassadorLanding remaining={offerStatus?.remaining} />;
   }
 
   return <GenericIntentLanding intent={intent} onCTA={handleCTA} isAuthenticated={!!user} />;
@@ -166,171 +177,31 @@ function GenericIntentLanding({
   );
 }
 
-/* ─── Ambassador Lifetime Landing ─── */
-
-function AmbassadorLanding({
-  intent,
-  offerStatus,
-  onCTA,
-  isAuthenticated,
-}: {
-  intent: QrIntent;
-  offerStatus: { remaining: number; totalSlots: number } | null;
-  onCTA: () => void;
-  isAuthenticated: boolean;
-}) {
-  const isSoldOut = offerStatus !== null && offerStatus.remaining <= 0;
-
-  const benefits = [
-    { icon: Shield, label: "Aucun frais mensuel — à vie" },
-    { icon: Star, label: "Profil d’entreprise et présence IA UNPRO" },
-    { icon: Zap, label: "Rendez-vous exclusifs qualifiés inclus annuellement" },
-    { icon: TrendingUp, label: "Volume annuel établi selon votre marché" },
-  ];
-
-  const steps = [
-    { step: "1", title: "Présentez votre entreprise", desc: "Précisez votre région, vos spécialités et votre capacité." },
-    { step: "2", title: "Obtenez votre offre personnalisée", desc: "Le nombre annuel de rendez-vous et les conditions sont confirmés avant tout paiement." },
-    { step: "3", title: "Confirmez votre adhésion", desc: "Un paiement unique de 19 995 $ plus taxes applicables, selon les conditions de votre offre." },
-  ];
-
-  return (
-    <MainLayout>
-      <div className="min-h-screen">
-        {/* Hero */}
-        <section className="relative overflow-hidden px-5 pt-12 pb-8">
-          <div className="absolute inset-0 bg-gradient-to-b from-amber-500/5 via-transparent to-transparent" />
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="relative max-w-2xl mx-auto text-center"
-          >
-            <div className="h-16 w-16 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-gradient-to-br from-amber-500/20 to-yellow-500/10 shadow-[0_0_30px_-6px_hsl(38_92%_50%/0.3)] ring-1 ring-amber-500/20">
-              <Crown className="h-8 w-8 text-amber-500" />
-            </div>
-
-            <Badge className="mb-3 bg-amber-500/15 text-amber-600 dark:text-amber-400 border-0 text-[11px] font-bold">
-              Offre limitée à 50 entreprises
-            </Badge>
-
-            <h1 className="text-2xl font-bold text-foreground font-display leading-tight mb-3">
-              Votre place parmi les <span className="text-amber-500">50 entreprises partenaires</span>.
-            </h1>
-
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Un investissement unique. Des rendez-vous exclusifs qualifiés inclus chaque année.
-            </p>
-          </motion.div>
-        </section>
-
-        <section className="px-5 pb-8">
-          <div className="max-w-2xl mx-auto rounded-2xl bg-card border border-amber-500/20 p-6 sm:p-8 text-center">
-            <p className="text-sm text-muted-foreground mb-2">Paiement unique</p>
-            <p className="text-4xl sm:text-5xl font-bold text-amber-500 whitespace-nowrap">19 995 $</p>
-            <p className="text-xs text-muted-foreground mt-2">CAD · plus taxes applicables · aucun frais mensuel pour l’offre incluse</p>
-            <h2 className="text-lg font-semibold mt-6">Combien de rendez-vous par année ?</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed mt-2">
-              Le nombre de rendez-vous inclus annuellement dépend de votre région, de votre spécialité,
-              des services recherchés et de votre capacité d’accueil. Votre volume annuel et les conditions
-              applicables sont établis dans une offre personnalisée, avant tout paiement.
-            </p>
-            <p className="text-xs text-muted-foreground mt-4">
-              L’inscription gratuite ne réserve pas une place et n’active pas cette offre.
-            </p>
-          </div>
-        </section>
-
-        {/* Benefits */}
-        <section className="px-5 pb-8">
-          <div className="max-w-2xl mx-auto">
-            <h2 className="text-lg font-bold text-foreground font-display text-center mb-4">
-              Ce que comprend votre offre
-            </h2>
-            <div className="space-y-2">
-              {benefits.map((b, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.3 + i * 0.08 }}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/20"
-                >
-                  <div className="h-9 w-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-                    <b.icon className="h-4 w-4 text-amber-500" />
-                  </div>
-                  <span className="text-sm font-medium text-foreground flex-1">{b.label}</span>
-                  <Check className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section className="px-5 pb-8">
-          <div className="max-w-2xl mx-auto">
-            <h2 className="text-lg font-bold text-foreground font-display text-center mb-4">
-              Comment ça marche
-            </h2>
-            <div className="space-y-3">
-              {steps.map((s, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 + i * 0.1 }}
-                  className="flex items-start gap-3"
-                >
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-xs font-bold text-primary">
-                    {s.step}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{s.title}</p>
-                    <p className="text-xs text-muted-foreground">{s.desc}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="px-5 pb-12">
-          <div className="max-w-2xl mx-auto text-center">
-            <Button
-              onClick={onCTA}
-              disabled={isSoldOut}
-              size="lg"
-              className="w-full rounded-2xl h-12 text-base font-bold gap-2 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white shadow-xl shadow-amber-500/25"
-            >
-              {isAuthenticated ? (
-                <>
-                  <Crown className="h-5 w-5" />
-                  {isSoldOut ? "Offre complète" : "Obtenir mon offre personnalisée"}
-                </>
-              ) : (
-                <>
-                  <Lock className="h-5 w-5" />
-                  {isSoldOut ? "Offre complète" : "Créer mon compte pour obtenir mon offre"}
-                </>
-              )}
-            </Button>
-            <p className="text-[10px] text-muted-foreground mt-3">
-              Aucun paiement à cette étape. Le volume annuel, les conditions et la disponibilité sont confirmés avant votre engagement.
-            </p>
-
-            {!isAuthenticated && (
-              <p className="text-xs text-muted-foreground mt-2">
-                Déjà membre ?{" "}
-                <Link to="/login" className="text-primary font-medium hover:underline">
-                  Connexion
-                </Link>
-              </p>
-            )}
-          </div>
-        </section>
+function AmbassadorLanding({ remaining }: { remaining?: number }) {
+  const { lang } = useLanguage();
+  const [params] = useSearchParams();
+  const en = (params.get("lang") || lang) === "en";
+  const soldOut = remaining === 0;
+  const status = remaining == null
+    ? (en ? "Availability confirmed at checkout" : "Disponibilité à confirmer sur Stripe")
+    : soldOut ? (en ? "Sold out" : "Complet")
+    : en ? `${remaining} of 50 spots left` : `${remaining} place${remaining === 1 ? "" : "s"} restante${remaining === 1 ? "" : "s"} sur 50`;
+  return <MainLayout>
+    <section className="bg-gradient-to-b from-amber-500/10 to-transparent px-4 pt-8 pb-40">
+      <div className="mx-auto max-w-xl text-center space-y-4">
+        <Crown className="mx-auto h-10 w-10 text-amber-500" />
+        <p className="font-semibold">{en ? "Pioneer membership · 50 Québec businesses" : "Membre pionnier · 50 entreprises du Québec"}</p>
+        <p role="status" className="inline-block rounded-full bg-amber-500/15 px-4 py-2 font-bold text-amber-800 dark:text-amber-300">{status}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{en ? "10 years of exclusive appointments" : "10 ans de rendez-vous exclusifs"}</h1>
+        <p>{en ? "UNPRO guarantees one qualified appointment for every slot you open to UNPRO. If any are unfilled after 10 years, your membership continues free until they are booked." : "UNPRO garantit un rendez-vous qualifié par plage ouverte à UNPRO. S’il reste des plages à combler après 10 ans, votre adhésion est prolongée gratuitement jusqu’à ce que ces rendez-vous soient réservés."}</p>
+        <div className="rounded-3xl border bg-card p-5 shadow-sm space-y-3">
+          <p>{en ? "One-time payment before tax" : "Paiement unique avant taxes"}</p>
+          <p className="text-4xl font-bold whitespace-nowrap">{en ? "CA$19,980" : "19 980 $ CA"}</p>
+          <p>{en ? "Total including GST and QST" : "Total avec TPS et TVQ"} <strong className="whitespace-nowrap">{en ? "CA$22,972.01" : "22 972,01 $ CA"}</strong></p>
+          <p className="text-sm text-muted-foreground">{en ? "Québec billing address required. One membership per business. No automatic renewal. No guarantee of signed contracts." : "Adresse de facturation au Québec requise. Une adhésion par entreprise. Aucun renouvellement automatique. Aucun contrat de travaux garanti."}</p>
+          <Button asChild className="w-full min-h-12"><a href={soldOut ? "/entrepreneurs" : "https://buy.stripe.com/28E00ibB01Az14kg5524003"}>{soldOut ? (en ? "Other plans" : "Voir les autres formules") : (en ? "Pay with Stripe" : "Payer sur Stripe")}</a></Button>
+        </div>
       </div>
-    </MainLayout>
-  );
+    </section>
+  </MainLayout>;
 }

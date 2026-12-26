@@ -34,7 +34,7 @@ const corsHeaders = {
 };
 
 const FOUNDER_ONE_TIME: Record<string, { name: string; amount: number }> = {
-  founder_elite_10y:     { name: "UNPRO Élite Fondateur 10 ans",     amount: 1999500 },
+  founder_elite_10y:     { name: "UNPRO Élite Fondateur 10 ans",     amount: 1998000 },
   founder_signature_10y: { name: "UNPRO Signature Fondateur 10 ans", amount: 2999500 },
 };
 
