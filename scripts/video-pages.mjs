@@ -20,7 +20,15 @@ function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',l
  const url=base+'/videos/'+id+'.html'
  const video={'@context':'https://schema.org','@type':'VideoObject',name,description,url,thumbnailUrl:base+poster,contentUrl:base+src,uploadDate:date,duration:'PT'+duration+'S',inLanguage:lang+'-CA',publisher:{'@type':'Organization',name:'UNPRO',url:base}}
  if(copy) video.keywords=copy.keywords
- if(guide?.release) video.transcript=guide.trans.join('\n')
+ // These clips already display open captions. Offer the timed text separately
+ // so the native player never overlays the same captions twice.
+ const captions='/videos/captions/'+id+'.vtt'
+ const hasCaptions=existsSync('public'+captions)
+ if(hasCaptions){
+  const cues=read('public'+captions).trim().split(/\r?\n\r?\n/).slice(1)
+  if(!cues.length) throw Error('Missing captions for '+id)
+  video.transcript=cues.map(cue=>cue.split(/\r?\n/).slice(1).join(' ')).join(' ')
+ }else if(guide?.release) video.transcript=guide.trans.join('\n')
  items.push(video)
  const en=lang==='en'
  const track=src.replace('.mp4','.vtt')
@@ -31,7 +39,7 @@ function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',l
 <link rel="stylesheet" href="/videos/watch.css"><script type="application/ld+json">${JSON.stringify(video).replaceAll('<','\\u003c')}</script></head>
 <body><header><a href="/">UNPRO.CA</a><a href="/videos/catalogue.html">${en?'All videos':'Toutes les vidéos'} ↗</a></header>
 <main><h1>${esc(name)}</h1><video controls playsinline preload="metadata" aria-label="${esc(name)}" poster="${poster}" src="${src}">${existsSync('public'+track)?`<track kind="captions" src="${track}" srclang="${lang}" default>`:''}<a href="${src}">MP4</a></video>
-<p>${esc(guide?guide.answer:description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>${en?'Related video':'À voir aussi'}</h2><a href="/videos/${guide.next.id}.html">${esc(seo[guide.next.id]?.title??guide.next.title)}</a>`:''}</main></body></html>\n`)
+<p>${esc(guide?guide.answer:description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${hasCaptions?`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary><p>${esc(video.transcript)}</p><a href="${captions}" download>${en?'Download captions (VTT)':'Télécharger les sous-titres (VTT)'}</a></details>`:''}${guide?`${hasCaptions?'':`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details>`}<h2>${en?'Related video':'À voir aussi'}</h2><a href="/videos/${guide.next.id}.html">${esc(seo[guide.next.id]?.title??guide.next.title)}</a>`:''}</main></body></html>\n`)
 }
 for(const l of ['FR','EN']){
  const fr=l==='FR'
