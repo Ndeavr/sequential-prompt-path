@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 const source=readFileSync('supabase/functions/reno-bulles-gateway/index.ts','utf8').replace(/^import .*$/gm,'');
 function harness(preview:any=null,turnResult:any=null){let handler:any;let calls=0;
-const context={Request,Response,Headers,URL,TextEncoder,crypto:webcrypto,AbortSignal,Blob,FormData,Map,Set,Date,JSON,Object,Array,String,Number,Uint8Array,
+const context={Request,Response,Headers,URL,TextEncoder,crypto:webcrypto,AbortSignal:{timeout:()=>new AbortController().signal},Blob,FormData,Map,Set,Date,JSON,Object,Array,String,Number,Uint8Array,
  fetch:async()=>{calls++;return Response.json(preview);},
  Deno:{env:{get:()=> 'synthetic'},serve:(f:any)=>handler=f},handleRenoBullesTurn:async()=>{calls++;return Response.json(turnResult||{reply:'Est-ce que vous habitez bien à Laval?',choices:[{label:'Oui',value:'Oui'},{label:'Non',value:'Non'}],facts:{city:'Laval',service:'isolation'},ready:false});}};
 vm.runInNewContext(source,context);return {run:(route:string,origin='https://unpro.ca',body:any={},authenticated=false)=>handler(new Request('https://example.invalid/functions/v1/reno-bulles-gateway?route='+route,{method:'POST',headers:{origin,'Content-Type':'application/json',...(authenticated?{Authorization:'Bearer synthetic'}:{})},body:JSON.stringify(body)})),calls:()=>calls};}
@@ -28,4 +28,21 @@ describe('Réno-Bulles gateway',()=>{
   const h=harness(null,{reply,choices:labels.map(label=>({label,value:label})),facts:{service:'isolation',material:'Laine minérale'},ready:false});
   const d=await (await h.run('clara-turn','https://unpro.ca',{message:'Une odeur',history:[],state:{facts:{service:'isolation',material:'Laine minérale'}}})).json();expect(d.reply).toBe(reply);expect(d.choices.map((c:any)=>c.label)).toEqual(labels);expect(JSON.parse(d.audioTicket.payload).text).toBe(reply);
  });
+});
+
+it("uses Mathilde for every fixed referral question without speaking arbitrary text", async () => {
+  const h = harness();
+  for (const lang of ["fr", "en"]) {
+    for (const field of ["source", "client_name", "contact", "city_or_postal", "service_requested",
+      "project_description", "transfer_reason", "transfer_reason_other", "details", "address",
+      "timeline", "declared_agreement_mode", "declared_agreement_date", "attestation"]) {
+      const response = await h.run("clara-speech", "https://unpro.ca", {
+        key: "referral-" + lang + "-" + field, speaker: "mathilde"
+      });
+      if(!response.ok) throw Error(field+" "+response.status+" "+await response.text());
+      expect(response.headers.get("X-Clara-Voice")).toBe("6DxNjjgC78TfjXZkyocP");
+    }
+  }
+  expect((await h.run("clara-speech", "https://unpro.ca", { key: "referral-fr-unknown" })).status).toBe(400);
+  expect(h.calls()).toBe(28);
 });
