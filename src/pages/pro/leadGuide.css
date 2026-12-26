@@ -226,3 +226,32 @@
     margin-top: 5px;
   }
 }
+.lr-speech {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lr-speech button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 9px;
+  border-radius: 22px;
+  background: hsl(var(--primary) / 0.1);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lr-speech button:last-child {
+  margin-left: auto;
+}
+.lr-speech button[aria-pressed="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.lr-prompt small[role="status"] {
+  display: block;
+}
