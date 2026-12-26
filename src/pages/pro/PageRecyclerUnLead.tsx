@@ -1,3 +1,4 @@
+import ReferralVoice, { matchChoice, spokenContact } from "./ReferralVoice";
 import { useSearchParams } from "react-router-dom";
 import { useBenefits, benefitCall } from "@/lib/referralBenefits";
 import {
@@ -337,6 +338,7 @@ export default function PageRecyclerUnLead() {
     void load();
   };
 
+  const [muted, mute] = useState(false);
   const [history, showHistory] = useState(false);
   const [position, move] = useState(0);
   const [email, setEmail] = useState(
@@ -509,6 +511,70 @@ export default function PageRecyclerUnLead() {
   };
   const key = step === "contact" ? contact : (step as keyof LeadReferralForm);
   const value = String(form[key] ?? "");
+  function dictated(raw: string) {
+    const text = raw.trim().replace(/[.!?]$/, "");
+    if (!text || final) return false;
+    if (step === "contact") {
+      const result = spokenContact(text);
+      if (!result) return false;
+      setEmail("client_email" in result);
+      patch(result);
+    } else if (step === "source") {
+      const id = matchChoice(
+        text,
+        Object.fromEntries(
+          Object.entries(sources).map(([k, v]) => [k, v[en ? 1 : 0]]),
+        ),
+      );
+      if (!id) return false;
+      setSource(id);
+    } else if (step === "details") {
+      const id = matchChoice(text, {
+        yes: "oui",
+        add: "préciser",
+        more: "add details",
+        ok: "yes",
+        no: "non",
+        skip: "skip",
+        pass: "passer",
+        none: "no",
+      });
+      if (!id) return false;
+      showExtras(["yes", "ok", "add", "more"].includes(id));
+    } else if (
+      step === "transfer_reason" ||
+      step === "declared_agreement_mode"
+    ) {
+      const id = matchChoice(
+        text,
+        step === "transfer_reason" ? t.reasons : t.modes,
+      );
+      if (!id) return false;
+      patch({ [key]: id });
+    } else if (step === "declared_agreement_date") {
+      const months =
+        "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(
+          " ",
+        );
+      const date = new Date(
+        text.toLowerCase().replace(/[a-zéû]+/g, (word) => {
+          const i = months.indexOf(word);
+          return i < 0
+            ? word
+            : new Date(2020, i, 1).toLocaleString("en", { month: "long" });
+        }) + (/^\d{4}-\d{2}-\d{2}$/.test(text) ? "" : " UTC"),
+      );
+      if (
+        !/\b\d{4}\b/.test(text) ||
+        isNaN(date.getTime()) ||
+        text.includes("/")
+      )
+        return false;
+      patch({ declared_agreement_date: date.toISOString().slice(0, 10) });
+    } else patch({ [key]: step === "project_description" ? raw : text });
+    mark(false);
+    return true;
+  }
   const suggestions =
     step === "city_or_postal" || step === "service_requested"
       ? suggest(step === "city_or_postal" ? "city" : "trade", value, en).slice(
@@ -611,6 +677,14 @@ export default function PageRecyclerUnLead() {
             <h1 id="lr-question" aria-live="polite">
               {prompt}
             </h1>
+            <ReferralVoice
+              key={L + step}
+              step={step}
+              en={en}
+              muted={muted}
+              mute={mute}
+              answer={dictated}
+            />
             {step === "client_name" && (
               <p>
                 {program === "guarantee"
