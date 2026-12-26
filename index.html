@@ -166,10 +166,17 @@
         } catch (e) {}
       })();
     </script>
+    <style>
+      html[data-unpro-starting] #unpro-static-help { display: none; }
+    </style>
   </head>
 
   <body>
     <script>
+      // Keep the public fallback immediate without JS, and available if the app stalls.
+      const unproShell = document.documentElement;
+      setTimeout(() => { delete unproShell.dataset.unproStarting; }, 3500);
+      unproShell.dataset.unproStarting = "";
       // Start the network fallback only after blocking head resources have loaded.
       if (document.documentElement.dataset.unproCover) {
         setTimeout(() => { delete document.documentElement.dataset.unproCover; }, 2500);
@@ -178,7 +185,7 @@
     <script async src="/unpro-intro.js?v=slow2"></script>
     <div id="root">
       <!-- Public content for slow or unavailable JavaScript. React replaces it on mount. -->
-      <main lang="fr-CA" style="max-width:38rem;margin:6vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
+      <main id="unpro-static-help" lang="fr-CA" style="max-width:38rem;margin:6vh auto;padding:1.5rem;font:1rem/1.6 system-ui">
         <img src="/unpro-glass-oauth-120.png" width="120" height="120" alt="UNPRO.CA">
         <h1>UNPRO</h1>
         <p>UNPRO aide les propriétaires à gérer leurs projets de rénovation. Clara vous aide à trouver un professionnel et à prendre rendez-vous.</p>
