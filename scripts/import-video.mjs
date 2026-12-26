@@ -1,11 +1,11 @@
-// node scripts/import-video.mjs /path/video.mp4 /path/metadata.json
+// node scripts/import-video.mjs /path/video.mp4 /path/metadata.json /path/cover.jpg
 // Metadata follows scripts/video-releases.json. Use a stable topic id and a
 // distinct media slug for revisions. Never overwrite source media.
 import {readFileSync,writeFileSync,copyFileSync,existsSync,unlinkSync,constants} from 'node:fs'
-import {execFileSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
-const [input,metadata]=process.argv.slice(2)
+const [input,metadata,cover]=process.argv.slice(2)
 const file=resolve(input), meta=JSON.parse(readFileSync(metadata,'utf8'))
 const manifest='scripts/video-releases.json'
 const original=readFileSync(manifest,'utf8'), rows=JSON.parse(original)
@@ -25,10 +25,16 @@ const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-sho
 if(!info.streams.some(s=>s.codec_name==='h264')||!info.streams.some(s=>s.codec_name==='aac')) throw Error('Expected H264 and AAC')
 meta.duration=Math.round(Number(info.format.duration))
 meta.date=new Date().toISOString()
-execFileSync('ffmpeg',['-v','error','-xerror','-i',file,'-f','null','-'])
+// Require a designed poster instead of an arbitrary frame from the intro.
+if (!cover) throw Error('Provide a custom 1280x720 YouTube-style JPEG as the third argument')
+const poster=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',resolve(cover)])).streams[0]
+if (poster?.codec_name!=='mjpeg'||poster.width!==1280||poster.height!==720) throw Error('Expected a 1280x720 JPEG')
+const check=spawnSync('ffmpeg',['-nostats','-hide_banner','-xerror','-i',file,'-map','0:v:0','-map','0:a:0','-af','volumedetect','-f','null','-'],{encoding:'utf8'})
+const peak=Number(check.stderr?.match(/max_volume:\s*(-?[0-9.]+) dB/)?.[1])
+if(check.status!==0||!Number.isFinite(peak)||peak < -50) throw Error('Failed decoding or inaudible audio')
 copyFileSync(file,path+'.mp4',constants.COPYFILE_EXCL)
 try {
- execFileSync('ffmpeg',['-v','error','-n','-ss','1','-i',file,'-frames:v','1','-vf','scale=540:-2','-q:v','3',path+'.jpg'])
+ copyFileSync(resolve(cover),path+'.jpg',constants.COPYFILE_EXCL)
  writeFileSync(manifest,JSON.stringify([meta,...rows],null,2)+'\n')
  execFileSync(process.execPath,['scripts/video-pages.mjs'])
 } catch(e){
