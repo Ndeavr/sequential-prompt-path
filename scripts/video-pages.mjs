@@ -4,6 +4,7 @@ const base='https://unpro.ca'
 const read=p=>readFileSync(p,'utf8')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const items=[]
+const seo=JSON.parse(read('scripts/video-seo.json'))
 for(const slug of ['peintre-interieur-montreal','find-a-plumber-toronto']){
  const path='/reno-bulles/'+slug+'.html'
  const data=[...read('public'+path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(x=>x['@type']==='VideoObject')
@@ -11,8 +12,14 @@ for(const slug of ['peintre-interieur-montreal','find-a-plumber-toronto']){
  items.push({...data,url:base+path})
 }
 function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',lang='fr',guide=null){
+ const copy=Object.hasOwn(seo,id)?seo[id]:null
+ if(copy){
+  name=copy.title
+  description=copy.description
+ }
  const url=base+'/videos/'+id+'.html'
  const video={'@context':'https://schema.org','@type':'VideoObject',name,description,url,thumbnailUrl:base+poster,contentUrl:base+src,uploadDate:date,duration:'PT'+duration+'S',inLanguage:lang+'-CA',publisher:{'@type':'Organization',name:'UNPRO',url:base}}
+ if(copy) video.keywords=copy.keywords
  if(guide?.release) video.transcript=guide.trans.join('\n')
  items.push(video)
  const en=lang==='en'
@@ -20,11 +27,11 @@ function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',l
  writeFileSync('public/videos/'+id+'.html',`<!doctype html>
 <html lang="${lang}-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(name)} | UNPRO</title><link rel="canonical" href="${url}"><meta name="description" content="${esc(description)}">
-<meta property="og:image" content="${video.thumbnailUrl}"><meta property="og:title" content="${esc(name)}"><meta property="og:type" content="video.other"><meta property="og:url" content="${url}">
+<meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${video.thumbnailUrl}"><meta property="og:title" content="${esc(name)}"><meta property="og:type" content="video.other"><meta property="og:url" content="${url}">
 <link rel="stylesheet" href="/videos/watch.css"><script type="application/ld+json">${JSON.stringify(video).replaceAll('<','\\u003c')}</script></head>
 <body><header><a href="/">UNPRO.CA</a><a href="/videos/catalogue.html">${en?'All videos':'Toutes les vidéos'} ↗</a></header>
 <main><h1>${esc(name)}</h1><video controls playsinline preload="metadata" aria-label="${esc(name)}" poster="${poster}" src="${src}">${existsSync('public'+track)?`<track kind="captions" src="${track}" srclang="${lang}" default>`:''}<a href="${src}">MP4</a></video>
-<p>${esc(description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>${en?'Related video':'À voir aussi'}</h2><a href="/videos/${guide.next.id}.html">${esc(guide.next.title)}</a>`:''}</main></body></html>\n`)
+<p>${esc(guide?guide.answer:description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>${en?'Related video':'À voir aussi'}</h2><a href="/videos/${guide.next.id}.html">${esc(seo[guide.next.id]?.title??guide.next.title)}</a>`:''}</main></body></html>\n`)
 }
 for(const l of ['FR','EN']){
  const fr=l==='FR'
@@ -102,4 +109,4 @@ writeFileSync('public/sitemap-videos.xml',`<?xml version="1.0" encoding="UTF-8"?
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
 ${nodes.join('\n')}
 </urlset>\n`)
-writeFileSync('public/videos/catalogue.html',`<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vidéos de Clara et des entrepreneurs | UNPRO</title><link rel="canonical" href="${base}/videos/catalogue.html"><link rel="stylesheet" href="/videos/watch.css"></head><body><header><a href="/">UNPRO.CA</a></header><main><h1>Clara et les entrepreneurs en vidéo</h1><section>${items.map(v=>`<a lang="${v.inLanguage}" href="${v.url}"><img loading="lazy" src="${v.thumbnailUrl}" alt="">▶ ${esc(v.name)}</a>`).join('\n')}</section></main></body></html>\n`)
+writeFileSync('public/videos/catalogue.html',`<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vidéos de rénovation au Québec et conseils aux entrepreneurs | UNPRO</title><link rel="canonical" href="${base}/videos/catalogue.html"><meta name="description" content="Explorez les vidéos UNPRO sur la peinture, l’isolation, le choix d’un entrepreneur et la prise de rendez-vous avec Clara."><link rel="stylesheet" href="/videos/watch.css"></head><body><header><a href="/">UNPRO.CA</a></header><main><h1>Rénovation et conseils aux entrepreneurs en vidéo</h1><section>${items.map(v=>`<a lang="${v.inLanguage}" href="${v.url}"><img loading="lazy" src="${v.thumbnailUrl}" alt="">▶ ${esc(v.name)}</a>`).join('\n')}</section></main></body></html>\n`)
