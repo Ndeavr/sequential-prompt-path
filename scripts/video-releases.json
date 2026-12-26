@@ -1,0 +1,48 @@
+[
+  {
+    "id":"photos-pour-peintre","duration":25,"date":"2026-12-26T12:00:00-05:00",
+    "title":"Quelles photos envoyer à un peintre avant une soumission ?",
+    "answer":"Prenez une vue de toute la pièce, puis un gros plan des trous et de la peinture écaillée. Le peintre pourra mieux évaluer la préparation des murs.",
+    "cta":"/","label":"Décrire mon projet à Clara","related":"soumission-peinture",
+    "trans":["Vous cherchez un peintre ? Prenez deux photos avant de l’appeler.","D’abord, reculez pour montrer toute la pièce, du plancher au plafond. Ensuite, montrez de près les trous ou la peinture qui s’écaille.","Sur UNPRO.CA, joignez vos photos et parlez à Clara."]
+  },
+  {
+    "id":"horaire-entrepreneur","duration":25,"date":"2026-12-26T12:00:00-05:00",
+    "title":"Entrepreneurs, comment signaler une disponibilité à Clara ?",
+    "answer":"Un jeudi se libère ? Indiquez vos services, votre territoire et vos disponibilités dans votre profil. Clara en tient compte pour proposer des rencontres avec des propriétaires. Aucun rendez-vous n’est garanti.",
+    "cta":"/entrepreneurs","label":"Créer mon profil d’entrepreneur","related":"je-supervise",
+    "trans":["Un trou dans votre horaire jeudi ? Qui aimeriez-vous rencontrer ? Un propriétaire qui a décrit ses travaux et qui veut un devis ?","Avec UNPRO, Clara tient compte de votre secteur et de vos disponibilités. Sur UNPRO.CA, créez votre profil d’entrepreneur."]
+  },
+  {
+    "id":"soumission-peinture","media":"soumission-peinture-express","duration":25,"date":"2026-12-26T12:00:00-05:00",
+    "title":"Comment comparer deux soumissions de peinture ?",
+    "answer":"Avant de comparer les prix, faites préciser par écrit qui répare et sable les murs, combien de couches sont prévues et qui fournit la peinture.",
+    "cta":"/","label":"Trouver un peintre avec Clara","related":"photos-pour-peintre",
+    "trans":["Comment comparer deux soumissions de peinture ? Regardez au-delà du total.","Qui va boucher les trous et sabler les murs ? Combien de couches sont prévues ? Et qui fournit la peinture ?","Demandez ces détails par écrit. Pour trouver un peintre, visitez UNPRO.CA."]
+  },
+  {
+    "id":"je-supervise","duration":125,"date":"2026-12-26T12:00:00-05:00",
+    "title":"Je supervise ! Du premier contact au rendez-vous de soumission",
+    "answer":"Dans cette mise en scène à Laval, une responsable marketing explique à son vendeur comment Clara recueille les détails du projet et réserve une visite. Les résultats de cet exemple ne sont pas garantis.",
+    "cta":"/entrepreneurs","label":"Découvrir les rendez-vous UNPRO","related":"horaire-entrepreneur",
+    "trans":[
+      "C’est toi qui dois faire rentrer les clients dans la business. Que tu sois entrepreneur, adjointe, responsable marketing ou que tu travailles en agence.",
+      "Tu places des pubs sur Facebook, sur Google. Des fois, t’achètes des leads ailleurs. Tu les distribues à tes vendeurs. Pis combien de fois t’as entendu ça ?",
+      "— Hé ! Tes leads de marde, là, tu peux-tu les garder ? Lui, c’est pour l’année prochaine ! Elle, ça fait quatre fois que je l’appelle. Rien ! Pis l’autre, il voulait juste savoir combien ça coûte.",
+      "— C’est drôle, hein ? Quand ça signe, c’est le vendeur qui est bon. Quand ça signe pas, c’est tes leads ! Et si tu devenais la personne que toute l’équipe aime voir arriver le lundi matin ? Imagine la conversation.",
+      "— Hé ! Les rendez-vous que tu m’as donnés cette semaine, à Laval, j’arrive, la cliente m’attend avec ses couleurs. Elle me dit « On commence par le salon ou les chambres ? » J’avais même pas enlevé mes bottes, la vente était presque faite ! Comment t’as fait ?",
+      "— UNPRO. Des propriétaires sérieux qui nous demandent de venir chez eux pour leur faire une soumission. Sur UNPRO, c’est Clara qui pose les questions. À Laval, elle savait qu’il y avait trois pièces à peinturer avant le déménagement. La cliente avait même envoyé des photos. Pis nous, on était disponibles.",
+      "— Attends, c’est elle qui a mis jeudi treize heures dans mon agenda ?",
+      "— Exact. La cliente a choisi son heure, pis Clara a booké le rendez-vous directement dans ton agenda. T’as pas eu à la rappeler trois, quatre fois, à laisser des messages, pis à attendre qu’elle te rappelle. T’as juste eu à apporter tes échantillons.",
+      "— Ben là, toi, tu fais quoi ?",
+      "— Je supervise !"
+    ]
+  },
+  {
+    "id":"mauvais-leads","duration":27,"date":"2026-12-26T12:00:00-05:00",
+    "title":"Que faire d’une demande de peinture hors de votre territoire ?",
+    "answer":"Un peintre de Laval reçoit une demande à Québec. Avec l’accord du propriétaire, il peut la proposer à Clara pour évaluation. Les crédits UNPRO dépendent de la validation du projet et de l’admissibilité du profil.",
+    "cta":"/on-achete-vos-leads","label":"Voir les conditions de rachat","related":"je-supervise",
+    "trans":["On achète vos mauvais leads ! Vous êtes peintre à Laval. On vous demande de peinturer à Québec ? Trop loin pour vous. Parfait pour un peintre de Québec.","Que ça vienne de Facebook ou de votre site, avec l’accord du propriétaire, envoyez le projet à Clara. Elle évalue sa valeur en crédits UNPRO, accordés après validation.","Vous avez un profil actif ? Parlez à Clara sur UNPRO.CA."]
+  }
+]

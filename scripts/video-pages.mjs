@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 const base='https://unpro.ca'
 const read=p=>readFileSync(p,'utf8')
@@ -12,6 +13,7 @@ for(const slug of ['peintre-interieur-montreal','find-a-plumber-toronto']){
 function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',lang='fr',guide=null){
  const url=base+'/videos/'+id+'.html'
  const video={'@context':'https://schema.org','@type':'VideoObject',name,description,url,thumbnailUrl:base+poster,contentUrl:base+src,uploadDate:date,duration:'PT'+duration+'S',inLanguage:lang+'-CA',publisher:{'@type':'Organization',name:'UNPRO',url:base}}
+ if(guide?.release) video.transcript=guide.trans.join('\n')
  items.push(video)
  const en=lang==='en'
  const track=src.replace('.mp4','.vtt')
@@ -19,10 +21,10 @@ function add(id,name,description,duration,date,src,poster,cta='/entrepreneurs',l
 <html lang="${lang}-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(name)} | UNPRO</title><link rel="canonical" href="${url}"><meta name="description" content="${esc(description)}">
 <meta property="og:image" content="${video.thumbnailUrl}"><meta property="og:title" content="${esc(name)}"><meta property="og:type" content="video.other"><meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/videos/watch.css"><script type="application/ld+json">${JSON.stringify(video)}</script></head>
+<link rel="stylesheet" href="/videos/watch.css"><script type="application/ld+json">${JSON.stringify(video).replaceAll('<','\\u003c')}</script></head>
 <body><header><a href="/">UNPRO.CA</a><a href="/videos/catalogue.html">${en?'All videos':'Toutes les vidéos'} ↗</a></header>
 <main><h1>${esc(name)}</h1><video controls playsinline preload="metadata" aria-label="${esc(name)}" poster="${poster}" src="${src}">${existsSync('public'+track)?`<track kind="captions" src="${track}" srclang="${lang}" default>`:''}<a href="${src}">MP4</a></video>
-<p>${esc(description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>Lire la transcription</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>À voir aussi</h2><a href="/videos/${guide.next.id}.html">${esc(guide.next.title)}</a>`:''}</main></body></html>\n`)
+<p>${esc(description)}</p><a class="cta" href="${cta}">${guide?esc(guide.label):cta.startsWith('/entrepreneur/')?'Voir La Boîte à Outils':en?'Explore UNPRO':'En savoir plus'} →</a>${guide?`<details><summary>${en?'Read transcript':'Lire la transcription'}</summary>${guide.trans.map(line=>`<p>${esc(line)}</p>`).join('')}</details><h2>${en?'Related video':'À voir aussi'}</h2><a href="/videos/${guide.next.id}.html">${esc(guide.next.title)}</a>`:''}</main></body></html>\n`)
 }
 for(const l of ['FR','EN']){
  const fr=l==='FR'
@@ -45,11 +47,45 @@ for(const [id,file,title,desc,seconds] of [
 }
 const unique=new Set()
 const guides=JSON.parse(read('scripts/guides-video.json'))
+const releases=JSON.parse(read('scripts/video-releases.json'))
+const ids=new Set(), hashes=new Set(), texts=new Set()
+const validSlug=s=>typeof s==='string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)
+const digest=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
+const normalize=lines=>lines.join(' ').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+for(const g of releases){
+ const media=g.media??g.id
+ if(!validSlug(g.id)||!validSlug(media)||ids.has(g.id)||g.id==='catalogue'||
+    ![g.title,g.label,g.answer].every(s=>typeof s==='string'&&s.trim())||
+    !/^\/(?:[a-zA-Z0-9_-]+\/?)*$/.test(g.cta)||!Array.isArray(g.trans)||!g.trans.length||
+    !g.trans.every(s=>typeof s==='string' && s.trim())||!Number.isInteger(g.duration)||
+    g.duration<1||g.duration>28800||!Number.isFinite(Date.parse(g.date))||
+    !['fr','en'].includes(g.lang??'fr')) throw Error('Invalid release '+g.id)
+ ids.add(g.id)
+ const path='/videos/'+media
+ const hash=digest('public'+path+'.mp4')
+ const transcript=normalize(g.trans)
+ if(hashes.has(hash)||!transcript||texts.has(transcript)) throw Error('Duplicate video '+g.id)
+ hashes.add(hash)
+ texts.add(transcript)
+ const next=[...releases,...guides].find(v=>v.id===g.related&&v.id!==g.id)
+ if(!next) throw Error('Missing related video '+g.id)
+ add(g.id,g.title,g.answer,g.duration,g.date,path+'.mp4',path+'.jpg',g.cta,g.lang??'fr',{...g,next,release:true})
+}
 for (const [i,g] of guides.entries()) {
+ if(ids.has(g.id)) continue
+ if(texts.has(normalize(g.trans))) throw Error('Duplicate transcript '+g.id)
  const path='/videos/'+g.id
  if(!existsSync('public'+path+'.mp4')) throw Error('Missing '+path)
  add(g.id,g.title,g.answer,30,'2026-12-24T19:40:00-05:00',path+'.mp4',path+'.jpg',g.cta,'fr',{...g,next:guides[[1,5,6,4,3,9,2,8,7,0][i]]})
 }
+const urls=new Set()
+for(const v of items){
+ if(urls.has(v.url)) throw Error('Duplicate page '+v.url)
+ urls.add(v.url)
+ const file='public'+new URL(v.contentUrl).pathname
+ if(!v.transcript && existsSync(file) && hashes.has(digest(file))) throw Error('Duplicate media '+file)
+}
+items.sort((a,b)=>Date.parse(b.uploadDate)-Date.parse(a.uploadDate))
 const nodes=items.map(v=>{
  if(unique.has(v.contentUrl)||!existsSync('public'+new URL(v.thumbnailUrl).pathname)||!Number.isFinite(Date.parse(v.uploadDate)))throw Error(v.url)
  unique.add(v.contentUrl)
