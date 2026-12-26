@@ -714,6 +714,7 @@ const PageEntrepreneurLandingAIPP = lazyWithRetry(() => import("@/pages/entrepre
 const PageEntrepreneurDiagnosticLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurDiagnosticLanding"));
 const PerformancePilot = lazyWithRetry(() => import("@/pages/Performance"));
 const PageEntrepreneursLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneursLanding"));
+const LeadBuyback = lazyWithRetry(() => import("@/pages/entrepreneur/LeadBuyback"));
 const PageAppointmentSetterExplainer = lazyWithRetry(() => import("@/pages/entrepreneur/PageAppointmentSetterExplainer"));
 const PageEntrepreneurScoreResult = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurScoreResult"));
 const PageEntrepreneurDashboardLite = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurDashboardLite"));
@@ -1191,6 +1192,7 @@ export const AppRouter = () => (
         <Route path="/entrepreneur" element={<Suspense fallback={<LazyFallback />}><PageEntrepreneurDiagnosticLanding /></Suspense>} />
         <Route path="/entrepreneur/aipp-import" element={<PageEntrepreneurLandingAIPP />} />
         <Route path="/entrepreneurs" element={<PageEntrepreneursLanding />} />
+        <Route path="/on-achete-vos-leads" element={<Suspense fallback={<LazyFallback />}><LeadBuyback /></Suspense>} />
         <Route path="/entrepreneur/analysis/loading" element={<PageAIPPAnalysisLoading />} />
         <Route path="/entrepreneur/score" element={<PageEntrepreneurScoreResult />} />
         <Route path="/aipp/:token/results" element={<PageAIPPScoreReveal />} />
