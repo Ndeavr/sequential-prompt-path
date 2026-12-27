@@ -23,3 +23,6 @@ for (const page of ["ProblemPage","ProblemLocationPage"]) {
 }
 assert.doesNotMatch(read("src/seo/services/seoContentService.ts"), /rendez-vous (garanti|confirmé)/i);
 console.log("Problem route checks passed");
+const service = read("src/pages/seo/ServiceLocationPage.tsx");
+assert.doesNotMatch(service, /[`"]\/problems\//);
+assert.ok(service.includes('to: `/probleme/${p.slug}/${p.citySlug}`'));
