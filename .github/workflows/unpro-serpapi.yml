@@ -33,7 +33,7 @@ jobs:
                   sys.exit("Account verification failed")
               left = a.get("plan_searches_left")
               limit = a.get("searches_per_month")
-              if (a.get("plan_id") != "free" or a.get("extra_credits") != 0
+              if (a.get("plan_id") != "free" or a.get("plan_monthly_price") != 0 or a.get("extra_credits") != 0
                   or type(left) is not int or left != a.get("total_searches_left")
                   or type(limit) is not int or not 0 <= left <= limit):
                   sys.exit("Free-only plan and balance not confirmed")
@@ -41,4 +41,76 @@ jobs:
               return left
           if quota() < 2:
               sys.exit("Insufficient free quota")
+          import base64, subprocess, re
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          day = "2026-12-26"
+          query = "peintre résidentiel Laval Québec Canada"
+          recipient = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjtXVaULGqWBC/hIE7p7ewv5stxclkORjGCFvVavXgPjDraK76H5HyXn7IirS0CURUBXviig3u5QuqlJUNqkgqrbvv5OXzngR6xmLIDF+qd9XlPjZCNpQE89/Stnt/ml5b1mx2S23iG+w70E7H0J/brr2Gz/jvjfq11+7NcTCJzHQK4UFkY02n9hf8TrgRTZwYGyvhPvP1GCcQaqZlTjfgJy6hFFW55sYsz1yv0iQXjZh2cw3x708iToXZboIGCcjMjDRPucb1voIjIleXPdvpDDyK82ZRf5qX/etUGz+e2a9juhktIt8LacQbE36hOYhUY/LBq9NKEOFQjqLMqTJ13rkeL3yBE00Ql/8eX1XK6UhhrWIRwxWLtl+7iGlFAydG8JcLHnyqaxVo7Dfo4gfetSBh5Ky4cCD5AzeHHCuaB2bhzoHmPOjLpBnbs4ZU/yyNZF0SvbsXUscq3ueTLbXKT3IxmMLEo0dZeXy/M5PuhCI1Wun8q0OM+f727+Fi52zAgMBAAE="
+          if day != datetime.now(ZoneInfo("America/Toronto")).date().isoformat():
+              sys.exit("Stale request")
+          with open("recipient.der", "xb") as f:
+              f.write(base64.b64decode(recipient, validate=True))
+          headers = {"Authorization":"Bearer " + key, "Accept":"application/json, text/event-stream",
+                     "Content-Type":"application/json"}
+          def rpc(i, method, params):
+              body = dict(jsonrpc="2.0", method=method, params=params)
+              if i:
+                  body["id"] = i
+              request = urllib.request.Request("https://mcp.serpapi.com/mcp", json.dumps(body).encode(), headers)
+              with client.open(request, timeout=32) as r:
+                  if not i:
+                      return
+                  if r.headers.get("Mcp-Session-Id"):
+                      headers["Mcp-Session-Id"] = r.headers["Mcp-Session-Id"]
+                  raw = r.read().decode()
+              for line in ([raw] if raw.lstrip().startswith("{") else [s[5:] for s in raw.splitlines() if s.startswith("data:")]):
+                  msg = json.loads(line)
+                  if msg.get("id") == i:
+                      return msg["result"]
+              raise ValueError()
+          def search(i, engine):
+              params = dict(q=query, engine=engine, hl="fr", gl="ca")
+              if engine == "google_maps":
+                  params["type"] = "search"
+              res = rpc(i, "tools/call", dict(name="search", arguments=dict(params=params, mode="complete")))
+              if res.get("isError"):
+                  raise ValueError()
+              data = json.loads(res["content"][0]["text"])
+              field = "organic_results" if engine == "google" else "local_results"
+              rows = data[field]
+              if not isinstance(rows, list) or not rows:
+                  raise ValueError()
+              domains = set()
+              for rank, row in enumerate(rows, 1):
+                  link = row.get("link" if engine=="google" else "website") or ""
+                  host = (urllib.parse.urlsplit(link).hostname or "").lower().removeprefix("www.")
+                  if re.fullmatch(r"[a-z0-9.-]{3,200}", host) and "." in host:
+                      domains.add(host)
+                      if host == "unpro.ca":
+                          print(f"UNPRO {engine} rank={rank}")
+              print(f"Verified {engine} rows={len(rows)} hosts={len(domains)}")
+              return domains
+          stage = "initialize"
+          try:
+              v = rpc(1,"initialize",dict(protocolVersion="2025-03-26", capabilities={}, clientInfo=dict(name="unpro",version="1.0")))
+              headers["MCP-Protocol-Version"] = v["protocolVersion"]
+              rpc(None,"notifications/initialized",{})
+              stage = "tools"
+              if not any(t["name"]=="search" for t in rpc(2,"tools/list",{})["tools"]):
+                  sys.exit("Missing search tool")
+              seen = set()
+              for i, stage in enumerate(("google","google_maps"), 3):
+                  if quota() < 1:
+                      sys.exit("No free quota")
+                  hosts = search(i, stage)
+                  for host in sorted(hosts-seen):
+                      sealed = subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey","recipient.der","-keyform","DER","-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"], input=host.encode(), capture_output=True, check=True)
+                      print("DomainEnvelope", stage, base64.b64encode(sealed.stdout).decode())
+                  seen.update(hosts)
+              print(f"Distinct hosts={len(seen)}")
+          except Exception as exc:
+              sys.exit(f"Stopped {stage} {type(exc).__name__} {getattr(exc,'code',0)}")
+          finally:
+              quota()
           PY
