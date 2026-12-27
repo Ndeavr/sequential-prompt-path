@@ -63,7 +63,7 @@ const ProblemLocationPage = () => {
 
   return (
     <MainLayout>
-      <SeoHead title={data.metaTitle} description={data.metaDescription} />
+      <SeoHead includeAlternates={false} title={data.metaTitle} description={data.metaDescription} />
 
       <article className="premium-bg">
         {/* ─── Hero section with gradient ─── */}
@@ -266,7 +266,7 @@ const ProblemLocationPage = () => {
             <SeoInternalLinks
               heading="Problèmes connexes"
               links={data.relatedProblemPages.map((p) => ({
-                to: `/problems/${p.slug}/${p.citySlug}`,
+                to: `/probleme/${p.slug}/${p.citySlug}`,
                 label: p.label,
               }))}
             />
@@ -282,7 +282,7 @@ const ProblemLocationPage = () => {
           <SeoInternalLinks
             heading="Même problème dans les villes voisines"
             links={data.nearbyCityPages.map((p) => ({
-              to: `/problems/${p.problemSlug}/${p.slug}`,
+              to: `/probleme/${p.problemSlug}/${p.slug}`,
               label: p.label,
             }))}
           />
