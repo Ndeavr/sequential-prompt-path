@@ -77,17 +77,7 @@ const ProblemPage = () => {
   }
 
   // If neither DB nor static data found
-  if (!problem && !sp) {
-    if (city) return <NotFound />;
-    return (
-      <MainLayout>
-        <div className="max-w-3xl mx-auto px-5 py-24 text-center">
-          <h1 className="text-2xl font-bold text-foreground">Problème non trouvé</h1>
-          <Link to="/problemes" className="text-primary underline mt-4 inline-block">Voir tous les problèmes</Link>
-        </div>
-      </MainLayout>
-    );
-  }
+  if (!problem && !sp) return <NotFound />;
 
   const name = problem?.name_fr ?? sp?.name ?? "";
   const heading = city ? `${name} à ${city.name}` : name;
@@ -149,6 +139,7 @@ const ProblemPage = () => {
   return (
     <MainLayout>
       <SeoHead
+        includeAlternates={false}
         title={`${heading} — Causes, solutions et coûts | UNPRO`}
         description={description.slice(0, 155)}
       />

@@ -370,7 +370,11 @@ const DNAProfilePage = lazyWithRetry(() => import("@/pages/DNAProfilePage"));
 
 // SEO Pages
 const ServiceLocationPage = lazyWithRetry(() => import("@/pages/seo/ServiceLocationPage"));
-const ProblemLocationPage = lazyWithRetry(() => import("@/pages/seo/ProblemLocationPage"));
+// Historical /problems pages rendered the same French content at a second URL.
+const LegacyProblemRedirect = () => {
+  const { pathname } = useLocation();
+  return <LegacyRedirect to={pathname.replace(/^\/problems\//i, "/probleme/")} />;
+};
 const GuidePage = lazyWithRetry(() => import("@/pages/seo/GuidePage"));
 const CityHubPage = lazyWithRetry(() => import("@/pages/seo/CityHubPage"));
 const LocalSeoPage = lazyWithRetry(() => import("@/pages/seo/LocalSeoPage"));
@@ -1391,6 +1395,11 @@ export const AppRouter = () => (
         <Route path="/ville/:slug" element={<VillePage />} />
         <Route path="/quartier/:ville/:quartier" element={<QuartierPage />} />
         <Route path="/rue/:ville/:rue" element={<RuePage />} />
+        <Route path="/villes/mirabel" element={<LegacyRedirect to="/ville/mirabel" />} />
+        <Route path="/villes/blainville" element={<LegacyRedirect to="/ville/blainville" />} />
+        <Route path="/villes/saint-hyacinthe" element={<LegacyRedirect to="/ville/saint-hyacinthe" />} />
+        <Route path="/guides/fissure-fondation" element={<LegacyRedirect to="/probleme/fissure-fondation" />} />
+        <Route path="/guides/infiltration-eau-sous-sol" element={<LegacyRedirect to="/probleme/infiltration-sous-sol" />} />
         <Route path="/guides/:topic" element={<GuidePage />} />
         <Route path="/renovation/:projectSlug/:citySlug" element={<RenovationLocationPage />} />
 
@@ -1416,8 +1425,8 @@ export const AppRouter = () => (
         <Route path="/plan-du-site" element={<SeoSitemapPage />} />
 
         {/* Legacy English routes */}
-        <Route path="/problems/:slug" element={<ProblemPage />} />
-        <Route path="/problems/:problem/:city" element={<ProblemLocationPage />} />
+        <Route path="/problems/:slug" element={<LegacyProblemRedirect />} />
+        <Route path="/problems/:problem/:city" element={<LegacyProblemRedirect />} />
         <Route path="/solutions/:slug" element={<SolutionPage />} />
         <Route path="/city/:slug" element={<CityPage />} />
 
