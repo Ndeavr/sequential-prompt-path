@@ -1,0 +1,44 @@
+name: UNPRO free discovery
+on:
+  push:
+    branches: [unpro/serpapi-free-daily]
+    paths: ['.github/workflows/unpro-serpapi.yml']
+permissions: {}
+concurrency: unpro-serpapi
+jobs:
+  discovery:
+    if: github.repository == 'Ndeavr/sequential-prompt-path' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify free account
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse, sys
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = urllib.request.build_opener(NoRedirect)
+          key = os.getenv("SERPAPI_API_KEY", "").strip()
+          if not key:
+              sys.exit("Missing repository secret")
+          def quota():
+              url = "https://serpapi.com/account.json?" + urllib.parse.urlencode({"api_key": key})
+              try:
+                  with client.open(url, timeout=12) as r:
+                      a = json.load(r)
+              except Exception:
+                  sys.exit("Account verification failed")
+              left = a.get("plan_searches_left")
+              limit = a.get("searches_per_month")
+              if (a.get("plan_id") != "free" or a.get("extra_credits") != 0
+                  or type(left) is not int or left != a.get("total_searches_left")
+                  or type(limit) is not int or not 0 <= left <= limit):
+                  sys.exit("Free-only plan and balance not confirmed")
+              print(f"Free quota: {left}/{limit}")
+              return left
+          if quota() < 2:
+              sys.exit("Insufficient free quota")
+          PY
