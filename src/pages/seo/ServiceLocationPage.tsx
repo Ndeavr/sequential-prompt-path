@@ -238,7 +238,7 @@ const ServiceLocationPage = () => {
             <SeoInternalLinks
               heading="Problèmes reliés"
               links={data.relatedProblemPages.map((p) => ({
-                to: `/problems/${p.slug}/${p.citySlug}`,
+                to: `/probleme/${p.slug}/${p.citySlug}`,
                 label: p.label,
               }))}
             />
