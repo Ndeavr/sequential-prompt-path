@@ -2,7 +2,7 @@ name: UNPRO free discovery
 on:
   push:
     branches: [unpro/serpapi-free-daily]
-    paths: ['.github/workflows/unpro-serpapi.yml']
+    paths: ['.github/discovery/*.json']
 permissions: {}
 concurrency: unpro-serpapi
 jobs:
@@ -11,10 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify free account
+      - name: Verify quota and discover contractors
         env:
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
         run: |
+          day=$(TZ=America/Toronto date +%F)
+          file=".github/discovery/$day.json"
+          base="https://api.github.com/repos/Ndeavr/sequential-prompt-path/contents/$file"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$base?ref=${{ github.event.before }}")
+          test "$code" = 404 || exit 1
+          curl -fsS -H "Accept: application/vnd.github.raw+json" "$base?ref=$GITHUB_SHA" -o request.json
           python3 - <<'PY'
           import json, os, urllib.request, urllib.parse, sys
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -44,9 +50,11 @@ jobs:
           import base64, subprocess, re
           from datetime import datetime
           from zoneinfo import ZoneInfo
-          day = "2026-12-26"
-          query = "peintre résidentiel Laval Québec Canada"
-          recipient = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjtXVaULGqWBC/hIE7p7ewv5stxclkORjGCFvVavXgPjDraK76H5HyXn7IirS0CURUBXviig3u5QuqlJUNqkgqrbvv5OXzngR6xmLIDF+qd9XlPjZCNpQE89/Stnt/ml5b1mx2S23iG+w70E7H0J/brr2Gz/jvjfq11+7NcTCJzHQK4UFkY02n9hf8TrgRTZwYGyvhPvP1GCcQaqZlTjfgJy6hFFW55sYsz1yv0iQXjZh2cw3x708iToXZboIGCcjMjDRPucb1voIjIleXPdvpDDyK82ZRf5qX/etUGz+e2a9juhktIt8LacQbE36hOYhUY/LBq9NKEOFQjqLMqTJ13rkeL3yBE00Ql/8eX1XK6UhhrWIRwxWLtl+7iGlFAydG8JcLHnyqaxVo7Dfo4gfetSBh5Ky4cCD5AzeHHCuaB2bhzoHmPOjLpBnbs4ZU/yyNZF0SvbsXUscq3ueTLbXKT3IxmMLEo0dZeXy/M5PuhCI1Wun8q0OM+f727+Fi52zAgMBAAE="
+          with open("request.json") as f:
+              task = json.load(f)
+          day, query, recipient = task["day"], task["query"], task["recipient"]
+          if not re.fullmatch(r"[A-Za-zÀ-ÿ -]{8,100} Québec Canada", query):
+              sys.exit("Invalid trade or location")
           if day != datetime.now(ZoneInfo("America/Toronto")).date().isoformat():
               sys.exit("Stale request")
           with open("recipient.der", "xb") as f:
