@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     }
     if (!tokenJson.access_token) return failure("token_exchange");
     // Granular consent: the user may untick calendar permissions. Never save a
-    // "connected" calendar that cannot read availability or write appointments.
+    // "connected" calendar without list, free/busy and appointment permissions.
     if (!grantedRequiredCalendarScopes(tokenJson.scope)) return failure("scope_denied");
 
     // Userinfo
