@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  REQUIRED_GOOGLE_CALENDAR_SCOPES,
   grantedRequiredCalendarScopes,
   reconnectMetadata,
 } from "../../supabase/functions/_shared/googleCalendarSelection";
@@ -13,11 +14,17 @@ import {
 afterEach(() => vi.unstubAllGlobals());
 
 const R = "https://www.googleapis.com/auth/calendar.readonly";
+const F = "https://www.googleapis.com/auth/calendar.freebusy";
+const L = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 const E = "https://www.googleapis.com/auth/calendar.events";
 
 describe("Google Calendar OAuth rules (synthetic)", () => {
-  it("requires both calendar scopes granted", () => {
-    expect(grantedRequiredCalendarScopes(`openid email ${R} ${E}`)).toBe(true);
+  it("requires availability, calendar selection and event access for new grants", () => {
+    expect(REQUIRED_GOOGLE_CALENDAR_SCOPES).toEqual([F, L, E]);
+    expect(grantedRequiredCalendarScopes(`openid email ${E} ${F} ${L}`)).toBe(true);
+    for (const partial of [[F, L], [F, E], [L, E], [R, E]]) {
+      expect(grantedRequiredCalendarScopes(partial.join(" "))).toBe(false);
+    }
     expect(grantedRequiredCalendarScopes(`openid email ${R}`)).toBe(false);
     expect(grantedRequiredCalendarScopes(`openid ${E}`)).toBe(false);
     expect(grantedRequiredCalendarScopes(undefined)).toBe(false);

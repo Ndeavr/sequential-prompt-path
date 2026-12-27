@@ -4,6 +4,8 @@ import { corsHeaders } from "https://esm.sh/@supabase/supabase-js@2.95.0/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { createCalendarOAuthState } from "../_shared/calendarOAuthState.ts";
 
+import { REQUIRED_GOOGLE_CALENDAR_SCOPES } from "../_shared/googleCalendarSelection.ts";
+
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 
 Deno.serve(async (req) => {
@@ -46,10 +48,9 @@ Deno.serve(async (req) => {
       response_type: "code",
       access_type: "offline",
       prompt: "consent",
-      include_granted_scopes: "true",
+      include_granted_scopes: "false",
       scope: [
-        "https://www.googleapis.com/auth/calendar.readonly",
-        "https://www.googleapis.com/auth/calendar.events",
+        ...REQUIRED_GOOGLE_CALENDAR_SCOPES,
         "openid",
         "email",
         "profile",

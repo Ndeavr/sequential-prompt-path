@@ -7,11 +7,12 @@ export function selectedGoogleCalendar(metadata: unknown): string {
 export const canWriteCalendar = (role: string) => ['owner', 'writer', 'writerWithoutPrivateAccess'].includes(role);
 
 export const REQUIRED_GOOGLE_CALENDAR_SCOPES = [
-  'https://www.googleapis.com/auth/calendar.readonly',
+  'https://www.googleapis.com/auth/calendar.freebusy',
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/calendar.events',
 ] as const;
 
-/** Google may grant a subset of scopes (granular consent). Both calendar scopes are required. */
+/** Google may grant a subset of scopes (granular consent). All three calendar scopes are required. */
 export function grantedRequiredCalendarScopes(scope: string | null | undefined): boolean {
   const granted = new Set((scope ?? '').split(/\s+/).filter(Boolean));
   return REQUIRED_GOOGLE_CALENDAR_SCOPES.every((s) => granted.has(s));
