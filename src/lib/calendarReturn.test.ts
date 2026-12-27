@@ -33,7 +33,13 @@ describe("calendar return path", () => {
 
 describe("connected only with saved permissions", () => {
   const both = ["openid", "https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/calendar.events"];
-  it("requires both calendar permissions", () => {
+  it("recognizes new grants and rejects partial grants", () => {
+    const current = ["calendar.freebusy", "calendar.calendarlist.readonly", "calendar.events"]
+      .map(s => "https://www.googleapis.com/auth/" + s);
+    expect(deriveCalendarCapabilities([google(current)]).isConnected).toBe(true);
+    current.forEach((_, index) => expect(hasRequiredCalendarScopes(current.filter((_, i) => i !== index))).toBe(false));
+  });
+  it("recognizes previously connected accounts only with both legacy permissions", () => {
     expect(hasRequiredCalendarScopes(both)).toBe(true);
     expect(hasRequiredCalendarScopes(["https://www.googleapis.com/auth/calendar.readonly"])).toBe(false);
     expect(deriveCalendarCapabilities([google(both)]).isConnected).toBe(true);
