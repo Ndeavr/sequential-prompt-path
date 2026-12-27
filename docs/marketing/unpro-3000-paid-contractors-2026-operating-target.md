@@ -1,29 +1,29 @@
-# UNPRO — 3 000 entrepreneurs et professionnels PAYANTS avant le 31 décembre 2026
+# UNPRO — 3 000 entrepreneurs et professionnels PAYANTS d'ici le 31 décembre 2027
 
-**Décision fondateur :** 27 octobre 2026. **État : OBJECTIF COMMERCIAL, NON PRÉVISION.**
+**Décision initiale :** 27 octobre 2026. **Échéance prolongée explicitement par le fondateur le 27 décembre 2026 au 31 décembre 2027.** **État : OBJECTIF COMMERCIAL, NON PRÉVISION.**
 **Périmètre :** 3 univers UNPRO (rénovation/construction, entretien/services aux immeubles, immobilier et professionnels), Québec en priorité, élargissement hors Laval à l'échelle provinciale. Réutiliser l'application, Clara, le CRM, l'activation 350 $ et les contrôles actuels. Aucune nouvelle plateforme ni réinitialisation de file. 
-**Date butoir :** 31 décembre 2026 (66 jours calendaires du 27 octobre au 31 décembre inclus).
+**Date butoir officielle :** **31 décembre 2027** (431 jours du 27 octobre 2026 au 31 décembre 2027 inclus; au 27 décembre 2026, 370 jours restent, date du jour incluse). L'échéance du 31 décembre 2026 et celle du 1er avril 2027 sont remplacées. Conserver les photographies d'audit 2026 plus bas comme historiques, non comme objectifs actifs.
 
 ## 1. Contrat métrique
 - KPI nord : **3 000 entreprises UNIQUES ayant réellement payé l'activation au prix de base de 350 $ CA hors taxes**, reliées à la bonne entité légale/compte, avec preuve Stripe LIVE de paiement réglé, webhook signé et droits de profil/12 mois matérialisés. Dédupliquer les tentatives/réémissions et exclure remboursements, litiges, transactions de 1 $, promo 1 $, données TEST, étiquettes CRM « paid », simples checkouts commencés et revenus d'abonnement antérieurs.
 - **Recettes d'activations théoriques : 1 050 000 $ CA hors taxes**, sous hypothèse des 3 000 activations à 350 $ réellement perçus sans réduction ni remboursement. Pas un revenu enregistré aujourd'hui ni un EBITDA.
 - Si toutes les taxes TPS/TVQ Québec sont applicables, le total de prix 402,41 $ par activation représenterait **1 207 230 $ encaissés taxes comprises**, dont les taxes ne sont pas le revenu propre d'UNPRO. Ne jamais mélanger ces montants.
-- Vitesse linéaire depuis 0 : **45,45 activations vérifiées par jour**, arrondir cible opérationnelle à **46/jour**, **318/semaine**. Les deux premières ventes ne sont qu'un test du canal et du paiement, PAS la cible de lancement.
+- **Cadence recalculée chaque jour :** `ceil((3000 - N_confirmé) / jours_calendaires_restants_inclus)`, où `N_confirmé` est le total unique et réconcilié Stripe LIVE + webhook signé + entreprise + droit de 12 mois, net de remboursements/litiges. **N inconnu n'est pas zéro.** À titre d'illustration uniquement, au 27 décembre 2026, avec 370 jours restants et *si* `N_confirmé = 0`, il faudrait **9 activations vérifiées par jour** (3000/370 = 8,11) ou environ 57/semaine. Les deux premières ventes restent des portes de qualité, PAS la cible finale. L'ancienne cadence 46/jour caractérisait uniquement l'échéance initiale de 2026.
 - Baseline source vérifiée aux derniers audits : **aucun paiement unique LIVE 350 $ suffisamment rapproché Stripe/webhook/droits**. Revalider avant tout communiqué; les états historiques « paid » ou Stripe 1 $ ne qualifient pas.
 - Inclure les professionnels au-delà de la rénovation, avec vérification réglementaire adaptée au métier. Ne pas imposer RBQ si non requise; ne jamais recommander un entrepreneur dont la licence nécessaire est invalide/suspendue.
 
 ## 2. Faisabilité — le véritable problème est la distribution
 
-L'actuel **plafond sécurité SMS de 25/jour** ne peut pas être le moteur principal de ce but : au plus 1 650 contacts distincts sur 66 jours, ce qui reste inférieur à 3 000 PAYEURS même avec un taux de conversion irréaliste de 100 %. Ce plafond reste inchangé pour protection CASL/STOP. Ne pas ouvrir les 115 701 anciens messages sans idempotence et consentement.
+Le **plafond de sécurité SMS de 25/jour** reste inchangé pour protection LCAP/CASL/STOP. Sur les 66 jours de l'objectif initial, le maximum théorique était 1 650 touches; sur les 431 jours de l'objectif prolongé, il serait de 10 775 touches *au maximum* seulement si tous les jours étaient utilisés légalement, sans doublon. Ce ne sont ni des contacts admissibles ni des ventes prouvées. Le volume de SMS ne remplace donc pas l'acquisition volontaire, les affiliés ou les partenaires; ne pas ouvrir les 115 701 anciens messages sans idempotence et consentement.
 
 ### Volume de trafic nécessaire (scénarios, non taux mesurés)
 
-| Taux visiteur qualifié → entreprise payante vérifiée | Visiteurs uniques qualifiés sur la période | Moyenne par jour |
+| Taux visiteur qualifié → entreprise payante vérifiée | Visiteurs uniques qualifiés nécessaires pour 3 000 ventes | Moyenne par jour sur 370 jours restants au 27 déc. 2026, si N confirmé = 0 |
 |---:|---:|---:|
-| 1 % | 300 000 | 4 545 |
-| 2 % | 150 000 | 2 273 |
-| 5 % | 60 000 | 909 |
-| 10 % | 30 000 | 455 |
+| 1 % | 300 000 | 811 |
+| 2 % | 150 000 | 406 |
+| 5 % | 60 000 | 163 |
+| 10 % | 30 000 | 82 |
 
 Ce sont des mathématiques de cohorte, non des prévisions. Un taux de 10 % sur le trafic froid ne doit jamais être supposé. **L'inventaire initial de 955 prospects ne saurait suffire** à lui seul; il faut élargir la demande admissible et choisir les canaux selon les résultats réellement payés.
 
@@ -69,7 +69,7 @@ La promesse principale n'est pas « plus de leads », mais :
 - **Gate 0** : premier paiement réellement réconcilié, puis deuxième, test QA Stripe signé, annulation/échec/prix corrects.
 - **Gate 1** : 10 activations uniques; identifier canal, taux d'achèvement, raisons d'échec; développer 3 segments.
 - **Gate 2** : 100 activations uniques et confirmation des coûts de service et CAC; au moins 2 canaux indépendants réellement payants.
-- **Gate 3** : cadence nécessaire vers 3 000 par 31 décembre, optimisée sur revenu plutôt que clics; renforcer capacité support/finance/qualité sans inventer des scores.
+- **Gate 3** : cadence nécessaire vers 3 000 d'ici le **31 décembre 2027**, optimisée sur les paiements vérifiés plutôt que les clics; renforcer capacité support/finance/qualité sans inventer des scores.
 
 ## 6. Test A/B : séquence et non explosion de tests
 
