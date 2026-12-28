@@ -1110,6 +1110,7 @@ export const AppRouter = () => (
         <Route path="/go" element={<PageAdLandingAipp />} />
         <Route path="/aipp-check" element={<PageAdLandingAipp />} />
         <Route path="/analyse-reputation" element={<Suspense fallback={<LazyFallback />}><PageReputationAnalysis /></Suspense>} />
+        <Route path="/analyse-reputation/solution-isolation" element={<Suspense fallback={<LazyFallback />}><PageReputationAnalysis caseStudy /></Suspense>} />
         <Route path="/scan-ia" element={<Suspense fallback={<LazyFallback />}><PageScanIALanding /></Suspense>} />
         <Route path="/scan-ia/scan" element={<Suspense fallback={<LazyFallback />}><PageScanIARun /></Suspense>} />
         <Route path="/scan-ia/wizard" element={<Suspense fallback={<LazyFallback />}><PageScanIAWizard /></Suspense>} />
