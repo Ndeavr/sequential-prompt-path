@@ -1,6 +1,7 @@
 // Public reputation preview. No external search until explicitly enabled and free quota verified.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { summarizeReviews } from "../_shared/reputationSample.ts";
+import { assessClara } from "../_shared/reputationRegulatory.ts";
 const allowedOrigins = new Set(["https://unpro.ca","https://www.unpro.ca"]);
 const encode = new TextEncoder();
 const idPattern = /^0x[0-9a-f]+:0x[0-9a-f]+$/i;
@@ -77,6 +78,9 @@ Deno.serve(async req=>{
     }
     const d=await provider("search.json",{engine:"google_maps_reviews",data_id:id!,hl:"fr"});
     const summary=summarizeReviews(d.reviews);
-    return json({summary,observedAt:new Date().toISOString()});
+    // Google data_id identifies a listing, not a legal entity. No authorized regulatory
+    // evidence connector is configured: do not assign compliance or score from reviews.
+    const clara=assessClara(null,[],null);
+    return json({summary,clara,observedAt:new Date().toISOString()});
   }catch {return json({error:"unavailable"},503);}
 });
