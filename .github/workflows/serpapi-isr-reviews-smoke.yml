@@ -1,0 +1,73 @@
+name: ISR review availability smoke
+on:
+  push:
+    branches: [unpro/serpapi-free-daily]
+    paths: ['.github/workflows/serpapi-isr-reviews-smoke.yml']
+permissions: {}
+concurrency: unpro-serpapi
+jobs:
+  smoke:
+    if: github.repository == 'Ndeavr/sequential-prompt-path' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify free quota and exact ISR match; count available reviews only
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, sys, re, unicodedata, urllib.request, urllib.parse
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          key=os.environ.get("SERPAPI_API_KEY","").strip()
+          if not key: sys.exit("Secret unavailable")
+          client=urllib.request.build_opener(NoRedirect)
+          def get(path,params):
+              url="https://serpapi.com/"+path+"?"+urllib.parse.urlencode(dict(params,api_key=key))
+              with client.open(url,timeout=20) as r:
+                  data=json.load(r)
+              if not isinstance(data,dict) or data.get("error"): raise ValueError()
+              return data
+          def quota():
+              a=get("account.json",{})
+              left=a.get("plan_searches_left"); limit=a.get("searches_per_month")
+              if (a.get("plan_id")!="free" or a.get("plan_monthly_price")!=0 or a.get("extra_credits")!=0
+                  or type(left) is not int or type(limit) is not int or not 0<=left<=limit
+                  or a.get("total_searches_left")!=left):
+                  sys.exit("Free-only plan unconfirmed")
+              print(f"Free quota: {left}/{limit}",flush=True)
+              return left
+          def normal(s):
+              s=unicodedata.normalize("NFKD",str(s)).encode("ascii","ignore").decode().lower()
+              return " ".join(re.findall(r"[a-z0-9]+",s))
+          def host(url):
+              return (urllib.parse.urlsplit(str(url)).hostname or "").lower().removeprefix("www.")
+          stage="quota"
+          try:
+              if quota()<2: sys.exit("Insufficient free quota")
+              stage="identity"
+              d=get("search.json",dict(engine="google_maps",type="search",q="Isolation Solution Royal Terrebonne Quebec Canada",hl="fr"))
+              candidates=d.get("local_results",[])
+              if isinstance(d.get("place_results"),dict): candidates=[d["place_results"]]+candidates
+              matches={}
+              for x in candidates:
+                  if not isinstance(x,dict): continue
+                  if "isolation solution royal" not in normal(x.get("title","")): continue
+                  if host(x.get("website","")) not in {"isroyal.ca","isolationsolutionroyal.ca"}: continue
+                  did=x.get("data_id")
+                  if isinstance(did,str) and re.fullmatch(r"0x[0-9a-fA-F]+:0x[0-9a-fA-F]+",did): matches[did]=x
+              if len(matches)!=1: sys.exit("ISR identity not uniquely verified; no reviews requested")
+              print("ISR identity matched to official website",flush=True)
+              if quota()<1: sys.exit("Insufficient free quota")
+              stage="reviews"
+              rr=get("search.json",dict(engine="google_maps_reviews",data_id=next(iter(matches)),hl="fr"))
+              items=rr.get("reviews")
+              if not isinstance(items,list): sys.exit("No review list returned")
+              count=sum(1 for x in items if isinstance(x,dict) and isinstance(x.get("snippet"),str) and x["snippet"].strip())
+              print(f"ISR review availability: records={len(items)}, nonempty_text={count}",flush=True)
+              print("No review text, reviewer identity or review verdict logged",flush=True)
+          except Exception as exc:
+              sys.exit("Stopped "+stage+": "+type(exc).__name__)
+          finally:
+              quota()
+          PY
