@@ -1,0 +1,37 @@
+name: SerpApi free quota check
+on:
+  push:
+    branches: [unpro/serpapi-free-daily]
+    paths: ['.github/workflows/serpapi-account-check.yml']
+permissions: {}
+concurrency: unpro-serpapi
+jobs:
+  account:
+    if: github.repository == 'Ndeavr/sequential-prompt-path' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Verify existing account (no search calls)
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, sys, urllib.request, urllib.parse
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          key=os.environ.get("SERPAPI_API_KEY","").strip()
+          if not key: sys.exit("Secret unavailable")
+          try:
+              req=urllib.request.Request("https://serpapi.com/account.json?"+urllib.parse.urlencode({"api_key":key}))
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=15) as response:
+                  a=json.load(response)
+              left=a.get("plan_searches_left")
+              limit=a.get("searches_per_month")
+              if (a.get("plan_id")!="free" or a.get("plan_monthly_price")!=0 or a.get("extra_credits")!=0
+                  or type(left) is not int or type(limit) is not int or not 0<=left<=limit
+                  or a.get("total_searches_left")!=left):
+                  sys.exit("Free-only status unconfirmed; no search executed")
+              print(f"Confirmed free quota: {left}/{limit}; no search executed")
+          except Exception as exc:
+              sys.exit("Account check failed: "+type(exc).__name__)
+          PY
