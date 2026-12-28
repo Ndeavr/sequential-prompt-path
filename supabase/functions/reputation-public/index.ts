@@ -45,17 +45,36 @@ Deno.serve(async req=>{
   if(!allowedOrigins.has(origin)) return json({error:"origin"},403);
   if(req.method==="OPTIONS") return new Response(null,{headers,status:204});
   if(req.method!=="POST") return json({error:"method"},405);
-  // Explicit release only after provider terms, runtime secret and free quota validation.
-  if(Deno.env.get("REPUTATION_SERPAPI_ENABLED")!=="true"||!key) return json({error:"unavailable"},503);
   try {
     const raw=await req.text();if(raw.length>1200) return json({error:"invalid"},400);
     const body=JSON.parse(raw);
     if(!body||typeof body!=="object"||Array.isArray(body)) return json({error:"invalid"},400);
     const isSearch=body.action==="search";
+    const isCase=body.action==="case";
+    const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
+    // Search preview is public. Detailed reports require a real authenticated
+    // user, validated by Supabase Auth before any provider call.
+    if(!isSearch){
+      const bearer=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+      if(!bearer) return json({error:"login_required"},401);
+      const {data:auth,error:authError}=await db.auth.getUser(bearer);
+      if(authError||!auth.user||auth.user.is_anonymous) return json({error:"login_required"},401);
+    }
+    if(isCase){
+      if(body.slug!=="solution-isolation") return json({error:"invalid"},400);
+      // Independently published documents; no merchant-search tool data or personal details.
+      return json({updated:"2026-12-28",status:"incomplete",sources:[
+        {date:"2025-03-06",url:"https://cdn.opc.gouv.qc.ca/media/documents/a-propos/AccesInformation/2025/344002443_Decision.pdf",identifier:"9403-3453 Québec inc.",fr:"Réponse d’accès au dossier de cette entité distincte.",en:"Access response concerning this distinct entity."},
+        {date:"2025-09-04",url:"https://cdn.opc.gouv.qc.ca/media/documents/a-propos/AccesInformation/2025/344002650_Decision.pdf",identifier:"NEQ 1175426817",fr:"Réponse d’accès concernant cette entité. Les plaintes ne constituent pas des manquements établis.",en:"Access response concerning this entity. Complaints are not established violations."},
+        {date:"2026-05-26",url:"https://www.lemanic.ca/2026/05/26/lentreprise-atmosphair-se-defend-davoir-des-pratiques-trompeuses/",identifier:"Solution Calfeutrage et Isolation inc.",fr:"La presse rapporte une suspension de 42 jours. Décision RBQ originale et dates propres à l’entreprise à confirmer.",en:"Press reports a 42-day suspension. Original RBQ decision and company-specific dates remain unconfirmed."},
+        {date:"2026-10-23",url:"https://www.opc.gouv.qc.ca/actualite/communiques/article/non-renouvellement-solution-calfeutrage-isolation-inc",identifier:"Identité à rapprocher / Identity to reconcile",fr:"Communiqué annonçant un refus de renouvellement du permis de commerçant itinérant; discordance des identifiants à résoudre et suites à vérifier.",en:"Announcement of refusal to renew an itinerant merchant permit; identifier discrepancy and subsequent outcome remain to be checked."}
+      ]});
+    }
+    // Explicit release only after provider terms, runtime secret and free quota validation.
+    if(Deno.env.get("REPUTATION_SERPAPI_ENABLED")!=="true"||!key) return json({error:"unavailable"},503);
     const query=typeof body.query==="string"?body.query.trim():"";
     const id=body.action==="review"?await tokenId(body.token):null;
     if(isSearch?(!/^[\p{L}\p{N} .,'’&()/-]{3,120}$/u.test(query)):!id) return json({error:"invalid"},400);
-    const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
     const ip=(req.headers.get("x-forwarded-for")||"").split(",")[0].trim().slice(0,128);
     if(!ip) return json({error:"unavailable"},503);
     const ipHash=await hmac("reputation-ip:"+ip);
