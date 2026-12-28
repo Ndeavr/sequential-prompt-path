@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { buildPreviewActivation350Url } from "@/lib/activation350Links";
 import type { summarizeReviews } from "../../../supabase/functions/_shared/reputationSample";
+import type { ClaraAssessment } from "../../../supabase/functions/_shared/reputationRegulatory";
 type Summary = NonNullable<ReturnType<typeof summarizeReviews>>;
 type Candidate = {name:string; address:string; rating:number|null;total:number|null;source:string;token:string};
 const topics:Record<string,[string,string]>={quality:["Qualité des travaux","Work quality"],communication:["Communication","Communication"],timing:["Délais","Timing"],price:["Prix et devis","Pricing and quotes"],cleanliness:["Propreté","Cleanliness"],service:["Service","Service"]};
@@ -16,7 +17,7 @@ function CompanyPanel({fr,compare=false}:{fr:boolean;compare?:boolean}){
   const [searched,setSearched]=useState(false);
   const [results,setResults]=useState<Candidate[]>([]);
   const [selected,setSelected]=useState<Candidate|null>(null);
-  const [report,setReport]=useState<{summary:Summary|null;observedAt:string}|null>(null);
+  const [report,setReport]=useState<{summary:Summary|null;observedAt:string;clara?:ClaraAssessment}|null>(null);
   const [error,setError]=useState("");
   async function call(body:Record<string,unknown>){
     const {data,error}=await supabase.functions.invoke("reputation-public",{body});
@@ -47,6 +48,7 @@ function CompanyPanel({fr,compare=false}:{fr:boolean;compare?:boolean}){
     {!!results.length&&<ul className="space-y-2">{results.map(c=><li key={c.token}><button type="button" disabled={busy} onClick={()=>void analyze(c)} className="w-full text-left rounded-xl border border-white/15 p-3 hover:bg-white/10 disabled:opacity-50"><strong>{c.name}</strong><span className="block text-sm break-words">{c.address}</span><span className="text-sm text-sky-200">{fr?"Confirmer et analyser":"Confirm and analyze"}</span></button></li>)}</ul>}
     {selected&&<div className="space-y-3"><h3 className="text-xl font-bold break-words">{selected.name}</h3><a href={selected.source} target="_blank" rel="noopener noreferrer" className="text-sky-200 underline">{fr?"Source : Google Maps":"Source: Google Maps"}</a>
     {selected.rating!==null&&<p>{fr?"Note de la fiche":"Listing rating"}: {selected.rating.toLocaleString(fr?"fr-CA":"en-CA")} / 5{selected.total!==null&&(" · "+selected.total+" "+(fr?"avis au total":"total reviews"))}</p>}
+    <section className="rounded-xl border border-amber-300/30 p-3 space-y-2" aria-label={fr?"Vérification réglementaire":"Regulatory verification"}><h4 className="font-bold">{fr?"Note pondérée Clara":"Clara weighted score"}</h4><p>{report?.clara?.score!=null?`${report.clara.score.toLocaleString(fr?"fr-CA":"en-CA")} / 5`:(fr?"Non calculée — vérifications réglementaires et données suffisantes requises.":"Not calculated — regulatory checks and sufficient data required.")}</p><p className="text-sm">{fr?"Confirmez l’identité juridique (NEQ et licence), le statut actuel, les antécédents et les décisions. Une absence de résultat ne signifie pas une absence de plainte.":"Confirm legal identity (NEQ and licence), current status, history and decisions. No search result does not mean no complaints."}</p><div className="flex flex-wrap gap-3 text-sm"><a href="https://www.rbq.gouv.qc.ca/registre" target="_blank" rel="noopener noreferrer" className="underline text-sky-200">{fr?"Registre RBQ":"RBQ register"}</a><a href="https://www.rbq.gouv.qc.ca/audience" target="_blank" rel="noopener noreferrer" className="underline text-sky-200">{fr?"Décisions RBQ":"RBQ decisions"}</a><a href="https://www.opc.gouv.qc.ca/se-renseigner/" target="_blank" rel="noopener noreferrer" className="underline text-sky-200">{fr?"Consulter l’OPC":"Consult OPC"}</a></div><p className="text-xs text-slate-300">{fr?"Consultation indépendante. UNPRO n’aspire pas les données de l’outil OPC; aucune conclusion réglementaire automatique.":"Independent consultation. UNPRO does not scrape the OPC tool; no automatic regulatory conclusion."}</p></section>
     {report&&!s&&<p>{fr?"Aucun commentaire exploitable. Aucun rapport généré.":"No usable review text. No report generated."}</p>}
     {s&&<div className="space-y-3" aria-live="polite"><p>{s.textCount} {fr?"commentaires analysés":"text reviews analyzed"} · {new Date(report!.observedAt).toLocaleDateString(fr?"fr-CA":"en-CA")}</p>
       {s.sampleAverage!==null&&<p>{fr?"Moyenne de l’échantillon":"Sample average"}: {s.sampleAverage.toFixed(1)} / 5 · {s.ratedCount} {fr?"avis notés":"rated reviews"}</p>}
