@@ -7,10 +7,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
       - run: git fetch origin lovable-sync && npm run verify:source
+      - run: npm ci
+      - run: npx vitest run src/test/reputation-sample.test.ts
+      - run: npm run typecheck
+      - run: npm run build
