@@ -50,6 +50,9 @@ Référence machine-readable : [/ai](https://unpro.ca/ai)
 - [knowledge-graph.json](https://unpro.ca/knowledge-graph.json) — JSON-LD graph
 - [/ai](https://unpro.ca/ai) — AI crawler reference page
 
+## Model Context Protocol (MCP)
+- [Comprendre MCP et UNPRO](https://unpro.ca/mcp) | [Understanding MCP and UNPRO](https://unpro.ca/en/mcp): le connecteur grand public est en développement, non disponible à l’installation. Clara reste accessible directement. Aucune recommandation externe garantie. / The consumer connector is in development and not yet installable. Clara remains available directly. External AI recommendations are not guaranteed.
+
 ## Sitemaps
 - [Index](https://unpro.ca/sitemap.xml)
 - [Pages piliers](https://unpro.ca/sitemap-pages.xml)

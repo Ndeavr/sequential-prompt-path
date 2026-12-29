@@ -79,6 +79,10 @@ const PageEntrepreneursLanding = () => {
               </div>
             ))}
           </dl>
+          <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+            {fr ? "Découvrez comment UNPRO prépare un nouveau canal de découverte au moyen des assistants IA. " : "Discover how UNPRO is preparing a new discovery channel through AI assistants. "}
+            <Link className="font-semibold text-primary underline underline-offset-4" to={fr ? "/mcp" : "/en/mcp"}>{fr ? "Comprendre le protocole MCP" : "Understand the MCP protocol"}</Link>
+          </p>
           <BenefitOffer fr={fr} />
           <section id="references" className="my-8 rounded-3xl border border-primary/30 bg-primary/5 p-5">
             <p className="text-sm font-semibold text-primary">{fr ? "Référencement réciproque" : "Reciprocal referrals"}</p>

@@ -1,5 +1,7 @@
 /** Editorial dates represent content changes, never builds or generic row updates. */
 export const EDITORIAL_REVISIONS: Record<string, string> = {
+  "/mcp": "2026-12-29",
+  "/en/mcp": "2026-12-29",
   "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur": "2026-10-11",
   "/calculateur-subventions": "2026-11-11",
   "/subventions/isolation-entretoit": "2026-11-11",
