@@ -34,6 +34,38 @@ async function readAll<T>(table: string, select: string, truncated: string[]): P
   return out;
 }
 
+const readStripeWebhooks = (truncated: string[]) => readAll<WebhookRow>(
+  "stripe_webhook_events",
+  [
+    "stripe_event_id", "event_type", "livemode", "session_id", "payment_intent_id", "created_at",
+    "payment_status:payload->data->object->>payment_status",
+    "amount_subtotal:payload->data->object->>amount_subtotal",
+    "currency:payload->data->object->>currency",
+    "offer:payload->data->object->metadata->>offer",
+    "test_mode:payload->data->object->metadata->>test_mode",
+    "e2e_test:payload->data->object->metadata->>e2e_test",
+    "obj_payment_intent:payload->data->object->>payment_intent",
+  ].join(","),
+  truncated,
+);
+
+const readActivationLedger = (truncated: string[]) => readAll<LedgerRow>(
+  "contractor_activation_ledger",
+  "contractor_id,action,source,created_at,meta_livemode:metadata->>livemode,meta_event_id:metadata->>stripe_event_id,meta_session_id:metadata->>stripe_session_id",
+  truncated,
+);
+
+/**
+ * Same LIVE-verified payment truth as /admin/kdd, keyed by business, for other
+ * admin-only screens (Suivi commercial). Callers must have confirmed the admin
+ * role; both tables are admin-only under RLS anyway.
+ */
+export async function loadVerifiedEntry350() {
+  const truncated: string[] = [];
+  const [webhooks, ledger] = await Promise.all([readStripeWebhooks(truncated), readActivationLedger(truncated)]);
+  return { byBusiness: computeEntry350(webhooks, ledger).verifiedFirstByBusiness, truncated };
+}
+
 export async function loadKddV1(now = new Date()) {
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth?.user?.id;
@@ -43,25 +75,8 @@ export async function loadKddV1(now = new Date()) {
 
   const truncated: string[] = [];
   const [webhooks, ledger, funnel, flowRaw, noMatchRaw, waitlistRaw] = await Promise.all([
-    readAll<WebhookRow>(
-      "stripe_webhook_events",
-      [
-        "stripe_event_id", "event_type", "livemode", "session_id", "payment_intent_id", "created_at",
-        "payment_status:payload->data->object->>payment_status",
-        "amount_subtotal:payload->data->object->>amount_subtotal",
-        "currency:payload->data->object->>currency",
-        "offer:payload->data->object->metadata->>offer",
-        "test_mode:payload->data->object->metadata->>test_mode",
-        "e2e_test:payload->data->object->metadata->>e2e_test",
-        "obj_payment_intent:payload->data->object->>payment_intent",
-      ].join(","),
-      truncated,
-    ),
-    readAll<LedgerRow>(
-      "contractor_activation_ledger",
-      "contractor_id,action,source,created_at,meta_livemode:metadata->>livemode,meta_event_id:metadata->>stripe_event_id,meta_session_id:metadata->>stripe_session_id",
-      truncated,
-    ),
+    readStripeWebhooks(truncated),
+    readActivationLedger(truncated),
     readAll<FunnelRow>(
       "acquisition_funnel_state",
       "contractor_id,created_at,updated_at,current_stage,contacted_at,delivered_at,opened_at,clicked_at,registered_at,onboarded_at,paid_at,activated_at",
@@ -105,7 +120,7 @@ export async function loadKddV1(now = new Date()) {
   const flowSteps = computeFlowEvents(flow);
   return {
     generatedAt: now.toISOString(),
-    entry: { ...entry, verifiedBusinessIds: undefined }, pace, cohorts, demand, flowSteps, truncated,
+    entry: { ...entry, verifiedBusinessIds: undefined, verifiedFirstByBusiness: undefined }, pace, cohorts, demand, flowSteps, truncated,
     insights: buildInsights({ entry, pace, cohorts, demand, truncated }),
     unreadable: ["pricing_payment_events (RLS service-only)"],
   };

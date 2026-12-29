@@ -311,6 +311,7 @@ const PageAdminNormalization = lazyWithRetry(() => import("@/pages/admin/PageAdm
 const PageAdminOps = lazyWithRetry(() => import("@/pages/admin/PageAdminOps"));
 const PageAdminOperationsHealth = lazyWithRetry(() => import("@/pages/admin/PageAdminOperationsHealth"));
 const PageAdminCRM = lazyWithRetry(() => import("@/pages/admin/PageAdminCRM"));
+const PageAdminSuiviCommercial = lazyWithRetry(() => import("@/pages/admin/PageAdminSuiviCommercial"));
 const PageAdminScout = lazyWithRetry(() => import("@/pages/admin/PageAdminScout"));
 const PageAdminSiteHealth = lazyWithRetry(() => import("@/pages/admin/PageAdminSiteHealth"));
 const AdminLaunchWarRoom = lazyWithRetry(() => import("@/pages/admin/AdminLaunchWarRoom"));
@@ -1882,6 +1883,7 @@ export const AppRouter = () => (
         <Route path="/admin/recovery-sprint" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminRecoverySprint /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/normalization" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminNormalization /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/operations-health" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminOperationsHealth /></Suspense></AdminProtectedRoute>} />
+        <Route path="/admin/suivi-commercial" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminSuiviCommercial /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/crm" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminCRM /></Suspense></AdminProtectedRoute>} />
         <Route path="/admin/scout" element={<AdminProtectedRoute><Suspense fallback={<LazyFallback />}><PageAdminScout /></Suspense></AdminProtectedRoute>} />
 

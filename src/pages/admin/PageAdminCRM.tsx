@@ -46,7 +46,8 @@ export default function PageAdminCRM() {
   const { data: scoreboard } = useRevenueScoreboard(15_000);
   const [stage, setStage] = useState<string>("all");
   const [filter, setFilter] = useState<SmartFilter>("all");
-  const [search, setSearch] = useState("");
+  // ?q= lets the Suivi commercial sheet open the CRM on the same company.
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export default function PageAdminCRM() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl md:text-2xl font-bold">CRM Acquisition</h1>
+            <a className="mr-4 inline-block py-3 text-primary underline" href="/admin/suivi-commercial">Suivi commercial</a>
             <a className="inline-block py-3 text-primary underline" href="/admin/leads-recycles">Garantie UNPRO · Rachat de leads · Contrats et crédits</a>
             <p className="text-xs text-muted-foreground">
               Qui a besoin d'attention, pourquoi, et quoi faire — actualisé aux 10 secondes.

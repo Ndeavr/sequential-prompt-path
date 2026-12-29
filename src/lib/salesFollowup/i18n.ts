@@ -1,0 +1,91 @@
+/** Suivi commercial — FR (default) / EN copy. */
+export type Lang = "fr" | "en";
+
+const fr = {
+  title: "Suivi commercial",
+  subtitle: "Vos prospects réels, depuis le CRM. Aucun envoi à partir de cette page.",
+  refresh: "Actualiser", loading: "Lecture du CRM…", loadedAt: "Lu à",
+  denied: "Accès réservé aux administrateurs.", error: "Lecture du CRM impossible.", retry: "Réessayer",
+  truncated: "Lecture partielle : résultats incomplets pour",
+  tabs: { day: "Ma journée", owners: "Propriétaires", contractors: "Entrepreneurs", conversions: "Conversions", quality: "Qualité des données" },
+  kpi: {
+    overdue: "En retard", today: "Aujourd'hui", unassigned: "Sans responsable", noNext: "Sans prochaine action",
+    contractors: "Entrepreneurs", owners: "Propriétaires", profiles: "Profils créés", appointments: "Rendez-vous confirmés",
+    payments: "Paiements vérifiés", toVerify: "À vérifier", executed: "Contacts effectués", prepared: "Préparés, non exécutés",
+  },
+  filters: {
+    search: "Rechercher un nom, une ville, un téléphone…", city: "Territoire", service: "Service", qualification: "Qualification",
+    status: "Statut", priority: "Priorité", owner: "Responsable", due: "Échéance", all: "Tous", reset: "Réinitialiser",
+    me: "Moi", none: "Sans responsable", mineOnly: "Mes dossiers",
+  },
+  due: { all: "Toutes", overdue: "En retard", today: "Aujourd'hui", week: "7 prochains jours", none: "Sans date", later: "Plus tard" },
+  status: { to_contact: "À contacter", contacted: "Contacté", in_progress: "En cours", converted: "Converti", do_not_contact: "Ne pas contacter", archived: "Archivé" },
+  priority: { HIGH: "Haute", MEDIUM: "Moyenne", LOW: "Basse" } as Record<string, string>,
+  proof: { verified: "Vérifié", to_verify: "À vérifier", none: "Aucune" },
+  conv: { profile: "Profil créé ou actif", appointment: "Rendez-vous exclusif confirmé", payment: "Paiement vérifié" },
+  convHint: "Seules les preuves du serveur comptent : profil lié, rendez-vous confirmé, paiement réel vérifié. Un prospect découvert, un brouillon, un clic ou un début de paiement ne compte pas.",
+  empty: "Aucun dossier pour ces filtres.", emptyDay: "Rien à faire aujourd'hui. Aucune échéance en retard.",
+  more: "Afficher plus", results: "dossiers", duplicates: "doublons regroupés", projects: "autres projets du même propriétaire",
+  nextAction: "Prochaine action", dueDate: "Date", owner: "Responsable", unassigned: "Non assigné", affiliate: "Affilié",
+  actions: { call: "Appeler", email_manual: "Écrire un courriel (manuel)", meeting: "Rencontre", send_documents: "Envoyer la documentation (manuel)", wait_reply: "Attendre une réponse", verify_data: "Vérifier les données", none: "Aucune" } as Record<string, string>,
+  save: "Enregistrer", saved: "Suivi enregistré", saveFailed: "Suivi non enregistré", readOnly: "Source en lecture seule : modification indisponible ici.",
+  notes: "Notes", notePlaceholder: "Ajouter une note interne…", addNote: "Ajouter la note", noteSaved: "Note ajoutée", noteFailed: "Note non enregistrée", noNotes: "Aucune note.",
+  history: "Historique des communications", noHistory: "Aucune communication enregistrée.", historyError: "Historique illisible.",
+  delivery: { executed: "Effectué", prepared: "Préparé, non exécuté", failed: "Échec", to_verify: "À vérifier", log: "Journal" },
+  channel: { email: "Courriel", sms: "SMS", call: "Appel", other: "Autre" },
+  source: "Source", sourceRecords: "Fiches d'origine", openCrm: "Ouvrir dans le CRM", lastContact: "Dernier contact", created: "Créé le",
+  noSend: "Cette fiche ne déclenche aucun courriel, SMS, appel, réservation ni paiement.",
+  quality: {
+    intro: "Ces enregistrements restent dans le CRM. Ils sont retirés des listes et de tous les indicateurs.",
+    raw: "Lignes brutes lues", excluded: "Exclus (tests et internes)", duplicates: "Doublons regroupés", groups: "Groupes de doublons",
+    archived: "Archivés conservés pour les conversions", shared: "Coordonnées partagées par plusieurs entreprises, ignorées pour regrouper", missingContact: "Sans courriel ni téléphone", missingCity: "Sans territoire",
+    missingService: "Sans service", toVerify: "Preuves à vérifier", work: "Dossiers de travail",
+    reasons: { internal_actor: "Coordonnées internes ou du fondateur", test_flag: "Marqué test, synthétique ou démo", qa_account: "Compte d'essai", placeholder: "Fiche fictive archivée", internal_account: "Compte administrateur" } as Record<string, string>,
+  },
+};
+
+const en: typeof fr = {
+  title: "Sales follow-up",
+  subtitle: "Your real prospects, straight from the CRM. Nothing is sent from this page.",
+  refresh: "Refresh", loading: "Reading the CRM…", loadedAt: "Read at",
+  denied: "Administrators only.", error: "Could not read the CRM.", retry: "Try again",
+  truncated: "Partial read: incomplete results for",
+  tabs: { day: "My day", owners: "Homeowners", contractors: "Contractors", conversions: "Conversions", quality: "Data quality" },
+  kpi: {
+    overdue: "Overdue", today: "Today", unassigned: "No owner", noNext: "No next action",
+    contractors: "Contractors", owners: "Homeowners", profiles: "Profiles created", appointments: "Confirmed appointments",
+    payments: "Verified payments", toVerify: "To verify", executed: "Contacts made", prepared: "Prepared, not sent",
+  },
+  filters: {
+    search: "Search a name, city or phone…", city: "Territory", service: "Service", qualification: "Qualification",
+    status: "Status", priority: "Priority", owner: "Owner", due: "Due", all: "All", reset: "Reset",
+    me: "Me", none: "No owner", mineOnly: "My records",
+  },
+  due: { all: "All", overdue: "Overdue", today: "Today", week: "Next 7 days", none: "No date", later: "Later" },
+  status: { to_contact: "To contact", contacted: "Contacted", in_progress: "In progress", converted: "Converted", do_not_contact: "Do not contact", archived: "Archived" },
+  priority: { HIGH: "High", MEDIUM: "Medium", LOW: "Low" },
+  proof: { verified: "Verified", to_verify: "To verify", none: "None" },
+  conv: { profile: "Profile created or active", appointment: "Exclusive appointment confirmed", payment: "Verified payment" },
+  convHint: "Only server evidence counts: a linked profile, a confirmed appointment, a verified real payment. A discovered prospect, a draft, a click or a started checkout does not count.",
+  empty: "No record matches these filters.", emptyDay: "Nothing due today. Nothing overdue.",
+  more: "Show more", results: "records", duplicates: "duplicates grouped", projects: "other projects from the same homeowner",
+  nextAction: "Next action", dueDate: "Date", owner: "Owner", unassigned: "Unassigned", affiliate: "Affiliate",
+  actions: { call: "Call", email_manual: "Write an email (manual)", meeting: "Meeting", send_documents: "Send documents (manual)", wait_reply: "Wait for a reply", verify_data: "Check the data", none: "None" },
+  save: "Save", saved: "Follow-up saved", saveFailed: "Follow-up not saved", readOnly: "Read-only source: editing is not available here.",
+  notes: "Notes", notePlaceholder: "Add an internal note…", addNote: "Add note", noteSaved: "Note added", noteFailed: "Note not saved", noNotes: "No notes.",
+  history: "Communication history", noHistory: "No communication on record.", historyError: "History could not be read.",
+  delivery: { executed: "Done", prepared: "Prepared, not sent", failed: "Failed", to_verify: "To verify", log: "Log" },
+  channel: { email: "Email", sms: "SMS", call: "Call", other: "Other" },
+  source: "Source", sourceRecords: "Source records", openCrm: "Open in the CRM", lastContact: "Last contact", created: "Created",
+  noSend: "This record triggers no email, text, call, booking or payment.",
+  quality: {
+    intro: "These rows stay in the CRM. They are removed from the lists and from every metric.",
+    raw: "Raw rows read", excluded: "Excluded (tests and internal)", duplicates: "Duplicates grouped", groups: "Duplicate groups",
+    archived: "Archived, kept for conversions", shared: "Contact details shared by several companies, ignored for grouping", missingContact: "No email or phone", missingCity: "No territory",
+    missingService: "No service", toVerify: "Evidence to verify", work: "Working records",
+    reasons: { internal_actor: "Internal or founder contact details", test_flag: "Flagged test, synthetic or demo", qa_account: "Test account", placeholder: "Archived placeholder record", internal_account: "Administrator account" },
+  },
+};
+
+export const salesCopy: Record<Lang, typeof fr> = { fr, en };
+export type SalesCopy = typeof fr;

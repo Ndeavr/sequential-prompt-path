@@ -90,6 +90,8 @@ export interface Entry350Result {
   verifiedPretaxCents: number;
   verifiedDates: string[]; // Toronto date of first verified payment per business
   verifiedBusinessIds: string[];
+  /** contractor_id → first verified LIVE payment (admin-only consumers). */
+  verifiedFirstByBusiness: Record<string, { date: string; cents: number }>;
   duplicateEvents: number;
   duplicatePaidSessionsSameBusiness: number;
   sessionsSharedAcrossBusinesses: number;
@@ -221,6 +223,7 @@ export function computeEntry350(webhooks: WebhookRow[], ledger: LedgerRow[]): En
     verifiedPretaxCents: firsts.reduce((s, f) => s + f.cents, 0),
     verifiedDates: firsts.map((f) => f.date).sort(),
     verifiedBusinessIds: [...firstByBusiness.keys()],
+    verifiedFirstByBusiness: Object.fromEntries([...firstByBusiness].map(([id, f]) => [id, { date: f.date, cents: f.cents }])),
     duplicateEvents,
     duplicatePaidSessionsSameBusiness,
     sessionsSharedAcrossBusinesses,

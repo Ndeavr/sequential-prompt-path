@@ -78,10 +78,11 @@ export const adminSections: AdminSection[] = [
       "/admin/import-contractors", "/admin/outbound", "/admin/sniper",
       "/admin/recruitment", "/admin/scout", "/admin/prospects", "/admin/prospection",
       "/admin/affiliates", "/admin/partenaires", "/admin/partner-applications",
-      "/admin/founder-pipeline",
+      "/admin/founder-pipeline", "/admin/suivi-commercial",
     ],
     tabs: [
       { to: "/admin/acquisition", label: "Vue d'ensemble", icon: TrendingUp },
+      { to: "/admin/suivi-commercial", label: "Suivi commercial", icon: PhoneCall },
       { to: "/admin/launch-control", label: "Launch Control", icon: Rocket },
       { to: "/admin/launch-war-room", label: "War Room", icon: Siren },
       { to: "/admin/first-dollar", label: "First Dollar", icon: HandCoins },
