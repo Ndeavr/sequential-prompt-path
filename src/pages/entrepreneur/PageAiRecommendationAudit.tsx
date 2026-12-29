@@ -44,6 +44,7 @@ import { AuditPersonalizedOfferCard } from "@/components/entrepreneur/AuditPerso
 import { ProfileRevealCampaign } from "@/components/audit-ia/ProfileRevealCampaign";
 import { PROFILE_REVEAL_PATH, EMPTY_SCOPE, type RevealScope } from "@/components/audit-ia/profileRevealCampaignModel";
 import ClaraFormAssistant from "@/components/clara/ClaraFormAssistant";
+import ClaraAvailabilityCampaign, { AVAILABILITY_CAMPAIGN } from "@/components/audit-ia/ClaraAvailabilityCampaign";
 
 
 const FALLBACK_AUDIT_DISMISSED_KEY = "unpro_audit_fallback_350_dismissed";
@@ -559,6 +560,9 @@ export default function PageAiRecommendationAudit() {
             </p>
 
 
+            {sp.get("utm_campaign") === AVAILABILITY_CAMPAIGN && (
+              <div className="mt-6"><ClaraAvailabilityCampaign onContinue={() => { setQuery(getClaraQualification().business_name || query); scrollToAudit(); }} /></div>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
