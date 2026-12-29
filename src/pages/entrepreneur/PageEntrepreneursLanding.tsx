@@ -62,6 +62,13 @@ const PageEntrepreneursLanding = () => {
             <span aria-hidden="true" className="text-primary transition-transform group-hover:translate-x-1">→</span>
           </Link>
         </div>
+        <div className="mx-auto max-w-4xl px-5 pb-12">
+          <Link to={campaignLink(fr ? "/entrepreneurs/pourquoi-un-profil" : "/en/contractors/why-a-profile", search)}
+            className="group flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] px-5 py-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span>{fr ? "À quoi sert mon profil UNPRO? Découvrir le SEO, l’AEO et le GEO" : "What does my UNPRO profile do? Explore SEO, AEO and GEO"}</span>
+            <span aria-hidden="true" className="text-primary transition-transform group-hover:translate-x-1">→</span>
+          </Link>
+        </div>
         <StickyMobileCTAV2 onTrackCta={trackCta} />
       </div>
     </>
