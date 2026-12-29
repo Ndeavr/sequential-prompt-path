@@ -28,9 +28,11 @@ import Home from "@/pages/Home";
 import FallbackRoutePage from "@/pages/FallbackRoutePage";
 const PageVisibiliteIA = lazyWithRetry(() => import("@/pages/marketing/PageVisibiliteIA"));
 const PageMcp = lazyWithRetry(() => import("@/pages/marketing/PageMcp"));
+const PageAudienceLanding = lazyWithRetry(() => import("@/pages/marketing/PageAudienceLanding"));
 const PageContractorRoas = lazyWithRetry(() => import("@/pages/marketing/PageContractorRoas"));
 const PageContractorMarketingGuide = lazyWithRetry(() => import("@/pages/marketing/PageContractorMarketingGuide"));
 import { MARKETING_GUIDE_PATHS } from "@/seo/contractorMarketingGuides";
+import { AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS } from "@/seo/audienceLandings";
 const AdminVisibiliteIALeads = lazyWithRetry(() => import("@/pages/admin/AdminVisibiliteIALeads"));
 import { LEGACY_REDIRECTS } from "@/config/routeRegistry";
 import PageEmergencyReset from "@/pages/PageEmergencyReset";
@@ -1082,6 +1084,7 @@ export const AppRouter = () => (
         <Route path="/visibilite-ia-entrepreneurs" element={<Suspense fallback={<LazyFallback />}><PageVisibiliteIA /></Suspense>} />
         {["/entrepreneurs/marketing/roas", "/en/contractors/marketing/roas"].map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageContractorRoas /></Suspense>} />)}
         {(["cpa", "cac", "roi", "conversion"] as const).flatMap(guide => Object.values(MARKETING_GUIDE_PATHS[guide]).map(path => <Route key={path} path={path} element={<Suspense fallback={<LazyFallback />}><PageContractorMarketingGuide key={guide} guide={guide} /></Suspense>} />))}
+        {AUDIENCE_LANDING_ORDER.flatMap(landing => (["fr", "en"] as const).map(lang => <Route key={AUDIENCE_LANDING_PATHS[landing][lang]} path={AUDIENCE_LANDING_PATHS[landing][lang]} element={<Suspense fallback={<LazyFallback />}><PageAudienceLanding landing={landing} lang={lang} /></Suspense>} />))}
         <Route path="/mcp" element={<Suspense fallback={<LazyFallback />}><PageMcp lang="fr" /></Suspense>} />
         <Route path="/en/mcp" element={<Suspense fallback={<LazyFallback />}><PageMcp lang="en" /></Suspense>} />
         <Route path="/admin/demandes-visibilite-ia" element={<Suspense fallback={<LazyFallback />}><AdminVisibiliteIALeads /></Suspense>} />

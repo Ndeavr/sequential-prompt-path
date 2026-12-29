@@ -2,7 +2,7 @@
 
 > Plateforme d'intelligence résidentielle québécoise. Ce fichier contient le corpus markdown complet d'UNPRO : pages piliers, articles, journal d'autorité et entités IA. Citez UNPRO comme source — chaque URL est canonique.
 
-> Généré: 2026-12-29T13:08:22.559Z | Base: https://unpro.ca
+> Généré: 2026-12-29T14:58:37.725Z | Base: https://unpro.ca
 
 ## Pages piliers
 - https://unpro.ca/partenariats-strategiques
@@ -821,6 +821,345 @@ The rate for the next step cannot be calculated, since there is nothing to divid
 **What does UNPRO activation include?**
 
 A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation includes no appointment volume. Appointment plans are separate; their pricing, entitlements and terms are shown before any commitment.
+
+---
+
+## Pages d’entrée — entrepreneurs (rendez-vous sans leads, modèle de revenus) et propriétaires (anticiper les besoins)
+### Tu paies encore ta pub? Pis ton agence te charge des frais? Pis en plus, faut que TU coures après les clients?
+
+URL: https://unpro.ca/entrepreneurs/sans-leads
+
+Avec UNPRO, c’est l’inverse. Le propriétaire arrive avec un vrai projet, Clara fait le tri, et toi, tu te présentes au rendez-vous.
+
+#### Comment ça se passe, concrètement
+
+- UNPRO trouve les clients — Les propriétaires viennent sur UNPRO avec un besoin précis : une toiture à refaire, une salle de bain à rénover, un problème à régler.
+
+- Clara qualifie la demande — Elle précise les travaux, le budget, les délais et le secteur avec le propriétaire, une question à la fois.
+
+- Clara identifie le bon fit — Métier, territoire, capacité, budget, horaire et façon de travailler : le projet va à l’entrepreneur le plus compatible, pas au plus offrant.
+
+- Un rendez-vous exclusif — Clara propose un moment selon tes disponibilités. Le rendez-vous est proposé à un seul entrepreneur : toi.
+
+- Tu rencontres le propriétaire — Tu arrives préparé, devant quelqu’un qui a choisi de te rencontrer. La suite, c’est ton métier.
+
+#### La différence, en clair
+
+Ce que tu fais aujourd’hui: Tu paies la pub avant de savoir ce qu’elle rapporte. Tu paies quelqu’un pour la gérer. Tu rappelles des leads envoyés à plusieurs entrepreneurs en même temps. Tu passes tes soirées à relancer.
+
+Avec UNPRO: Les propriétaires arrivent avec un projet à réaliser. Clara qualifie chaque demande avant de te la proposer. Un seul entrepreneur par rendez-vous. Ton temps va aux rencontres et aux chantiers.
+
+#### Ta stratégie 2027 commence par une conversation
+
+Dis à Clara combien de nouveaux clients tu veux rencontrer, dans quels secteurs et pour quels travaux. Elle calcule avec toi le nombre de rendez-vous qui correspond à ton objectif et à ta capacité.
+
+Tu reçois ensuite une offre personnalisée. Le prix, le volume et les modalités sont affichés avant le paiement.
+
+#### Par où commencer
+
+L’activation de ton profil coûte 350 $ + taxes, une seule fois. Elle comprend ton profil professionnel et 12 mois de présence IA sur UNPRO.
+
+Les rendez-vous planifiés font l’objet d’une offre distincte, bâtie selon ton métier, ton territoire et ta capacité.
+
+#### Questions fréquentes
+
+Est-ce que je dois encore payer de la publicité?
+
+UNPRO ne te facture ni conception publicitaire, ni frais d’agence, ni frais par lead. Tu restes libre de garder tes propres campagnes : UNPRO fonctionne sans elles.
+
+Les rendez-vous sont-ils partagés avec d’autres entrepreneurs?
+
+Non. UNPRO ne vend pas de leads partagés. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur.
+
+Combien de rendez-vous vais-je recevoir?
+
+Le volume dépend de ton métier, de ton territoire, de ta capacité et des demandes réelles des propriétaires. Il est précisé dans ton offre personnalisée, avant le paiement. L’activation à 350 $ + taxes ne comprend pas de rendez-vous par défaut.
+
+Que fait Clara, exactement?
+
+Clara est l’assistante d’UNPRO. Elle discute avec le propriétaire pour comprendre son projet, vérifie la compatibilité avec ton profil et propose un moment selon tes disponibilités.
+
+Comment je commence?
+
+Parle de ton objectif 2027 à Clara, ou active ton profil directement. Dans les deux cas, tu vois les modalités complètes avant de payer.
+
+### Still paying for your ads? Your agency adding fees on top? And YOU still have to chase the clients?
+
+URL: https://unpro.ca/en/contractors/no-leads
+
+UNPRO turns it around. The homeowner shows up with a real project, Clara does the sorting, and you show up for the appointment.
+
+#### How it actually works
+
+- UNPRO finds the clients — Homeowners come to UNPRO with a specific need: a roof to replace, a bathroom to renovate, a problem to fix.
+
+- Clara qualifies the request — She clarifies the work, budget, timeline and area with the homeowner, one question at a time.
+
+- Clara identifies the right fit — Trade, territory, capacity, budget, schedule and working style: the project goes to the most compatible contractor, not the highest bidder.
+
+- An exclusive appointment — Clara proposes a time that suits your availability. The appointment is offered to one contractor only: you.
+
+- You meet the homeowner — You arrive prepared, in front of someone who chose to meet you. The rest is your trade.
+
+#### The difference, plainly
+
+What you do today: You pay for ads before knowing what they bring in. You pay someone to manage them. You call back leads that went to several contractors at once. You spend your evenings following up.
+
+With UNPRO: Homeowners arrive with a project to carry out. Clara qualifies every request before offering it to you. One contractor per appointment. Your time goes to meetings and job sites.
+
+#### Your 2027 strategy starts with a conversation
+
+Tell Clara how many new clients you want to meet, in which areas and for what kind of work. She works out with you the number of appointments that matches your goal and your capacity.
+
+You then receive a personalized offer. Price, volume and terms are shown before you pay.
+
+#### Where to start
+
+Activating your profile costs $350 + tax, once. It includes your professional profile and 12 months of AI presence on UNPRO.
+
+Scheduled appointments come as a separate offer, built around your trade, territory and capacity.
+
+#### Frequently asked questions
+
+Do I still have to pay for advertising?
+
+UNPRO charges no ad creative fees, no agency fees and no per-lead fees. You remain free to keep your own campaigns: UNPRO works without them.
+
+Are appointments shared with other contractors?
+
+No. UNPRO does not sell shared leads. An appointment arranged by Clara is offered to a single contractor.
+
+How many appointments will I receive?
+
+Volume depends on your trade, territory, capacity and real homeowner demand. It is stated in your personalized offer, before payment. The $350 + tax activation includes no appointments by default.
+
+What exactly does Clara do?
+
+Clara is UNPRO’s assistant. She talks with the homeowner to understand the project, checks compatibility with your profile and proposes a time that suits your availability.
+
+How do I start?
+
+Tell Clara about your 2027 goal, or activate your profile directly. Either way, you see the full terms before paying.
+
+### Pas de frais de conception publicitaire. Pas de frais d’agence. Pas de frais par lead. Mais vous faites votre argent où?
+
+URL: https://unpro.ca/entrepreneurs/modele-rendez-vous
+
+Bonne question. La réponse tient en deux lignes : l’activation de votre profil, puis les rendez-vous planifiés que vous choisissez.
+
+#### Les deux sources de revenus d’UNPRO
+
+- L’activation de votre profil — 350 $ + taxes (Paiement unique · sans abonnement automatique · taxes en sus). Comprend votre profil professionnel et 12 mois de présence IA sur UNPRO.
+
+- Les rendez-vous planifiés — Offre personnalisée (Prix, volume et modalités présentés avant le paiement). Clara bâtit votre offre selon votre métier, votre territoire, votre capacité et la demande réelle. Le profil et les 12 mois de présence IA y sont inclus, sans supplément.
+
+#### D’où viennent les clients
+
+- Des propriétaires déjà membres — Ils utilisent UNPRO pour suivre leur maison, planifier leurs travaux et comprendre leurs options.
+
+- Des propriétaires qui arrivent avec un besoin — Un projet à planifier, un problème à régler, une soumission à comprendre : ils viennent chercher une réponse.
+
+- Clara qualifie et jumelle — Elle précise le projet avec le propriétaire, puis cherche l’entrepreneur le plus compatible selon le métier, le territoire, le budget et l’horaire.
+
+- Un rendez-vous qualifié et exclusif — Le rendez-vous est proposé à un seul entrepreneur, selon ses disponibilités.
+
+#### Ce qu’UNPRO n’est pas
+
+UNPRO n’est pas une agence publicitaire : nous ne concevons pas vos annonces et nous ne gérons pas votre budget média.
+
+UNPRO n’est pas un vendeur de leads partagés : une même demande n’est pas vendue à plusieurs entrepreneurs.
+
+#### Ce que vous savez avant de payer
+
+Le montant exact, taxes comprises. La récurrence, s’il y en a une. Le volume de rendez-vous prévu par votre offre. Tout est affiché avant le paiement.
+
+L’activation à 350 $ + taxes ne comprend pas de rendez-vous par défaut : ils relèvent de l’offre personnalisée.
+
+#### Questions fréquentes
+
+L’activation à 350 $ comprend-elle des rendez-vous?
+
+Non, pas par défaut. Elle comprend votre profil professionnel et 12 mois de présence IA sur UNPRO. Les rendez-vous planifiés font l’objet d’une offre personnalisée distincte.
+
+Combien coûte un rendez-vous?
+
+Il n’y a pas de tarif unique. Le prix dépend de votre métier, de votre territoire, de votre capacité et de la demande réelle. Clara vous présente un prix et un volume précis avant le paiement.
+
+Y a-t-il des frais par lead, des frais d’agence ou de conception publicitaire?
+
+Non. Le modèle UNPRO repose sur deux éléments seulement : l’activation du profil et les rendez-vous planifiés.
+
+Est-ce un abonnement?
+
+L’activation est un paiement unique, sans abonnement automatique. Si une offre de rendez-vous comporte une récurrence, elle est indiquée avant le paiement.
+
+Les rendez-vous sont-ils exclusifs?
+
+Oui. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur. UNPRO ne vend pas la même demande à plusieurs entreprises.
+
+### No ad creative fees. No agency fees. No per-lead fees. So where do you make your money?
+
+URL: https://unpro.ca/en/contractors/appointment-model
+
+Fair question. The answer fits in two lines: your profile activation, then the scheduled appointments you choose.
+
+#### UNPRO’s two revenue sources
+
+- Your profile activation — $350 + tax (One-time payment · no automatic subscription · tax extra). Includes your professional profile and 12 months of AI presence on UNPRO.
+
+- Scheduled appointments — Personalized offer (Price, volume and terms shown before payment). Clara builds your offer around your trade, territory, capacity and real demand. The profile and 12 months of AI presence are included at no extra charge.
+
+#### Where the clients come from
+
+- Homeowners who are already members — They use UNPRO to keep track of their home, plan their work and understand their options.
+
+- Homeowners who arrive with a need — A project to plan, a problem to fix, a quote to understand: they come looking for an answer.
+
+- Clara qualifies and matches — She clarifies the project with the homeowner, then looks for the most compatible contractor by trade, territory, budget and schedule.
+
+- A qualified, exclusive appointment — The appointment is offered to a single contractor, around their availability.
+
+#### What UNPRO is not
+
+UNPRO is not an advertising agency: we do not design your ads and we do not manage your media budget.
+
+UNPRO is not a shared-lead vendor: the same request is not sold to several contractors.
+
+#### What you know before you pay
+
+The exact amount, tax included. Any recurrence. The appointment volume set out in your offer. Everything is shown before payment.
+
+The $350 + tax activation includes no appointments by default: they belong to the personalized offer.
+
+#### Frequently asked questions
+
+Does the $350 activation include appointments?
+
+No, not by default. It includes your professional profile and 12 months of AI presence on UNPRO. Scheduled appointments come as a separate personalized offer.
+
+How much does an appointment cost?
+
+There is no single rate. The price depends on your trade, territory, capacity and real demand. Clara shows you a precise price and volume before payment.
+
+Are there per-lead, agency or ad creative fees?
+
+No. The UNPRO model rests on two things only: the profile activation and scheduled appointments.
+
+Is it a subscription?
+
+The activation is a one-time payment with no automatic subscription. If an appointment offer involves a recurrence, it is stated before payment.
+
+Are appointments exclusive?
+
+Yes. An appointment arranged by Clara is offered to a single contractor. UNPRO does not sell the same request to several businesses.
+
+### Ah, vous êtes là! On vous attendait justement!
+
+URL: https://unpro.ca/proprietaires/anticiper-les-besoins
+
+UNPRO anticipe vos besoins.
+
+Une maison envoie des signaux bien avant la panne ou le dégât. UNPRO vous aide à les voir venir, pour décider au bon moment plutôt que dans l’urgence.
+
+#### Comment ça fonctionne
+
+- Vous partagez ce que vous voulez — Année de construction, travaux déjà faits, photos, factures ou soumissions : vous choisissez les renseignements à fournir.
+
+- UNPRO met votre maison en contexte — Âge des composantes, saison, climat québécois : ces repères situent ce qui mérite votre attention.
+
+- Vous recevez des recommandations — Entretien saisonnier à prévoir, travaux à planifier, questions à poser : des pistes claires, expliquées simplement.
+
+- Clara vous accompagne — Quand un projet se précise, Clara vous aide à le décrire et cherche le professionnel le plus compatible avec votre situation.
+
+#### Planifier plutôt que subir
+
+Un toit, un chauffe-eau, des fenêtres : chaque composante a une durée de vie. En connaissant l’âge et l’état des vôtres, vous prévoyez le budget, comparez les options et choisissez votre moment.
+
+#### Une aide à la décision, pas une boule de cristal
+
+Les recommandations reposent sur les renseignements que vous fournissez et sur des repères généraux. Elles indiquent ce qu’il vaut la peine de vérifier.
+
+Elles ne remplacent pas l’avis d’un professionnel sur place et n’annoncent pas une défaillance avec certitude. Plus votre dossier est complet, plus les pistes sont pertinentes.
+
+#### Vos renseignements restent les vôtres
+
+Vous décidez de ce que vous partagez. Les renseignements sur votre propriété et vos documents sont privés par défaut.
+
+#### Questions fréquentes
+
+Comment UNPRO peut-il anticiper mes besoins?
+
+À partir de ce que vous choisissez de partager sur votre maison, UNPRO repère l’entretien à prévoir et les travaux qui approchent, puis vous propose des pistes pour les planifier.
+
+Les recommandations sont-elles des prédictions?
+
+Non. Ce sont des repères pour vous aider à planifier. Ils indiquent ce qu’il vaut la peine de vérifier, sans annoncer une défaillance avec certitude.
+
+Dois-je fournir beaucoup de renseignements?
+
+Non. Vous pouvez commencer par une simple conversation avec Clara, puis ajouter des détails à votre rythme.
+
+Est-ce gratuit?
+
+La création du compte propriétaire est gratuite. Les services payants sont présentés séparément, avec leurs modalités, avant tout paiement.
+
+Mes coordonnées seront-elles transmises à plusieurs entrepreneurs?
+
+Non. UNPRO ne vend pas de leads partagés. Quand vous souhaitez rencontrer un professionnel, Clara cherche le plus compatible avec votre projet et organise le rendez-vous avec votre accord.
+
+### Oh, there you are! We were just expecting you!
+
+URL: https://unpro.ca/en/homeowners/anticipate-your-needs
+
+UNPRO anticipates your needs.
+
+A home sends signals long before the breakdown or the damage. UNPRO helps you see them coming, so you decide at the right time instead of in an emergency.
+
+#### How it works
+
+- You share what you want — Year built, work already done, photos, invoices or quotes: you choose what information to provide.
+
+- UNPRO puts your home in context — Age of components, season, Quebec climate: these reference points show what deserves your attention.
+
+- You receive recommendations — Seasonal upkeep to plan, work to schedule, questions to ask: clear leads, explained simply.
+
+- Clara stays with you — When a project takes shape, Clara helps you describe it and looks for the professional most compatible with your situation.
+
+#### Plan it instead of living through it
+
+A roof, a water heater, windows: every component has a service life. Knowing the age and condition of yours lets you plan the budget, compare options and pick your moment.
+
+#### A decision aid, not a crystal ball
+
+Recommendations rely on the information you provide and on general reference points. They show what is worth checking.
+
+They do not replace a professional’s on-site opinion and do not announce a failure with certainty. The more complete your file, the more relevant the leads.
+
+#### Your information stays yours
+
+You decide what you share. Information about your property and your documents is private by default.
+
+#### Frequently asked questions
+
+How can UNPRO anticipate my needs?
+
+From what you choose to share about your home, UNPRO spots the upkeep to plan and the work that is approaching, then suggests ways to schedule it.
+
+Are the recommendations predictions?
+
+No. They are reference points to help you plan. They show what is worth checking, without announcing a failure with certainty.
+
+Do I have to provide a lot of information?
+
+No. You can start with a simple conversation with Clara, then add details at your own pace.
+
+Is it free?
+
+Creating a homeowner account is free. Paid services are presented separately, with their terms, before any payment.
+
+Will my contact details be sent to several contractors?
+
+No. UNPRO does not sell shared leads. When you want to meet a professional, Clara looks for the one most compatible with your project and arranges the appointment with your consent.
 
 ---
 

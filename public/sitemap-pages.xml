@@ -529,6 +529,36 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://unpro.ca/entrepreneurs/sans-leads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/contractors/no-leads</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/entrepreneurs/modele-rendez-vous</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/contractors/appointment-model</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/proprietaires/anticiper-les-besoins</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://unpro.ca/en/homeowners/anticipate-your-needs</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://unpro.ca/alternatives/google-ads</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

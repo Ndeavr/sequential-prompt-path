@@ -50,6 +50,11 @@ Référence machine-readable : [/ai](https://unpro.ca/ai)
 - [knowledge-graph.json](https://unpro.ca/knowledge-graph.json) — JSON-LD graph
 - [/ai](https://unpro.ca/ai) — AI crawler reference page
 
+## Comment fonctionne UNPRO / How UNPRO works
+- [Des rendez-vous sans courir après les leads](https://unpro.ca/entrepreneurs/sans-leads) | [Appointments without chasing leads](https://unpro.ca/en/contractors/no-leads): Clara qualifie la demande du propriétaire et organise un rendez-vous exclusif selon les disponibilités de l’entrepreneur. / Clara qualifies the homeowner’s request and arranges an exclusive appointment around the contractor’s availability.
+- [Comment UNPRO se rémunère](https://unpro.ca/entrepreneurs/modele-rendez-vous) | [How UNPRO makes its money](https://unpro.ca/en/contractors/appointment-model): activation du profil à 350 $ + taxes (profil et 12 mois de présence IA sur UNPRO), puis rendez-vous planifiés selon une offre personnalisée présentée avant le paiement; aucuns frais de conception publicitaire, d’agence ou par lead. / $350 + tax profile activation, then scheduled appointments under a personalized offer shown before payment; no ad creative, agency or per-lead fees.
+- [UNPRO anticipe vos besoins](https://unpro.ca/proprietaires/anticiper-les-besoins) | [UNPRO anticipates your needs](https://unpro.ca/en/homeowners/anticipate-your-needs): aide à la planification de l’entretien et des travaux à partir des renseignements fournis volontairement; ce ne sont pas des prédictions certaines. / Planning aid for upkeep and projects from voluntarily shared information; not certain predictions.
+
 ## Model Context Protocol (MCP)
 - [Comprendre MCP et UNPRO](https://unpro.ca/mcp) | [Understanding MCP and UNPRO](https://unpro.ca/en/mcp): le connecteur grand public est en développement, non disponible à l’installation. Clara reste accessible directement. Aucune recommandation externe garantie. / The consumer connector is in development and not yet installable. Clara remains available directly. External AI recommendations are not guaranteed.
 

@@ -25,6 +25,7 @@ import { EDITORIAL_REVISIONS, editorialModifiedDate } from "../src/seo/editorial
 import { MCP_ROUTES } from "../src/seo/mcpContent";
 import { mcpMarkdown } from "../src/seo/mcpSeo";
 import { marketingGuideMarkdown, marketingGuideRoutes } from "../src/seo/contractorMarketingSeo";
+import { audienceLandingMarkdown, audienceLandingRoutes } from "../src/seo/audienceLandingsSeo";
 import { ATTIC_ROUTES } from "../src/data/atticGuides";
 import { CLIMATE_CITIES } from "../src/features/previsions/data/cities";
 import {
@@ -117,6 +118,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/croissance", changefreq: "monthly", priority: "0.7" },
   { path: "/en/croissance", changefreq: "monthly", priority: "0.7" },
   ...marketingGuideRoutes().map(({ path }) => ({ path, changefreq: "monthly", priority: "0.8" })),
+  ...audienceLandingRoutes().map(({ path }) => ({ path, changefreq: "monthly", priority: "0.8" })),
   { path: "/alternatives/google-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/alternatives/meta-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/en/alternatives/google-ads", changefreq: "monthly", priority: "0.6" },
@@ -423,6 +425,8 @@ async function buildLlmsFull() {
   out.push(mcpMarkdown("fr"), "", mcpMarkdown("en"), "", "---", "");
   out.push("## Guides marketing pour entrepreneurs — ROAS, CPA, CAC, ROI, taux de conversion");
   out.push(...marketingGuideRoutes().flatMap(({ id, lang }) => [marketingGuideMarkdown(id, lang), ""]), "---", "");
+  out.push("## Pages d’entrée — entrepreneurs (rendez-vous sans leads, modèle de revenus) et propriétaires (anticiper les besoins)");
+  out.push(...audienceLandingRoutes().flatMap(({ id, lang }) => [audienceLandingMarkdown(id, lang), ""]), "---", "");
   out.push(`## Articles blog (${blog.length})`);
   out.push("");
   for (const a of blog) {

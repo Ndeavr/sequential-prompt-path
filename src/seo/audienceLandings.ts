@@ -1,0 +1,340 @@
+/** Bilingual copy for three audience landing pages. One source for React, crawlable snapshots, schema and AI corpus. */
+export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate"] as const;
+export type AudienceLandingId = typeof AUDIENCE_LANDING_ORDER[number];
+export type AudienceLang = "fr" | "en";
+export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLang, string>> = {
+  noLeads: { fr: "/entrepreneurs/sans-leads", en: "/en/contractors/no-leads" },
+  appointmentModel: { fr: "/entrepreneurs/modele-rendez-vous", en: "/en/contractors/appointment-model" },
+  anticipate: { fr: "/proprietaires/anticiper-les-besoins", en: "/en/homeowners/anticipate-your-needs" },
+};
+export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner" };
+export const AUDIENCE_LANDINGS_PUBLISHED = "2026-12-29";
+
+type Cta = { label: string; to: "growth" | "activation" | "clara" | "signup" };
+type Block = { title: string; paragraphs: string[] };
+export type AudienceLandingCopy = {
+  title: string; description: string; crumb: string; crumbPath: string; navLabel: string; alternate: string;
+  eyebrow: string; h1: string[]; tagline?: string; lead: string; primary: Cta; secondary: Cta;
+  stepsTitle: string; steps: { title: string; text: string }[];
+  compare?: { title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
+  offers?: { title: string; items: { name: string; amount: string; note: string; text: string }[] };
+  blocks: Block[]; closeTitle: string; closeText: string;
+  faqTitle: string; faq: [string, string][]; relatedTitle: string; related: { path: string; label: string }[];
+};
+
+const fee = "350\u00a0$\u00a0+\u00a0taxes", feeEn = "$350\u00a0+\u00a0tax";
+
+export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLang, AudienceLandingCopy>> = {
+  noLeads: {
+    fr: {
+      title: "Entrepreneurs\u00a0: des rendez-vous qualifiés sans courir après les leads | UNPRO",
+      description: "Pub, agence, relances\u00a0: tu fais tout le travail. Avec UNPRO, Clara qualifie la demande du propriétaire et organise un rendez-vous exclusif selon tes disponibilités.",
+      crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Des rendez-vous sans courir après les leads", alternate: "English",
+      eyebrow: "Pour les entrepreneurs",
+      h1: ["Tu paies encore ta pub?", "Pis ton agence te charge des frais?", "Pis en plus, faut que TU coures après les clients?"],
+      lead: "Avec UNPRO, c’est l’inverse. Le propriétaire arrive avec un vrai projet, Clara fait le tri, et toi, tu te présentes au rendez-vous.",
+      primary: { label: "Discuter de ma stratégie 2027 avec Clara", to: "growth" },
+      secondary: { label: "Activer mon profil — " + fee, to: "activation" },
+      stepsTitle: "Comment ça se passe, concrètement",
+      steps: [
+        { title: "UNPRO trouve les clients", text: "Les propriétaires viennent sur UNPRO avec un besoin précis\u00a0: une toiture à refaire, une salle de bain à rénover, un problème à régler." },
+        { title: "Clara qualifie la demande", text: "Elle précise les travaux, le budget, les délais et le secteur avec le propriétaire, une question à la fois." },
+        { title: "Clara identifie le bon fit", text: "Métier, territoire, capacité, budget, horaire et façon de travailler\u00a0: le projet va à l’entrepreneur le plus compatible, pas au plus offrant." },
+        { title: "Un rendez-vous exclusif", text: "Clara propose un moment selon tes disponibilités. Le rendez-vous est proposé à un seul entrepreneur\u00a0: toi." },
+        { title: "Tu rencontres le propriétaire", text: "Tu arrives préparé, devant quelqu’un qui a choisi de te rencontrer. La suite, c’est ton métier." },
+      ],
+      compare: {
+        title: "La différence, en clair",
+        before: { title: "Ce que tu fais aujourd’hui", items: ["Tu paies la pub avant de savoir ce qu’elle rapporte.", "Tu paies quelqu’un pour la gérer.", "Tu rappelles des leads envoyés à plusieurs entrepreneurs en même temps.", "Tu passes tes soirées à relancer."] },
+        after: { title: "Avec UNPRO", items: ["Les propriétaires arrivent avec un projet à réaliser.", "Clara qualifie chaque demande avant de te la proposer.", "Un seul entrepreneur par rendez-vous.", "Ton temps va aux rencontres et aux chantiers."] },
+      },
+      blocks: [
+        { title: "Ta stratégie 2027 commence par une conversation", paragraphs: [
+          "Dis à Clara combien de nouveaux clients tu veux rencontrer, dans quels secteurs et pour quels travaux. Elle calcule avec toi le nombre de rendez-vous qui correspond à ton objectif et à ta capacité.",
+          "Tu reçois ensuite une offre personnalisée. Le prix, le volume et les modalités sont affichés avant le paiement.",
+        ] },
+        { title: "Par où commencer", paragraphs: [
+          "L’activation de ton profil coûte " + fee + ", une seule fois. Elle comprend ton profil professionnel et 12\u00a0mois de présence IA sur UNPRO.",
+          "Les rendez-vous planifiés font l’objet d’une offre distincte, bâtie selon ton métier, ton territoire et ta capacité.",
+        ] },
+      ],
+      closeTitle: "Arrête de courir. Commence à rencontrer.",
+      closeText: "Une courte conversation avec Clara suffit pour chiffrer ton objectif 2027.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["Est-ce que je dois encore payer de la publicité?", "UNPRO ne te facture ni conception publicitaire, ni frais d’agence, ni frais par lead. Tu restes libre de garder tes propres campagnes\u00a0: UNPRO fonctionne sans elles."],
+        ["Les rendez-vous sont-ils partagés avec d’autres entrepreneurs?", "Non. UNPRO ne vend pas de leads partagés. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur."],
+        ["Combien de rendez-vous vais-je recevoir?", "Le volume dépend de ton métier, de ton territoire, de ta capacité et des demandes réelles des propriétaires. Il est précisé dans ton offre personnalisée, avant le paiement. L’activation à " + fee + " ne comprend pas de rendez-vous par défaut."],
+        ["Que fait Clara, exactement?", "Clara est l’assistante d’UNPRO. Elle discute avec le propriétaire pour comprendre son projet, vérifie la compatibilité avec ton profil et propose un moment selon tes disponibilités."],
+        ["Comment je commence?", "Parle de ton objectif 2027 à Clara, ou active ton profil directement. Dans les deux cas, tu vois les modalités complètes avant de payer."],
+      ],
+      relatedTitle: "Pour aller plus loin",
+      related: [
+        { path: "/entrepreneurs/modele-rendez-vous", label: "Comment UNPRO se rémunère" },
+        { path: "/alternatives/achat-de-leads", label: "Trouver des contrats sans acheter de leads" },
+        { path: "/entrepreneurs/marketing/cac", label: "Calculer mon coût d’acquisition client" },
+        { path: "/entrepreneurs", label: "UNPRO pour les entrepreneurs" },
+      ],
+    },
+    en: {
+      title: "Contractors: qualified appointments without chasing leads | UNPRO",
+      description: "Ads, agency fees, follow-ups: you do all the work. With UNPRO, Clara qualifies the homeowner’s request and arranges an exclusive appointment around your availability.",
+      crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "Appointments without chasing leads", alternate: "Français",
+      eyebrow: "For contractors",
+      h1: ["Still paying for your ads?", "Your agency adding fees on top?", "And YOU still have to chase the clients?"],
+      lead: "UNPRO turns it around. The homeowner shows up with a real project, Clara does the sorting, and you show up for the appointment.",
+      primary: { label: "Talk 2027 strategy with Clara", to: "growth" },
+      secondary: { label: "Activate my profile — " + feeEn, to: "activation" },
+      stepsTitle: "How it actually works",
+      steps: [
+        { title: "UNPRO finds the clients", text: "Homeowners come to UNPRO with a specific need: a roof to replace, a bathroom to renovate, a problem to fix." },
+        { title: "Clara qualifies the request", text: "She clarifies the work, budget, timeline and area with the homeowner, one question at a time." },
+        { title: "Clara identifies the right fit", text: "Trade, territory, capacity, budget, schedule and working style: the project goes to the most compatible contractor, not the highest bidder." },
+        { title: "An exclusive appointment", text: "Clara proposes a time that suits your availability. The appointment is offered to one contractor only: you." },
+        { title: "You meet the homeowner", text: "You arrive prepared, in front of someone who chose to meet you. The rest is your trade." },
+      ],
+      compare: {
+        title: "The difference, plainly",
+        before: { title: "What you do today", items: ["You pay for ads before knowing what they bring in.", "You pay someone to manage them.", "You call back leads that went to several contractors at once.", "You spend your evenings following up."] },
+        after: { title: "With UNPRO", items: ["Homeowners arrive with a project to carry out.", "Clara qualifies every request before offering it to you.", "One contractor per appointment.", "Your time goes to meetings and job sites."] },
+      },
+      blocks: [
+        { title: "Your 2027 strategy starts with a conversation", paragraphs: [
+          "Tell Clara how many new clients you want to meet, in which areas and for what kind of work. She works out with you the number of appointments that matches your goal and your capacity.",
+          "You then receive a personalized offer. Price, volume and terms are shown before you pay.",
+        ] },
+        { title: "Where to start", paragraphs: [
+          "Activating your profile costs " + feeEn + ", once. It includes your professional profile and 12 months of AI presence on UNPRO.",
+          "Scheduled appointments come as a separate offer, built around your trade, territory and capacity.",
+        ] },
+      ],
+      closeTitle: "Stop chasing. Start meeting.",
+      closeText: "A short conversation with Clara is enough to put numbers on your 2027 goal.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["Do I still have to pay for advertising?", "UNPRO charges no ad creative fees, no agency fees and no per-lead fees. You remain free to keep your own campaigns: UNPRO works without them."],
+        ["Are appointments shared with other contractors?", "No. UNPRO does not sell shared leads. An appointment arranged by Clara is offered to a single contractor."],
+        ["How many appointments will I receive?", "Volume depends on your trade, territory, capacity and real homeowner demand. It is stated in your personalized offer, before payment. The " + feeEn + " activation includes no appointments by default."],
+        ["What exactly does Clara do?", "Clara is UNPRO’s assistant. She talks with the homeowner to understand the project, checks compatibility with your profile and proposes a time that suits your availability."],
+        ["How do I start?", "Tell Clara about your 2027 goal, or activate your profile directly. Either way, you see the full terms before paying."],
+      ],
+      relatedTitle: "Keep exploring",
+      related: [
+        { path: "/en/contractors/appointment-model", label: "How UNPRO makes its money" },
+        { path: "/en/alternatives/buying-leads", label: "Getting renovation jobs without buying leads" },
+        { path: "/en/contractors/marketing/cac", label: "Calculate my customer acquisition cost" },
+        { path: "/en/more-contracts", label: "More contracts, fewer lost quotes" },
+      ],
+    },
+  },
+  appointmentModel: {
+    fr: {
+      title: "Comment UNPRO se rémunère\u00a0: activation et rendez-vous planifiés | UNPRO",
+      description: "Pas de frais de conception publicitaire, d’agence ni par lead. UNPRO se rémunère par l’activation du profil à " + fee + ", puis par des rendez-vous sur mesure.",
+      crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Comment UNPRO se rémunère", alternate: "English",
+      eyebrow: "Le modèle UNPRO, sans détour",
+      h1: ["Pas de frais de conception publicitaire.", "Pas de frais d’agence.", "Pas de frais par lead.", "Mais vous faites votre argent où?"],
+      lead: "Bonne question. La réponse tient en deux lignes\u00a0: l’activation de votre profil, puis les rendez-vous planifiés que vous choisissez.",
+      primary: { label: "Activer mon profil — " + fee, to: "activation" },
+      secondary: { label: "Bâtir mon offre sur mesure avec Clara", to: "growth" },
+      offers: {
+        title: "Les deux sources de revenus d’UNPRO",
+        items: [
+          { name: "L’activation de votre profil", amount: fee, note: "Paiement unique · sans abonnement automatique · taxes en sus", text: "Comprend votre profil professionnel et 12\u00a0mois de présence IA sur UNPRO." },
+          { name: "Les rendez-vous planifiés", amount: "Offre personnalisée", note: "Prix, volume et modalités présentés avant le paiement", text: "Clara bâtit votre offre selon votre métier, votre territoire, votre capacité et la demande réelle. Le profil et les 12\u00a0mois de présence IA y sont inclus, sans supplément." },
+        ],
+      },
+      stepsTitle: "D’où viennent les clients",
+      steps: [
+        { title: "Des propriétaires déjà membres", text: "Ils utilisent UNPRO pour suivre leur maison, planifier leurs travaux et comprendre leurs options." },
+        { title: "Des propriétaires qui arrivent avec un besoin", text: "Un projet à planifier, un problème à régler, une soumission à comprendre\u00a0: ils viennent chercher une réponse." },
+        { title: "Clara qualifie et jumelle", text: "Elle précise le projet avec le propriétaire, puis cherche l’entrepreneur le plus compatible selon le métier, le territoire, le budget et l’horaire." },
+        { title: "Un rendez-vous qualifié et exclusif", text: "Le rendez-vous est proposé à un seul entrepreneur, selon ses disponibilités." },
+      ],
+      blocks: [
+        { title: "Ce qu’UNPRO n’est pas", paragraphs: [
+          "UNPRO n’est pas une agence publicitaire\u00a0: nous ne concevons pas vos annonces et nous ne gérons pas votre budget média.",
+          "UNPRO n’est pas un vendeur de leads partagés\u00a0: une même demande n’est pas vendue à plusieurs entrepreneurs.",
+        ] },
+        { title: "Ce que vous savez avant de payer", paragraphs: [
+          "Le montant exact, taxes comprises. La récurrence, s’il y en a une. Le volume de rendez-vous prévu par votre offre. Tout est affiché avant le paiement.",
+          "L’activation à " + fee + " ne comprend pas de rendez-vous par défaut\u00a0: ils relèvent de l’offre personnalisée.",
+        ] },
+      ],
+      closeTitle: "Un modèle simple à expliquer, simple à vérifier.",
+      closeText: "Activez votre profil, ou demandez à Clara une offre adaptée à vos objectifs.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["L’activation à 350\u00a0$ comprend-elle des rendez-vous?", "Non, pas par défaut. Elle comprend votre profil professionnel et 12\u00a0mois de présence IA sur UNPRO. Les rendez-vous planifiés font l’objet d’une offre personnalisée distincte."],
+        ["Combien coûte un rendez-vous?", "Il n’y a pas de tarif unique. Le prix dépend de votre métier, de votre territoire, de votre capacité et de la demande réelle. Clara vous présente un prix et un volume précis avant le paiement."],
+        ["Y a-t-il des frais par lead, des frais d’agence ou de conception publicitaire?", "Non. Le modèle UNPRO repose sur deux éléments seulement\u00a0: l’activation du profil et les rendez-vous planifiés."],
+        ["Est-ce un abonnement?", "L’activation est un paiement unique, sans abonnement automatique. Si une offre de rendez-vous comporte une récurrence, elle est indiquée avant le paiement."],
+        ["Les rendez-vous sont-ils exclusifs?", "Oui. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur. UNPRO ne vend pas la même demande à plusieurs entreprises."],
+      ],
+      relatedTitle: "Pour aller plus loin",
+      related: [
+        { path: "/entrepreneurs/sans-leads", label: "Des rendez-vous sans courir après les leads" },
+        { path: "/alternatives/agence-marketing", label: "Trouver des clients sans agence" },
+        { path: "/entrepreneurs/marketing/roi", label: "Calculer mon ROI marketing" },
+        { path: "/entrepreneurs", label: "UNPRO pour les entrepreneurs" },
+      ],
+    },
+    en: {
+      title: "How UNPRO makes its money: activation and scheduled appointments | UNPRO",
+      description: "No ad creative fees, no agency fees, no per-lead fees. UNPRO earns its revenue from the " + feeEn + " profile activation, then from tailored scheduled appointments.",
+      crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "How UNPRO makes its money", alternate: "Français",
+      eyebrow: "The UNPRO model, straight up",
+      h1: ["No ad creative fees.", "No agency fees.", "No per-lead fees.", "So where do you make your money?"],
+      lead: "Fair question. The answer fits in two lines: your profile activation, then the scheduled appointments you choose.",
+      primary: { label: "Activate my profile — " + feeEn, to: "activation" },
+      secondary: { label: "Build my tailored offer with Clara", to: "growth" },
+      offers: {
+        title: "UNPRO’s two revenue sources",
+        items: [
+          { name: "Your profile activation", amount: feeEn, note: "One-time payment · no automatic subscription · tax extra", text: "Includes your professional profile and 12 months of AI presence on UNPRO." },
+          { name: "Scheduled appointments", amount: "Personalized offer", note: "Price, volume and terms shown before payment", text: "Clara builds your offer around your trade, territory, capacity and real demand. The profile and 12 months of AI presence are included at no extra charge." },
+        ],
+      },
+      stepsTitle: "Where the clients come from",
+      steps: [
+        { title: "Homeowners who are already members", text: "They use UNPRO to keep track of their home, plan their work and understand their options." },
+        { title: "Homeowners who arrive with a need", text: "A project to plan, a problem to fix, a quote to understand: they come looking for an answer." },
+        { title: "Clara qualifies and matches", text: "She clarifies the project with the homeowner, then looks for the most compatible contractor by trade, territory, budget and schedule." },
+        { title: "A qualified, exclusive appointment", text: "The appointment is offered to a single contractor, around their availability." },
+      ],
+      blocks: [
+        { title: "What UNPRO is not", paragraphs: [
+          "UNPRO is not an advertising agency: we do not design your ads and we do not manage your media budget.",
+          "UNPRO is not a shared-lead vendor: the same request is not sold to several contractors.",
+        ] },
+        { title: "What you know before you pay", paragraphs: [
+          "The exact amount, tax included. Any recurrence. The appointment volume set out in your offer. Everything is shown before payment.",
+          "The " + feeEn + " activation includes no appointments by default: they belong to the personalized offer.",
+        ] },
+      ],
+      closeTitle: "A model that is simple to explain and simple to check.",
+      closeText: "Activate your profile, or ask Clara for an offer that fits your goals.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["Does the $350 activation include appointments?", "No, not by default. It includes your professional profile and 12 months of AI presence on UNPRO. Scheduled appointments come as a separate personalized offer."],
+        ["How much does an appointment cost?", "There is no single rate. The price depends on your trade, territory, capacity and real demand. Clara shows you a precise price and volume before payment."],
+        ["Are there per-lead, agency or ad creative fees?", "No. The UNPRO model rests on two things only: the profile activation and scheduled appointments."],
+        ["Is it a subscription?", "The activation is a one-time payment with no automatic subscription. If an appointment offer involves a recurrence, it is stated before payment."],
+        ["Are appointments exclusive?", "Yes. An appointment arranged by Clara is offered to a single contractor. UNPRO does not sell the same request to several businesses."],
+      ],
+      relatedTitle: "Keep exploring",
+      related: [
+        { path: "/en/contractors/no-leads", label: "Appointments without chasing leads" },
+        { path: "/en/alternatives/marketing-agency", label: "Getting clients without an agency" },
+        { path: "/en/contractors/marketing/roi", label: "Calculate my marketing ROI" },
+        { path: "/en/more-contracts", label: "More contracts, fewer lost quotes" },
+      ],
+    },
+  },
+  anticipate: {
+    fr: {
+      title: "UNPRO anticipe vos besoins\u00a0: entretien et travaux planifiés | UNPRO",
+      description: "À partir des renseignements que vous choisissez de partager sur votre maison, UNPRO vous aide à prévoir l’entretien, les travaux et le bon moment pour agir.",
+      crumb: "Propriétaires", crumbPath: "/proprietaires", navLabel: "UNPRO anticipe vos besoins", alternate: "English",
+      eyebrow: "Pour les propriétaires",
+      h1: ["Ah, vous êtes là!", "On vous attendait justement!"],
+      tagline: "UNPRO anticipe vos besoins.",
+      lead: "Une maison envoie des signaux bien avant la panne ou le dégât. UNPRO vous aide à les voir venir, pour décider au bon moment plutôt que dans l’urgence.",
+      primary: { label: "Parler de ma maison avec Clara", to: "clara" },
+      secondary: { label: "Créer mon compte gratuit", to: "signup" },
+      stepsTitle: "Comment ça fonctionne",
+      steps: [
+        { title: "Vous partagez ce que vous voulez", text: "Année de construction, travaux déjà faits, photos, factures ou soumissions\u00a0: vous choisissez les renseignements à fournir." },
+        { title: "UNPRO met votre maison en contexte", text: "Âge des composantes, saison, climat québécois\u00a0: ces repères situent ce qui mérite votre attention." },
+        { title: "Vous recevez des recommandations", text: "Entretien saisonnier à prévoir, travaux à planifier, questions à poser\u00a0: des pistes claires, expliquées simplement." },
+        { title: "Clara vous accompagne", text: "Quand un projet se précise, Clara vous aide à le décrire et cherche le professionnel le plus compatible avec votre situation." },
+      ],
+      blocks: [
+        { title: "Planifier plutôt que subir", paragraphs: [
+          "Un toit, un chauffe-eau, des fenêtres\u00a0: chaque composante a une durée de vie. En connaissant l’âge et l’état des vôtres, vous prévoyez le budget, comparez les options et choisissez votre moment.",
+        ] },
+        { title: "Une aide à la décision, pas une boule de cristal", paragraphs: [
+          "Les recommandations reposent sur les renseignements que vous fournissez et sur des repères généraux. Elles indiquent ce qu’il vaut la peine de vérifier.",
+          "Elles ne remplacent pas l’avis d’un professionnel sur place et n’annoncent pas une défaillance avec certitude. Plus votre dossier est complet, plus les pistes sont pertinentes.",
+        ] },
+        { title: "Vos renseignements restent les vôtres", paragraphs: [
+          "Vous décidez de ce que vous partagez. Les renseignements sur votre propriété et vos documents sont privés par défaut.",
+        ] },
+      ],
+      closeTitle: "Votre maison a des choses à vous dire.",
+      closeText: "Racontez-la à Clara\u00a0: elle vous dira par où commencer.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["Comment UNPRO peut-il anticiper mes besoins?", "À partir de ce que vous choisissez de partager sur votre maison, UNPRO repère l’entretien à prévoir et les travaux qui approchent, puis vous propose des pistes pour les planifier."],
+        ["Les recommandations sont-elles des prédictions?", "Non. Ce sont des repères pour vous aider à planifier. Ils indiquent ce qu’il vaut la peine de vérifier, sans annoncer une défaillance avec certitude."],
+        ["Dois-je fournir beaucoup de renseignements?", "Non. Vous pouvez commencer par une simple conversation avec Clara, puis ajouter des détails à votre rythme."],
+        ["Est-ce gratuit?", "La création du compte propriétaire est gratuite. Les services payants sont présentés séparément, avec leurs modalités, avant tout paiement."],
+        ["Mes coordonnées seront-elles transmises à plusieurs entrepreneurs?", "Non. UNPRO ne vend pas de leads partagés. Quand vous souhaitez rencontrer un professionnel, Clara cherche le plus compatible avec votre projet et organise le rendez-vous avec votre accord."],
+      ],
+      relatedTitle: "À découvrir",
+      related: [
+        { path: "/proprietaires/passeport-maison", label: "Le Passeport Maison" },
+        { path: "/entretien-preventif", label: "L’entretien préventif saisonnier" },
+        { path: "/calculateur-subventions", label: "Le calculateur de subventions" },
+        { path: "/proprietaires", label: "UNPRO pour les propriétaires" },
+      ],
+    },
+    en: {
+      title: "UNPRO anticipates your needs: planned upkeep and projects | UNPRO",
+      description: "Using the information you choose to share about your home, UNPRO helps you plan maintenance, upcoming work and the right moment to act.",
+      crumb: "Homeowners", crumbPath: "/proprietaires", navLabel: "UNPRO anticipates your needs", alternate: "Français",
+      eyebrow: "For homeowners",
+      h1: ["Oh, there you are!", "We were just expecting you!"],
+      tagline: "UNPRO anticipates your needs.",
+      lead: "A home sends signals long before the breakdown or the damage. UNPRO helps you see them coming, so you decide at the right time instead of in an emergency.",
+      primary: { label: "Talk about my home with Clara", to: "clara" },
+      secondary: { label: "Create my free account", to: "signup" },
+      stepsTitle: "How it works",
+      steps: [
+        { title: "You share what you want", text: "Year built, work already done, photos, invoices or quotes: you choose what information to provide." },
+        { title: "UNPRO puts your home in context", text: "Age of components, season, Quebec climate: these reference points show what deserves your attention." },
+        { title: "You receive recommendations", text: "Seasonal upkeep to plan, work to schedule, questions to ask: clear leads, explained simply." },
+        { title: "Clara stays with you", text: "When a project takes shape, Clara helps you describe it and looks for the professional most compatible with your situation." },
+      ],
+      blocks: [
+        { title: "Plan it instead of living through it", paragraphs: [
+          "A roof, a water heater, windows: every component has a service life. Knowing the age and condition of yours lets you plan the budget, compare options and pick your moment.",
+        ] },
+        { title: "A decision aid, not a crystal ball", paragraphs: [
+          "Recommendations rely on the information you provide and on general reference points. They show what is worth checking.",
+          "They do not replace a professional’s on-site opinion and do not announce a failure with certainty. The more complete your file, the more relevant the leads.",
+        ] },
+        { title: "Your information stays yours", paragraphs: [
+          "You decide what you share. Information about your property and your documents is private by default.",
+        ] },
+      ],
+      closeTitle: "Your home has things to tell you.",
+      closeText: "Tell Clara about it: she will show you where to start.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["How can UNPRO anticipate my needs?", "From what you choose to share about your home, UNPRO spots the upkeep to plan and the work that is approaching, then suggests ways to schedule it."],
+        ["Are the recommendations predictions?", "No. They are reference points to help you plan. They show what is worth checking, without announcing a failure with certainty."],
+        ["Do I have to provide a lot of information?", "No. You can start with a simple conversation with Clara, then add details at your own pace."],
+        ["Is it free?", "Creating a homeowner account is free. Paid services are presented separately, with their terms, before any payment."],
+        ["Will my contact details be sent to several contractors?", "No. UNPRO does not sell shared leads. When you want to meet a professional, Clara looks for the one most compatible with your project and arranges the appointment with your consent."],
+      ],
+      relatedTitle: "Explore",
+      related: [
+        { path: "/en/renoclimat", label: "Rénoclimat grant guide and calculator" },
+        { path: "/en/attic-insulation-r-value", label: "Attic insulation R-value guide" },
+        { path: "/en/mcp", label: "AI assistants and UNPRO" },
+        { path: "/proprietaires", label: "UNPRO for homeowners" },
+      ],
+    },
+  },
+};
+
+export const audienceOpposite = (lang: AudienceLang): AudienceLang => lang === "fr" ? "en" : "fr";
+/** Existing journeys only: 2027 goal conversation with Clara, 350 activation, homeowner Clara, account creation. */
+export function audienceLandingHref(id: AudienceLandingId, to: Cta["to"], lang: AudienceLang) {
+  const utm = "utm_source=landing_" + id.replace(/[A-Z]/g, m => "_" + m.toLowerCase()) + "&utm_medium=organic";
+  if (to === "growth") return (lang === "fr" ? "/croissance" : "/en/croissance") + "?" + utm;
+  if (to === "activation") return "/entrepreneurs/activation-350?lang=" + lang + "&" + utm;
+  if (to === "clara") return "/conversation?lang=" + lang + "&" + utm;
+  return "/signup";
+}

@@ -21,6 +21,7 @@ import { scanSeoSnapshot } from "../src/features/scanIA/scanLandingCopy";
 import { MCP_ROUTES } from "../src/seo/mcpContent";
 import { renderMcpSnapshot } from "../src/seo/mcpSeo";
 import { marketingGuideRoutes, renderMarketingGuideSnapshot } from "../src/seo/contractorMarketingSeo";
+import { audienceLandingRoutes, renderAudienceLandingSnapshot } from "../src/seo/audienceLandingsSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 // Keep the public introduction in dist/index.html only. Route renderers
@@ -41,6 +42,13 @@ for (const { id, lang, path } of marketingGuideRoutes()) {
   const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.html"), html, "utf8");
   process.stdout.write(`[marketing-guides] ${path} generated\n`);
+}
+for (const { id, lang, path } of audienceLandingRoutes()) {
+  const html = renderAudienceLandingSnapshot(index, id, lang);
+  if (!html.includes("FAQPage") || !html.includes(`rel="canonical" href="https://unpro.ca${path}"`)) throw new Error("Invalid audience landing snapshot: " + path);
+  const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.html"), html, "utf8");
+  process.stdout.write(`[audience-landings] ${path} generated\n`);
 }
 for (const path of PREVISIONS_PATHS) {
   const citySlug = path.split('/')[2];

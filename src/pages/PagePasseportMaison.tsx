@@ -73,6 +73,7 @@ export default function PagePasseportMaison() {
           <EditorialScene className="min-h-[70svh]">
             <ScrollTextReveal align="center" eyebrow="Une mémoire structurée" title="Comprendre hier. Décider aujourd’hui. Préparer demain." body="Le Passeport Maison donne un fil conducteur aux informations de votre propriété.">
               <Button asChild variant="outline" size="lg" className="mt-8"><Link to="/property-graph">Voir le graphe de connaissances UNPRO</Link></Button>
+              <Link to="/proprietaires/anticiper-les-besoins" className="mt-5 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Comment UNPRO anticipe vos besoins</Link>
             </ScrollTextReveal>
           </EditorialScene>
         </main>
