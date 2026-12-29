@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ROOM_TYPES } from "./data";
 import LikeShareButtons from "@/components/shared/LikeShareButtons";
 import { prepareDesignPhoto } from "@/lib/design/photo";
+import BeforeAfterComparator, { DIRECTION_LOCK_THRESHOLD_PX } from "./BeforeAfterComparator";
 
 import before1 from "@/assets/design-before-1.jpg";
 import after1 from "@/assets/design-after-1.jpg";
@@ -16,66 +17,15 @@ import after2 from "@/assets/design-after-2.jpg";
 import before3 from "@/assets/design-before-3.jpg";
 import after3 from "@/assets/design-after-3.jpg";
 
+export const HERO_CAROUSEL_INTERVAL_MS = 7000;
+export const HERO_CAROUSEL_TRANSITION_S = 0.6;
+const HERO_SWIPE_COMMIT_PX = 40;
+
 const SHOWCASES = [
   { before: before1, after: after1, label: "Cuisine", room: "kitchen" },
   { before: before2, after: after2, label: "Salle de bain", room: "bathroom" },
   { before: before3, after: after3, label: "Salon", room: "living_room" },
 ];
-
-function BeforeAfterSlider({ before, after }: { before: string; after: string }) {
-  const sliderRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState(50);
-  const [dragging, setDragging] = useState(false);
-
-  const update = useCallback((clientX: number) => {
-    if (!sliderRef.current) return;
-    const rect = sliderRef.current.getBoundingClientRect();
-    setPos(Math.max(2, Math.min(98, ((clientX - rect.left) / rect.width) * 100)));
-  }, []);
-
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    setDragging(true);
-    update(e.clientX);
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  }, [update]);
-
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (dragging) update(e.clientX);
-  }, [dragging, update]);
-
-  const onPointerUp = useCallback(() => setDragging(false), []);
-
-  return (
-    <div
-      ref={sliderRef}
-      className="relative aspect-[4/3] overflow-hidden cursor-col-resize select-none touch-none"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-    >
-      {/* Before = static base layer */}
-      <img src={before} alt="Avant" className="absolute inset-0 w-full h-full object-cover" />
-      {/* After = revealed from the right with clip-path */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
-      >
-        <img src={after} alt="Après" className="absolute inset-0 w-full h-full object-cover" />
-      </div>
-      {/* Slider handle */}
-      <div className="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow-lg" style={{ left: `${pos}%` }}>
-        <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-white shadow-lg flex items-center justify-center">
-          <div className="flex gap-0.5">
-            <div className="w-0.5 h-2.5 bg-muted-foreground/50 rounded-full" />
-            <div className="w-0.5 h-2.5 bg-muted-foreground/50 rounded-full" />
-          </div>
-        </div>
-      </div>
-      <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-background/80 backdrop-blur-sm text-muted-foreground">Avant</div>
-      <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-primary/90 backdrop-blur-sm text-primary-foreground">✨ Après</div>
-    </div>
-  );
-}
 
 interface Props {
   onUpload: (file: File, roomType?: string) => void;
@@ -90,23 +40,106 @@ export default function DesignUpload({ onUpload }: Props) {
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [activeShowcase, setActiveShowcase] = useState(0);
   const [showAfter, setShowAfter] = useState(false);
+  const [carouselHovered, setCarouselHovered] = useState(false);
+  const [carouselFocused, setCarouselFocused] = useState(false);
+  const [carouselTouching, setCarouselTouching] = useState(false);
+  const [docHidden, setDocHidden] = useState(() => (typeof document !== "undefined" ? document.hidden : false));
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
+  const heroSwipeRef = useRef<{
+    mode: "idle" | "pending" | "horizontal" | "vertical";
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    lastX: number;
+  }>({ mode: "idle", pointerId: null, startX: 0, startY: 0, lastX: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLDivElement>(null);
 
-  // Auto-cycle showcases — slower rhythm
   useEffect(() => {
-    const interval = setInterval(() => {
-      setShowAfter(true);
-      setTimeout(() => {
-        setShowAfter(false);
-        setTimeout(() => {
-          setActiveShowcase((p) => (p + 1) % SHOWCASES.length);
-        }, 600);
-      }, 4500);
-    }, 7000);
-    return () => clearInterval(interval);
+    if (typeof document === "undefined") return;
+    const onVisibility = () => setDocHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
+  const carouselPaused = carouselHovered || carouselFocused || carouselTouching || docHidden || prefersReducedMotion;
+
+  // Auto-cycle hero showcase at a calm 7s pace per frame, pausing on interaction, hidden tab or reduced motion.
+  useEffect(() => {
+    if (carouselPaused) return;
+    const timer = window.setTimeout(() => {
+      if (!showAfter) {
+        setShowAfter(true);
+      } else {
+        setShowAfter(false);
+        setActiveShowcase((p) => (p + 1) % SHOWCASES.length);
+      }
+    }, HERO_CAROUSEL_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeShowcase, showAfter, carouselPaused]);
+
+  const goToShowcase = useCallback((index: number) => {
+    setActiveShowcase((index + SHOWCASES.length) % SHOWCASES.length);
+    setShowAfter(false);
+  }, []);
+
+  const resetHeroSwipe = useCallback(() => {
+    heroSwipeRef.current = { mode: "idle", pointerId: null, startX: 0, startY: 0, lastX: 0 };
+    setCarouselTouching(false);
+  }, []);
+
+  const onHeroPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button, a, input")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    setCarouselTouching(true);
+    heroSwipeRef.current = {
+      mode: "pending",
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+    };
+  }, []);
+
+  const onHeroPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const s = heroSwipeRef.current;
+    if (s.mode === "idle" || s.mode === "vertical" || s.pointerId !== e.pointerId) return;
+    s.lastX = e.clientX;
+    if (s.mode === "pending") {
+      const absX = Math.abs(e.clientX - s.startX);
+      const absY = Math.abs(e.clientY - s.startY);
+      if (Math.max(absX, absY) < DIRECTION_LOCK_THRESHOLD_PX) return;
+      s.mode = absX > absY * 1.15 ? "horizontal" : "vertical";
+    }
+  }, []);
+
+  const onHeroPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const s = heroSwipeRef.current;
+      if (s.pointerId !== e.pointerId) return;
+      if (s.mode === "horizontal") {
+        const dx = e.clientX - s.startX;
+        if (dx <= -HERO_SWIPE_COMMIT_PX) goToShowcase(activeShowcase + 1);
+        else if (dx >= HERO_SWIPE_COMMIT_PX) goToShowcase(activeShowcase - 1);
+      }
+      resetHeroSwipe();
+    },
+    [activeShowcase, goToShowcase, resetHeroSwipe],
+  );
 
   const handleFile = useCallback(async (f: File) => {
     setPreparing(true);
@@ -201,24 +234,50 @@ export default function DesignUpload({ onUpload }: Props) {
           transition={{ delay: 0.4, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 w-full max-w-2xl mx-auto mt-12"
         >
-          <div className="relative rounded-2xl overflow-hidden shadow-[var(--shadow-2xl)] border border-border bg-card">
+          <div
+            data-testid="design-hero-carousel"
+            className="relative rounded-2xl overflow-hidden shadow-[var(--shadow-2xl)] border border-border bg-card"
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setCarouselHovered(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setCarouselHovered(false);
+            }}
+            onFocusCapture={(e) => {
+              if (e.target.matches?.(":focus-visible")) setCarouselFocused(true);
+            }}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setCarouselFocused(false);
+            }}
+          >
             {/* Image container */}
-            <div className="relative aspect-[3/2] overflow-hidden">
-              <AnimatePresence mode="wait">
+            <div
+              data-testid="design-hero-stage"
+              className="relative aspect-[3/2] overflow-hidden touch-pan-y select-none"
+              onPointerDown={onHeroPointerDown}
+              onPointerMove={onHeroPointerMove}
+              onPointerUp={onHeroPointerUp}
+              onPointerCancel={resetHeroSwipe}
+            >
+              <AnimatePresence initial={false}>
                 <motion.img
                   key={`${activeShowcase}-${showAfter ? "after" : "before"}`}
                   src={showAfter ? current.after : current.before}
                   alt={showAfter ? "Après" : "Avant"}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  initial={{ opacity: 0, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : HERO_CAROUSEL_TRANSITION_S,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                 />
               </AnimatePresence>
 
               {/* Label badge */}
-              <div className="absolute top-4 left-4 z-20">
+              <div className="absolute top-4 left-4 z-20 pointer-events-none">
                 <span className={`
                   px-3 py-1.5 rounded-lg text-sm font-semibold backdrop-blur-md
                   ${showAfter
@@ -231,7 +290,7 @@ export default function DesignUpload({ onUpload }: Props) {
               </div>
 
               {/* Room label */}
-              <div className="absolute bottom-4 left-4 z-20">
+              <div className="absolute bottom-4 left-4 z-20 pointer-events-none">
                 <span className="px-3 py-1.5 rounded-lg text-xs font-medium bg-background/70 backdrop-blur-md text-muted-foreground">
                   {current.label}
                 </span>
@@ -240,13 +299,17 @@ export default function DesignUpload({ onUpload }: Props) {
               {/* Navigation arrows */}
               <div className="absolute bottom-4 right-4 z-20 flex gap-2">
                 <button
-                  onClick={() => setActiveShowcase((p) => (p - 1 + SHOWCASES.length) % SHOWCASES.length)}
+                  type="button"
+                  aria-label="Exemple précédent"
+                  onClick={() => goToShowcase(activeShowcase - 1)}
                   className="w-8 h-8 rounded-full bg-background/70 backdrop-blur-md flex items-center justify-center hover:bg-background/90 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4 text-foreground" />
                 </button>
                 <button
-                  onClick={() => setActiveShowcase((p) => (p + 1) % SHOWCASES.length)}
+                  type="button"
+                  aria-label="Exemple suivant"
+                  onClick={() => goToShowcase(activeShowcase + 1)}
                   className="w-8 h-8 rounded-full bg-background/70 backdrop-blur-md flex items-center justify-center hover:bg-background/90 transition-colors"
                 >
                   <ChevronRight className="w-4 h-4 text-foreground" />
@@ -256,10 +319,13 @@ export default function DesignUpload({ onUpload }: Props) {
 
             {/* Dots */}
             <div className="flex items-center justify-center gap-2 py-3 bg-card">
-              {SHOWCASES.map((_, i) => (
+              {SHOWCASES.map((s, i) => (
                 <button
                   key={i}
-                  onClick={() => { setActiveShowcase(i); setShowAfter(false); }}
+                  type="button"
+                  aria-label={`Voir l'exemple ${s.label}`}
+                  aria-pressed={i === activeShowcase}
+                  onClick={() => goToShowcase(i)}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     i === activeShowcase ? "w-6 bg-primary" : "w-1.5 bg-border hover:bg-muted-foreground/40"
                   }`}
@@ -439,7 +505,12 @@ export default function DesignUpload({ onUpload }: Props) {
                 className="relative rounded-2xl overflow-hidden border border-border bg-card shadow-[var(--shadow-sm)]"
               >
                 <div className="relative">
-                  <BeforeAfterSlider before={s.before} after={s.after} />
+                  <BeforeAfterComparator
+                    before={s.before}
+                    after={s.after}
+                    ariaLabel={`Comparateur Avant Après — ${s.label}`}
+                    testId={`before-after-card-${s.room}`}
+                  />
                   <div className="absolute top-3 right-3 z-20">
                     <LikeShareButtons
                       entityType="design_image"

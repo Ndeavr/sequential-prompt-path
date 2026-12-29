@@ -8,6 +8,7 @@ import { Snowflake, Copy, Share2, RotateCcw, ZoomIn, AlertCircle } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LikeShareButtons from "@/components/shared/LikeShareButtons";
+import BeforeAfterComparator from "./BeforeAfterComparator";
 import type { DesignVersion } from "./data";
 
 interface Props {
@@ -124,36 +125,23 @@ export default function DesignCanvas({
               className="absolute inset-0 flex items-center justify-center p-4 select-none"
             >
               {canCompareSlider ? (
-                <div className="relative w-full h-full max-w-3xl rounded-2xl overflow-hidden">
-                  <img src={activeVersion.imageUrl!} alt="Après" className="w-full h-full object-contain" />
-                  <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}>
-                    <img
-                      src={originalImage!}
-                      alt="Avant"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div
-                    className="absolute top-0 bottom-0 w-0.5 bg-white shadow-lg pointer-events-none"
-                    style={{ left: `${sliderPos}%` }}
-                  >
-                    <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center cursor-col-resize">
-                      <div className="flex gap-0.5">
-                        <div className="w-0.5 h-3 bg-muted-foreground/50 rounded-full" />
-                        <div className="w-0.5 h-3 bg-muted-foreground/50 rounded-full" />
-                      </div>
-                    </div>
-                  </div>
-                  <input type="range" min="0" max="100" value={sliderPos} onChange={(e) => setSliderPos(Number(e.target.value))}
-                    aria-label="Comparateur Avant Après" aria-valuetext={`${sliderPos} % avant`}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-col-resize" />
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs font-medium">
-                    Avant
-                  </div>
-                  <div className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs font-medium">
-                    Après
-                  </div>
-                </div>
+                <BeforeAfterComparator
+                  before={originalImage!}
+                  after={activeVersion.imageUrl!}
+                  ariaLabel="Comparateur Avant Après"
+                  min={0}
+                  max={100}
+                  position={sliderPos}
+                  onPositionChange={setSliderPos}
+                  className="w-full h-full max-w-3xl rounded-2xl"
+                  imageFit="contain"
+                  beforeLabel="Avant"
+                  afterLabel="Après"
+                  beforeBadgeClassName="top-3 left-3 px-2.5 py-1 text-xs font-medium bg-background/80"
+                  afterBadgeClassName="top-3 right-3 px-2.5 py-1 text-xs font-medium bg-background/80"
+                  handleSize="md"
+                  testId="design-canvas-comparator"
+                />
               ) : (
                 <div className="relative w-full h-full">
                   <img
