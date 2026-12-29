@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Camera, Film, Share2, ArrowRight } from "lucide-react";
 import MainLayout from "@/layouts/MainLayout";
+import ListingVideoDemo from "@/components/broker/ListingVideoDemo";
 
 export default function ListingVideoLanding() {
   const en = useLocation().pathname.startsWith("/en/");
@@ -63,11 +64,18 @@ export default function ListingVideoLanding() {
           <span className="block text-sky-300">{en?"Then share it.":"Et partagez-la !"}</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-blue-50">{en?"A sunlit kitchen. A view of the river. Turn the detail that makes buyers pause into a video they can pass along.":"Une cuisine baignée de soleil. Une vue sur le fleuve. Animez votre plus belle photo et partagez la vidéo. Les acheteurs peuvent la transmettre à leurs proches et retrouver votre annonce en un clic."}</p>
+        <div className="mt-8"><ListingVideoDemo en={en} /></div>
         <div className="mt-8 flex flex-wrap items-center gap-5">
           <Link className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold text-blue-950" to="/courtiers/onboarding">{en?"Create my broker profile":"Créer mon profil courtier"}<ArrowRight size={18}/></Link>
           <button type="button" className="min-h-12 underline underline-offset-4" onClick={()=>void share()}>{en?"Share this page":"Partager cette page"}</button>
         </div>
         <p className="mt-5 text-sm text-blue-100">{en?"Video creation is in development. You can share your original listing today.":"La création vidéo est en préparation. Vous pouvez déjà partager votre annonce originale."}</p>
+      </section>
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="text-xl font-bold">{en?"Why publish your listing on UNPRO?":"Pourquoi publier votre annonce sur UNPRO ?"}</h2>
+        <p className="mt-3 text-muted-foreground">{en?"Share an authorized listing link and help buyers discover the property. The upcoming video studio will turn authorized photos into animated presentations.":"Partagez le lien autorisé de votre annonce et aidez les acheteurs à découvrir la propriété. Le futur studio transformera vos photos autorisées en présentations animées."}</p>
+        <p className="mt-4 font-semibold">{en?"Broker profile activation:":"Activation du profil courtier :"} <span className="whitespace-nowrap">{en?"$350 + tax":"350 $ + taxes"}</span></p>
+        <p className="mt-2 text-sm text-muted-foreground">{en?"One-time activation includes a professional profile and 12 months of AI presence on UNPRO. Video production terms will be confirmed before payment.":"L’activation unique comprend un profil professionnel et 12 mois de présence IA sur UNPRO. Les conditions de production vidéo seront précisées avant tout paiement."}</p>
       </section>
       <form className="space-y-3 rounded-2xl border bg-card p-5" onSubmit={e=>{
         e.preventDefault(); void share(String(new FormData(e.currentTarget).get("listing")??""));
