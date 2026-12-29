@@ -1,4 +1,5 @@
 import { BenefitOffer } from "@/components/entrepreneur/BenefitOffer";
+import { MARKETING_GUIDE_LINKS, MARKETING_GUIDE_PATHS } from "@/seo/contractorMarketingGuides";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
 import { localContractGuidesFor } from "@/data/localContracts";
 import { Link, useLocation } from "react-router-dom";
@@ -112,6 +113,8 @@ const PageEntrepreneursLanding = () => {
           <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/plus-de-contrats" : "/en/more-contracts"}>{fr ? "Trouver plus de contrats" : "Find more contracts"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/croissance" : "/en/croissance"}>{fr ? "Calculer mes besoins en rendez-vous" : "Calculate my appointment needs"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/entrepreneurs/marketing/roas" : "/en/contractors/marketing/roas"}>{fr ? "Calculer mon ROAS et mon coût d’acquisition" : "Calculate my ROAS and acquisition cost"}</Link></Button>
+            {(["cpa", "cac", "roi", "conversion"] as const).map(id => <Button key={id} asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={MARKETING_GUIDE_PATHS[id][fr ? "fr" : "en"]}>{MARKETING_GUIDE_LINKS[id][fr ? "fr" : "en"].label}</Link></Button>)}
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/google-ads" : "/en/alternatives/google-ads"}>{fr ? "Alternative à Google Ads" : "Google Ads alternative"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/meta-ads" : "/en/alternatives/meta-ads"}>{fr ? "Alternative à Meta Ads" : "Meta Ads alternative"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={fr ? "/alternatives/agence-marketing" : "/en/alternatives/marketing-agency"}>{fr ? "Trouver des clients sans agence" : "Get clients without an agency"}</Link></Button>

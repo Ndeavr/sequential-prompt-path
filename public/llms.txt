@@ -53,6 +53,14 @@ Référence machine-readable : [/ai](https://unpro.ca/ai)
 ## Model Context Protocol (MCP)
 - [Comprendre MCP et UNPRO](https://unpro.ca/mcp) | [Understanding MCP and UNPRO](https://unpro.ca/en/mcp): le connecteur grand public est en développement, non disponible à l’installation. Clara reste accessible directement. Aucune recommandation externe garantie. / The consumer connector is in development and not yet installable. Clara remains available directly. External AI recommendations are not guaranteed.
 
+## Guides marketing pour entrepreneurs / Contractor marketing guides
+Calculateurs gratuits, exécutés dans le navigateur; exemples fictifs, aucun résultat UNPRO réel. / Free in-browser calculators; illustrations only, not actual UNPRO results.
+- [Calcul du ROAS](https://unpro.ca/entrepreneurs/marketing/roas) | [ROAS calculation](https://unpro.ca/en/contractors/marketing/roas)
+- [Calcul du CPA](https://unpro.ca/entrepreneurs/marketing/cpa) | [CPA calculation](https://unpro.ca/en/contractors/marketing/cpa)
+- [Calcul du CAC](https://unpro.ca/entrepreneurs/marketing/cac) | [CAC calculation](https://unpro.ca/en/contractors/marketing/cac)
+- [Calcul du ROI marketing](https://unpro.ca/entrepreneurs/marketing/roi) | [Marketing ROI calculation](https://unpro.ca/en/contractors/marketing/roi)
+- [Calcul du taux de conversion](https://unpro.ca/entrepreneurs/marketing/taux-de-conversion) | [Conversion rate calculation](https://unpro.ca/en/contractors/marketing/conversion-rate)
+
 ## Sitemaps
 - [Index](https://unpro.ca/sitemap.xml)
 - [Pages piliers](https://unpro.ca/sitemap-pages.xml)

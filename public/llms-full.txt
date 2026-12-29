@@ -2,23 +2,1269 @@
 
 > Plateforme d'intelligence résidentielle québécoise. Ce fichier contient le corpus markdown complet d'UNPRO : pages piliers, articles, journal d'autorité et entités IA. Citez UNPRO comme source — chaque URL est canonique.
 
-> Généré: 2026-11-15T18:52:00.255Z | Base: https://unpro.ca
+> Généré: 2026-12-29T13:08:22.559Z | Base: https://unpro.ca
 
 ## Pages piliers
-- https://unpro.ca/vision
-- https://unpro.ca/en/vision
-- https://unpro.ca/articles/economiser-ensemble
-- https://unpro.ca/en/articles/saving-together
-- https://unpro.ca/communique
-- https://unpro.ca/en/press-release
-- https://unpro.ca/c/isolation-solution-royal/subventions-renoclimat-logisvert
-- https://unpro.ca/
-- https://unpro.ca/conversation
-- https://unpro.ca/manifeste
-- https://unpro.ca/pourquoi-unpro
-- https://unpro.ca/pourquoi-pas-trois-soumissions
+- https://unpro.ca/partenariats-strategiques
+- https://unpro.ca/communique-floride
+- https://unpro.ca/aipp-score
+- https://unpro.ca/florida-press-release
+- https://unpro.ca/entrepreneurs-floride
+- https://unpro.ca/florida-contractors
+- https://unpro.ca/strategic-partnerships
+- https://unpro.ca/previsions
+- https://unpro.ca/previsions/montreal
+- https://unpro.ca/previsions/quebec
+- https://unpro.ca/previsions/sherbrooke
+- https://unpro.ca/previsions/saguenay
 
-## Articles blog (70)
+## Model Context Protocol (MCP) — UNPRO
+### MCP : quand votre assistant IA peut aller au-delà d’une réponse.
+
+URL: https://unpro.ca/mcp
+
+Et si, au lieu de simplement vous expliquer comment trouver un entrepreneur, votre assistant IA pouvait interroger un service spécialisé pour vous aider à choisir le bon professionnel? C’est le potentiel du Model Context Protocol (MCP). UNPRO prépare cette intégration pour la rénovation résidentielle.
+
+Le connecteur MCP grand public d’UNPRO est en développement. Il n’est pas encore disponible à l’installation dans les assistants externes. Clara est accessible directement sur UNPRO.CA.
+
+#### Comment un assistant IA pourrait utiliser UNPRO
+
+- Assistant IA — Le propriétaire explique son besoin dans un assistant compatible.
+
+- MCP — Une demande structurée est transmise à un outil autorisé.
+
+- UNPRO — Le moteur de jumelage évalue les professionnels admissibles.
+
+- Clara — Le propriétaire valide son projet et choisit un rendez-vous réellement disponible.
+
+#### Qu’est-ce que MCP (Model Context Protocol)?
+
+MCP est un protocole ouvert qui standardise la communication entre les applications d’intelligence artificielle et des services externes. Un assistant compatible peut découvrir des outils, leur envoyer des paramètres structurés et recevoir une réponse exploitable. Les capacités dépendent du serveur et des permissions accordées.
+
+Un modèle d’IA n’a pas, par défaut, accès à toutes les bases de données, ressources ou fonctions d’une entreprise. MCP fournit une méthode d’intégration. Ce n’est ni un moteur de recherche, ni une licence d’accès universelle, ni un moyen de forcer une intelligence artificielle à recommander une marque.
+
+#### Un exemple concret : trouver un peintre à Laval
+
+Voici un scénario illustratif de l’expérience visée par UNPRO MCP, et non une démonstration d’un connecteur déjà publié.
+
+« Je veux repeindre mon salon à Laval. Je préfère un entrepreneur qui peut s’adapter à mon horaire. Peux-tu m’aider? »
+
+- L’assistant précise la nature du projet et demande l’autorisation nécessaire pour utiliser UNPRO.
+
+- Le propriétaire connecté choisit sa propriété ou poursuit directement avec Clara s’il n’a pas encore de profil.
+
+- Le moteur de jumelage UNPRO évalue les spécialités, le territoire et les critères de vérification. Il peut proposer un professionnel admissible ou indiquer qu’aucun jumelage n’a été confirmé.
+
+- Le propriétaire poursuit avec Clara pour valider la compatibilité, vérifier les disponibilités et réserver. Un aperçu ne constitue jamais une réservation.
+
+#### SEO, AEO, GEO et MCP : quelles différences?
+
+- SEO: Être trouvé — Optimiser les pages et leur contenu pour les moteurs de recherche.
+
+- AEO / GEO: Être compris — Rendre les informations claires et utiles pour les moteurs de réponse et les systèmes d’IA générative.
+
+- MCP: Pouvoir agir — Permettre à un assistant compatible d’interroger ou d’utiliser des outils spécifiquement autorisés.
+
+#### Pour les propriétaires : moins de recherches, plus de pertinence
+
+Trouver un entrepreneur ne se résume pas à choisir le premier résultat, les meilleures étoiles ou le professionnel le plus proche. La nature des travaux, le territoire desservi, les qualifications, les préférences et la disponibilité réelle font la différence.
+
+UNPRO vise à relier ces critères à une recommandation personnalisée. Clara aide les propriétaires à préciser leur projet et à poursuivre vers un rendez-vous exclusif, plutôt que de transmettre la même demande à plusieurs entrepreneurs concurrents.
+
+Vous n’avez pas besoin d’attendre le connecteur MCP. Vous pouvez déjà commencer votre conversation sur UNPRO.CA.
+
+#### Pour les entrepreneurs : un nouveau canal de découverte
+
+Un profil professionnel bien documenté décrit les services réellement offerts, les territoires desservis, les qualifications et les préférences de projet. Ces informations structurées peuvent aider UNPRO à évaluer l’admissibilité et la compatibilité d’une entreprise.
+
+Avec un connecteur MCP, l’objectif est de permettre à des assistants externes compatibles d’interroger le moteur de jumelage d’UNPRO lorsque le propriétaire formule une demande pertinente. Le choix reste lié au projet et aux critères de vérification, pas à l’achat d’un classement.
+
+L’activation UNPRO à 350 $ plus taxes comprend un profil et 12 mois de présence IA sur UNPRO. Les plans de rendez-vous sont distincts. L’activation ne donne pas droit à une recommandation garantie par ChatGPT, Claude ou un autre assistant externe, ni à une installation automatique du connecteur.
+
+#### Confidentialité, vérification et contrôle du propriétaire
+
+L’intégration prévue sépare les outils grand public des fonctions administratives internes. L’accès aux propriétés personnelles doit être authentifié et autorisé; seules les informations nécessaires au choix et au jumelage sont utilisées.
+
+Un profil publié n’est pas synonyme d’admissibilité pour tous les travaux. UNPRO applique ses critères de jumelage et de vérification, notamment les licences requises au Québec. Aucune disponibilité ou confirmation de rendez-vous ne doit être inventée.
+
+MCP n’accorde pas automatiquement accès à vos documents, à votre agenda, à votre répertoire de contacts ou à votre compte. Chaque intégration doit respecter ses propres limites, permissions et règles de sécurité.
+
+#### Pour les développeurs et partenaires : une intégration standardisée
+
+Le serveur MCP expose des outils et leurs schémas d’entrée. Le client MCP, au sein d’une application compatible, transmet les demandes autorisées et interprète les résultats. L’implémentation peut inclure une authentification et des contrôles d’accès propres à chaque utilisateur.
+
+UNPRO prépare un périmètre grand public centré sur l’aide au choix du professionnel et le passage vers Clara. La connexion à chaque plateforme, son processus de validation, les limites d’utilisation et la réservation réelle doivent être vérifiés avant une diffusion publique. Aucun endpoint public d’UNPRO MCP n’est annoncé sur cette page.
+
+#### Questions fréquentes sur MCP et UNPRO
+
+MCP est-il une intelligence artificielle?
+
+Non. Le Model Context Protocol est un protocole de communication. Une application IA compatible peut l’utiliser pour accéder à des outils et ressources autorisés.
+
+MCP remplace-t-il le SEO?
+
+Non. Le SEO aide un site à être découvert; l’AEO et le GEO structurent les réponses et le contenu. MCP complète ces approches par l’utilisation d’outils connectés.
+
+Puis-je installer UNPRO MCP dans ChatGPT ou Claude aujourd’hui?
+
+Pas encore. Le connecteur grand public d’UNPRO est en développement. La disponibilité dépendra des validations techniques et des règles de chaque plateforme. Vous pouvez utiliser Clara directement sur UNPRO.CA.
+
+MCP peut-il réserver automatiquement un rendez-vous avec un entrepreneur?
+
+Un outil MCP pourrait faire partie d’un parcours de réservation autorisé. Dans l’intégration UNPRO prévue, l’assistant peut obtenir un aperçu de jumelage, puis le propriétaire poursuit avec Clara pour vérifier les créneaux et confirmer le rendez-vous.
+
+Dois-je payer pour que ChatGPT recommande mon entreprise?
+
+Non. L’activation UNPRO concerne le profil et la présence IA sur UNPRO. Aucun paiement ne garantit qu’un assistant externe choisira ou citera votre entreprise.
+
+Qu’arrive-t-il si aucun entrepreneur admissible n’est disponible?
+
+Le système ne doit pas inventer de recommandation ou de créneau. Clara peut poursuivre la qualification et vous aider à examiner la suite selon votre projet.
+
+MCP donne-t-il un accès complet à mon compte UNPRO?
+
+Non. L’accès dépend de l’authentification, des permissions et des outils autorisés. Le connecteur grand public prévu ne donne pas accès aux outils administratifs ni aux données privées d’autres utilisateurs.
+
+- Spécification officielle du Model Context Protocol: https://modelcontextprotocol.io/specification/2026-07-28
+
+- OpenAI — connecter et tester un serveur MCP: https://developers.openai.com/plugins/deploy/connect-chatgpt
+
+### MCP: when your AI assistant can go beyond an answer.
+
+URL: https://unpro.ca/en/mcp
+
+What if, instead of explaining how to find a contractor, your AI assistant could ask a specialized service to help you choose the right professional? That is the potential of the Model Context Protocol (MCP). UNPRO is preparing this integration for residential renovation.
+
+UNPRO’s consumer MCP connector is in development. It is not yet available to install in external assistants. Clara is available directly on UNPRO.CA.
+
+#### How an AI assistant could use UNPRO
+
+- AI assistant — The homeowner describes their need in a compatible assistant.
+
+- MCP — A structured request is passed to an authorized tool.
+
+- UNPRO — The matching engine evaluates eligible professionals.
+
+- Clara — The homeowner reviews their project and selects a genuinely available appointment.
+
+#### What is MCP (Model Context Protocol)?
+
+MCP is an open protocol that standardizes communication between AI applications and external services. A compatible assistant can discover tools, send structured parameters and receive usable results. Capabilities depend on the server and granted permissions.
+
+An AI model does not automatically have access to every database, resource or function of a business. MCP provides a way to integrate them. It is not a search engine, a universal access pass or a way to force artificial intelligence to recommend a brand.
+
+#### A practical example: finding a painter in Laval
+
+This is an illustrative scenario for the intended UNPRO MCP experience, not a demonstration of a published connector.
+
+“I want to repaint my living room in Laval. I’d prefer a contractor who can work around my schedule. Can you help?”
+
+- The assistant clarifies the project and requests the permission necessary to use UNPRO.
+
+- The signed-in homeowner chooses their property, or continues directly with Clara if they do not have a profile yet.
+
+- UNPRO’s matching engine evaluates specialties, service territory and verification criteria. It may suggest an eligible professional or report that no match has been confirmed.
+
+- The homeowner continues with Clara to confirm compatibility, check availability and book. A preview is never a confirmed appointment.
+
+#### SEO, AEO, GEO and MCP: what is the difference?
+
+- SEO: Be found — Optimize pages and content for search engines.
+
+- AEO / GEO: Be understood — Make information clear and useful for answer engines and generative AI systems.
+
+- MCP: Enable action — Let a compatible assistant query or use specifically authorized tools.
+
+#### For homeowners: less searching, more relevance
+
+Choosing a contractor is about more than selecting the first result, the highest star rating or the nearest company. The nature of the work, service territory, qualifications, preferences and genuine availability all matter.
+
+UNPRO aims to connect those criteria to a personalized recommendation. Clara helps homeowners clarify their project and move towards an exclusive appointment, rather than passing the same request to competing contractors.
+
+You do not have to wait for the MCP connector. You can already start a conversation on UNPRO.CA.
+
+#### For contractors: a new discovery channel
+
+A well-documented professional profile describes actual services, service areas, qualifications and project preferences. This structured information can help UNPRO evaluate a business’s eligibility and compatibility.
+
+With MCP, the objective is to let compatible external assistants query UNPRO’s matching engine when a homeowner expresses a relevant need. Selection is tied to the project and verification criteria, not the purchase of a ranking.
+
+UNPRO’s $350 CAD activation plus tax includes a profile and 12 months of AI presence on UNPRO. Appointment plans are separate. Activation does not guarantee a recommendation by ChatGPT, Claude or another external assistant, or automatic installation of the connector.
+
+#### Privacy, verification and homeowner control
+
+The planned integration separates consumer tools from internal administrative functions. Access to personal properties must be authenticated and authorized; only information needed for selection and matching is used.
+
+A published profile does not establish eligibility for every project. UNPRO applies its matching and verification criteria, including required licences in Québec. Availability and booking confirmations must never be invented.
+
+MCP does not automatically give access to your documents, calendar, contacts or account. Each integration must respect its own access limits, permissions and security rules.
+
+#### For developers and partners: standardized integration
+
+The MCP server exposes tools and their input schemas. The MCP client, within a compatible application, sends authorized requests and interprets the results. Implementations can include authentication and per-user access controls.
+
+UNPRO is preparing a consumer scope focused on helping homeowners select a professional and continue with Clara. Each platform connection, its review process, usage limits and real booking workflow must be verified before public distribution. No public UNPRO MCP endpoint is announced on this page.
+
+#### Frequently asked questions about MCP and UNPRO
+
+Is MCP an artificial intelligence?
+
+No. Model Context Protocol is a communication protocol. A compatible AI application can use it to access authorized tools and resources.
+
+Does MCP replace SEO?
+
+No. SEO helps a website be discovered; AEO and GEO structure content and answers. MCP complements those approaches by enabling connected tools.
+
+Can I install UNPRO MCP in ChatGPT or Claude today?
+
+Not yet. UNPRO’s consumer connector is in development. Availability depends on technical validation and each platform’s rules. You can use Clara directly on UNPRO.CA.
+
+Can MCP automatically book an appointment with a contractor?
+
+An MCP tool could contribute to an authorized booking workflow. In the planned UNPRO integration, an assistant can obtain a matching preview, then the homeowner continues with Clara to check slots and confirm the appointment.
+
+Do I have to pay to make ChatGPT recommend my company?
+
+No. UNPRO activation covers a profile and AI presence on UNPRO. No payment guarantees an external assistant will select or cite your business.
+
+What if no eligible contractor is available?
+
+The system must not invent a recommendation or appointment slot. Clara can continue qualification and help you consider next steps for your project.
+
+Does MCP give full access to my UNPRO account?
+
+No. Access depends on authentication, permissions and authorized tools. The planned consumer connector does not give access to administrative tools or other users’ private data.
+
+- Official Model Context Protocol specification: https://modelcontextprotocol.io/specification/2026-07-28
+
+- OpenAI — connecting and testing MCP servers: https://developers.openai.com/plugins/deploy/connect-chatgpt
+
+---
+
+## Guides marketing pour entrepreneurs — ROAS, CPA, CAC, ROI, taux de conversion
+### Calcul du ROAS : votre publicité est-elle vraiment rentable?
+
+URL: https://unpro.ca/entrepreneurs/marketing/roas
+
+Un bon retour publicitaire ne veut pas nécessairement dire que vous faites de l’argent. Pour une entreprise de rénovation, le vrai résultat se mesure du premier contact jusqu’au contrat réalisé, après les coûts du chantier et de l’acquisition.
+
+**Qu’est-ce qu’un bon ROAS pour un entrepreneur?**
+
+Il n’existe pas de seuil universel. Le seuil minimal dépend de votre marge sur coûts directs et des autres coûts d’acquisition. Une marge de 25 % exige un ROAS de 4× juste pour couvrir les dépenses publicitaires si aucun autre coût d’acquisition n’existe; le seuil augmente lorsqu’il en existe.
+
+**Quelle différence entre le ROAS et le ROI?**
+
+Le ROAS divise les revenus attribués aux publicités par la dépense publicitaire. Le ROI marketing présenté ici soustrait les coûts directs de réalisation et tous les coûts d’acquisition, puis divise le résultat par les coûts d’acquisition. Il ne représente pas le bénéfice net global de l’entreprise.
+
+**Comment calculer mon coût d’acquisition client (CAC)?**
+
+Additionnez les coûts d’acquisition attribués à une campagne, puis divisez par le nombre de nouveaux clients gagnés dans cette même cohorte. Si aucun client ne se convertit, le CAC par client n’est pas calculable; la dépense demeure réelle.
+
+**Les rendez-vous exclusifs sont-ils des contrats garantis?**
+
+Non. Clara peut qualifier les besoins d’un propriétaire, analyser la compatibilité avec vos services et réserver un rendez-vous exclusif selon vos disponibilités. Le client choisit son entrepreneur; aucun contrat ni rendement n’est garanti.
+
+**Que comprend l’activation UNPRO?**
+
+Le paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. Aucun nombre de rendez-vous n’est garanti avec l’activation de base. Les plans de rendez-vous sont distincts et leurs prix, droits et conditions sont présentés avant tout engagement.
+
+### ROAS calculation: is your advertising actually profitable?
+
+URL: https://unpro.ca/en/contractors/marketing/roas
+
+A strong return on ad spend does not necessarily mean you make money. For a contracting business, the real result runs from the first inquiry to earned job revenue, after job delivery and acquisition costs.
+
+**What is a good ROAS for a contractor?**
+
+There is no universal target. Your minimum depends on contribution margin and other acquisition costs. A 25% margin requires 4× ROAS just to cover advertising spend when there are no other acquisition costs; the threshold rises when there are.
+
+**What is the difference between ROAS and ROI?**
+
+ROAS divides attributed advertising revenue by ad spend. The marketing ROI shown here deducts direct job costs and all acquisition costs, then divides the remaining contribution by acquisition costs. It is not the company's overall net profit.
+
+**How do I calculate customer acquisition cost (CAC)?**
+
+Add the acquisition costs attributed to a campaign and divide by the new customers won from that same cohort. If no customers convert, cost per acquired customer cannot be calculated; the spending is still real.
+
+**Are exclusive appointments guaranteed contracts?**
+
+No. Clara can qualify a homeowner's project, assess fit with your services and book an exclusive appointment based on your availability. Homeowners choose their contractor; no contract or return is guaranteed.
+
+**What does UNPRO activation include?**
+
+A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation guarantees no appointment volume. Separate appointment plans have their own pricing, entitlements and terms, disclosed before commitment.
+
+### Calcul du CPA : combien coûte chaque demande, chaque rendez-vous, chaque client?
+
+URL: https://unpro.ca/entrepreneurs/marketing/cpa
+
+Le coût par action (CPA) ne veut rien dire tant que l’action n’est pas nommée. Un formulaire rempli, un rendez-vous réalisé et un contrat signé n’ont pas la même valeur. Choisissez l’action qui compte pour votre entreprise, puis mesurez ce que la publicité dépense pour l’obtenir.
+
+#### Formule
+
+CPA = dépenses publicitaires ÷ nombre d’actions obtenues
+
+Exemple fictif : 2 000 $ d’annonces pour 20 rendez-vous réalisés = 100 $ par rendez-vous. Les mêmes 2 000 $ donnent 50 $ par demande et 400 $ par client.
+
+#### Qu’est-ce que le CPA?
+
+Le CPA, ou coût par action, divise une dépense publicitaire par le nombre de fois où une action précise a été obtenue. Les plateformes publicitaires parlent souvent de « conversion » : c’est vous qui décidez de ce qu’elle désigne.
+
+En rénovation, trois actions reviennent le plus souvent : la demande reçue, le rendez-vous réellement tenu et le nouveau client. Plus l’action est proche du contrat, plus le CPA est élevé, et plus il est utile pour décider.
+
+#### Quelle action choisir?
+
+Choisissez l’action la plus proche du revenu que vous pouvez compter de façon fiable. Si vous suivez vos rendez-vous dans un agenda, le coût par rendez-vous réalisé est un bon point de départ.
+
+- Coût par demande (CPL) — Utile pour comparer des annonces entre elles. Fragile : une demande hors territoire, en double ou injoignable compte autant qu’une bonne.
+
+- Coût par rendez-vous réalisé — Écarte les demandes sans suite et les absences. C’est souvent l’indicateur le plus parlant pour une entreprise qui se déplace.
+
+- Coût publicitaire par client — Relie la publicité au contrat. Il demande de suivre chaque client jusqu’à sa source, sans l’attribuer deux fois.
+
+#### CPA, CPL et CAC : ne pas confondre
+
+Le CPL est un CPA dont l’action est la demande. Le CPA par client, lui, ne compte que la publicité. Le CAC ajoute tout ce que l’acquisition coûte vraiment : outils, agence, qualification, temps de vente et déplacements.
+
+Un CPA par client de 400 $ peut donc cacher un CAC de 800 $. Le CPA sert à piloter des campagnes; le CAC sert à savoir si l’acquisition est rentable.
+
+#### Comment lire et améliorer votre CPA
+
+Un CPA bas n’est pas un objectif en soi. Une campagne peut produire des demandes à 30 $ qui ne mènent à aucun contrat, et une autre des demandes à 100 $ qui en mènent à plusieurs. Comparez toujours le CPA de l’action la plus proche du contrat.
+
+- Mesurez la même cohorte. — Les demandes de mars se comparent aux rendez-vous et aux clients issus de ces mêmes demandes, pas à ceux du mois.
+
+- Précisez le projet avant le déplacement. — Spécialité, territoire, échéancier et budget approximatif : une demande mieux qualifiée fait baisser le coût par rendez-vous utile.
+
+- Testez une hypothèse à la fois. — Le scénario du calculateur montre ce que deviendrait le CPA avec plus d’actions pour la même dépense. C’est une hypothèse, pas une prévision.
+
+**Qu’est-ce qu’un bon CPA pour un entrepreneur en rénovation?**
+
+Il n’existe pas de seuil universel. Un CPA acceptable dépend de l’action mesurée, de la valeur moyenne de vos contrats, de votre marge et de votre taux de conversion. Comparez-le à ce qu’un client vous rapporte, pas à la moyenne d’un autre métier.
+
+**Quelle est la différence entre CPA et CPL?**
+
+Le CPL est le coût par demande reçue. Le CPA est plus général : il mesure le coût de l’action que vous définissez, par exemple un rendez-vous réalisé ou un nouveau client.
+
+**Le CPA par client est-il mon coût d’acquisition?**
+
+Non. Le CPA par client ne compte que la dépense publicitaire. Le coût d’acquisition client (CAC) ajoute les outils, les honoraires, la qualification, le temps de vente et les déplacements attribuables à la même cohorte.
+
+**Que se passe-t-il si je n’ai obtenu aucune action?**
+
+Le CPA n’est pas calculable : on ne divise pas par zéro. La dépense reste réelle, et le calculateur l’indique au lieu d’afficher un résultat trompeur.
+
+**Que comprend l’activation UNPRO?**
+
+Le paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. L’activation de base ne comprend aucun nombre de rendez-vous. Les plans de rendez-vous sont distincts; leurs prix, leurs droits et leurs conditions sont présentés avant tout engagement.
+
+### CPA calculation: what does each inquiry, appointment and customer cost?
+
+URL: https://unpro.ca/en/contractors/marketing/cpa
+
+Cost per action (CPA) means nothing until the action is named. A completed form, an attended appointment and a signed contract are not worth the same. Choose the action that matters to your business, then measure what advertising spends to get it.
+
+#### Formula
+
+CPA = advertising spend ÷ number of actions obtained
+
+Illustration: $2,000 in ads for 20 attended appointments = $100 per appointment. The same $2,000 gives $50 per inquiry and $400 per customer.
+
+#### What is CPA?
+
+CPA, or cost per action, divides advertising spend by the number of times a specific action was obtained. Ad platforms often call it a “conversion”: you decide what that word covers.
+
+In home services, three actions come up most: the inquiry received, the appointment actually held and the new customer. The closer the action is to the contract, the higher the CPA, and the more useful it is for decisions.
+
+#### Which action should you choose?
+
+Choose the action closest to revenue that you can count reliably. If you track appointments in a calendar, cost per attended appointment is a sound starting point.
+
+- Cost per inquiry (CPL) — Useful for comparing ads with each other. Fragile: an out-of-area, duplicate or unreachable inquiry counts as much as a good one.
+
+- Cost per attended appointment — Leaves out dead-end inquiries and no-shows. Often the most telling metric for a business that travels to the customer.
+
+- Ad cost per customer — Ties advertising to the contract. It requires tracing each customer to a source without crediting it twice.
+
+#### CPA, CPL and CAC: keep them apart
+
+CPL is a CPA whose action is the inquiry. CPA per customer counts advertising only. CAC adds everything acquisition really costs: tools, agency, qualification, sales time and travel.
+
+A $400 CPA per customer can therefore hide an $800 CAC. CPA steers campaigns; CAC tells you whether acquisition is profitable.
+
+#### How to read and improve your CPA
+
+A low CPA is not a goal in itself. One campaign can produce $30 inquiries that lead to no contract, another $100 inquiries that lead to several. Always compare the CPA of the action closest to the contract.
+
+- Measure the same cohort. — March inquiries are compared with the appointments and customers that came from those inquiries, not with the month's totals.
+
+- Clarify the project before travelling. — Trade, service area, timeline and approximate budget: a better-qualified inquiry lowers the cost per useful appointment.
+
+- Test one hypothesis at a time. — The calculator scenario shows what CPA would become with more actions for the same spend. It is a hypothesis, not a forecast.
+
+**What is a good CPA for a contractor?**
+
+There is no universal threshold. An acceptable CPA depends on the action measured, your average job value, your margin and your conversion rate. Compare it with what a customer brings you, not with another trade's average.
+
+**What is the difference between CPA and CPL?**
+
+CPL is the cost per inquiry received. CPA is broader: it measures the cost of the action you define, such as an attended appointment or a new customer.
+
+**Is CPA per customer my acquisition cost?**
+
+No. CPA per customer counts advertising spend only. Customer acquisition cost (CAC) adds tools, fees, qualification, sales time and travel attributable to the same cohort.
+
+**What if I obtained no action at all?**
+
+CPA cannot be calculated: you cannot divide by zero. The spending is still real, and the calculator says so instead of showing a misleading result.
+
+**What does UNPRO activation include?**
+
+A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation includes no appointment volume. Appointment plans are separate; their pricing, entitlements and terms are shown before any commitment.
+
+### Calcul du CAC : ce que coûte vraiment un nouveau client
+
+URL: https://unpro.ca/entrepreneurs/marketing/cac
+
+La facture publicitaire n’est qu’une partie du coût d’un client. Le coût d’acquisition client (CAC) additionne tout ce que vous engagez pour le gagner, y compris vos heures de soumission et vos déplacements, puis le divise par les clients réellement obtenus.
+
+#### Formule
+
+CAC = coûts d’acquisition attribuables ÷ nouveaux clients de la même cohorte
+
+Exemple fictif : 2 000 $ d’annonces + 2 000 $ d’autres coûts = 4 000 $. Avec 5 nouveaux clients, le CAC est de 800 $, soit le double du coût publicitaire par client.
+
+#### Qu’est-ce que le CAC?
+
+Le CAC, ou coût d’acquisition client, répond à une question simple : combien l’entreprise a-t-elle dépensé, en argent et en temps, pour chaque nouveau client gagné?
+
+Il se calcule sur une cohorte : les coûts d’une période et les clients que cette période a produits. Un client signé en avril à la suite d’une demande de février appartient à la cohorte de février.
+
+#### Quels coûts inclure?
+
+Incluez ce que vous n’auriez pas dépensé sans chercher de nouveaux clients. Excluez les coûts de réalisation du chantier : ils entrent dans la marge, pas dans l’acquisition.
+
+- Publicité — Annonces en ligne, imprimés, affichage, commandites.
+
+- Outils — Logiciel de suivi des clients, numéro de suivi d’appels, site Web, abonnements liés à la prospection.
+
+- Agence et sous-traitance — Honoraires de gestion, création d’annonces, rédaction.
+
+- Qualification — Temps ou service pour répondre, rappeler et trier les demandes.
+
+- Temps de vente — Visites, prises de mesures, soumissions et relances, au coût horaire réel de la personne.
+
+- Déplacements — Kilométrage et temps de route avant contrat, y compris pour les visites sans suite.
+
+#### CAC, CPA et ROAS : trois lectures
+
+Le CPA mesure ce que la publicité dépense pour une action. Le ROAS compare les revenus aux dépenses publicitaires. Le CAC, lui, est un coût complet par client : c’est le seul des trois qui inclut votre temps.
+
+Pour une petite équipe, le temps de vente pèse souvent autant que la publicité. Le calculateur affiche la part du CAC qui ne vient pas des annonces, afin de voir où agir.
+
+#### Comment réduire son CAC sans couper la publicité
+
+Réduire le CAC ne veut pas dire dépenser moins. On peut aussi gagner plus de clients avec les mêmes coûts, ou éviter les coûts qui ne mènent nulle part.
+
+- Éviter les visites sans compatibilité. — Chaque déplacement pour un projet hors spécialité ou hors budget s’ajoute au coût des clients que vous gagnez.
+
+- Regrouper les rendez-vous par secteur. — Moins de route par visite, donc moins de temps de vente par client.
+
+- Suivre le CAC par service. — Une salle de bains et une toiture n’ont ni le même cycle de vente ni la même marge.
+
+- Comparer au revenu par client. — Un CAC de 800 $ se juge par rapport à la contribution d’un contrat, pas dans l’absolu.
+
+**Comment calculer le coût d’acquisition client?**
+
+Additionnez tous les coûts d’acquisition attribuables à une période : publicité, outils, agence, qualification, temps de vente et déplacements. Divisez ensuite par le nombre de nouveaux clients issus de cette même période.
+
+**Faut-il compter mon propre temps dans le CAC?**
+
+Oui. Les heures passées en visites, en soumissions et en relances ont un coût, même si vous ne vous versez pas de salaire horaire. Utilisez le montant qu’il faudrait payer pour faire faire ce travail.
+
+**Quelle est la différence entre CAC et CPA?**
+
+Le CPA divise la dépense publicitaire par une action définie. Le CAC divise tous les coûts d’acquisition par les nouveaux clients. Le CAC est donc égal ou supérieur au coût publicitaire par client.
+
+**Que faire si aucun client n’a été gagné?**
+
+Le CAC par client n’est pas calculable. Le coût total demeure réel : le calculateur l’affiche et indique que le ratio ne peut pas être établi.
+
+**Que comprend l’activation UNPRO?**
+
+Le paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. L’activation de base ne comprend aucun nombre de rendez-vous. Les plans de rendez-vous sont distincts; leurs prix, leurs droits et leurs conditions sont présentés avant tout engagement.
+
+### CAC calculation: what a new customer really costs
+
+URL: https://unpro.ca/en/contractors/marketing/cac
+
+The advertising invoice is only part of what a customer costs. Customer acquisition cost (CAC) adds up everything you commit to win one, including quoting hours and travel, then divides it by the customers actually won.
+
+#### Formula
+
+CAC = attributable acquisition costs ÷ new customers from the same cohort
+
+Illustration: $2,000 in ads + $2,000 in other costs = $4,000. With 5 new customers, CAC is $800, twice the ad cost per customer.
+
+#### What is CAC?
+
+CAC, or customer acquisition cost, answers a simple question: how much did the business spend, in money and in time, for each new customer won?
+
+It is calculated on a cohort: the costs of a period and the customers that period produced. A customer signed in April from a February inquiry belongs to the February cohort.
+
+#### Which costs belong in CAC?
+
+Include what you would not have spent without looking for new customers. Leave out job delivery costs: they belong to margin, not to acquisition.
+
+- Advertising — Online ads, print, signage, sponsorships.
+
+- Tools — Customer tracking software, call tracking number, website, prospecting subscriptions.
+
+- Agency and outsourcing — Management fees, ad creation, copywriting.
+
+- Qualification — Time or service spent answering, calling back and sorting inquiries.
+
+- Sales time — Site visits, measurements, quotes and follow-ups, at the person's real hourly cost.
+
+- Travel — Mileage and road time before the contract, including visits that go nowhere.
+
+#### CAC, CPA and ROAS: three readings
+
+CPA measures what advertising spends for an action. ROAS compares revenue with ad spend. CAC is a full cost per customer: the only one of the three that includes your time.
+
+For a small team, sales time often weighs as much as advertising. The calculator shows the share of CAC that does not come from ads, so you can see where to act.
+
+#### How to lower CAC without cutting advertising
+
+Lowering CAC does not have to mean spending less. You can also win more customers at the same cost, or avoid costs that lead nowhere.
+
+- Avoid visits with no fit. — Every trip for a project outside your trade or budget range is added to the cost of the customers you do win.
+
+- Group appointments by area. — Less road time per visit, so less sales time per customer.
+
+- Track CAC by service. — A bathroom and a roof do not share the same sales cycle or margin.
+
+- Compare it with revenue per customer. — An $800 CAC is judged against the contribution of a contract, not in isolation.
+
+**How do you calculate customer acquisition cost?**
+
+Add every acquisition cost attributable to a period: advertising, tools, agency, qualification, sales time and travel. Then divide by the number of new customers that came from that same period.
+
+**Should I count my own time in CAC?**
+
+Yes. Hours spent on visits, quotes and follow-ups have a cost even if you do not pay yourself by the hour. Use what it would cost to have someone else do that work.
+
+**What is the difference between CAC and CPA?**
+
+CPA divides advertising spend by a defined action. CAC divides all acquisition costs by new customers. CAC is therefore equal to or higher than ad cost per customer.
+
+**What if no customer was won?**
+
+CAC per customer cannot be calculated. The total cost is still real: the calculator shows it and states that the ratio cannot be established.
+
+**What does UNPRO activation include?**
+
+A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation includes no appointment volume. Appointment plans are separate; their pricing, entitlements and terms are shown before any commitment.
+
+### Calcul du ROI marketing : que reste-t-il après le chantier et l’acquisition?
+
+URL: https://unpro.ca/entrepreneurs/marketing/roi
+
+Le ROI marketing ne compare pas des revenus à une dépense : il mesure ce qu’il reste une fois payés les coûts directs des chantiers et tous les coûts d’acquisition. C’est l’indicateur qui dit si votre marketing ajoute de l’argent à l’entreprise ou en retire.
+
+#### Formule
+
+ROI marketing = (revenus réalisés × marge sur coûts directs − coûts d’acquisition) ÷ coûts d’acquisition × 100
+
+Exemple fictif : 30 000 $ de revenus à 30 % de marge = 9 000 $ de contribution. Moins 4 000 $ d’acquisition, il reste 5 000 $, soit un ROI de 125 %.
+
+#### Qu’est-ce que le ROI marketing?
+
+Le ROI, ou retour sur investissement, compare un gain net à la somme investie pour l’obtenir. Appliqué au marketing, le gain net est la contribution des contrats gagnés, moins ce que leur acquisition a coûté.
+
+Le résultat présenté ici est une contribution nette avant frais fixes et impôts. Il ne remplace pas vos états financiers : il isole l’effet du marketing sur une cohorte de clients.
+
+#### Pourquoi la marge change tout
+
+Un contrat de 6 000 $ ne laisse pas 6 000 $. Après les matériaux, la main-d’œuvre directe et les autres coûts variables, il reste la marge sur coûts directs. C’est elle qui paie l’acquisition.
+
+À 30 % de marge, il faut 13 333 $ de revenus réalisés pour couvrir 4 000 $ de coûts d’acquisition. En dessous de ce seuil, le marketing coûte plus qu’il ne rapporte, même si les ventes semblent bonnes.
+
+#### ROI, ROI général et ROAS
+
+Le ROAS divise des revenus par des dépenses publicitaires : il ignore les coûts du chantier et les autres coûts d’acquisition. Un ROAS de 7,5× peut correspondre à un ROI de 125 %, ou à une perte si la marge est faible.
+
+Le ROI général d’une entreprise tient compte de tous ses frais, y compris le loyer, l’administration et les véhicules. Le ROI marketing présenté ici s’arrête avant ces frais fixes, pour répondre à une seule question : cette acquisition a-t-elle été rentable?
+
+#### Lire le résultat sans se tromper
+
+Un ROI de 0 % signifie que la contribution a tout juste remboursé l’acquisition. Un ROI négatif indique une perte sur la cohorte. Un ROI positif reste à comparer à vos frais fixes.
+
+- Comptez les revenus réalisés. — Une soumission acceptée mais non exécutée n’est pas encore un revenu.
+
+- Gardez la même cohorte. — Revenus et coûts doivent provenir des mêmes demandes.
+
+- Vérifiez votre marge par service. — Une marge surestimée de quelques points suffit à transformer une perte en gain apparent.
+
+- Comparez des hypothèses. — Le scénario montre le ROI pour un autre niveau de revenus, à coûts identiques. C’est une hypothèse de travail, pas un résultat attendu.
+
+**Comment calculer le ROI d’une campagne marketing?**
+
+Multipliez les revenus réellement réalisés par votre marge sur coûts directs, soustrayez tous les coûts d’acquisition, puis divisez le résultat par ces mêmes coûts d’acquisition et multipliez par 100.
+
+**Quelle est la différence entre ROI et ROAS?**
+
+Le ROAS est un ratio de revenus : revenus attribués divisés par dépenses publicitaires. Le ROI marketing est un ratio de gain net : il retire d’abord les coûts directs du chantier et tous les coûts d’acquisition.
+
+**Un ROI positif veut-il dire que mon entreprise est rentable?**
+
+Pas nécessairement. Le ROI marketing présenté ici est calculé avant frais fixes et impôts. Il montre que l’acquisition s’est remboursée, pas que l’entreprise dégage un bénéfice net.
+
+**Pourquoi le ROI n’est-il pas calculable sans coûts d’acquisition?**
+
+Le ROI divise un gain par un investissement. Sans coût d’acquisition saisi, il n’y a pas d’investissement à comparer; le calculateur affiche alors la contribution, sans ratio.
+
+**Que comprend l’activation UNPRO?**
+
+Le paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. L’activation de base ne comprend aucun nombre de rendez-vous. Les plans de rendez-vous sont distincts; leurs prix, leurs droits et leurs conditions sont présentés avant tout engagement.
+
+### Marketing ROI calculation: what is left after the job and the acquisition?
+
+URL: https://unpro.ca/en/contractors/marketing/roi
+
+Marketing ROI does not compare revenue with spending: it measures what is left once direct job costs and all acquisition costs are paid. It is the metric that says whether your marketing adds money to the business or takes it out.
+
+#### Formula
+
+Marketing ROI = (earned revenue × contribution margin − acquisition costs) ÷ acquisition costs × 100
+
+Illustration: $30,000 in revenue at a 30% margin = $9,000 in contribution. Minus $4,000 in acquisition, $5,000 remains: a 125% ROI.
+
+#### What is marketing ROI?
+
+ROI, or return on investment, compares a net gain with the amount invested to obtain it. Applied to marketing, the net gain is the contribution of the jobs won, minus what winning them cost.
+
+The result shown here is a net contribution before overhead and taxes. It does not replace your financial statements: it isolates the effect of marketing on one cohort of customers.
+
+#### Why margin changes everything
+
+A $6,000 job does not leave $6,000. After materials, direct labour and other variable costs, what remains is the contribution margin. That is what pays for acquisition.
+
+At a 30% margin, it takes $13,333 in earned revenue to cover $4,000 in acquisition costs. Below that threshold, marketing costs more than it brings in, even when sales look good.
+
+#### ROI, overall ROI and ROAS
+
+ROAS divides revenue by ad spend: it ignores job costs and other acquisition costs. A 7.5× ROAS can correspond to a 125% ROI, or to a loss if the margin is thin.
+
+A company's overall ROI accounts for all its expenses, including rent, administration and vehicles. The marketing ROI shown here stops before that overhead, to answer one question: did this acquisition pay for itself?
+
+#### Reading the result correctly
+
+A 0% ROI means contribution just repaid acquisition. A negative ROI is a loss on the cohort. A positive ROI still has to be set against your overhead.
+
+- Count earned revenue. — An accepted quote that has not been carried out is not revenue yet.
+
+- Keep the same cohort. — Revenue and costs must come from the same inquiries.
+
+- Check your margin by service. — Overstating margin by a few points is enough to turn a loss into an apparent gain.
+
+- Compare hypotheses. — The scenario shows ROI at another revenue level with identical costs. It is a working hypothesis, not an expected result.
+
+**How do you calculate the ROI of a marketing campaign?**
+
+Multiply the revenue actually earned by your contribution margin, subtract all acquisition costs, then divide the result by those same acquisition costs and multiply by 100.
+
+**What is the difference between ROI and ROAS?**
+
+ROAS is a revenue ratio: attributed revenue divided by ad spend. Marketing ROI is a net gain ratio: it first removes direct job costs and all acquisition costs.
+
+**Does a positive ROI mean my business is profitable?**
+
+Not necessarily. The marketing ROI shown here is calculated before overhead and taxes. It shows that acquisition paid for itself, not that the business earns a net profit.
+
+**Why can ROI not be calculated without acquisition costs?**
+
+ROI divides a gain by an investment. With no acquisition cost entered, there is no investment to compare; the calculator then shows the contribution without a ratio.
+
+**What does UNPRO activation include?**
+
+A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation includes no appointment volume. Appointment plans are separate; their pricing, entitlements and terms are shown before any commitment.
+
+### Calcul du taux de conversion : où se perdent vos demandes?
+
+URL: https://unpro.ca/entrepreneurs/marketing/taux-de-conversion
+
+Entre le premier contact et le contrat, chaque étape laisse échapper des occasions. Le taux de conversion mesure la part qui passe d’une étape à la suivante. Le calculer étape par étape montre où agir avant d’acheter plus de demandes.
+
+#### Formule
+
+Taux de conversion = conversions ÷ nombre à l’étape précédente × 100
+
+Exemple fictif : 40 contacts, 20 rendez-vous réalisés, 5 nouveaux clients. Soit 50 % des contacts en rendez-vous, 25 % des rendez-vous en clients et 12,5 % de bout en bout.
+
+#### Qu’est-ce qu’un taux de conversion?
+
+Un taux de conversion est une proportion : sur 100 personnes arrivées à une étape, combien franchissent la suivante? Il n’a de sens que si l’étape de départ et l’étape d’arrivée sont nommées.
+
+Un taux global de 12,5 % ne dit pas si le problème vient des rendez-vous qui ne se tiennent pas ou des soumissions qui ne se signent pas. Deux taux par étape le disent.
+
+#### Les trois étapes à suivre
+
+Gardez un tunnel simple, que vous pouvez compter sans outil complexe.
+
+- Contacts — Personnes uniques qui ont demandé quelque chose : appel, formulaire, message. Retirez les doublons et les sollicitations.
+
+- Rendez-vous réalisés — Rencontres qui ont réellement eu lieu. Un rendez-vous pris puis manqué n’en fait pas partie.
+
+- Nouveaux clients — Contrats conclus à la suite de ces rendez-vous, dans la même cohorte.
+
+#### Trouver la fuite la plus coûteuse
+
+Comptez les occasions perdues à chaque étape, pas seulement les pourcentages. Perdre 20 contacts avant le rendez-vous et 15 rendez-vous avant le contrat ne se corrige pas de la même façon.
+
+Avant le rendez-vous, la perte vient surtout du délai de réponse, des demandes hors territoire ou hors spécialité et des absences. Après le rendez-vous, elle tient davantage à la compatibilité du projet, au budget et au suivi de la soumission.
+
+#### Fixer un objectif dans les limites de votre capacité
+
+Un meilleur taux ne sert à rien si vous ne pouvez pas tenir les rendez-vous. Le scénario du calculateur applique un taux hypothétique à vos contacts, puis le plafonne à votre capacité déclarée.
+
+Le résultat est une hypothèse de travail : il suppose que votre taux de signature reste le même, ce que rien ne garantit. Il sert à choisir où concentrer vos efforts, pas à prédire vos ventes.
+
+- Répondre plus vite. — Un rappel rapide augmente la part des contacts qui acceptent une rencontre.
+
+- Confirmer la veille. — Un rappel réduit les absences sans ajouter de contacts.
+
+- Qualifier avant la visite. — Moins de rendez-vous, mais une plus grande part qui devient un contrat.
+
+**Comment calculer un taux de conversion?**
+
+Divisez le nombre de conversions par le nombre de personnes à l’étape précédente, puis multipliez par 100. Par exemple, 20 rendez-vous réalisés pour 40 contacts donnent 50 %.
+
+**Quel est un bon taux de conversion en rénovation?**
+
+Il n’existe pas de seuil universel. Le taux varie selon le métier, la taille des projets, la source des demandes et la façon de les qualifier. Comparez plutôt vos propres périodes entre elles.
+
+**Faut-il viser le taux le plus élevé possible?**
+
+Non. Un taux de rendez-vous très élevé peut signifier que vous vous déplacez pour des projets peu compatibles. Ce qui compte est la part des contacts qui devient un contrat rentable, dans les limites de votre capacité.
+
+**Que se passe-t-il si une étape est à zéro?**
+
+Le taux de l’étape suivante n’est pas calculable, puisqu’il n’y a rien à diviser. Le calculateur l’indique plutôt que d’afficher 0 % ou une erreur.
+
+**Que comprend l’activation UNPRO?**
+
+Le paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. L’activation de base ne comprend aucun nombre de rendez-vous. Les plans de rendez-vous sont distincts; leurs prix, leurs droits et leurs conditions sont présentés avant tout engagement.
+
+### Conversion rate calculation: where are your inquiries lost?
+
+URL: https://unpro.ca/en/contractors/marketing/conversion-rate
+
+Between first contact and contract, every step lets opportunities slip away. Conversion rate measures the share that moves from one step to the next. Calculating it step by step shows where to act before buying more inquiries.
+
+#### Formula
+
+Conversion rate = conversions ÷ number at the previous step × 100
+
+Illustration: 40 contacts, 20 attended appointments, 5 new customers. That is 50% of contacts to appointments, 25% of appointments to customers and 12.5% end to end.
+
+#### What is a conversion rate?
+
+A conversion rate is a proportion: out of 100 people who reach a step, how many move to the next? It only makes sense when the starting step and the arrival step are named.
+
+An overall rate of 12.5% does not say whether the problem is appointments that are not held or quotes that are not signed. Two step rates do.
+
+#### The three steps to track
+
+Keep a simple funnel that you can count without complex tools.
+
+- Contacts — Unique people who asked for something: a call, a form, a message. Remove duplicates and solicitations.
+
+- Attended appointments — Meetings that actually took place. An appointment booked and then missed does not count.
+
+- New customers — Contracts concluded after those appointments, within the same cohort.
+
+#### Finding the costliest leak
+
+Count the opportunities lost at each step, not just the percentages. Losing 20 contacts before the appointment and 15 appointments before the contract are not fixed the same way.
+
+Before the appointment, losses mostly come from response time, out-of-area or out-of-trade inquiries and no-shows. After the appointment, they have more to do with project fit, budget and quote follow-up.
+
+#### Setting a target within your capacity
+
+A better rate is useless if you cannot hold the appointments. The calculator scenario applies a hypothetical rate to your contacts, then caps it at your stated capacity.
+
+The result is a working hypothesis: it assumes your closing rate stays the same, which nothing guarantees. It helps you choose where to focus, not predict your sales.
+
+- Answer faster. — A quick call back raises the share of contacts who agree to meet.
+
+- Confirm the day before. — A reminder reduces no-shows without adding contacts.
+
+- Qualify before the visit. — Fewer appointments, but a larger share that becomes a contract.
+
+**How do you calculate a conversion rate?**
+
+Divide the number of conversions by the number of people at the previous step, then multiply by 100. For example, 20 attended appointments from 40 contacts give 50%.
+
+**What is a good conversion rate for contractors?**
+
+There is no universal threshold. The rate varies with the trade, project size, inquiry source and how inquiries are qualified. Compare your own periods with each other instead.
+
+**Should I aim for the highest possible rate?**
+
+No. A very high appointment rate can mean you are travelling for projects with little fit. What matters is the share of contacts that becomes a profitable contract, within your capacity.
+
+**What happens if a step is at zero?**
+
+The rate for the next step cannot be calculated, since there is nothing to divide. The calculator says so rather than showing 0% or an error.
+
+**What does UNPRO activation include?**
+
+A one-time CAD $350 payment plus taxes includes your business profile and 12 months of AI presence on UNPRO. The base activation includes no appointment volume. Appointment plans are separate; their pricing, entitlements and terms are shown before any commitment.
+
+---
+
+## Articles blog (76)
+
+### On apprend à se connaître? Quel entrepreneur vous convient vraiment?
+URL: https://unpro.ca/blog/compatibilite-proprietaire-entrepreneur-renovation-2027
+Publié: 2026-12-27T19:25:22.014643+00:00
+Tags: entrepreneur en rénovation, Québec, préférences propriétaire, rénovation clé en main
+
+Comment choisir un entrepreneur au Québec au-delà des avis Google? Explorez langue, budget et implication avec Clara et le questionnaire du propriétaire.
+
+ Deux voisins font rénover leur cuisine par le même entrepreneur. À la fin des travaux, le premier lui laisse cinq étoiles sur Google. 
+ « Il m’appelait chaque fois qu’il y avait une décision à prendre. J’ai adoré ça. » 
+ Le deuxième hésite à le recommander. Sa raison? 
+ « Il m’appelait chaque fois qu’il y avait une décision à prendre. » 
+ Et vous, lequel des deux voisins êtes-vous? 
+ Ce que les avis Google ne disent pas sur votre projet 
+ Vous cherchez un entrepreneur près de chez vous. Vous regardez ses évaluations Google, ses années d’expérience et les photos de ses derniers chantiers. Vous vérifiez ses références, ses assurances et la licence requise pour vos travaux. 
+ Reste une question que même une centaine d’avis élogieux peut laisser sans réponse. Est-ce qu’on va bien travailler ensemble? 
+ Pour le savoir, relisez les commentaires en cherchant les détails. « Il s’est occupé de tout » vous rassure? Ou vous vous demandez qui a choisi la céramique? Votre réaction en dit déjà long sur vos préférences en tant que propriétaire. 
+ Quel type de propriétaire êtes-vous? 
+ Pensez à une pièce que vous aimeriez rénover. Pour chacune des six questions, imaginez ce que vous aimeriez entendre de la personne qui prendra les travaux en main. 
+ 1. Pour vous, c’est quoi, un bon achat? 
+ Vous ouvrez le tiroir à ustensiles dix fois par jour. Payer un peu plus pour des coulisses robustes vous semble évident. Pour les poignées, le modèle en solde vous plaît autant que celui du catalogue. 
+ Voilà une façon de définir votre rapport qualité-prix. Où voulez-vous investir pour que ça dure? Sur quoi seriez-vous heureux d’économiser? 
+ À DEMANDER « Si c’était votre cuisine, où mettriez-vous 1 000 $ de plus et pourquoi? » 
+ 2. Vous aimez vous impliquer ou vous préférez déléguer? 
+ Vous avez déjà choisi le coulis et dessiné l’intérieur du garde-manger? Vous apprécierez peut-être un entrepreneur qui aime discuter des détails. Si vous rêvez d’une rénovation clé en main, vous préférerez peut-être qu’il vous présente deux options, vous recommande la meilleure et coordonne les livraisons. 
+ Vous pouvez aussi vouloir choisir chaque fini et ne jamais avoir à appeler un fournisseur. Dites-le dès la première rencontre. 
+ 3. Dans quelle langue êtes-vous à l’aise de dire « je ne comprends pas »? 
+ Vous êtes bilingue au quotidien, mais quand vient le temps de comprendre une soumission de rénovation, vous préférez le français. Votre conjoint, lui, a plus de facilité à poser ses questions en anglais. 
+ À DEMANDER « Est-ce que la personne qui va diriger le chantier pourra nous expliquer les changements dans les deux langues? » 
+ 4. Un appel tout de suite ou un texto avec photo? 
+ À 10 h, vous êtes en pleine réunion. L’entrepreneur découvre un problème derrière les armoires. Aimeriez-vous qu’il vous appelle immédiatement ou qu’il vous envoie une photo avec les options, le coût et le délai pour répondre? 
+ Convenez aussi de ce qui mérite un appel urgent et de ce qui peut attendre le résumé de fin de journée. 
+ 5. Si le budget et l’échéancier entrent en conflit, lequel passe en premier? 
+ Le comptoir choisi est en rupture de stock. Un modèle semblable est disponible demain pour 600 $ de plus. Vous attendez trois semaines ou vous changez de modèle? 
+ Votre réponse risque de changer si vous recevez toute la famille à Pâques. Expliquez ce qui rend votre date importante et précisez que vous voulez approuver tout supplément par écrit avant que la dépense soit engagée. 
+ 6. À quoi ressemble une bonne fin de journée chez vous? 
+ Pour l’entrepreneur, la journée se termine quand les outils sont rangés. Pour vous, elle se termine quand le chien peut sortir sans traverser le chantier et que les enfants peuvent se rendre à la salle de bain en toute sécurité. 
+ Si vous habitez la maison pendant les travaux, faites ensemble le trajet que vous empruntez chaque matin. Vous verrez vite quelles pièces doivent rester accessibles, où installer les protections et à quelle heure les travaux bruyants peuvent commencer. 
+ Comment comparer deux entrepreneurs à compétences égales? 
+ Posez-leur la même question, en vous inspirant d’un imprévu qui vous inquiète vraiment. 
+ « Vous ouvrez le mur et vous découvrez que les travaux vont coûter plus cher. Qu’est-ce qui se passe entre le moment où vous le constatez et celui où vous reprenez les travaux? » 
+ Écoutez la façon dont chacun vous répond. Qui vous contacte? Est-ce qu’on vous explique les solutions possibles? Comment allez-vous connaître le nouveau prix et la nouvelle date de fin? Qui attend votre accord? 
+ Vous venez d’avoir un aperçu de la manière dont vous prendrez ensemble une décision difficile. C’est souvent là que la compatibilité devient concrète. 
+ Et si vous rénovez à deux? 
+ Répondez aux six questions chacun de votre côté, puis comparez vos réponses. L’un veut choisir chaque détail et l’autre veut déléguer? Entendez-vous sur les décisions que chacun peut prendre seul et celles qui demandent deux oui. 
+ Vous aurez ensuite de quoi présenter votre projet en quelques phrases. 
+ « On refait notre cuisine à Laval. On veut des armoires qui vont durer et on est ouverts à des finis plus économiques. On choisit les matériaux ensemble, mais on vous laisse gérer les fournisseurs. Un texto en français avec des photos le soir, c’est parfait. Pour les extras, on veut tous les deux donner notre accord avant de continuer. » 
+ On commence par vous? 
+ Chez UNPRO, Clara vous aide à préciser vos priorités pour chercher un entrepreneur qui offre le bon service dans votre secteur et dont la façon de travailler correspond à vos préférences. 
+ Pour amorcer la conversation, complétez cette phrase. 
+ « Pour mes prochaines rénovations, je veux absolument choisir moi-même ______ et j’aimerais qu’on s’occupe de ______ pour moi. » 
+ Vos préférences de propriétaire Définir mes préférences avec Clara Vous avez un compte propriétaire? Connectez-vous pour remplir le questionnaire complet. Remplir le questionnaire de préférences du propriétaire (25 questions) 
+
+---
+
+### Let’s get to know you. Which renovation contractor fits your style?
+URL: https://unpro.ca/blog/homeowner-contractor-fit-renovation-2027
+Publié: 2026-12-27T19:25:22.014643+00:00
+Tags: renovation contractor, Quebec, homeowner preferences, turnkey renovation
+
+Go beyond Google reviews. Compare language, communication, budget and involvement to find a renovation contractor in Quebec who fits your needs.
+
+ Two neighbours hire the same contractor to renovate their kitchens. When the work is done, the first gives the contractor five stars on Google. 
+ “He called me every time there was a decision to make. I loved that.” 
+ The second neighbour hesitates to recommend him. Why? 
+ “He called me every time there was a decision to make.” 
+ Which neighbour sounds more like you? 
+ What Google reviews can’t tell you 
+ You’ve found a renovation contractor near you in Quebec. You’ve checked their ratings, years of experience, recent projects, references, insurance and the licence required for the work. One question is still open. Will we work well together? 
+ Read the reviews again, this time for the details. When you see “They took care of everything,” do you feel relieved? Or do you wonder who picked the tile? Your first reaction is a clue to what you’ll want from your contractor. 
+ What kind of homeowner are you? 
+ Picture a room you’d like to renovate. As you go through these six questions, think about what you’d like to hear at your first meeting. 
+ 1. What does good value mean to you? 
+ You open the cutlery drawer ten times a day. Heavy-duty drawer slides might be well worth the extra money. As for the handles, you like the ones on sale just as much as the designer set. 
+ Where would you invest in durability? Where would you be happy to save? Ask your contractor, “If this were your kitchen, where would you spend an extra $1,000, and why?” 
+ 2. How much do you want to manage yourself? 
+ If you’ve picked the grout and sketched the inside of the pantry, you might enjoy working with someone who loves talking through the details. If you want a turnkey renovation, you may prefer someone who narrows the choices to two, recommends one and arranges delivery. 
+ You might want to choose every finish without ever calling a supplier. Say so at the first meeting. 
+ 3. In which language are you comfortable saying “I don’t understand”? 
+ You might speak French and English every day but prefer to read a detailed renovation quote in English. Your partner might be more comfortable asking questions in French. 
+ Ask, “Will the person running the job be able to explain changes to both of us in our preferred languages?” Consider what works best for written estimates, quick texts and on-site discussions separately. 
+ 4. A phone call right away or a text with a photo? 
+ It’s 10 a.m. and you’re in a meeting. The crew has uncovered a problem behind the cabinets. Would you want a call or a photo with your options, the cost and a deadline for your answer? 
+ Agree on what warrants an urgent call and what can wait for the end-of-day update. 
+ 5. What happens when your budget and timeline collide? 
+ Your countertop is on back order. A similar one is available tomorrow for an extra $600. Do you wait three weeks or switch? 
+ Your answer might change if you’re hosting the whole family for Easter. Explain why the date matters and ask to approve any extra costs in writing before the work goes ahead. 
+ 6. What does a good end to the workday look like at home? 
+ For the crew, the day might end when the tools are put away. For you, it ends when the dog can get outside without crossing the work area and the kids can get to the bathroom safely. 
+ If you’ll be living at home during renovations, walk your contractor through your morning routine. Point out which rooms need to stay accessible, where you’ll need barriers and when noisy work can begin. 
+ How do you compare two equally qualified contractors? 
+ Give them both the same scenario. Choose a problem you’re genuinely worried about. 
+ “You open up the wall and discover the job will cost more. Walk me through what happens between that moment and the crew getting back to work.” 
+ Who contacts you? How do they explain the options? When will you know the revised price and completion date? Who waits for your approval? 
+ You’ve just had a preview of how you’ll make a tough decision together. 
+ Renovating with a partner? 
+ Answer the six questions separately, then compare notes. If one of you wants to choose every detail and the other wants to delegate, decide which choices either of you can make alone and which need two yeses. 
+ Here’s how that might sound at your first meeting. 
+ “We’re redoing our kitchen in Laval. We want cabinets that last and we’re open to less expensive finishes. We’ll pick the materials together and leave the suppliers to you. A text in English with photos in the evening works well. We both want to approve any extras before you go ahead.” 
+ Let’s get to know you 
+ Clara, UNPRO’s assistant, can help you explain what matters to you when choosing a contractor in your area. Try finishing this sentence. 
+ “For my next renovation, I want to pick ______ myself and I’d like someone else to handle ______.” Your homeowner preferences Explore my preferences with Clara in English Already have a homeowner account? Sign in to complete the full questionnaire. The form currently displays questions in French. Open the 25-question homeowner questionnaire (French) 
+
+---
+
+### Deux duplex de même taille. Pourquoi l’un pourrait-il recevoir deux fois plus pour son entretoit ?
+URL: https://unpro.ca/blog/renoclimat-duplex-subvention-5000-isolation-entretoit
+Publié: 2026-12-27T19:22:11.220648+00:00
+Tags: Rénoclimat, duplex, isolation entretoit
+
+Pourquoi 2 100 $ pour un duplex et 4 200 $ pour un autre ? Calculez votre aide Rénoclimat et demandez un rendez-vous avec Clara pour votre entretoit.
+
+---
+
+### Two duplexes, same floor area. Why could one get twice the attic insulation grant?
+URL: https://unpro.ca/blog/renoclimat-duplex-5000-attic-insulation-grant
+Publié: 2026-12-27T19:22:11.220648+00:00
+Tags: Rénoclimat, duplex, attic insulation
+
+See why two duplexes could qualify for $2,100 and $4,200. Estimate your Rénoclimat grant and ask Clara to help book an attic inspection.
+
+---
+
+### Tarif D d’Hydro-Québec : prix du kWh et calcul de facture en 2026
+URL: https://unpro.ca/blog/tarif-d-hydro-quebec
+Publié: 2026-12-15T03:27:57+00:00
+Tags: Hydro-Québec, tarif D, économies d’énergie, facture électricité, isolation
+
+Comprenez le tarif D d’Hydro-Québec : prix du kWh en 2026, règle des 40 kWh, calcul de facture et pistes concrètes pour réduire votre consommation.
+
+*Par UNPRO — Mis à jour le 14 décembre 2026. Prix en vigueur depuis le 1er avril 2026.*
+
+**Au tarif D d’Hydro-Québec, l’électricité coûte 7,065 ¢/kWh pour la première tranche de consommation, puis 11,142 ¢/kWh pour la consommation supplémentaire. Des frais d’accès au réseau de 46,154 ¢ par jour s’ajoutent, avant taxes. La première tranche correspond à 40 kWh multipliés par le nombre de jours de votre période de consommation.** [Source : grille tarifaire d’Hydro-Québec](https://www.hydroquebec.com/data/documents-donnees/pdf/grille-tarifaire.pdf).
+
+Comprendre ces trois éléments permet de vérifier votre facture, de mieux interpréter une hausse en hiver et d’estimer la valeur des kilowattheures que vous pourriez économiser. Voici comment faire le calcul et choisir les bonnes pistes pour votre maison.
+
+## Qu’est-ce que le tarif D d’Hydro-Québec ?
+
+Le tarif D est le tarif de base de la majorité des ménages québécois abonnés à Hydro-Québec. Il concerne notamment les habitations dont l’électricité est mesurée individuellement. Il s’applique aussi à certaines exploitations agricoles. [Source : Hydro-Québec — Tarif D](https://www.hydroquebec.com/residentiel/espace-clients/tarifs/tarif-d.html).
+
+Pour connaître votre tarif, regardez la section « Détail des coûts de l’électricité » de votre facture. Si elle indique DT, DM, DP ou Flex D, les règles particulières de ce tarif doivent être prises en compte. [Source : Hydro-Québec — Comprendre la facture standard](https://hydroquebec.com/residentiel/espace-clients/paiement/comprendre-facture/comment-lire-facture/facture-standard.html).
+
+## Quel est le prix du kWh au tarif D en 2026 ?
+
+| Élément facturé | Prix avant taxes | Équivalent en dollars |
+|---|---:|---:|
+| Frais d’accès au réseau | 46,154 ¢ par jour | 0,46154 $ par jour |
+| Première tranche : jusqu’à 40 kWh × nombre de jours | 7,065 ¢/kWh | 0,07065 $/kWh |
+| Deuxième tranche : consommation au-delà du seuil | 11,142 ¢/kWh | 0,11142 $/kWh |
+
+Les frais d’accès sont fixes pour chaque journée de l’abonnement, indépendamment des kWh consommés. Ils représentent environ **13,85 $ avant taxes pour 30 jours**. Réduire votre consommation diminue la partie énergie de la facture; ces frais quotidiens demeurent. [Source : Hydro-Québec — Structure du tarif D, page officielle en anglais](https://www.hydroquebec.com/residential/customer-space/rates/rate-d-billing.html).
+
+### Un kilowattheure, c’est quoi ?
+
+Un kilowattheure, ou kWh, mesure une quantité d’énergie. Un appareil de 1 000 watts qui fonctionne à cette puissance pendant une heure utilise 1 kWh. Un chauffage de 1 500 watts fonctionnant à pleine puissance pendant deux heures utilise 3 kWh.
+
+La puissance indiquée sur l’appareil et sa durée réelle de fonctionnement permettent donc d’estimer sa consommation. Un appareil commandé par un thermostat peut fonctionner par intermittence.
+
+## Comment fonctionne la règle des 40 kWh par jour ?
+
+**Hydro-Québec applique le seuil à l’ensemble de la période de consommation.** Pour trouver la quantité admissible au premier prix, multipliez 40 kWh par le nombre exact de jours inscrit sur la facture.
+
+| Durée de la période | Consommation maximale au prix de la première tranche |
+|---|---:|
+| 28 jours | 1 120 kWh |
+| 30 jours | 1 200 kWh |
+| 31 jours | 1 240 kWh |
+| 60 jours | 2 400 kWh |
+| 62 jours | 2 480 kWh |
+
+Une journée à 60 kWh peut ainsi être compensée par des journées moins énergivores dans la même période. Dépasser 40 kWh pendant une journée n’entraîne pas automatiquement l’application du deuxième prix aux kWh de cette journée au-delà de 40.
+
+**Seuls les kWh au-delà du seuil de la période sont facturés au deuxième prix.** Les kWh de la première tranche conservent leur prix moins élevé. [Source : Hydro-Québec — Fonctionnement des tranches du tarif D](https://www.hydroquebec.com/residentiel/espace-clients/tarifs/tarif-d.html).
+
+## Comment calculer une facture Hydro-Québec au tarif D ?
+
+Le calcul repose sur trois montants :
+
+**Coût avant taxes = frais d’accès au réseau + coût de la première tranche + coût de la deuxième tranche.**
+
+Pour refaire le calcul, relevez votre consommation totale et le nombre de jours. Calculez ensuite le seuil de première tranche, répartissez les kWh entre les deux prix et ajoutez les frais quotidiens.
+
+### Exemple : 1 800 kWh sur 30 jours
+
+Le seuil est de **40 × 30 = 1 200 kWh**. La consommation se répartit donc entre 1 200 kWh dans la première tranche et 600 kWh dans la deuxième.
+
+| Poste | Calcul | Montant |
+|---|---|---:|
+| Frais d’accès au réseau | 30 × 0,46154 $ | 13,85 $ |
+| Première tranche | 1 200 × 0,07065 $ | 84,78 $ |
+| Deuxième tranche | 600 × 0,11142 $ | 66,85 $ |
+| **Sous-total avant taxes** | | **165,48 $** |
+| TPS | 165,48 $ × 5 % | 8,27 $ |
+| TVQ | 165,48 $ × 9,975 % | 16,51 $ |
+| **Total estimé** | | **190,26 $** |
+
+La TPS et la TVQ sont calculées sur le même montant avant taxes. La TVQ n’est pas calculée sur un montant incluant la TPS. [Sources : Hydro-Québec — Tarifs d’électricité, article 2.5](https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf) et [Revenu Québec — Calcul des taxes](https://www.revenuquebec.ca/fr/entreprises/taxes/tpstvh-et-tvq/perception-de-la-tps-et-de-la-tvq/calcul-des-taxes/).
+
+### Autres exemples de coût de l’électricité
+
+Ces scénarios illustrent plusieurs niveaux de consommation. Ils ne représentent pas des moyennes par type d’habitation.
+
+| Période | Consommation | Coût avant taxes | Total estimé avec taxes |
+|---|---:|---:|---:|
+| 30 jours | 900 kWh | 77,44 $ | 89,03 $ |
+| 30 jours | 1 200 kWh | 98,63 $ | 113,40 $ |
+| 30 jours | 1 800 kWh | 165,48 $ | 190,26 $ |
+| 30 jours | 3 000 kWh | 299,19 $ | 343,99 $ |
+| 60 jours | 3 600 kWh | 330,95 $ | 380,51 $ |
+
+*Calculs UNPRO à partir du barème 2026 : chaque poste est arrondi au cent, puis chaque taxe est calculée séparément. Des différences de quelques cents sont possibles selon les arrondis. Les exemples excluent les anciens soldes, les crédits et les autres frais et supposent les mêmes prix pendant toute la période.*
+
+## L’électricité coûte-t-elle moins cher la nuit au tarif D ?
+
+**Le tarif D de base ne prévoit pas de prix nocturne réduit.** Sa structure dépend des kWh consommés pendant la période, sans distinction d’heure.
+
+On peut donc en déduire que déplacer exactement la même consommation de 18 h à 23 h, dans la même période de facturation, ne change pas son coût au tarif D de base. Réduire les kWh facturés diminue la partie énergie de votre facture. [Source : Hydro-Québec — Tarifs d’électricité, article 2.5](https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf).
+
+Les offres de tarification dynamique, comme Flex D, introduisent des règles différentes pendant les événements de pointe.
+
+## Pourquoi votre facture augmente-t-elle en hiver ?
+
+Lorsque la température extérieure baisse, le chauffage doit fonctionner davantage pour maintenir la température intérieure. Vous pouvez donc consommer plus d’électricité même si vous n’avez pas modifié vos thermostats. [Source : Hydro-Québec — L’impact du froid sur votre facture](https://www.hydroquebec.com/impact-froid.html).
+
+Cette consommation additionnelle peut aussi augmenter le nombre de kWh facturés dans la deuxième tranche. Une hausse du montant de la facture peut ainsi venir du volume consommé et de sa répartition entre les tranches.
+
+Avant de conclure à un problème, comparez :
+
+- le nombre de jours des deux périodes;
+- la consommation moyenne en kWh par jour;
+- la température extérieure moyenne;
+- les changements d’occupation ou d’équipement;
+- les soldes et ajustements indiqués sur le compte.
+
+Une facture de 62 jours mérite d’être comparée autrement qu’une facture de 56 jours. La moyenne quotidienne et les conditions météo donnent une base plus utile pour comprendre l’écart. Les outils de consommation d’Hydro-Québec permettent justement de consulter plusieurs de ces renseignements. [Source : Hydro-Québec — Détail de la consommation et comparaison annuelle](https://hydroquebec.com/residentiel/espace-clients/compte-et-facture/comprendre-facture/comment-lire-facture/facture-revision-annuelle.html).
+
+## Tarif D, Flex D et DT : quelles différences ?
+
+| Tarif ou option | Principe | Point à vérifier |
+|---|---|---|
+| **Tarif D** | Deux prix selon la quantité consommée pendant la période. | Votre consommation et votre seuil de première tranche. |
+| **Tarif Flex D** | Prix plus bas en hiver hors événements de pointe; prix plus élevé pendant ces événements. Les prix du tarif D s’appliquent le reste de l’année. | Votre capacité à réduire ou déplacer certains usages pendant les événements. |
+| **Option de crédit hivernal** | Crédit pour une réduction de consommation pendant les événements de pointe, en complément du tarif de base. | Le droit acquis de votre abonnement. |
+| **Tarif DT** | Tarification liée à la température extérieure pour une installation de chauffage biénergie admissible. | La conformité du système et les coûts combinés d’électricité et de combustible. |
+
+[Sources : Hydro-Québec — Flex D](https://www.hydroquebec.com/residentiel/espace-clients/tarifs/tarif-flex-d.html), [option de crédit hivernal](https://www.hydroquebec.com/residentiel/espace-clients/tarifs/option-credit-hivernal.html) et [tarif DT](https://www.hydroquebec.com/residentiel/espace-clients/tarifs/tarif-dt.html).
+
+**À retenir pour 2026 : l’option de crédit hivernal est fermée aux nouvelles inscriptions depuis le 31 mars 2026.** Les abonnements déjà inscrits à cette date peuvent continuer d’en bénéficier selon leur droit acquis.
+
+Pour Flex D, Hydro-Québec annonce une protection si le coût dépasse celui du tarif de base pendant le premier hiver suivant l’inscription. Une inscription après le début de la saison prolonge cette protection jusqu’à la fin de l’hiver suivant. Consultez les modalités applicables à votre abonnement avant de comparer les offres. [Source : Hydro-Québec — Offre hivernale Flex D](https://hydroquebec.com/residentiel/mieux-consommer/offres-pour-economiser/economiser-hiver.html).
+
+## Le Mode de versements égaux réduit-il le prix de l’électricité ?
+
+Le **Mode de versements égaux**, ou MVE, répartit le coût annuel estimé en douze mensualités. Le coût réel de votre consommation reste pris en compte, avec une révision qui peut produire un crédit ou un solde à payer.
+
+Ce mode de paiement facilite le budget. Pour mesurer les économies après des travaux, consultez aussi les kWh consommés : la mensualité peut mettre du temps à refléter la nouvelle consommation. [Source : Hydro-Québec — Mode de versements égaux](https://www.hydroquebec.com/residentiel/espace-clients/compte-et-facture/mode-versements-egaux.html).
+
+## Comment réduire votre facture au tarif D ?
+
+### 1. Repérez les changements avant d’investir
+
+Commencez par votre historique. La hausse arrive-t-elle avec le froid, l’installation d’un spa, la recharge d’un véhicule ou un changement d’occupation ? Est-elle apparue soudainement ?
+
+Ces questions permettent de cibler une vérification utile. Elles évitent de choisir des travaux uniquement parce que la facture semble élevée.
+
+### 2. Faites évaluer l’isolation et l’étanchéité
+
+Une isolation insuffisante et les infiltrations d’air peuvent augmenter les besoins de chauffage. L’entretoit, les zones exposées au froid et les ouvertures méritent une évaluation adaptée à la maison. L’amélioration de l’enveloppe doit aussi tenir compte de la ventilation. [Source : Gouvernement du Québec — Isolation de l’habitation](https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/conseils-consommation-energie-maison/isolation-etancheite-ventilation/isolation).
+
+Un diagnostic sert à établir les priorités : emplacement des pertes, état des matériaux, travaux nécessaires et ordre d’intervention. Une facture élevée, prise seule, ne permet pas de déterminer l’épaisseur d’isolant à ajouter.
+
+### 3. Examinez le rendement de votre chauffage
+
+Une thermopompe peut réduire l’électricité nécessaire au chauffage en transférant de la chaleur plutôt qu’en la produisant uniquement par résistance électrique. Son intérêt dépend notamment du bâtiment, de l’équipement, des températures et de son utilisation. [Source : Hydro-Québec — Thermopompes](https://www.hydroquebec.com/residentiel/mieux-consommer/conseils/fenetres-chauffage-climatisation/thermopompes/).
+
+Demandez une estimation fondée sur votre situation, avec les hypothèses utilisées. Les économies d’une autre maison ne constituent pas une garantie pour la vôtre.
+
+### 4. Donnez une valeur réaliste aux kWh économisés
+
+À partir des prix 2026, voici la valeur approximative de **100 kWh évités**, avant taxes :
+
+| Emplacement des kWh évités | Économie sur l’énergie |
+|---|---:|
+| Entièrement dans la première tranche | 7,07 $ |
+| Entièrement dans la deuxième tranche | 11,14 $ |
+
+*Calculs UNPRO à partir de la [grille tarifaire d’Hydro-Québec](https://www.hydroquebec.com/data/documents-donnees/pdf/grille-tarifaire.pdf).*
+
+Si une réduction fait passer votre consommation sous le seuil, une partie des économies se calcule au premier prix et l’autre au deuxième. Les frais d’accès au réseau restent identiques.
+
+Pour un projet d’isolation ou de chauffage, estimez donc les kWh évités dans chaque période de facturation. Appliquer automatiquement le deuxième prix à toutes les économies annuelles pourrait surestimer le résultat.
+
+## Votre facture vous donne des indices. Votre maison mérite un diagnostic.
+
+Vous hésitez entre l’isolation de l’entretoit, le calfeutrage ou une amélioration du chauffage ? Décrivez votre maison et votre projet à Clara sur UNPRO pour amorcer la recherche d’un professionnel adapté à votre besoin.
+
+**[Parler de mon projet à Clara sur UNPRO](https://unpro.ca/)**
+
+*Article indépendant préparé par UNPRO. Les tarifs et les modalités applicables à votre abonnement sont ceux d’Hydro-Québec.*
+
+
+---
+
+### Tokenisation immobilière : et si chaque maison possédait bientôt sa propre identité numérique?
+URL: https://unpro.ca/blog/tokenisation-immobiliere
+Publié: 2026-12-14T13:23:24.500085+00:00
+Tags: tokenisation immobilière Québec, titre immobilier numérique, blockchain immobilier, Passeport Maison, registre immobilier numérique, intelligence artificielle immobilier
+
+Découvrez comment UNPRO prépare l'avenir de l'immobilier au Québec grâce au Passeport Maison, à la tokenisation et à l'intelligence artificielle.
+
+**UNPRO travaille déjà sur l'avenir de la propriété immobilière. Tout commence avec le Passeport Maison.**
+
+Depuis des générations, les propriétés changent de mains, mais une grande partie de leur histoire disparaît avec leurs anciens propriétaires.
+
+Factures égarées, garanties oubliées, rénovations non documentées, rapports d'inspection incomplets : pourquoi un immeuble qui vaut plusieurs centaines de milliers de dollars ne possède-t-il pas systématiquement une identité numérique permanente?
+
+Chez UNPRO, nous travaillons à changer cette réalité.
+
+## Le Passeport Maison : bien plus qu'un carnet d'entretien
+
+Le [Passeport Maison d'UNPRO](/proprietaires/passeport-maison) constitue la première étape vers une nouvelle génération de gestion immobilière numérique.
+
+Notre vision repose sur un principe simple : le dossier appartient à l'histoire de la propriété, indépendamment des personnes qui l'habitent successivement.
+
+Il pourrait regrouper progressivement :
+
+- Les caractéristiques du bâtiment.
+- Les rénovations et améliorations.
+- Les factures et garanties.
+- Les rapports d'inspection.
+- Les certificats de localisation.
+- Les documents cadastraux.
+- Les évaluations immobilières.
+- Les documents relatifs aux droits de propriété.
+- L'historique des interventions professionnelles.
+
+Une mémoire immobilière destinée à traverser les générations.
+
+## Qu'est-ce que la tokenisation immobilière?
+
+La tokenisation consiste à représenter numériquement un actif, un droit ou un dossier au moyen d'un jeton identifiable.
+
+Appliquée à l'immobilier, cette technologie ouvre la porte à une nouvelle manière de documenter, de vérifier et, éventuellement, de transférer certains droits associés à une propriété.
+
+Imaginez une maison possédant sa propre identité numérique, rattachée à son numéro cadastral, accompagnée d'un historique vérifiable et accessible uniquement aux personnes autorisées.
+
+Lorsqu'elle est vendue, son histoire ne disparaît plus. Elle accompagne la propriété.
+
+C'est précisément dans cette direction que s'inscrit le développement du Passeport Maison d'UNPRO.
+
+## Vers la gestion numérique des titres immobiliers
+
+Et si, demain, les titres immobiliers pouvaient être associés à une infrastructure numérique intelligente?
+
+UNPRO explore une vision à long terme dans laquelle propriétaires, notaires, institutions financières, assureurs, inspecteurs et entrepreneurs pourraient interagir avec un même dossier immobilier sécurisé, selon leurs autorisations respectives.
+
+Une telle infrastructure pourrait faciliter :
+
+- La préparation des transactions immobilières.
+- La vérification de l'origine des documents.
+- La transmission des garanties.
+- La consultation de l'historique des travaux.
+- La vérification documentaire des droits immobiliers.
+- Le transfert sécurisé du passeport au nouveau propriétaire.
+
+Notre ambition dépasse donc la simple gestion des rénovations. Nous voulons contribuer à bâtir une infrastructure numérique capable d'accompagner une propriété pendant toute son existence.
+
+## Clara d'UNPRO : l'intelligence artificielle au service de votre patrimoine
+
+Imaginez pouvoir poser directement des questions à votre propriété.
+
+« Quand ma toiture a-t-elle été remplacée? »
+
+« Quelles garanties sont encore valides? »
+
+« Quels travaux devrais-je prévoir avant de vendre? »
+
+« Quels documents dois-je préparer pour mon notaire? »
+
+« Quelles améliorations pourraient augmenter la valeur de ma maison? »
+
+Clara, l'assistante intelligente d'UNPRO, pourrait analyser les renseignements disponibles dans votre Passeport Maison pour vous aider à prendre de meilleures décisions concernant votre patrimoine immobilier.
+
+L'intelligence artificielle ne servirait plus uniquement à rechercher des informations. Elle contribuerait à organiser et à comprendre l'histoire de votre propriété.
+
+## Une transformation pour l'ensemble du secteur immobilier
+
+Les avantages d'une identité immobilière numérique pourraient toucher tous les acteurs du marché.
+
+**Pour les propriétaires :** une meilleure organisation des documents et une connaissance approfondie de leur patrimoine.
+
+**Pour les acheteurs :** davantage de transparence sur l'historique du bâtiment.
+
+**Pour les notaires :** une préparation documentaire potentiellement plus efficace.
+
+**Pour les institutions financières :** des renseignements mieux structurés, accessibles avec les autorisations appropriées.
+
+**Pour les assureurs :** une meilleure documentation des caractéristiques et des interventions sur l'immeuble.
+
+**Pour les entrepreneurs :** une trace durable de la qualité et de la nature des travaux réalisés.
+
+## La tokenisation remplacera-t-elle le Registre foncier du Québec?
+
+Pas dans le cadre juridique actuel.
+
+Le [Registre foncier du Québec](https://www.quebec.ca/habitation-territoire/information-fonciere/registre-foncier) demeure le registre légal de publicité des droits immobiliers. Un jeton numérique ne constitue pas, à lui seul, un titre de propriété juridiquement opposable. Les droits découlent notamment des actes et contrats, et leur publicité obéit aux règles applicables. Voir les [règles de la publicité foncière](https://www.quebec.ca/habitation-territoire/information-fonciere/registre-foncier/publicite-fonciere).
+
+UNPRO envisage plutôt une infrastructure complémentaire, susceptible de collaborer éventuellement avec les professionnels du droit et les institutions responsables des transactions immobilières.
+
+La protection des renseignements personnels, la confidentialité, la vérification des identités et le contrôle des accès doivent demeurer au cœur de cette évolution.
+
+## Pourquoi commencer dès aujourd'hui?
+
+La valeur d'un historique immobilier repose notamment sur les renseignements accumulés au fil du temps.
+
+Une facture conservée aujourd'hui pourrait devenir une preuve utile dans dix ans. Une rénovation documentée pourrait faciliter une future transaction. Une garantie enregistrée pourrait éviter une dépense imprévue.
+
+Plus tôt vous commencez à construire l'identité numérique de votre propriété, plus son historique pourra devenir complet.
+
+## L'avenir de l'immobilier commence maintenant
+
+Internet a transformé la recherche immobilière.
+
+L'intelligence artificielle transforme notre capacité à comprendre l'immobilier.
+
+La tokenisation pourrait transformer notre manière de documenter et de gérer les actifs immobiliers.
+
+Chez UNPRO, nous travaillons déjà à réunir ces possibilités autour d'une même vision.
+
+**Aujourd'hui, le Passeport Maison. Demain, une nouvelle génération de gestion du patrimoine immobilier.**
+
+Chaque propriété possède une adresse.
+
+Chaque propriété mérite aussi sa propre identité numérique.
+
+**[Commencez à bâtir l'histoire numérique de votre propriété avec le Passeport Maison UNPRO.](/proprietaires/passeport-maison)**
+
+*UNPRO — L'intelligence au service de votre patrimoine immobilier.*
+
+---
 
 ### Est-ce que l’IA peut vraiment me trouver des contrats? Voici comment.
 URL: https://unpro.ca/blog/ia-trouver-contrats-entrepreneurs
@@ -156,6 +1402,80 @@ Vous avez passé des années à développer votre savoir-faire. Ne laissez pas c
 
 ---
 
+### Is R-60 Really Necessary? Short- and Long-Term Savings
+URL: https://unpro.ca/blog/is-r60-really-necessary-attic-insulation-savings
+Publié: 2026-11-02T16:36:39.640026+00:00
+Tags: insulation, attic, R-60, Quebec, Rénoclimat, LogisVert
+
+R-51 or R-60 for your Quebec attic? Recommendation vs code vs rebates, LogisVert, Rénoclimat and purely hypothetical payback scenarios.
+
+## The homeowner's question
+
+When insulating an attic in Quebec, two numbers come up: R-51 and R-60. Do you need R-60 at all costs? It depends on three separate things: the **recommendation**, the **building code** and **rebate criteria**.
+
+## Recommendation, code and rebates are different
+
+- **Quebec** recommends at least **R-50** for attics.
+- **Natural Resources Canada** adjusts by climate: about **R-55 in zone 5**, **R-60 in zone 6** and **R-80 in zones 7a, 7b and 8**.
+- **New construction**: plans, the applicable code and the climate zone set the requirement.
+- **Rebates**: each program has its own criteria.
+
+R-51 can suit some renovations when no higher requirement applies. R-60 makes sense when required, recommended by an assessment, or when the extra cost is justified.
+
+## Fix the basics first
+
+Seal **air leaks**, fix **water infiltration**, fill **missing or compressed areas** and confirm **attic ventilation** before adding depth. Fibreglass and cellulose can both reach the target when installed correctly.
+
+## What R-60 actually changes
+
+With equal installation quality, R-60 insulates better than R-51. In a simple uniform-conduction model, heat loss is proportional to 1/R, so going from R-51 to R-60 cuts conduction **through that layer** by about **15%**. That is **not 15% of your total bill**: the ceiling is only one part of total losses, and estimating its share requires modelling. The comfort gain may be subtle.
+
+## Payback: purely hypothetical scenarios
+
+Not averages or forecasts. Assume annual heating cost attributable to ceiling conduction at R-51 of $100, $200 or $400. A 15% reduction gives $15, $30 or $60 per year.
+
+| Constant gross savings | $100 | $200 | $400 |
+|---|---|---|---|
+| 1 year | $15 | $30 | $60 |
+| 5 years | $75 | $150 | $300 |
+| 10 years | $150 | $300 | $600 |
+| 20 years | $300 | $600 | $1,200 |
+
+With a **hypothetical $300 extra cost** (not a market price):
+
+| Indicator | $100 | $200 | $400 |
+|---|---|---|---|
+| Simple payback | 20 years | 10 years | 5 years |
+| Net after 10 years | −$150 | $0 | +$300 |
+| Net after 20 years | $0 | +$300 | +$900 |
+
+Excludes inflation, discounting, financing, air conditioning and heating-system changes. With a heat pump, avoided heat differs from avoided electricity, depending on seasonal efficiency.
+
+## Extra cost during a planned job vs. a return visit
+
+Upgrading to R-60 **during a job already planned** is very different from the **full cost** of reworking an attic already at R-51. The net marginal cost only accounts for the **difference in rebates you actually qualify for**.
+
+## Quebec programs
+
+- **LogisVert (Hydro-Québec)**: notably targets R-50 or more over 100% of the roof area, with prescribed air sealing.
+- **New Rénoclimat (since October 1, 2026)**: for attics, the participant guide (p. 19) notably requires a **final R-60**, at least **R-20 added** and a minimum of **300 sq ft**, among other criteria.
+
+Going from R-40 to R-60 meets both thermal thresholds; going from R-51 to R-60 adds only R-9, which is not enough for that criterion. Files in transition should check their own terms. No rebate or stacking is guaranteed.
+
+## Next step
+
+Describe your attic to [Clara](/conversation) to clarify your situation and find the most compatible professional for your project.
+
+## Sources
+
+- [Québec.ca — Insulation](https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/conseils-consommation-energie-maison/isolation-etancheite-ventilation/isolation)
+- [Natural Resources Canada — Keeping the Heat In, section 2](https://ressources-naturelles.canada.ca/efficacite-energetique/efficacite-energetique-maison/emprisonnons-chaleur-section-2-mecanisme-maison)
+- [Hydro-Québec — LogisVert](https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert/residentiel.html)
+- [Rénoclimat participant guide (PDF, p. 19)](https://cdn-contenu.quebec.ca/cdn-contenu/environnement/transition-energetique/residentiel-renoclimat/renoclimat-guide-participant.pdf)
+
+
+---
+
 ### R-60 est-il vraiment nécessaire? Économies à court et à long terme
 URL: https://unpro.ca/blog/r-60-vraiment-necessaire-economies-isolation-entretoit
 Publié: 2026-11-02T16:36:39.640026+00:00
@@ -234,80 +1554,6 @@ Décrivez votre entretoit à [Clara](/conversation) : elle vous aide à clarifie
 - [Ressources naturelles Canada — Emprisonnons la chaleur, section 2](https://ressources-naturelles.canada.ca/efficacite-energetique/efficacite-energetique-maison/emprisonnons-chaleur-section-2-mecanisme-maison)
 - [Hydro-Québec — LogisVert résidentiel](https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert/residentiel.html)
 - [Rénoclimat — Guide du participant (PDF, p. 19)](https://cdn-contenu.quebec.ca/cdn-contenu/environnement/transition-energetique/residentiel-renoclimat/renoclimat-guide-participant.pdf)
-
-
----
-
-### Is R-60 Really Necessary? Short- and Long-Term Savings
-URL: https://unpro.ca/blog/is-r60-really-necessary-attic-insulation-savings
-Publié: 2026-11-02T16:36:39.640026+00:00
-Tags: insulation, attic, R-60, Quebec, Rénoclimat, LogisVert
-
-R-51 or R-60 for your Quebec attic? Recommendation vs code vs rebates, LogisVert, Rénoclimat and purely hypothetical payback scenarios.
-
-## The homeowner's question
-
-When insulating an attic in Quebec, two numbers come up: R-51 and R-60. Do you need R-60 at all costs? It depends on three separate things: the **recommendation**, the **building code** and **rebate criteria**.
-
-## Recommendation, code and rebates are different
-
-- **Quebec** recommends at least **R-50** for attics.
-- **Natural Resources Canada** adjusts by climate: about **R-55 in zone 5**, **R-60 in zone 6** and **R-80 in zones 7a, 7b and 8**.
-- **New construction**: plans, the applicable code and the climate zone set the requirement.
-- **Rebates**: each program has its own criteria.
-
-R-51 can suit some renovations when no higher requirement applies. R-60 makes sense when required, recommended by an assessment, or when the extra cost is justified.
-
-## Fix the basics first
-
-Seal **air leaks**, fix **water infiltration**, fill **missing or compressed areas** and confirm **attic ventilation** before adding depth. Fibreglass and cellulose can both reach the target when installed correctly.
-
-## What R-60 actually changes
-
-With equal installation quality, R-60 insulates better than R-51. In a simple uniform-conduction model, heat loss is proportional to 1/R, so going from R-51 to R-60 cuts conduction **through that layer** by about **15%**. That is **not 15% of your total bill**: the ceiling is only one part of total losses, and estimating its share requires modelling. The comfort gain may be subtle.
-
-## Payback: purely hypothetical scenarios
-
-Not averages or forecasts. Assume annual heating cost attributable to ceiling conduction at R-51 of $100, $200 or $400. A 15% reduction gives $15, $30 or $60 per year.
-
-| Constant gross savings | $100 | $200 | $400 |
-|---|---|---|---|
-| 1 year | $15 | $30 | $60 |
-| 5 years | $75 | $150 | $300 |
-| 10 years | $150 | $300 | $600 |
-| 20 years | $300 | $600 | $1,200 |
-
-With a **hypothetical $300 extra cost** (not a market price):
-
-| Indicator | $100 | $200 | $400 |
-|---|---|---|---|
-| Simple payback | 20 years | 10 years | 5 years |
-| Net after 10 years | −$150 | $0 | +$300 |
-| Net after 20 years | $0 | +$300 | +$900 |
-
-Excludes inflation, discounting, financing, air conditioning and heating-system changes. With a heat pump, avoided heat differs from avoided electricity, depending on seasonal efficiency.
-
-## Extra cost during a planned job vs. a return visit
-
-Upgrading to R-60 **during a job already planned** is very different from the **full cost** of reworking an attic already at R-51. The net marginal cost only accounts for the **difference in rebates you actually qualify for**.
-
-## Quebec programs
-
-- **LogisVert (Hydro-Québec)**: notably targets R-50 or more over 100% of the roof area, with prescribed air sealing.
-- **New Rénoclimat (since October 1, 2026)**: for attics, the participant guide (p. 19) notably requires a **final R-60**, at least **R-20 added** and a minimum of **300 sq ft**, among other criteria.
-
-Going from R-40 to R-60 meets both thermal thresholds; going from R-51 to R-60 adds only R-9, which is not enough for that criterion. Files in transition should check their own terms. No rebate or stacking is guaranteed.
-
-## Next step
-
-Describe your attic to [Clara](/conversation) to clarify your situation and find the most compatible professional for your project.
-
-## Sources
-
-- [Québec.ca — Insulation](https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/conseils-consommation-energie-maison/isolation-etancheite-ventilation/isolation)
-- [Natural Resources Canada — Keeping the Heat In, section 2](https://ressources-naturelles.canada.ca/efficacite-energetique/efficacite-energetique-maison/emprisonnons-chaleur-section-2-mecanisme-maison)
-- [Hydro-Québec — LogisVert](https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert/residentiel.html)
-- [Rénoclimat participant guide (PDF, p. 19)](https://cdn-contenu.quebec.ca/cdn-contenu/environnement/transition-energetique/residentiel-renoclimat/renoclimat-guide-participant.pdf)
 
 
 ---
@@ -1181,46 +2427,6 @@ Avant tout projet, appelez Info-Excavation (1-800-663-9228) pour localiser les c
 
 ---
 
-### Toiture à Longueuil : remplacement, réparation et coûts
-URL: https://unpro.ca/blog/toiture-longueuil-remplacement-reparation-couts
-Publié: 2026-03-23T17:03:35.749109+00:00
-Tags: toiture, longueuil, bardeaux, membrane, réparation
-
-Guide toiture à Longueuil. Remplacement, réparation, matériaux et couvreurs vérifiés.
-
-## Toiture à Longueuil
-
-La toiture est votre première ligne de défense contre les éléments. À Longueuil, les vents du fleuve et le verglas ajoutent des contraintes.
-
-### Coûts
-
-| Service | Coût |
-|---------|------|
-| Remplacement complet | 8 000$ - 20 000$ |
-| Réparation bardeaux | 500$ - 2 000$ |
-| Membrane toit plat | 4 000$ - 10 000$ |
-| Déneigement toit | 200$ - 500$ |
-
-### Durée de vie par matériau
-
-- Bardeaux asphalte : 20-25 ans
-- Membrane TPO : 25-30 ans
-- Métal : 40-60 ans
-- Bardeau architectural : 30-40 ans
-
-### Signes de remplacement
-
-- Bardeaux qui se soulèvent
-- Granules dans les gouttières
-- Taches d'eau au plafond
-- Toit qui a > 20 ans
-
----
-
-*Trouvez un couvreur vérifié à Longueuil sur UNPRO.*
-
----
-
 ### Comment vérifier un entrepreneur au Québec : guide UNPRO
 URL: https://unpro.ca/blog/comment-verifier-entrepreneur-quebec-guide
 Publié: 2026-03-23T17:03:35.749109+00:00
@@ -1345,6 +2551,90 @@ Le grenier est la zone la plus critique pour l'isolation. 30% des pertes de chal
 
 ---
 
+### Toiture à Longueuil : remplacement, réparation et coûts
+URL: https://unpro.ca/blog/toiture-longueuil-remplacement-reparation-couts
+Publié: 2026-03-23T17:03:35.749109+00:00
+Tags: toiture, longueuil, bardeaux, membrane, réparation
+
+Guide toiture à Longueuil. Remplacement, réparation, matériaux et couvreurs vérifiés.
+
+## Toiture à Longueuil
+
+La toiture est votre première ligne de défense contre les éléments. À Longueuil, les vents du fleuve et le verglas ajoutent des contraintes.
+
+### Coûts
+
+| Service | Coût |
+|---------|------|
+| Remplacement complet | 8 000$ - 20 000$ |
+| Réparation bardeaux | 500$ - 2 000$ |
+| Membrane toit plat | 4 000$ - 10 000$ |
+| Déneigement toit | 200$ - 500$ |
+
+### Durée de vie par matériau
+
+- Bardeaux asphalte : 20-25 ans
+- Membrane TPO : 25-30 ans
+- Métal : 40-60 ans
+- Bardeau architectural : 30-40 ans
+
+### Signes de remplacement
+
+- Bardeaux qui se soulèvent
+- Granules dans les gouttières
+- Taches d'eau au plafond
+- Toit qui a > 20 ans
+
+---
+
+*Trouvez un couvreur vérifié à Longueuil sur UNPRO.*
+
+---
+
+### Entrepreneur général à Longueuil : comment choisir
+URL: https://unpro.ca/blog/entrepreneur-general-longueuil-choisir
+Publié: 2026-03-23T17:02:51.707233+00:00
+Tags: entrepreneur général, longueuil, rénovation, construction
+
+Comment choisir un entrepreneur général à Longueuil. Critères, coûts et pros vérifiés UNPRO.
+
+## Entrepreneur général à Longueuil
+
+Un bon entrepreneur général coordonne tous vos sous-traitants et simplifie votre projet.
+
+### Quand engager un entrepreneur général?
+
+- Projets multi-corps de métier
+- Rénovation majeure (> 15 000$)
+- Agrandissement
+- Construction neuve
+
+### Coûts
+
+L'entrepreneur général charge typiquement 15-25% du coût total des travaux.
+
+### Critères de sélection
+
+1. Licence RBQ valide et active
+2. Assurance responsabilité (min 2M$)
+3. Références vérifiables
+4. Contrat détaillé
+5. Calendrier réaliste
+6. Score AIPP sur UNPRO
+
+### Questions à poser
+
+- Qui sera le chef de chantier?
+- Quels sous-traitants utilisez-vous?
+- Comment gérez-vous les imprévus?
+- Quel est le calendrier de paiement?
+
+---
+
+*Trouvez un entrepreneur général vérifié à Longueuil sur UNPRO.*
+
+---
+
 ### Rénovation de salle de bain à Montréal : tendances et coûts
 URL: https://unpro.ca/blog/renovation-salle-bain-montreal-tendances-couts
 Publié: 2026-03-23T17:02:51.707233+00:00
@@ -1425,50 +2715,6 @@ La cuisine est le cœur de la maison et le projet de rénovation avec le meilleu
 ---
 
 *Trouvez un cuisiniste vérifié à Laval sur UNPRO.*
-
----
-
-### Entrepreneur général à Longueuil : comment choisir
-URL: https://unpro.ca/blog/entrepreneur-general-longueuil-choisir
-Publié: 2026-03-23T17:02:51.707233+00:00
-Tags: entrepreneur général, longueuil, rénovation, construction
-
-Comment choisir un entrepreneur général à Longueuil. Critères, coûts et pros vérifiés UNPRO.
-
-## Entrepreneur général à Longueuil
-
-Un bon entrepreneur général coordonne tous vos sous-traitants et simplifie votre projet.
-
-### Quand engager un entrepreneur général?
-
-- Projets multi-corps de métier
-- Rénovation majeure (> 15 000$)
-- Agrandissement
-- Construction neuve
-
-### Coûts
-
-L'entrepreneur général charge typiquement 15-25% du coût total des travaux.
-
-### Critères de sélection
-
-1. Licence RBQ valide et active
-2. Assurance responsabilité (min 2M$)
-3. Références vérifiables
-4. Contrat détaillé
-5. Calendrier réaliste
-6. Score AIPP sur UNPRO
-
-### Questions à poser
-
-- Qui sera le chef de chantier?
-- Quels sous-traitants utilisez-vous?
-- Comment gérez-vous les imprévus?
-- Quel est le calendrier de paiement?
-
----
-
-*Trouvez un entrepreneur général vérifié à Longueuil sur UNPRO.*
 
 ---
 
