@@ -51,3 +51,9 @@ Internal audit formulations do not belong in heroes, articles, campaign blocks, 
 - Describe poor project fit without calling people worthless. Avoid abstract phrases such as « rechercher une compatibilité » when « chercher le bon match » explains it.
 - Keep the 100-million-dollar shared-savings objective visible in both campaign variants. Entrepreneurs: suitable profitable work. Homeowners: the right pro without chasing three quotes.
 - The homeowner message removes a chore; it does not prohibit comparing quotes or promise that every project has a match.
+
+## UI typography — FR-CA and EN-CA (all routes)
+- Never leave closing punctuation alone or at the beginning of a wrapped line: `:`, `;`, `!`, `?`, `%`, `$`, `)`, `]`, `*`, `…`, etc. Keep opening delimiters with the text they introduce.
+- Where French typography requires a space, use an actual non-breaking space (`U+00A0` or `U+202F`); in English retain attached punctuation. Keep an amount and its currency symbol together. Do not use blanket nowrap, insert extra spaces, or change input values, URLs, code, or stored business data.
+- Test headings, cards, modals, FAQs, dynamic Clara text and pricing at viewport widths 320, 360, 390 and 412 px in both languages, including content split across inline React elements.
+- Reuse the global display-layer formatting in `src/lib/siteMoney.ts`; do not introduce a competing observer. Correct static editorial copy at source, including prerendered SEO pages, and use unit and mobile regression checks.

@@ -7,8 +7,50 @@ const pattern = new RegExp(
   number + ")" + gap + "*\\$(?![0-9])(?:" + gap + "*(CA|US|CAD|USD)\\b)?)", "g"
 );
 const space = "\u00a0";
-const excluded = "script,style,noscript,pre,code,kbd,samp,textarea,select,option,svg,math,[contenteditable]:not([contenteditable=false]),[data-money-raw]";
+const excluded = "script,style,noscript,pre,code,kbd,samp,textarea,select,option,svg,math,input,[role=\"textbox\"],[data-typography-raw],[contenteditable]:not([contenteditable=false]),[data-money-raw]";
 type Language = "fr" | "en";
+
+// Length-preserving: retain the editorial spacing but prevent a line break
+// next to closing punctuation or immediately inside an opening delimiter.
+// Never insert spaces, remove characters, or reinterpret an amount.
+const horizontal = "[ \\t\\u00a0\\u202f]";
+const closing = "[:;!?%,.)\\]\\}»”’…*]";
+const opening = "[«“‘(\\[\\{]";
+const beforeClosing = new RegExp("(\\S)(" + horizontal + "+)(?=" + closing + ")", "gu");
+const afterOpening = new RegExp("(" + opening + ")(" + horizontal + "+)(?=\\S)", "gu");
+const beforeCurrency = new RegExp("(\\d)(" + horizontal + "+)(?=[$€£¥](?!\\d))", "gu");
+const afterCurrency = new RegExp("([$€£¥])(" + horizontal + "+)(?=\\d)", "gu");
+const glue = (_match: string, previous: string, spaces: string) => previous + spaces.replace(/[ \t]/g, "\u00a0");
+
+export function protectDisplayTypography(value: string) {
+  return value
+    .replace(beforeClosing, glue)
+    .replace(afterOpening, glue)
+    .replace(beforeCurrency, glue)
+    .replace(afterCurrency, glue);
+}
+
+const inlineTags = new Set(["SPAN", "STRONG", "B", "EM", "I", "A", "ABBR", "SMALL", "SUP", "SUB", "MARK"]);
+function inlineText(node: Node | null): string {
+  if (node instanceof Text) return node.data;
+  if (!(node instanceof HTMLElement) || !inlineTags.has(node.tagName) || node.matches(excluded)) return "";
+  // The common JSX case is inline text (not a flex/grid item or block).
+  const display = getComputedStyle(node).display;
+  if (display && display !== "inline" && display !== "contents") return "";
+  return node.textContent ?? "";
+}
+function protectTextRun(value: string, first: Text, last: Text) {
+  const before = inlineText(first.previousSibling).at(-1) ?? "";
+  const after = inlineText(last.nextSibling)[0] ?? "";
+  return protectDisplayTypography(before + value + after).slice(before.length, before.length + value.length);
+}
+function needsTextUpdate(node: Text) {
+  const value = node.data;
+  return value.includes("$") || protectDisplayTypography(value) !== value ||
+    (/(^[ \t\u00a0\u202f]|[ \t\u00a0\u202f]$)/.test(value) &&
+      protectTextRun(value, node, node) !== value);
+}
+
 
 function formatted(source: string, language: Language) {
   const sign = source.match(/^[+−-]/)?.[0] ?? "";
@@ -104,6 +146,7 @@ export function installSiteMoney(root: HTMLElement = document.body) {
       const joined = raw.join("");
       const lang = language(el);
       const result = formatMoneyText(joined, lang);
+      const display = protectTextRun(result, run[0], run[run.length - 1]);
       pattern.lastIndex = 0;
       if (pattern.test(joined)) money = true;
       // Map each formatted character back to its original text node.
@@ -124,7 +167,7 @@ export function installSiteMoney(root: HTMLElement = document.body) {
             while (end < result.length && !/\d/.test(result[end])) end++;
           }
         }
-        setText(run[i], raw[i], result.slice(start, end));
+        setText(run[i], raw[i], display.slice(start, end));
         start = end;
       }
       run = [];
@@ -148,7 +191,7 @@ export function installSiteMoney(root: HTMLElement = document.body) {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     let text: Node | null;
     while ((text = walker.nextNode())) {
-      if (text.parentElement && (text.nodeValue?.includes("$") || originals.has(text as Text))) pending.add(text.parentElement);
+      if (text.parentElement && (needsTextUpdate(text as Text) || originals.has(text as Text))) pending.add(text.parentElement);
     }
   }
   // Fit large, isolated prices inside narrow cards. Never truncate the cents.
@@ -198,11 +241,12 @@ export function installSiteMoney(root: HTMLElement = document.body) {
       if (r.type === "characterData") {
         const text = r.target as Text;
         if (originals.get(text)?.shown === text.data) continue;
-        if (text.data.includes("$") || text.parentElement?.hasAttribute("data-money-layout") || text.parentElement?.parentElement?.dataset.moneyLayout === "amount" ||
+        if (needsTextUpdate(text) || originals.has(text) || text.parentElement?.hasAttribute("data-money-layout") || text.parentElement?.parentElement?.dataset.moneyLayout === "amount" ||
             text.previousSibling instanceof Text || text.nextSibling instanceof Text) scan(text);
       } else if (r.type === "childList") {
         if (r.target instanceof HTMLElement && r.target.hasAttribute("data-money-layout")) pending.add(r.target);
         for (const n of Array.from(r.addedNodes)) scan(n);
+        if (r.target instanceof HTMLElement && Array.from(r.target.childNodes).some(n => n instanceof Text && needsTextUpdate(n))) pending.add(r.target);
       }
     }
     drain();

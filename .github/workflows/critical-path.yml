@@ -54,6 +54,7 @@ jobs:
             node scripts/audit/reno_voice_session_test.cjs
             node scripts/audit/reno_startup_smoke.mjs
             node scripts/audit/reno_text_layout_smoke.mjs
+            node scripts/audit/site_typography_smoke.mjs
           '
 
       - name: Test, typecheck, lint critical path, and build
