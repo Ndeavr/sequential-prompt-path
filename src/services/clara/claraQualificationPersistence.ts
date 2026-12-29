@@ -13,6 +13,7 @@ export function qualificationMatchingAnswers(value: ClaraContractorQualification
   if (clientType && /les deux|both|résidentiel.*commercial|commercial.*résidentiel/.test(clientType)) answers.client_type = "both";
   else if (clientType === "résidentiel" || clientType === "residential") answers.client_type = "residential";
   else if (clientType === "commercial") answers.client_type = "commercial";
+  if (value.availability && ["this_week", "2_weeks", "1_month", "next_season"].includes(value.availability)) answers.availability = value.availability;
   // Qualitative sizes are retained, never silently converted into monetary ranges.
   return answers;
 }
