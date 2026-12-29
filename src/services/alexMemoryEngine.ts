@@ -46,6 +46,8 @@ export interface AlexSessionMemory {
   
   // Entrepreneur plan flow
   recommended_plan: string | null;
+  /** Forfait explicitement choisi dans la conversation (identifiant, prix affiché et cycle exacts). */
+  selected_plan: { code: string; name: string; priceMonthlyCents: number; appointmentsIncluded: number; interval: "monthly" } | null;
   plan_checkout_started: boolean;
   contractor_onboarding_stage: "identify" | "analyzing" | "score_ready" | "objective" | "plan_offer" | "checkout" | "activated" | null;
   contractor_identifier: string | null;
@@ -87,6 +89,7 @@ export function createEmptyMemory(): AlexSessionMemory {
     booking_confirmed: false,
     booking_id: null,
     recommended_plan: null,
+    selected_plan: null,
     plan_checkout_started: false,
     contractor_onboarding_stage: null,
     contractor_identifier: null,

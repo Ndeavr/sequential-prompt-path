@@ -19,6 +19,7 @@
  * - No filler messages
  * - No false booking states
  */
+import { isPlanChoiceMessage, planCheckoutCardData, resolveSelectedPlan } from "@/services/clara/claraPlanSelection";
 import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ConversationMessage, InlineCardType } from "@/components/alex-conversation/types";
@@ -124,16 +125,6 @@ function isPlanQuestion(text: string): boolean {
 
 function detectAnalysisIntent(text: string): IntentMatch | null {
   const lower = text.toLowerCase();
-
-  // Plan selection from comparison card
-  if (lower.startsWith("je choisis le plan ")) {
-    const planName = text.replace(/je choisis le plan /i, "").trim();
-    return {
-      intent: "entrepreneur_onboarding",
-      response: `Excellent choix ! Pour activer votre plan ${planName}, créons d'abord votre profil.`,
-      data: { selectedPlan: planName },
-    };
-  }
 
   // Onboarding completion → transition to payment
   if (lower.startsWith("inscription:")) {
@@ -365,6 +356,38 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
       mem.set("address_known", true);
     }
 
+    // ─── CHOIX DE FORFAIT ET INSCRIPTION : messages produits par les cartes ───
+    // Traités ici, avant tout autre fil : le forfait choisi garde son identifiant,
+    // son prix affiché et son cycle exacts jusqu'au paiement, et n'est jamais
+    // remplacé par une autre offre ni par une réponse générée.
+    if (isPlanChoiceMessage(text)) {
+      const plans = await getCachedPlans();
+      const selected = resolveSelectedPlan(text, plans);
+      if (!selected) {
+        mem.update({ selected_plan: null });
+        emitSafe("alex", "Je ne retrouve pas ce forfait dans l'offre affichée. Choisissez-le de nouveau ci-dessous; je ne le remplace par aucune autre offre.", "plan_comparison" as InlineCardType, { plans });
+      } else if (mem.get().contractor_onboarding_stage !== null) {
+        mem.update({ selected_plan: selected, plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
+        emitSafe("alex", `Vous avez choisi le forfait ${selected.name}. Voici son récapitulatif; le prix est vérifié avant tout paiement.`, "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
+      } else {
+        mem.update({ selected_plan: selected });
+        audioEngine.play("success");
+        emitSafe("alex", `Vous avez choisi le forfait ${selected.name}. Pour l'activer, créons d'abord votre profil.`, "entrepreneur_onboarding" as InlineCardType, { selectedPlan: selected.name, selectedPlanCode: selected.code });
+      }
+      setIsThinking(false);
+      return;
+    }
+    if (text.trim().toLowerCase().startsWith("inscription:")) {
+      const selected = mem.get().selected_plan;
+      mem.update({ plan_checkout_started: true });
+      audioEngine.play("success");
+      emitSafe("alex", selected
+        ? `Merci! Votre profil est prêt. Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
+        : "Merci! Votre profil est prêt. Voici l'activation de votre profil; le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
+      setIsThinking(false);
+      return;
+    }
+
     // ─── CONTRACTOR SELF-SERVE: bypass AI/lead-capture scripts entirely ───
     const currentMem = mem.get();
     const isContractorFlow =
@@ -437,9 +460,11 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
       }
 
       if (stage === "plan_offer" || /activer|payer|checkout|commencer/i.test(text)) {
-        const planCode = mem.get().recommended_plan || recommendPlanCodeForObjective(text);
-        mem.update({ recommended_plan: planCode, plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
-        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {});
+        const selected = mem.get().selected_plan;
+        mem.update({ plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
+        emitSafe("alex", selected
+          ? `Parfait. Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
+          : "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
         setIsThinking(false);
         return;
       }
@@ -714,7 +739,10 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     }
 
     if (intent === "contractor_payment_checkout") {
-      emitSafe("alex", "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, {});
+      const selected = mem.get().selected_plan;
+      emitSafe("alex", selected
+        ? `Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
+        : "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
       setIsThinking(false);
       return;
     }

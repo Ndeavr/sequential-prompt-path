@@ -24,7 +24,7 @@ import {
   resolvePlan, planLineItem, planMetadata, planErrorResponse, canonicalPlanCode,
 } from "../_shared/planCatalog.ts";
 import {
-  resolveContractorCheckoutIntent, safeCheckoutOrigin, standardActivationOffer, standardActivationUrl,
+  checkPlanExpectation, resolveContractorCheckoutIntent, safeCheckoutOrigin, standardActivationOffer, standardActivationUrl,
 } from "../_shared/contractorCheckoutIntent.ts";
 
 const corsHeaders = {
@@ -54,6 +54,15 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const intent = resolveContractorCheckoutIntent(body);
     const origin = safeCheckoutOrigin(req.headers.get("origin"));
+
+    if (intent.kind === "rejected") {
+      // Un forfait nommé sans choix explicite n'est jamais remplacé par l'activation 350 $.
+      logStep("Plan request rejected", { reason: intent.reason, plan: intent.planCode });
+      return new Response(
+        JSON.stringify({ error: "Ce forfait doit être choisi explicitement avant le paiement.", error_code: intent.reason, plan_code: intent.planCode }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     if (intent.kind === "standard_activation") {
       // Aucun forfait récurrent par défaut, aucune session Stripe ici.
@@ -88,6 +97,32 @@ serve(async (req) => {
         logStep("Plan resolution failed", { requestedCode, error: String(e) });
         return planErrorResponse(e, corsHeaders);
       }
+    }
+
+    if (canonical) {
+      // Le forfait, le prix et le cycle encaissés doivent être ceux que l'écran a montrés.
+      const mismatch = checkPlanExpectation(canonical, body, intent.source);
+      if (mismatch) {
+        logStep("Plan expectation mismatch", { requestedCode, resolved: canonical.code, mismatch });
+        return new Response(
+          JSON.stringify({ error: "Le forfait choisi ne correspond pas au catalogue. Aucun paiement n'a été créé.", error_code: mismatch,
+            requested_plan_code: requestedCode, plan_code: canonical.code }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      // Vérification sans frais : même résolution, aucune session ni objet Stripe créé.
+      if ((body as Record<string, unknown>)?.dry_run === true) {
+        let priceConfigured = true;
+        try { planLineItem(canonical, "month"); } catch { priceConfigured = false; }
+        return new Response(
+          JSON.stringify({ dry_run: true, requested_plan_code: requestedCode, plan_code: canonical.code, plan_name: canonical.name,
+            monthly_price_cents: canonical.monthlyPrice, interval: "month", currency: "cad", stripe_price_configured: priceConfigured }),
+          { status: priceConfigured ? 200 : 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    } else if ((body as Record<string, unknown>)?.dry_run === true) {
+      return new Response(JSON.stringify({ dry_run: true, requested_plan_code: requestedCode, plan_code: requestedCode, one_time: true }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const planCode = founder ? requestedCode : canonical!.code;
@@ -192,7 +227,8 @@ serve(async (req) => {
 
     logStep("Checkout session created", { sessionId: session.id, url: session.url });
 
-    return new Response(JSON.stringify({ url: session.url, plan_code: planCode }), {
+    return new Response(JSON.stringify({ url: session.url, plan_code: planCode, requested_plan_code: requestedCode, plan_name: planName,
+      ...(recurring ? { monthly_price_cents: planAmount, interval: "month" } : { one_time_price_cents: planAmount }), currency: "cad" }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

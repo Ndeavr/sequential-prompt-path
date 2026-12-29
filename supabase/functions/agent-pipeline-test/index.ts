@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
   // 4) Checkout dry run
   try {
-    const r = await sb.functions.invoke("create-contractor-checkout", { body: { plan_code: "pro" } });
+    const r = await sb.functions.invoke("create-contractor-checkout", { body: {} });
     steps.push({ step: "checkout", ok: !r.error, url: (r.data as any)?.url, output: r.data ?? r.error });
   } catch (e) { steps.push({ step: "checkout", ok: false, error: String(e) }); }
 

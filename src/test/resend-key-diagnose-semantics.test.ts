@@ -29,3 +29,26 @@ describe("resend-key-diagnose classification", () => {
     expect(v.root_cause).toBe("no_verified_domain");
   });
 });
+
+import { classifyResendAuthProbe, classifyResendProbe } from "../../supabase/functions/_shared/providerHealthSemantics";
+
+describe("Resend — sonde d'authentification sans envoi", () => {
+  it("un refus de validation d'une demande vide prouve que la clé est acceptée", () => {
+    expect(classifyResendAuthProbe(422, '{"statusCode":422,"message":"Missing `to` field.","name":"missing_required_field"}')).toBe("authenticated");
+    expect(classifyResendAuthProbe(422, { name: "validation_error", message: "Invalid `from` field." })).toBe("authenticated");
+  });
+  it("401/403 ou clé invalide : refusé; tout autre état reste inconnu, jamais « ok »", () => {
+    expect(classifyResendAuthProbe(401, INVALID)).toBe("rejected");
+    expect(classifyResendAuthProbe(403, "{}")).toBe("rejected");
+    expect(classifyResendAuthProbe(400, INVALID)).toBe("rejected");
+    expect(classifyResendAuthProbe(200, "{}")).toBe("unknown");
+    expect(classifyResendAuthProbe(500, "boom")).toBe("unknown");
+    expect(classifyResendAuthProbe(null, null)).toBe("unknown");
+    expect(classifyResendAuthProbe(422, "unrelated")).toBe("unknown");
+  });
+  it("96 lectures de domaines refusées à une clé d'envoi restreinte ne sont pas 96 envois échoués", () => {
+    const v = classifyResendProbe({ keyPresent: true, httpStatus: 401, responseBody: SEND_ONLY });
+    expect(v).toMatchObject({ code: "SENDING_CAPABLE_RESTRICTED_KEY", hard_block: false });
+    expect(classifyResendProbe({ keyPresent: true, httpStatus: 401, responseBody: INVALID })).toMatchObject({ code: "INVALID_AUTH", hard_block: true });
+  });
+});

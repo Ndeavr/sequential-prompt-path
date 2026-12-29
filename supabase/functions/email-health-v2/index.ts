@@ -1,18 +1,26 @@
 // Live email health verification — no cached success is trusted.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { classifyResendAuthProbe, isRestrictedSendOnlyBody } from "../_shared/providerHealthSemantics.ts";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") ?? "").trim();
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+// Connector keys (lovc_…) are only valid through the Lovable gateway; calling the
+// provider directly with one always answers "invalid API key" and is not a real failure.
+const VIA_GATEWAY = RESEND_API_KEY.startsWith("lovc_");
+function resendFetch(path: string, init: { method?: string; body?: string } = {}) {
+  return VIA_GATEWAY
+    ? fetch(`https://connector-gateway.lovable.dev/resend${path}`, { ...init,
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "X-Connection-Api-Key": RESEND_API_KEY, "Content-Type": "application/json" } })
+    : fetch(`https://api.resend.com${path}`, { ...init, headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" } });
+}
 const SENDER_DOMAIN = "mail.unpro.ca";
 const SENDER_EMAIL = "clara@mail.unpro.ca";
 const SENDER_NAME = "Clara d'UNPRO";
 const REPLY_TO = "support@unpro.ca";
 
 function fingerprint(key: string) {
-  if (!key) return null;
-  const head = key.slice(0, 6);
-  const tail = key.slice(-4);
-  return `${head}…${tail}`;
+  return key ? "présente" : null; // never expose any part of the key
 }
 
 function classifyResendError(status: number, body: any): string {
@@ -51,6 +59,7 @@ Deno.serve(async (req) => {
   let domainOk = false;
   let senderOk = false;
   let liveSendOk = false;
+  let domainUnknown = false;
   let errorCategory: string | null = null;
   let reason = "";
   let impact = "";
@@ -64,12 +73,25 @@ Deno.serve(async (req) => {
   } else {
     // 1. Auth + domain lookup
     try {
-      const r = await fetch("https://api.resend.com/domains", {
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
-      });
+      const r = await resendFetch("/domains");
       const body = await r.json().catch(() => ({}));
       rawResend = { status: r.status, body };
-      if (r.ok) {
+      if ((r.status === 401 || r.status === 403) && isRestrictedSendOnlyBody(body)) {
+        // Send-only key: reading domains is refused by design. Prove the
+        // credential with an empty send request (refused 422, nothing sent).
+        const ar = await resendFetch("/emails", { method: "POST", body: "{}" });
+        const probe = classifyResendAuthProbe(ar.status, await ar.text());
+        rawResend.auth_probe = { status: ar.status, result: probe };
+        if (probe === "authenticated") {
+          resendAuthOk = true;
+          domainUnknown = true;
+          errorCategory = "RESTRICTED_KEY_DOMAIN_UNVERIFIABLE";
+          reason = "Clé d'envoi restreinte authentifiée (sonde sans envoi). L'état du domaine ne peut pas être lu avec cette clé.";
+        } else {
+          errorCategory = probe === "rejected" ? "INVALID_API_KEY" : "UNKNOWN";
+          reason = `Sonde d'authentification d'envoi : HTTP ${ar.status}.`;
+        }
+      } else if (r.ok) {
         resendAuthOk = true;
         const domains = body?.data ?? [];
         const found = domains.find((d: any) => d.name === SENDER_DOMAIN);
@@ -123,7 +145,12 @@ Deno.serve(async (req) => {
 
   // 3. Compose overall status (no historical-only success)
   let overall: "healthy" | "degraded" | "failed";
-  if (!resendAuthOk || !domainOk) {
+  if (resendAuthOk && domainUnknown) {
+    overall = "degraded";
+    impact = liveSendOk
+      ? "DEGRADED — authentification et envoi récent confirmés; domaine non lisible avec une clé d'envoi restreinte."
+      : "DEGRADED — authentification confirmée; aucune preuve récente de livraison, domaine non lisible avec cette clé.";
+  } else if (!resendAuthOk || !domainOk) {
     overall = "failed";
     if (!reason) reason = "Vérification live échouée.";
     impact = "FAILED — onboarding, activation entrepreneur et confirmations bloqués.";

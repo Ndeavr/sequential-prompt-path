@@ -3,7 +3,7 @@
 // Cron: every 15 minutes. Also callable on-demand from /admin/outreach-health.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { classifyResendProbe, classifySmsChannel } from "../_shared/providerHealthSemantics.ts";
+import { classifyResendAuthProbe, classifyResendProbe, classifySmsChannel } from "../_shared/providerHealthSemantics.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -75,11 +75,12 @@ async function probeResend(): Promise<Probe> {
       message: "Resend credential configuration requires owner review", repair_action: "update_secret" };
   }
 
-  const fetchResend = (path: string) => isGatewayKey
+  const fetchResend = (path: string, init: { method?: string; body?: string } = {}) => isGatewayKey
     ? fetch(`https://connector-gateway.lovable.dev/resend${path}`, {
-        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "X-Connection-Api-Key": trimmed },
+        ...init,
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "X-Connection-Api-Key": trimmed, "Content-Type": "application/json" },
       })
-    : fetch(`https://api.resend.com${path}`, { headers: { Authorization: `Bearer ${trimmed}` } });
+    : fetch(`https://api.resend.com${path}`, { ...init, headers: { Authorization: `Bearer ${trimmed}`, "Content-Type": "application/json" } });
 
   try {
     // 1) Auth ping — /api-keys requires `api_keys:read`. Returns 200 with Full-access, 401/403 with sending-only.
@@ -115,13 +116,37 @@ async function probeResend(): Promise<Probe> {
         recentWindowMs: 24 * 3600 * 1000,
       });
       if (verdict.code === "SENDING_CAPABLE_RESTRICTED_KEY") {
+        // A send-only key cannot be introspected. Prove authentication with an
+        // EMPTY send request: the provider refuses the payload (422) only after
+        // accepting the credential. Nothing is sent or billed.
+        let authHttp: number | null = null;
+        let authProbe: "authenticated" | "rejected" | "unknown" = "unknown";
+        try {
+          const ar = await fetchResend("/emails", { method: "POST", body: "{}" });
+          authHttp = ar.status;
+          authProbe = classifyResendAuthProbe(ar.status, await ar.text());
+        } catch { authProbe = "unknown"; }
+        if (authProbe === "rejected") {
+          await supabase.from("outreach_health_state").upsert({
+            ...baseDiag, resend_account_id: accountId, resend_last_error: `send auth probe HTTP ${authHttp}`,
+          });
+          return { provider: "resend", status: "red", failure_reason: "RESEND_AUTH_ERROR",
+            message: `Authentification d'envoi refusée (HTTP ${authHttp}).`, repair_action: "rotate_secret",
+            payload: { introspection_http_status: dom.status, auth_probe_http_status: authHttp, auth_confirmed: false } };
+        }
+        const message = authProbe === "authenticated"
+          ? `Clé d'envoi restreinte authentifiée (sonde sans envoi) ; ${verdict.level === "green" ? "dernier envoi réussi récent." : "aucun envoi récent, livraison non confirmée."}`
+          : verdict.message;
         await supabase.from("outreach_health_state").upsert({
-          ...baseDiag, resend_account_id: accountId, resend_last_error: verdict.message,
+          ...baseDiag, resend_account_id: accountId, resend_last_error: authProbe === "authenticated" ? null : verdict.message,
         });
         return {
           provider: "resend", status: verdict.level, failure_reason: verdict.code,
-          message: verdict.message, repair_action: "manual_required",
-          payload: { http_status: dom.status, introspection_available: false, send_confirmed_recently: verdict.level === "green" },
+          message, repair_action: authProbe === "authenticated" ? "none" : "manual_required",
+          // introspection_http_status is the expected refusal of a READ by a send-only key, not a failed email.
+          payload: { introspection_http_status: dom.status, introspection_available: false,
+            auth_probe_http_status: authHttp, auth_confirmed: authProbe === "authenticated",
+            send_confirmed_recently: verdict.level === "green", failed_sends: 0 },
         };
       }
       const msg = (b.message ?? "").toLowerCase();

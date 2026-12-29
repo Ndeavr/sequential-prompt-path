@@ -48,3 +48,65 @@ describe("Expected values",()=>{
   expect(suggest("trade","plum",true)[0]).toBe("Plumbing");
  });
 });
+
+describe("Suggestions inside a transformed dialog", () => {
+  afterEach(() => vi.restoreAllMocks());
+  function Modal() {
+    return <div role="dialog" data-testid="modal" style={{ overflowY: "auto" }}><SuggestedInput kind="city" defaultValue="" /><button>Continuer</button></div>;
+  }
+  it("anchors to the field using the dialog's own origin and stays inside it", () => {
+    const rect = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "dialog") return rect(100, 50, 360, 600); // translated dialog
+      if (this.getAttribute("role") === "combobox") return rect(120, 200, 200, 40);
+      if (this.getAttribute("aria-hidden") === "true") return rect(100, 50, 0, 0); // fixed origin = dialog corner
+      return rect(0, 0, 0, 0);
+    });
+    render(<Modal />);
+    const field = screen.getByRole("combobox");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "Lav" } });
+    const list = screen.getByRole("listbox");
+    expect(screen.getByTestId("modal").contains(list)).toBe(true);
+    expect(list.style.position).toBe("fixed");
+    expect(list.style.left).toBe("20px"); // 120 (field) - 100 (dialog origin)
+    expect(list.style.top).toBe("194px"); // 240 + 4 - 50
+    expect(parseFloat(list.style.width)).toBeLessThanOrEqual(340);
+    expect(list.style.pointerEvents).toBe("auto");
+  });
+  it("opens upward above the field when the keyboard or dialog edge leaves no room below", () => {
+    const rect = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "dialog") return rect(0, 0, 360, 640);
+      if (this.getAttribute("role") === "combobox") return rect(20, 560, 320, 44);
+      return rect(0, 0, 0, 0);
+    });
+    render(<Modal />);
+    const field = screen.getByRole("combobox");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "Lav" } });
+    const list = screen.getByRole("listbox");
+    expect(list.style.top).toBe("556px");
+    expect(list.style.transform).toBe("translateY(-100%)");
+    expect(parseFloat(list.style.maxHeight)).toBeLessThanOrEqual(245);
+  });
+  it("Escape closes the menu without closing the dialog, then selection closes it and keeps focus", () => {
+    render(<Modal />);
+    const field = screen.getByRole("combobox") as HTMLInputElement;
+    field.focus();
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "Lav" } });
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+    // fireEvent returns false when the event was prevented: dialog layers ignore a prevented Escape.
+    expect(fireEvent.keyDown(field, { key: "Escape" })).toBe(false);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(field, { target: { value: "Lava" } });
+    fireEvent.click(screen.getAllByRole("option")[0]);
+    expect(field.value).toBe("Laval");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(screen.getByRole("button", { name: "Continuer" })).toBeTruthy();
+  });
+});

@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import {
-  resolveContractorCheckoutIntent, safeCheckoutOrigin, standardActivationOffer, standardActivationUrl,
+  checkPlanExpectation, resolveContractorCheckoutIntent, safeCheckoutOrigin, standardActivationOffer, standardActivationUrl,
 } from "../../supabase/functions/_shared/contractorCheckoutIntent";
 import { getContractorCheckoutUrl } from "@/services/alexContractorOnboardingService";
 import { STANDARD_ACTIVATION_COPY } from "@/lib/contractor/standardActivationCopy";
@@ -35,12 +35,29 @@ describe("Activation entrepreneur standard — règle serveur", () => {
     expect(resolveContractorCheckoutIntent(null).kind).toBe("standard_activation");
     expect(resolveContractorCheckoutIntent({ plan_code: "entry_activation_350" }).kind).toBe("standard_activation");
   });
-  it("forfait non explicitement choisi (pro, pro_v2, premium) : ramené à l'activation standard", () => {
-    for (const plan_code of ["pro", "pro_v2", "premium", "PRO_V2 "]) {
+  it("forfait nommé sans choix explicite (pro, pro_v2, premium, élite) : refusé, jamais ramené à 350 $", () => {
+    for (const plan_code of ["pro", "pro_v2", "premium", "PRO_V2 ", "élite", "signature"]) {
       const r = resolveContractorCheckoutIntent({ plan_code });
-      expect(r.kind).toBe("standard_activation");
+      expect(r.kind).toBe("rejected");
+      expect(r).toMatchObject({ reason: "plan_choice_not_confirmed", planCode: plan_code.trim().toLowerCase() });
     }
-    expect(resolveContractorCheckoutIntent({ plan_code: "pro_v2", explicit_plan_choice: "true" }).kind).toBe("standard_activation");
+    expect(resolveContractorCheckoutIntent({ plan_code: "pro_v2", explicit_plan_choice: "true" }).kind).toBe("rejected");
+  });
+  it("identifiant de forfait invalide : refusé", () => {
+    for (const plan_code of [42, { a: 1 }, "pro v2; drop", "x"]) {
+      expect(resolveContractorCheckoutIntent({ plan_code, explicit_plan_choice: true })).toMatchObject({ kind: "rejected", reason: "plan_code_invalid" });
+    }
+  });
+  it("forfait, prix et cycle attendus : toute différence avec le catalogue est refusée", () => {
+    const elite = { code: "elite_v2", monthlyPrice: 99900 };
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: 99900, interval: "month" }, "clara_chat")).toBeNull();
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: 59900 }, "clara_chat")).toBe("plan_price_mismatch");
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: 35000 }, "clara_chat")).toBe("plan_price_mismatch");
+    expect(checkPlanExpectation(elite, {}, "clara_chat")).toBe("expected_price_required");
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: "99900" }, "clara_chat")).toBe("expected_price_invalid");
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: 99900, interval: "year" }, "clara_chat")).toBe("interval_unsupported");
+    expect(checkPlanExpectation(elite, { expected_monthly_price_cents: 99900, expected_canonical_plan_code: "pro_v2" }, "clara_chat")).toBe("plan_code_mismatch");
+    expect(checkPlanExpectation(elite, {}, "admin_plan_proposal")).toBeNull();
   });
   it("forfait distinct explicitement choisi : conservé, source déclarée en liste fermée", () => {
     expect(resolveContractorCheckoutIntent({ plan_code: "Croissance_v2", explicit_plan_choice: true, source: "contractor_ai_growth" }))
@@ -71,12 +88,38 @@ describe("Activation entrepreneur standard — règle serveur", () => {
 });
 
 describe("Activation entrepreneur standard — service", () => {
-  it("par défaut : récapitulatif canonique, aucun appel serveur ni forfait", async () => {
-    for (const plan of [undefined, null, "pro_v2", "premium"] as const) {
+  it("sans forfait : récapitulatif canonique 350 $, aucun appel serveur", async () => {
+    for (const plan of [undefined, null] as const) {
       const r = await getContractorCheckoutUrl(plan as never);
       expect(r).toEqual({ url: "/entrepreneurs/activation-350?from=activation_350&activate=1", standardActivation: true });
     }
     expect(invoke).not.toHaveBeenCalled();
+  });
+  it("forfait nommé sans choix explicite : refusé, jamais l'activation 350 $ à sa place", async () => {
+    for (const plan of ["pro_v2", "premium", "elite"] as const) {
+      const r = await getContractorCheckoutUrl(plan as never);
+      expect(r.errorCode).toBe("plan_choice_not_confirmed");
+      expect(r.url).toBeUndefined();
+      expect(r.standardActivation).toBeUndefined();
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it("forfait choisi dans Clara : identifiant et prix exacts transmis, réponse différente refusée", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    invoke.mockResolvedValueOnce({ data: { url: "https://checkout.test/elite", plan_code: "elite_v2", monthly_price_cents: 99900, interval: "month" }, error: null });
+    expect(await getContractorCheckoutUrl("elite", { explicitPlanChoice: true, source: "clara_chat", expectedMonthlyPriceCents: 99900 }))
+      .toEqual({ url: "https://checkout.test/elite" });
+    expect(invoke).toHaveBeenLastCalledWith("create-contractor-checkout", {
+      body: { plan_code: "elite", explicit_plan_choice: true, source: "clara_chat", expected_monthly_price_cents: 99900, interval: "month" },
+    });
+    invoke.mockResolvedValueOnce({ data: { url: "https://checkout.test/other", plan_code: "elite_v2", monthly_price_cents: 99900, interval: "month" }, error: null });
+    const wrong = await getContractorCheckoutUrl("premium", { explicitPlanChoice: true, source: "clara_chat", expectedMonthlyPriceCents: 59900 });
+    expect(wrong.url).toBeUndefined();
+    expect(wrong.errorCode).toBe("plan_price_mismatch");
+    invoke.mockResolvedValueOnce({ data: null, error: { message: "non-2xx", context: new Response(JSON.stringify({ error: "x", error_code: "plan_inactive" }), { status: 409 }) } });
+    const inactive = await getContractorCheckoutUrl("signature", { explicitPlanChoice: true, source: "clara_chat", expectedMonthlyPriceCents: 149900 });
+    expect(inactive).toMatchObject({ errorCode: "plan_inactive" });
+    expect(inactive.url).toBeUndefined();
   });
   it("forfait explicitement choisi : compte requis, puis choix explicite transmis", async () => {
     getUser.mockResolvedValueOnce({ data: { user: null } });

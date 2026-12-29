@@ -86,6 +86,25 @@ export function classifyResendProbe(input: {
   return { level: recentSend ? "green" : "yellow", code: "UNKNOWN_STATE", hard_block: false, introspection_available: false, message: "État du fournisseur indéterminé." };
 }
 
+/**
+ * No-send authentication probe: POST /emails with an EMPTY body.
+ * The provider validates the credential before the payload, so a
+ * validation refusal (422/400 "missing_required_field"/"validation_error")
+ * proves the key is accepted WITHOUT sending or billing anything.
+ * 401/403 = credential refused. Anything else stays unknown (never "ok").
+ */
+export type ResendAuthProbe = "authenticated" | "rejected" | "unknown";
+export function classifyResendAuthProbe(httpStatus: number | null | undefined, responseBody: unknown): ResendAuthProbe {
+  if (httpStatus === 401 || httpStatus === 403) return "rejected";
+  if (httpStatus === 422 || httpStatus === 400) {
+    let text = "";
+    try { text = (typeof responseBody === "string" ? responseBody : JSON.stringify(responseBody ?? "")).toLowerCase(); } catch { return "unknown"; }
+    if (text.includes("api key") || text.includes("api_key")) return "rejected";
+    if (text.includes("missing_required_field") || text.includes("validation_error") || text.includes("missing `")) return "authenticated";
+  }
+  return "unknown";
+}
+
 export function classifySmsChannel(input: {
   credentialsPresent: boolean;
   lastProviderErrorCode?: string | null;

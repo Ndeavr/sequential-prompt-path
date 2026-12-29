@@ -1,4 +1,6 @@
 import { ConversationPreference } from "./AlignmentQuestionnairePage";
+import SelectedPlanCheckoutCard from "@/components/entrepreneur/SelectedPlanCheckoutCard";
+import { readPlanCheckoutCard } from "@/services/clara/claraPlanSelection";
 import { PaintingQuickStart } from "./PaintingQuickStart";
 /**
  * PageHomeAlexConversationalLite — V9: Live AI + Inline Voice + Mute + Transcription
@@ -441,19 +443,14 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
             onComplete={(info) => sendMessage(`Inscription: ${info.businessName} | ${info.contactName} | ${info.phone} | ${info.service}`)}
           />
         );
-      case "stripe_payment_inline":
-        // Sans forfait explicitement choisi : activation standard 350 $, jamais « Pro » par défaut.
-        if (cardData?.explicitPlanChoice !== true || !cardData?.planCode || typeof cardData?.price !== "number") return <StandardActivationCard />;
-        return (
-          <PanelAlexStripePaymentInline
-            planCode={cardData.planCode}
-            planName={cardData?.planName || cardData.planCode}
-            price={cardData.price}
-            interval={cardData?.interval || "monthly"}
-            onSuccess={() => sendMessage("Paiement confirmé!")}
-            onError={(msg) => sendMessage(`Erreur de paiement: ${msg}`)}
-          />
-        );
+      case "stripe_payment_inline": {
+        // Aucune donnée de forfait : activation de base 350 $. Un forfait choisi garde son
+        // identifiant, son prix et son cycle; des données incomplètes sont refusées, jamais remplacées.
+        if (!cardData || Object.keys(cardData).length === 0) return <StandardActivationCard />;
+        const selectedPlan = readPlanCheckoutCard(cardData);
+        if (!selectedPlan) return <p role="alert" className="text-sm text-foreground">Ce forfait n'a pas pu être confirmé. Choisissez-le de nouveau dans la comparaison.</p>;
+        return <SelectedPlanCheckoutCard plan={selectedPlan} />;
+      }
       case "plan_comparison":
         return (
           <CardPlanComparisonInline

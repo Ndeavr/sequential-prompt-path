@@ -51,34 +51,89 @@ export const SuggestedInput = forwardRef<HTMLInputElement, Props>(
     useLayoutEffect(() => {
       if (!el || !visible) return;
       const vv = window.visualViewport;
+      // The menu renders inside the dialog (focus trap, scroll lock and pointer
+      // events stay valid). A dialog that is transformed or animated becomes the
+      // containing block of fixed descendants and may clip them, so coordinates
+      // are measured against the real origin and kept inside the visible area.
+      const host = (el.closest('[role="dialog"],dialog') as HTMLElement | null) || null;
+      let last = "";
+      const probe = host ? document.createElement("div") : null;
+      if (probe) {
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.cssText =
+          "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none";
+        host!.appendChild(probe);
+      }
       const place = () => {
         const r = el.getBoundingClientRect();
-        const top = vv?.offsetTop || 0,
-          bottom = top + (vv?.height || innerHeight);
+        let ox = 0,
+          oy = 0;
+        let top = vv?.offsetTop || 0,
+          bottom = top + (vv?.height || innerHeight),
+          left = 0,
+          right = innerWidth;
+        if (host) {
+          const o = probe!.getBoundingClientRect();
+          ox = o.left;
+          oy = o.top;
+          const cs = getComputedStyle(host);
+          if (ox || oy || cs.overflowY !== "visible" || cs.overflowX !== "visible") {
+            const h = host.getBoundingClientRect();
+            top = Math.max(top, h.top);
+            bottom = Math.min(bottom, h.bottom);
+            left = Math.max(left, h.left);
+            right = Math.min(right, h.right);
+          }
+        }
         const above = r.top - top,
           below = bottom - r.bottom;
         const up = below < 155 && above > below;
-        const width = Math.min(Math.max(220, r.width), innerWidth - 20);
+        const room = Math.max(120, right - left - 20);
+        const width = Math.min(Math.max(220, r.width), room);
+        const x = Math.max(left + 10, Math.min(r.left, right - width - 10));
+        const y = up ? r.top - 4 : r.bottom + 4;
+        const maxHeight = Math.min(245, Math.max(45, (up ? above : below) - 10));
+        const key = [x - ox, y - oy, width, maxHeight, up].map((n) => (typeof n === "number" ? Math.round(n) : n)).join("|");
+        if (key === last) return;
+        last = key;
         position({
           position: "fixed",
           zIndex: 2147483600,
-          left: Math.max(10, Math.min(r.left, innerWidth - width - 10)),
+          left: x - ox,
+          top: y - oy,
           width,
-          maxHeight: Math.min(245, Math.max(45, (up ? above : below) - 10)),
-          ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+          maxHeight,
+          transform: up ? "translateY(-100%)" : undefined,
         });
       };
       place();
+      // Follows scroll, resize, the on-screen keyboard and the dialog's own
+      // opening animation while the menu is open.
+      let frame = requestAnimationFrame(function tick() {
+        place();
+        frame = requestAnimationFrame(tick);
+      });
       const targets = [window, vv];
       targets.forEach((t) => {
         t?.addEventListener("resize", place);
         t?.addEventListener("scroll", place, true);
       });
-      return () =>
+      // Escape closes the menu only; the surrounding dialog stays open.
+      const escape = (e: KeyboardEvent) => {
+        if (e.key !== "Escape" || e.target !== el || e.isComposing) return;
+        e.preventDefault();
+        setOpen(false);
+      };
+      window.addEventListener("keydown", escape, true);
+      return () => {
+        cancelAnimationFrame(frame);
+        probe?.remove();
+        window.removeEventListener("keydown", escape, true);
         targets.forEach((t) => {
           t?.removeEventListener("resize", place);
           t?.removeEventListener("scroll", place, true);
         });
+      };
     }, [el, visible]);
     function write(next: string, committed: boolean) {
       if (!el || (props.maxLength && next.length > props.maxLength)) return;
@@ -199,7 +254,7 @@ export const SuggestedInput = forwardRef<HTMLInputElement, Props>(
               id={uid}
               role="listbox"
               aria-label={lang === "en" ? "Suggestions" : "Suggestions"}
-              style={box}
+              style={{ ...box, pointerEvents: "auto" }}
               className="overflow-y-auto overscroll-contain rounded-xl border border-slate-300 bg-white p-1 text-left text-base text-slate-950 shadow-xl"
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => e.stopPropagation()}

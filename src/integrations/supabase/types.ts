@@ -22634,54 +22634,120 @@ export type Database = {
       broker_profiles: {
         Row: {
           agency_name: string | null
+          annual_transactions: number | null
+          availability: string | null
           avg_price_max: number | null
           avg_price_min: number | null
           bio: string | null
+          brokerage_types: string[]
           city: string | null
+          client_focus: string | null
+          contact_phone: string | null
+          contractor_network: string | null
           created_at: string | null
+          growth_goals: string | null
           id: string
+          intake_answers: NonNullable<Json>
           languages: string[] | null
           license_number: string | null
+          license_verification_note: string | null
+          license_verification_source: string | null
+          license_verification_status: string
+          license_verified_at: string | null
+          license_verified_by: string | null
+          license_verified_number: string | null
+          post_transaction_followup: string | null
+          professional_name: string | null
           profile_id: string | null
+          promo_activated_at: string | null
+          promo_code: string | null
+          promo_expires_at: string | null
+          promo_license_key: string | null
+          promo_pending: boolean
           service_areas: string[] | null
           specialties: string[] | null
           style: string | null
           updated_at: string | null
+          website: string | null
           years_experience: number | null
         }
         ComputedFields: never
         Insert: {
           agency_name?: string | null
+          annual_transactions?: number | null
+          availability?: string | null
           avg_price_max?: number | null
           avg_price_min?: number | null
           bio?: string | null
+          brokerage_types?: string[]
           city?: string | null
+          client_focus?: string | null
+          contact_phone?: string | null
+          contractor_network?: string | null
           created_at?: string | null
+          growth_goals?: string | null
           id?: string
+          intake_answers?: NonNullable<Json>
           languages?: string[] | null
           license_number?: string | null
+          license_verification_note?: string | null
+          license_verification_source?: string | null
+          license_verification_status?: string
+          license_verified_at?: string | null
+          license_verified_by?: string | null
+          license_verified_number?: string | null
+          post_transaction_followup?: string | null
+          professional_name?: string | null
           profile_id?: string | null
+          promo_activated_at?: string | null
+          promo_code?: string | null
+          promo_expires_at?: string | null
+          promo_license_key?: string | null
+          promo_pending?: boolean
           service_areas?: string[] | null
           specialties?: string[] | null
           style?: string | null
           updated_at?: string | null
+          website?: string | null
           years_experience?: number | null
         }
         Update: {
           agency_name?: string | null
+          annual_transactions?: number | null
+          availability?: string | null
           avg_price_max?: number | null
           avg_price_min?: number | null
           bio?: string | null
+          brokerage_types?: string[]
           city?: string | null
+          client_focus?: string | null
+          contact_phone?: string | null
+          contractor_network?: string | null
           created_at?: string | null
+          growth_goals?: string | null
           id?: string
+          intake_answers?: NonNullable<Json>
           languages?: string[] | null
           license_number?: string | null
+          license_verification_note?: string | null
+          license_verification_source?: string | null
+          license_verification_status?: string
+          license_verified_at?: string | null
+          license_verified_by?: string | null
+          license_verified_number?: string | null
+          post_transaction_followup?: string | null
+          professional_name?: string | null
           profile_id?: string | null
+          promo_activated_at?: string | null
+          promo_code?: string | null
+          promo_expires_at?: string | null
+          promo_license_key?: string | null
+          promo_pending?: boolean
           service_areas?: string[] | null
           specialties?: string[] | null
           style?: string | null
           updated_at?: string | null
+          website?: string | null
           years_experience?: number | null
         }
         Relationships: [
@@ -77272,6 +77338,10 @@ export type Database = {
           province: string | null
           quiet_hours_end: number
           quiet_hours_start: number
+          reference_broker_consent_version: string | null
+          reference_broker_consented_at: string | null
+          reference_broker_id: string | null
+          reference_broker_revoked_at: string | null
           referral_code: string | null
           salutation: string | null
           updated_at: string
@@ -77305,6 +77375,10 @@ export type Database = {
           province?: string | null
           quiet_hours_end?: number
           quiet_hours_start?: number
+          reference_broker_consent_version?: string | null
+          reference_broker_consented_at?: string | null
+          reference_broker_id?: string | null
+          reference_broker_revoked_at?: string | null
           referral_code?: string | null
           salutation?: string | null
           updated_at?: string
@@ -77337,6 +77411,10 @@ export type Database = {
           province?: string | null
           quiet_hours_end?: number
           quiet_hours_start?: number
+          reference_broker_consent_version?: string | null
+          reference_broker_consented_at?: string | null
+          reference_broker_id?: string | null
+          reference_broker_revoked_at?: string | null
           referral_code?: string | null
           salutation?: string | null
           updated_at?: string
@@ -77349,6 +77427,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_free_service_registrations_canonical"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "profiles_reference_broker_id_fkey"
+            columns: ["reference_broker_id"]
+            isOneToOne: false
+            referencedRelation: "broker_profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -78474,6 +78559,8 @@ export type Database = {
       }
       promo_code_redemptions: {
         Row: {
+          broker_license_key: string | null
+          broker_profile_id: string | null
           checkout_session_id: string | null
           contractor_id: string | null
           created_at: string | null
@@ -78488,6 +78575,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          broker_license_key?: string | null
+          broker_profile_id?: string | null
           checkout_session_id?: string | null
           contractor_id?: string | null
           created_at?: string | null
@@ -78501,6 +78590,8 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          broker_license_key?: string | null
+          broker_profile_id?: string | null
           checkout_session_id?: string | null
           contractor_id?: string | null
           created_at?: string | null
@@ -78514,6 +78605,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "promo_code_redemptions_broker_profile_id_fkey"
+            columns: ["broker_profile_id"]
+            isOneToOne: false
+            referencedRelation: "broker_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "promo_code_redemptions_checkout_session_id_fkey"
             columns: ["checkout_session_id"]
@@ -104609,6 +104707,10 @@ export type Database = {
           unknown_mode_paid_sessions: number
         }[]
       }
+      admin_list_broker_verifications: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_reassign_affiliate_parent: {
         Args: {
           p_affiliate_id: string
@@ -104637,6 +104739,17 @@ export type Database = {
           p_status: string
         }
         Returns: undefined
+      }
+      admin_verify_broker_license: {
+        Args: {
+          p_broker_id: string
+          p_expected_updated_at: string
+          p_license_number: string
+          p_note: string
+          p_source_url: string
+          p_verified: boolean
+        }
+        Returns: Json
       }
       adopt_orphan_contractor_for_claim: {
         Args: {
@@ -104771,6 +104884,9 @@ export type Database = {
           skipped: number
         }[]
       }
+      broker_activate_promo: { Args: { p_code: string }; Returns: Json }
+      broker_get_my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
+      broker_save_intake: { Args: { p_answers: Json }; Returns: Json }
       calculate_contractor_live_score: {
         Args: { p_contractor_id: string }
         Returns: Json
@@ -105349,6 +105465,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_my_reference_broker: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_outreach_target: {
         Args: { p_slug?: string; p_token?: string }
         Returns: {
@@ -105547,6 +105667,10 @@ export type Database = {
       like_count: {
         Args: { _entity_id: string; _entity_type: string }
         Returns: number
+      }
+      list_verified_broker_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       local_service_offer_status: {
         Args: { p_category_slug: string; p_city: string }
@@ -105775,6 +105899,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      normalize_broker_license: { Args: { p_license: string }; Returns: string }
       normalize_city_key: { Args: { p: string }; Returns: string }
       normalize_local_service_category: {
         Args: { p_label: string }
@@ -106298,6 +106423,7 @@ export type Database = {
           rank: number
         }[]
       }
+      search_reference_brokers: { Args: { p_query: string }; Returns: Json }
       set_current_authority_score: {
         Args: { _contractor_id: string; _score_id: string }
         Returns: undefined
@@ -106309,6 +106435,10 @@ export type Database = {
       set_lead_pipeline_status: {
         Args: { p_lead_id: string; p_status: string }
         Returns: undefined
+      }
+      set_my_reference_broker: {
+        Args: { p_broker_id: string; p_consent: boolean }
+        Returns: Json
       }
       set_portfolio_project_completion: {
         Args: { p_id: string; p_month: string }
