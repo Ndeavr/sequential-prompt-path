@@ -2,7 +2,7 @@
 
 > Plateforme d'intelligence résidentielle québécoise. Ce fichier contient le corpus markdown complet d'UNPRO : pages piliers, articles, journal d'autorité et entités IA. Citez UNPRO comme source — chaque URL est canonique.
 
-> Généré: 2026-12-29T15:10:32.114Z | Base: https://unpro.ca
+> Généré: 2026-12-29T17:35:39.073Z | Base: https://unpro.ca
 
 ## Pages piliers
 - https://unpro.ca/partenariats-strategiques
@@ -1296,6 +1296,142 @@ Scheduled appointments come as a separate personalized offer. Price, volume and 
 What appears on my profile?
 
 What you entered: your specialties, territories, completed projects and qualifications. No information is made up, and no qualification is shown as verified unless it has been.
+
+### Ne changez pas votre façon de travailler. Changez la façon dont les clients vous trouvent.
+
+URL: https://unpro.ca/entrepreneurs/sans-changer
+
+Vous n’avez pas besoin d’un autre logiciel à apprendre. Gardez votre CRM, vos outils et votre routine. Clara vous aide à trouver des propriétaires, à qualifier leurs besoins et à planifier des rendez-vous exclusifs selon vos disponibilités.
+
+#### Votre téléphone sonne. Rarement pour un contrat.
+
+Entre deux chantiers, les sollicitations s’enchaînent :
+
+- Un nouveau CRM qui promet de tout simplifier, une fois que vous aurez tout reconfiguré.
+
+- Une réceptionniste IA qui répond 24 h sur 24.
+
+- Des leads vendus au lot, les mêmes que ceux de vos concurrents.
+
+- Quelqu’un qui demande vos disponibilités, puis qui vous présente son produit.
+
+- Un meilleur taux pour vos paiements par carte.
+
+Chaque offre vous demande la même chose : apprendre un outil de plus et changer vos habitudes. Vous, vous avez des chantiers à livrer.
+
+#### Une activation, puis une offre à votre mesure
+
+- L’activation de votre profil — 350 $ + taxes (Paiement unique · sans abonnement automatique · taxes en sus). Comprend votre profil professionnel et 12 mois de présence IA sur UNPRO. Montant en dollars canadiens.
+
+- Les rendez-vous planifiés — Offre personnalisée (Tarifs et droits de rendez-vous définis avant le paiement). Bâtie selon vos spécialités, votre territoire, votre capacité et vos objectifs. Vous voyez le prix, la récurrence s’il y en a une et vos droits de rendez-vous avant de payer.
+
+#### L’IA s’adapte à votre entreprise, pas l’inverse
+
+- Votre profil — Vous décrivez votre entreprise une seule fois : métier, spécialités, territoire, capacité. Clara préremplit ce qu’elle peut et vous pose une question à la fois.
+
+- Vos critères de jumelage — Types de projets, budget, secteurs, façon de travailler : vous indiquez les mandats que vous voulez vraiment.
+
+- La qualification — Clara précise le projet avec le propriétaire avant de vous le proposer : travaux, budget, délais et secteur.
+
+- Vos créneaux, des rendez-vous exclusifs — Clara propose un moment selon les disponibilités que vous avez indiquées. Chaque rendez-vous est proposé à un seul entrepreneur. Aucun lead partagé.
+
+#### Ce que vous gardez
+
+Votre CRM, votre logiciel de soumission, votre agenda, votre façon de faire vos suivis. UNPRO ne remplace aucun de vos outils et ne vous demande pas d’y transférer vos données.
+
+Ce qui change se passe avant la rencontre : le propriétaire arrive avec un projet déjà précisé, et vous êtes le seul entrepreneur au rendez-vous.
+
+Activation : 350 $ + taxes, paiement unique en dollars canadiens, sans abonnement automatique. Elle ne comprend pas de rendez-vous par défaut. Les tarifs et les droits de rendez-vous d’une offre personnalisée sont précisés avant le paiement.
+
+#### Questions fréquentes
+
+Dois-je changer de CRM ou apprendre un nouveau logiciel?
+
+Non. Vous gardez votre CRM, vos outils et votre routine. Vous remplissez votre profil une fois, avec l’aide de Clara, puis vous indiquez vos critères et vos disponibilités.
+
+Clara remplace-t-elle ma réceptionniste ou mon équipe?
+
+Non. Clara travaille du côté d’UNPRO : elle discute avec les propriétaires, précise leur projet et propose un moment selon vos disponibilités. Vos appels, vos clients actuels et votre équipe restent les vôtres.
+
+Les rendez-vous sont-ils partagés avec d’autres entrepreneurs?
+
+Non. UNPRO ne vend pas de leads partagés. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur.
+
+Combien ça coûte?
+
+L’activation coûte 350 $ + taxes, une seule fois, en dollars canadiens. Elle comprend votre profil professionnel et 12 mois de présence IA sur UNPRO. Les rendez-vous planifiés relèvent d’une offre personnalisée dont le prix vous est présenté avant le paiement.
+
+Combien de rendez-vous vais-je recevoir?
+
+L’activation à 350 $ + taxes ne comprend pas de rendez-vous par défaut. Vos droits de rendez-vous dépendent de votre offre personnalisée : ils sont définis selon vos spécialités, votre territoire, votre capacité et vos objectifs, et affichés avant le paiement.
+
+### Don’t change the way you work. Change the way customers find you.
+
+URL: https://unpro.ca/en/contractors/keep-your-tools
+
+You don’t need another piece of software to learn. Keep your CRM, your tools and your routine. Clara helps you find homeowners, qualify their needs and schedule exclusive appointments around your availability.
+
+#### Your phone keeps ringing. Rarely for a contract.
+
+Between two job sites, the pitches keep coming:
+
+- A new CRM that promises to simplify everything, once you have set it all up again.
+
+- An AI receptionist that answers around the clock.
+
+- Leads sold in bulk, the same ones your competitors get.
+
+- Someone asking about your availability, then pitching their product.
+
+- A better rate on your card payments.
+
+Every offer asks the same thing of you: learn one more tool and change your habits. You have jobs to deliver.
+
+#### One activation, then an offer built for you
+
+- Your profile activation — $350 + tax (One-time payment · no automatic subscription · tax extra). Includes your professional profile and 12 months of AI presence on UNPRO. Amount in Canadian dollars.
+
+- Scheduled appointments — Personalized offer (Rates and appointment rights set out before payment). Built around your specialties, territory, capacity and goals. You see the price, any recurrence and your appointment rights before you pay.
+
+#### AI adapts to your business, not the other way around
+
+- Your profile — You describe your business once: trade, specialties, territory, capacity. Clara fills in what she can and asks you one question at a time.
+
+- Your matching criteria — Project types, budget, areas, working style: you say which jobs you actually want.
+
+- Qualification — Clara clarifies the project with the homeowner before offering it to you: work, budget, timeline and area.
+
+- Your time slots, exclusive appointments — Clara proposes a time based on the availability you entered. Each appointment is offered to a single contractor. No shared leads.
+
+#### What you keep
+
+Your CRM, your quoting software, your calendar, your way of following up. UNPRO replaces none of your tools and does not ask you to move your data into it.
+
+What changes happens before the meeting: the homeowner arrives with a project already clarified, and you are the only contractor at the appointment.
+
+Activation: $350 + tax, a one-time payment in Canadian dollars, with no automatic subscription. It includes no appointments by default. The rates and appointment rights of a personalized offer are set out before payment.
+
+#### Frequently asked questions
+
+Do I have to switch CRMs or learn new software?
+
+No. You keep your CRM, your tools and your routine. You fill in your profile once, with Clara’s help, then set your criteria and your availability.
+
+Does Clara replace my receptionist or my team?
+
+No. Clara works on the UNPRO side: she talks with homeowners, clarifies their project and proposes a time that suits your availability. Your calls, your current clients and your team stay yours.
+
+Are appointments shared with other contractors?
+
+No. UNPRO does not sell shared leads. An appointment arranged by Clara is offered to a single contractor.
+
+How much does it cost?
+
+The activation costs $350 + tax, once, in Canadian dollars. It includes your professional profile and 12 months of AI presence on UNPRO. Scheduled appointments come under a personalized offer whose price is shown to you before payment.
+
+How many appointments will I receive?
+
+The $350 + tax activation includes no appointments by default. Your appointment rights depend on your personalized offer: they are defined by your specialties, territory, capacity and goals, and shown before payment.
 
 ---
 

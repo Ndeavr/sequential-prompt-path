@@ -25,11 +25,13 @@ export function audienceLandingMarkdown(id: AudienceLandingId, lang: AudienceLan
   const c = AUDIENCE_LANDING_COPY[id][lang];
   return [
     "### " + audienceLandingHeading(id, lang), "URL: " + base + AUDIENCE_LANDING_PATHS[id][lang], ...(c.tagline ? [c.tagline] : []), c.lead,
+    ...(c.intro ? ["#### " + c.intro.title, c.intro.lead, ...c.intro.items.map(i => "- " + i), c.intro.close] : []),
     ...(c.pillars ? ["#### " + c.pillars.title, ...c.pillars.items.map(i => "- " + i.abbr + " — " + i.name + ". " + i.text)] : []),
     ...(c.offers ? ["#### " + c.offers.title, ...c.offers.items.map(o => "- " + o.name + " — " + o.amount + " (" + o.note + "). " + o.text)] : []),
     "#### " + c.stepsTitle, ...c.steps.map(s => "- " + s.title + " — " + s.text),
     ...(c.compare ? ["#### " + c.compare.title, c.compare.before.title + ": " + c.compare.before.items.join(" "), c.compare.after.title + ": " + c.compare.after.items.join(" ")] : []),
     ...c.blocks.flatMap(b => ["#### " + b.title, ...b.paragraphs]),
+    ...(c.terms ? [c.terms.text] : []),
     "#### " + c.faqTitle, ...c.faq.flatMap(([q, a]) => [q, a]),
   ].join("\n\n");
 }
@@ -57,7 +59,9 @@ export function renderAudienceLandingSnapshot(index: string, id: AudienceLanding
   const body = "<main><article><header><p>" + escapeHtml(c.eyebrow) + "</p><h1>" + escapeHtml(audienceLandingHeading(id, lang)) + "</h1>" +
     (c.tagline ? "<p><strong>" + escapeHtml(c.tagline) + "</strong></p>" : "") + "<p>" + escapeHtml(c.lead) + "</p>" +
     link(c.primary.to, c.primary.label) + " · " + link(c.secondary.to, c.secondary.label) +
-    ' · <a href="' + AUDIENCE_LANDING_PATHS[id][other] + '" hreflang="' + other + '-CA">' + escapeHtml(c.alternate) + "</a></header>" +
+    ' · <a href="' + AUDIENCE_LANDING_PATHS[id][other] + '" hreflang="' + other + '-CA">' + escapeHtml(c.alternate) + "</a>" +
+    (c.terms ? "<p>" + escapeHtml(c.terms.text) + ' <a href="' + c.terms.path + '">' + escapeHtml(c.terms.linkLabel) + "</a></p>" : "") + "</header>" +
+    (c.intro ? "<section><h2>" + escapeHtml(c.intro.title) + "</h2><p>" + escapeHtml(c.intro.lead) + "</p>" + list(c.intro.items) + "<p>" + escapeHtml(c.intro.close) + "</p></section>" : "") +
     (c.pillars ? "<section><h2>" + escapeHtml(c.pillars.title) + "</h2>" + c.pillars.items.map(i => "<h3>" + escapeHtml(i.abbr + " — " + i.name) + "</h3><p>" + escapeHtml(i.text) + "</p>").join("") + "</section>" : "") +
     (c.offers ? "<section><h2>" + escapeHtml(c.offers.title) + "</h2>" + c.offers.items.map(o => "<h3>" + escapeHtml(o.name) + "</h3><p><strong>" + escapeHtml(o.amount) + "</strong> — " + escapeHtml(o.note) + "</p><p>" + escapeHtml(o.text) + "</p>").join("") + "</section>" : "") +
     "<section><h2>" + escapeHtml(c.stepsTitle) + "</h2><ol>" + c.steps.map(s => "<li><strong>" + escapeHtml(s.title) + "</strong> — " + escapeHtml(s.text) + "</li>").join("") + "</ol></section>" +

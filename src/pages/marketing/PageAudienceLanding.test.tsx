@@ -13,6 +13,7 @@ const texts = (c: AudienceLandingCopy) => [
   c.title, c.description, c.eyebrow, ...c.h1, c.tagline ?? "", c.lead, c.primary.label, c.secondary.label, c.stepsTitle,
   ...c.steps.flatMap(s => [s.title, s.text]),
   ...(c.compare ? [c.compare.title, c.compare.before.title, ...c.compare.before.items, c.compare.after.title, ...c.compare.after.items] : []),
+  c.imageAlt ?? "", ...(c.intro ? [c.intro.title, c.intro.lead, ...c.intro.items, c.intro.close] : []), ...(c.terms ? [c.terms.text, c.terms.linkLabel] : []),
   ...(c.pillars ? [c.pillars.title, ...c.pillars.items.flatMap(i => [i.abbr, i.name, i.text])] : []),
   ...(c.showcase ? [c.showcase.label, c.showcase.aria, c.showcase.name, c.showcase.trade, ...c.showcase.modules, c.showcase.pending, c.showcase.signature, c.showcase.note, c.showcase.replay] : []),
   ...(c.offers ? [c.offers.title, ...c.offers.items.flatMap(o => [o.name, o.amount, o.note, o.text])] : []),
@@ -41,7 +42,7 @@ describe("audience landing pages", () => {
   });
 
   it("states the activation as 350 $ + taxes once, profile and 12 months of AI presence, with no appointments by default", () => {
-    for (const id of ["noLeads", "appointmentModel", "whyProfile"] as const) {
+    for (const id of ["noLeads", "appointmentModel", "whyProfile", "noSwitch"] as const) {
       const fr = texts(AUDIENCE_LANDING_COPY[id].fr).join(" "), en = texts(AUDIENCE_LANDING_COPY[id].en).join(" ");
       expect(fr).toContain("350\u00a0$\u00a0+\u00a0taxes");
       expect(fr).toContain("12\u00a0mois de présence IA sur UNPRO");
@@ -88,6 +89,34 @@ describe("audience landing pages", () => {
       expect(t, t).toMatch(/ne (le )?promet|n’y promet|promises? no|does not\b|Nobody can promise|illustr/);
     expect(texts(fr).join(" ")).not.toMatch(/partenaire|intégr|connecté à|certifié|badge vérifié/i);
     expect(texts(en).join(" ")).not.toMatch(/partner|integrat|certified|verified badge/i);
+  });
+
+  it("keep your tools: exact hook, real activation and personalized-offer journeys, terms beside every call to action", () => {
+    const fr = AUDIENCE_LANDING_COPY.noSwitch.fr, en = AUDIENCE_LANDING_COPY.noSwitch.en;
+    expect(fr.h1.join(" ")).toBe("Ne changez pas votre façon de travailler. Changez la façon dont les clients vous trouvent.");
+    expect(en.h1.join(" ")).toBe("Don’t change the way you work. Change the way customers find you.");
+    expect(fr.lead).toBe("Vous n’avez pas besoin d’un autre logiciel à apprendre. Gardez votre CRM, vos outils et votre routine. Clara vous aide à trouver des propriétaires, à qualifier leurs besoins et à planifier des rendez-vous exclusifs selon vos disponibilités.");
+    expect(fr.stepsTitle).toBe("L’IA s’adapte à votre entreprise, pas l’inverse");
+    expect([fr.primary.label, fr.secondary.label]).toEqual(["Activer mon profil — 350\u00a0$", "Discuter avec Clara"]);
+    expect(audienceLandingHref("noSwitch", "activation", "fr")).toBe("/entrepreneurs/activation-350?lang=fr&utm_source=landing_no_switch&utm_medium=organic");
+    expect(audienceLandingHref("noSwitch", "offer", "en")).toBe("/entrepreneur/devis-personnalise?lang=en&utm_source=landing_no_switch&utm_medium=organic");
+    expect(fr.steps).toHaveLength(4);
+    expect(fr.intro?.items).toHaveLength(5);
+    for (const c of [fr, en]) {
+      const t = texts(c).join(" ");
+      expect(t).not.toMatch(/forfait|\bplans?\b|classement|ranking|Google|intégration|integrat|synchronis|sync\b/i);
+      expect(c.terms?.path).toBe("/conditions");
+    }
+    expect(fr.terms?.text).toMatch(/paiement unique en dollars canadiens/);
+    expect(fr.terms?.text).toMatch(/droits de rendez-vous d’une offre personnalisée sont précisés avant le paiement/);
+    expect(en.terms?.text).toMatch(/appointment rights of a personalized offer are set out before payment/);
+    render(<HelmetProvider><MemoryRouter><PageAudienceLanding landing="noSwitch" lang="fr" /></MemoryRouter></HelmetProvider>);
+    for (const slot of ["hero", "offer", "close"]) {
+      const p = screen.getByTestId("audience-terms-" + slot);
+      expect(p.textContent).toContain(fr.terms!.text);
+      expect(p.querySelector("a")?.getAttribute("href")).toBe("/conditions");
+    }
+    expect(screen.getByRole("img", { name: fr.imageAlt! })).toBeTruthy();
   });
 
   it("the profile illustration renders its finished state, is labelled fictitious and can be replayed", () => {

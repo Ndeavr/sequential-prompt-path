@@ -1,5 +1,5 @@
 /** Bilingual copy for the audience landing pages. One source for React, crawlable snapshots, schema and AI corpus. */
-export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate", "whyProfile"] as const;
+export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate", "whyProfile", "noSwitch"] as const;
 export type AudienceLandingId = typeof AUDIENCE_LANDING_ORDER[number];
 export type AudienceLang = "fr" | "en";
 export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLang, string>> = {
@@ -7,11 +7,12 @@ export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLa
   appointmentModel: { fr: "/entrepreneurs/modele-rendez-vous", en: "/en/contractors/appointment-model" },
   anticipate: { fr: "/proprietaires/anticiper-les-besoins", en: "/en/homeowners/anticipate-your-needs" },
   whyProfile: { fr: "/entrepreneurs/pourquoi-un-profil", en: "/en/contractors/why-a-profile" },
+  noSwitch: { fr: "/entrepreneurs/sans-changer", en: "/en/contractors/keep-your-tools" },
 };
-export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner", whyProfile: "contractor" };
+export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner", whyProfile: "contractor", noSwitch: "contractor" };
 export const AUDIENCE_LANDINGS_PUBLISHED = "2026-12-29";
 
-export type AudienceCtaTarget = "growth" | "activation" | "clara" | "signup" | "profile" | "scan";
+export type AudienceCtaTarget = "growth" | "activation" | "clara" | "signup" | "profile" | "scan" | "offer";
 type Cta = { label: string; to: AudienceCtaTarget };
 type Block = { title: string; paragraphs: string[] };
 export type AudienceLandingCopy = {
@@ -19,6 +20,12 @@ export type AudienceLandingCopy = {
   eyebrow: string; h1: string[]; tagline?: string; lead: string; primary: Cta; secondary: Cta;
   /** Hero illustration labels: a fictitious profile that draws itself. Never a claim of integration or result. */
   showcase?: { label: string; aria: string; name: string; trade: string; modules: [string, string, string, string]; pending: string; signature: string; note: string; replay: string };
+  /** Alternative text of the hero photograph (the file is chosen by the page component). */
+  imageAlt?: string;
+  /** Opening section: the situation the reader already lives, before the mechanism. */
+  intro?: { title: string; lead: string; items: string[]; close: string };
+  /** Plain contractual reminders shown next to the calls to action, with a link to the existing terms page. */
+  terms?: { text: string; linkLabel: string; path: string };
   pillars?: { title: string; items: { abbr: string; name: string; text: string }[] };
   stepsTitle: string; steps: { title: string; text: string }[];
   compare?: { title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
@@ -476,16 +483,147 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
       ],
     },
   },
+  noSwitch: {
+    fr: {
+      title: "Gardez vos outils, changez la façon d’être trouvé | UNPRO",
+      description: "Aucun logiciel de plus à apprendre. Gardez votre CRM et votre routine\u00a0: Clara qualifie les propriétaires et planifie des rendez-vous exclusifs selon vos disponibilités.",
+      crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Gardez vos outils, changez la façon d’être trouvé", alternate: "English",
+      eyebrow: "Pour les entrepreneurs",
+      h1: ["Ne changez pas votre façon de travailler.", "Changez la façon dont les clients vous trouvent."],
+      lead: "Vous n’avez pas besoin d’un autre logiciel à apprendre. Gardez votre CRM, vos outils et votre routine. Clara vous aide à trouver des propriétaires, à qualifier leurs besoins et à planifier des rendez-vous exclusifs selon vos disponibilités.",
+      primary: { label: "Activer mon profil — 350\u00a0$", to: "activation" },
+      secondary: { label: "Discuter avec Clara", to: "offer" },
+      imageAlt: "Chantier de rénovation en cours\u00a0: charpente de bois et outils sous un éclairage de travail.",
+      terms: {
+        text: "Activation\u00a0: " + fee + ", paiement unique en dollars canadiens, sans abonnement automatique. Elle ne comprend pas de rendez-vous par défaut. Les tarifs et les droits de rendez-vous d’une offre personnalisée sont précisés avant le paiement.",
+        linkLabel: "Lire les conditions d’utilisation", path: "/conditions",
+      },
+      intro: {
+        title: "Votre téléphone sonne. Rarement pour un contrat.",
+        lead: "Entre deux chantiers, les sollicitations s’enchaînent\u00a0:",
+        items: [
+          "Un nouveau CRM qui promet de tout simplifier, une fois que vous aurez tout reconfiguré.",
+          "Une réceptionniste IA qui répond 24\u00a0h sur\u00a024.",
+          "Des leads vendus au lot, les mêmes que ceux de vos concurrents.",
+          "Quelqu’un qui demande vos disponibilités, puis qui vous présente son produit.",
+          "Un meilleur taux pour vos paiements par carte.",
+        ],
+        close: "Chaque offre vous demande la même chose\u00a0: apprendre un outil de plus et changer vos habitudes. Vous, vous avez des chantiers à livrer.",
+      },
+      stepsTitle: "L’IA s’adapte à votre entreprise, pas l’inverse",
+      steps: [
+        { title: "Votre profil", text: "Vous décrivez votre entreprise une seule fois\u00a0: métier, spécialités, territoire, capacité. Clara préremplit ce qu’elle peut et vous pose une question à la fois." },
+        { title: "Vos critères de jumelage", text: "Types de projets, budget, secteurs, façon de travailler\u00a0: vous indiquez les mandats que vous voulez vraiment." },
+        { title: "La qualification", text: "Clara précise le projet avec le propriétaire avant de vous le proposer\u00a0: travaux, budget, délais et secteur." },
+        { title: "Vos créneaux, des rendez-vous exclusifs", text: "Clara propose un moment selon les disponibilités que vous avez indiquées. Chaque rendez-vous est proposé à un seul entrepreneur. Aucun lead partagé." },
+      ],
+      offers: {
+        title: "Une activation, puis une offre à votre mesure",
+        items: [
+          { name: "L’activation de votre profil", amount: fee, note: "Paiement unique · sans abonnement automatique · taxes en sus", text: "Comprend votre profil professionnel et 12\u00a0mois de présence IA sur UNPRO. Montant en dollars canadiens." },
+          { name: "Les rendez-vous planifiés", amount: "Offre personnalisée", note: "Tarifs et droits de rendez-vous définis avant le paiement", text: "Bâtie selon vos spécialités, votre territoire, votre capacité et vos objectifs. Vous voyez le prix, la récurrence s’il y en a une et vos droits de rendez-vous avant de payer." },
+        ],
+      },
+      blocks: [
+        { title: "Ce que vous gardez", paragraphs: [
+          "Votre CRM, votre logiciel de soumission, votre agenda, votre façon de faire vos suivis. UNPRO ne remplace aucun de vos outils et ne vous demande pas d’y transférer vos données.",
+          "Ce qui change se passe avant la rencontre\u00a0: le propriétaire arrive avec un projet déjà précisé, et vous êtes le seul entrepreneur au rendez-vous.",
+        ] },
+      ],
+      closeTitle: "Continuez de travailler à votre façon.",
+      closeText: "Activez votre profil, ou voyez avec Clara l’offre qui correspond à vos objectifs.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["Dois-je changer de CRM ou apprendre un nouveau logiciel?", "Non. Vous gardez votre CRM, vos outils et votre routine. Vous remplissez votre profil une fois, avec l’aide de Clara, puis vous indiquez vos critères et vos disponibilités."],
+        ["Clara remplace-t-elle ma réceptionniste ou mon équipe?", "Non. Clara travaille du côté d’UNPRO\u00a0: elle discute avec les propriétaires, précise leur projet et propose un moment selon vos disponibilités. Vos appels, vos clients actuels et votre équipe restent les vôtres."],
+        ["Les rendez-vous sont-ils partagés avec d’autres entrepreneurs?", "Non. UNPRO ne vend pas de leads partagés. Un rendez-vous organisé par Clara est proposé à un seul entrepreneur."],
+        ["Combien ça coûte?", "L’activation coûte " + fee + ", une seule fois, en dollars canadiens. Elle comprend votre profil professionnel et 12\u00a0mois de présence IA sur UNPRO. Les rendez-vous planifiés relèvent d’une offre personnalisée dont le prix vous est présenté avant le paiement."],
+        ["Combien de rendez-vous vais-je recevoir?", "L’activation à " + fee + " ne comprend pas de rendez-vous par défaut. Vos droits de rendez-vous dépendent de votre offre personnalisée\u00a0: ils sont définis selon vos spécialités, votre territoire, votre capacité et vos objectifs, et affichés avant le paiement."],
+      ],
+      relatedTitle: "Pour aller plus loin",
+      related: [
+        { path: "/entrepreneurs/sans-leads", label: "Des rendez-vous sans courir après les leads" },
+        { path: "/entrepreneurs/modele-rendez-vous", label: "Comment UNPRO se rémunère" },
+        { path: "/entrepreneurs/pourquoi-un-profil", label: "Pourquoi créer ton profil UNPRO" },
+        { path: "/entrepreneurs", label: "UNPRO pour les entrepreneurs" },
+      ],
+    },
+    en: {
+      title: "Keep your tools, change how customers find you | UNPRO",
+      description: "No new software to learn. Keep your CRM and your routine: Clara qualifies homeowners and schedules exclusive appointments around your availability.",
+      crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "Keep your tools, change how customers find you", alternate: "Français",
+      eyebrow: "For contractors",
+      h1: ["Don’t change the way you work.", "Change the way customers find you."],
+      lead: "You don’t need another piece of software to learn. Keep your CRM, your tools and your routine. Clara helps you find homeowners, qualify their needs and schedule exclusive appointments around your availability.",
+      primary: { label: "Activate my profile — $350", to: "activation" },
+      secondary: { label: "Talk with Clara", to: "offer" },
+      imageAlt: "A renovation job site in progress: wood framing and tools under a work light.",
+      terms: {
+        text: "Activation: " + feeEn + ", a one-time payment in Canadian dollars, with no automatic subscription. It includes no appointments by default. The rates and appointment rights of a personalized offer are set out before payment.",
+        linkLabel: "Read the terms of use", path: "/conditions",
+      },
+      intro: {
+        title: "Your phone keeps ringing. Rarely for a contract.",
+        lead: "Between two job sites, the pitches keep coming:",
+        items: [
+          "A new CRM that promises to simplify everything, once you have set it all up again.",
+          "An AI receptionist that answers around the clock.",
+          "Leads sold in bulk, the same ones your competitors get.",
+          "Someone asking about your availability, then pitching their product.",
+          "A better rate on your card payments.",
+        ],
+        close: "Every offer asks the same thing of you: learn one more tool and change your habits. You have jobs to deliver.",
+      },
+      stepsTitle: "AI adapts to your business, not the other way around",
+      steps: [
+        { title: "Your profile", text: "You describe your business once: trade, specialties, territory, capacity. Clara fills in what she can and asks you one question at a time." },
+        { title: "Your matching criteria", text: "Project types, budget, areas, working style: you say which jobs you actually want." },
+        { title: "Qualification", text: "Clara clarifies the project with the homeowner before offering it to you: work, budget, timeline and area." },
+        { title: "Your time slots, exclusive appointments", text: "Clara proposes a time based on the availability you entered. Each appointment is offered to a single contractor. No shared leads." },
+      ],
+      offers: {
+        title: "One activation, then an offer built for you",
+        items: [
+          { name: "Your profile activation", amount: feeEn, note: "One-time payment · no automatic subscription · tax extra", text: "Includes your professional profile and 12 months of AI presence on UNPRO. Amount in Canadian dollars." },
+          { name: "Scheduled appointments", amount: "Personalized offer", note: "Rates and appointment rights set out before payment", text: "Built around your specialties, territory, capacity and goals. You see the price, any recurrence and your appointment rights before you pay." },
+        ],
+      },
+      blocks: [
+        { title: "What you keep", paragraphs: [
+          "Your CRM, your quoting software, your calendar, your way of following up. UNPRO replaces none of your tools and does not ask you to move your data into it.",
+          "What changes happens before the meeting: the homeowner arrives with a project already clarified, and you are the only contractor at the appointment.",
+        ] },
+      ],
+      closeTitle: "Keep working your way.",
+      closeText: "Activate your profile, or see with Clara which offer fits your goals.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["Do I have to switch CRMs or learn new software?", "No. You keep your CRM, your tools and your routine. You fill in your profile once, with Clara’s help, then set your criteria and your availability."],
+        ["Does Clara replace my receptionist or my team?", "No. Clara works on the UNPRO side: she talks with homeowners, clarifies their project and proposes a time that suits your availability. Your calls, your current clients and your team stay yours."],
+        ["Are appointments shared with other contractors?", "No. UNPRO does not sell shared leads. An appointment arranged by Clara is offered to a single contractor."],
+        ["How much does it cost?", "The activation costs " + feeEn + ", once, in Canadian dollars. It includes your professional profile and 12 months of AI presence on UNPRO. Scheduled appointments come under a personalized offer whose price is shown to you before payment."],
+        ["How many appointments will I receive?", "The " + feeEn + " activation includes no appointments by default. Your appointment rights depend on your personalized offer: they are defined by your specialties, territory, capacity and goals, and shown before payment."],
+      ],
+      relatedTitle: "Keep exploring",
+      related: [
+        { path: "/en/contractors/no-leads", label: "Appointments without chasing leads" },
+        { path: "/en/contractors/appointment-model", label: "How UNPRO makes its money" },
+        { path: "/en/contractors/why-a-profile", label: "Why create your UNPRO profile" },
+        { path: "/en/more-contracts", label: "More contracts, fewer lost quotes" },
+      ],
+    },
+  },
 };
 
 export const audienceOpposite = (lang: AudienceLang): AudienceLang => lang === "fr" ? "en" : "fr";
-/** Existing journeys only: 2027 goal conversation with Clara, 350 activation, homeowner Clara, account creation, contractor profile wizard, free company check. */
+/** Existing journeys only: 2027 goal conversation with Clara, 350 activation, homeowner Clara, account creation, contractor profile wizard, free company check, personalized offer intake with Clara. */
 export function audienceLandingHref(id: AudienceLandingId, to: AudienceCtaTarget, lang: AudienceLang) {
   const utm = "utm_source=landing_" + id.replace(/[A-Z]/g, m => "_" + m.toLowerCase()) + "&utm_medium=organic";
   if (to === "growth") return (lang === "fr" ? "/croissance" : "/en/croissance") + "?" + utm;
   if (to === "activation") return "/entrepreneurs/activation-350?lang=" + lang + "&" + utm;
   if (to === "profile") return "/entrepreneurs/profil?lang=" + lang + "&" + utm;
   if (to === "scan") return "/scan-ia?lang=" + lang + "&" + utm;
+  if (to === "offer") return "/entrepreneur/devis-personnalise?lang=" + lang + "&" + utm;
   if (to === "clara") return "/conversation?lang=" + lang + "&" + utm;
   return "/signup";
 }
