@@ -2,46 +2,47 @@
 // To take ownership, delete this banner line; the plugin then leaves the file alone.
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
-var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
-  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
-}) : x)(function(x) {
-  if (typeof require !== "undefined") return require.apply(this, arguments);
-  throw Error('Dynamic require of "' + x + '" is not supported');
-});
-
 // src/lib/mcp/index.ts
 import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/tools/search-contractors.ts
 import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z } from "npm:zod@^4.4.3";
-function client() {
-  const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
-  return createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_ANON_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
+
+// src/lib/mcp/publicReadClient.ts
+import { createClient } from "npm:@supabase/supabase-js@^2.99.0";
+var env = (name) => {
+  const runtime = globalThis;
+  return (runtime.Deno?.env?.get?.(name) ?? runtime.process?.env?.[name])?.trim();
+};
+function publicReadClient() {
+  const url = env("SUPABASE_URL");
+  const key = env("SUPABASE_ANON_KEY") ?? env("VITE_SUPABASE_PUBLISHABLE_KEY");
+  if (!url || !key) throw Error("public_read_unavailable");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+
+// src/lib/mcp/tools/search-contractors.ts
 var search_contractors_default = defineTool({
   name: "search_contractors",
   title: "Search contractors",
-  description: "Search UNPRO verified contractors in Qu\xE9bec by city, specialty/trade, or free-text query. Returns business name, city, specialty, AIPP score, rating and slug.",
+  description: "Retrieve verified-active public UNPRO profiles by city, specialty or name. Profile lookup only; city and specialty are not evidence of project eligibility, coverage, availability or a recommendation.",
   inputSchema: {
-    query: z.string().optional().describe("Free-text search on business name."),
-    city: z.string().optional().describe("City name, e.g. 'Montr\xE9al', 'Qu\xE9bec'."),
-    specialty: z.string().optional().describe("Trade/specialty, e.g. 'plombier', 'toiture'."),
+    query: z.string().trim().min(2).max(120).optional().describe("Free-text search on business name."),
+    city: z.string().trim().min(2).max(120).optional().describe("City name, e.g. 'Montr\xE9al', 'Qu\xE9bec'."),
+    specialty: z.string().trim().min(2).max(120).optional().describe("Trade/specialty, e.g. 'plombier', 'toiture'."),
     limit: z.number().int().min(1).max(50).optional().describe("Max results (default 10).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ query, city, specialty, limit }) => {
-    const supa = client();
-    let q = supa.from("contractors").select("id, slug, business_name, specialty, city, province, aipp_score, rating, review_count, public_status").order("aipp_score", { ascending: false, nullsFirst: false }).limit(limit ?? 10);
+    if (!query && !city && !specialty) return { content: [{ type: "text", text: "Specify a profile name, city or trade." }], isError: true };
+    const supa = publicReadClient();
+    let q = supa.from("contractors").select("id, slug, business_name, specialty, city, province, aipp_score, rating, review_count, public_status").eq("public_status", "verified_active").order("aipp_score", { ascending: false, nullsFirst: false }).limit(limit ?? 10);
     if (query) q = q.ilike("business_name", `%${query}%`);
     if (city) q = q.ilike("city", `%${city}%`);
     if (specialty) q = q.ilike("specialty", `%${specialty}%`);
     const { data, error } = await q;
-    if (error) return { content: [{ type: "text", text: `Erreur: ${error.message}` }], isError: true };
+    if (error) return { content: [{ type: "text", text: "Public profile lookup unavailable." }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data ?? [], null, 2) }],
       structuredContent: { results: data ?? [] }
@@ -52,28 +53,20 @@ var search_contractors_default = defineTool({
 // src/lib/mcp/tools/get-contractor.ts
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z2 } from "npm:zod@^4.4.3";
-function client2() {
-  const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
-  return createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_ANON_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
-}
 var get_contractor_default = defineTool2({
   name: "get_contractor",
   title: "Get contractor",
-  description: "Fetch a UNPRO contractor's public profile by slug.",
+  description: "Fetch a verified-active UNPRO public profile by slug. This is profile lookup, not a match, licence recheck or availability confirmation.",
   inputSchema: {
-    slug: z2.string().min(1).describe("Contractor slug, e.g. 'plomberie-tremblay-montreal'.")
+    slug: z2.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(160).describe("Contractor slug, e.g. 'plomberie-tremblay-montreal'.")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ slug }) => {
-    const supa = client2();
+    const supa = publicReadClient();
     const { data, error } = await supa.from("contractors").select(
-      "id, slug, business_name, legal_name, specialty, description, city, province, website, aipp_score, rating, review_count, years_experience, rbq_number, neq, public_status, logo_url"
-    ).eq("slug", slug).maybeSingle();
-    if (error) return { content: [{ type: "text", text: `Erreur: ${error.message}` }], isError: true };
+      "id, slug, business_name, specialty, city, province, aipp_score, rating, review_count, years_experience, public_status"
+    ).eq("public_status", "verified_active").eq("slug", slug).maybeSingle();
+    if (error) return { content: [{ type: "text", text: "Public profile lookup unavailable." }], isError: true };
     if (!data) return { content: [{ type: "text", text: `Aucun entrepreneur trouv\xE9 pour '${slug}'.` }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
@@ -85,29 +78,21 @@ var get_contractor_default = defineTool2({
 // src/lib/mcp/tools/list-cities.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z3 } from "npm:zod@^4.4.3";
-function client3() {
-  const { createClient } = __require("npm:@supabase/supabase-js@^2.99.0");
-  return createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_ANON_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
-}
 var list_cities_default = defineTool3({
   name: "list_cities",
   title: "List Qu\xE9bec cities",
-  description: "List Qu\xE9bec cities served by UNPRO. Optional prefix filter.",
+  description: "List Qu\xE9bec cities in the geographic catalogue. This does not confirm coverage or availability.",
   inputSchema: {
     prefix: z3.string().optional().describe("Filter cities starting with this prefix."),
     limit: z3.number().int().min(1).max(200).optional()
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ prefix, limit }) => {
-    const supa = client3();
-    let q = supa.from("cities").select("name, slug, region, population").order("population", { ascending: false, nullsFirst: false }).limit(limit ?? 50);
+    const supa = publicReadClient();
+    let q = supa.from("cities").select("name, slug, province, population").order("population", { ascending: false, nullsFirst: false }).limit(limit ?? 50);
     if (prefix) q = q.ilike("name", `${prefix}%`);
     const { data, error } = await q;
-    if (error) return { content: [{ type: "text", text: `Erreur: ${error.message}` }], isError: true };
+    if (error) return { content: [{ type: "text", text: "City lookup unavailable." }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data ?? [], null, 2) }],
       structuredContent: { cities: data ?? [] }
@@ -119,15 +104,15 @@ var list_cities_default = defineTool3({
 import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/outreachApi.ts
-function env(name) {
+function env2(name) {
   const g = globalThis;
   return (g.Deno?.env?.get?.(name) ?? g.process?.env?.[name])?.trim() || void 0;
 }
 async function callAdminFunction(ctx, fn, body) {
   if (!ctx.isAuthenticated()) return { status: 401, data: { ok: false, error: "authentication_required" } };
   const token = ctx.getToken();
-  const base = (env("SUPABASE_URL") ?? env("VITE_SUPABASE_URL"))?.replace(/\/+$/, "");
-  const key = env("SUPABASE_ANON_KEY") ?? env("VITE_SUPABASE_PUBLISHABLE_KEY") ?? "";
+  const base = (env2("SUPABASE_URL") ?? env2("VITE_SUPABASE_URL"))?.replace(/\/+$/, "");
+  const key = env2("SUPABASE_ANON_KEY") ?? env2("VITE_SUPABASE_PUBLISHABLE_KEY") ?? "";
   if (!token || !base) return { status: 503, data: { ok: false, error: "server_configuration_unavailable" } };
   const res = await fetch(`${base}/functions/v1/${fn}`, {
     method: "POST",
@@ -275,7 +260,7 @@ var mcp_default = defineMcp({
   name: "unpro-mcp",
   title: "UNPRO \u2014 Home Intelligence Platform",
   version: "0.2.0",
-  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public tools search verified contractors and served cities (fr-CA). Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Internal daily/monthly contact ceilings are abolished, but actual provider limits, CASL and human reviews remain mandatory; null cap does not authorize provider spending. Follow candidate next_offset through blocked pages; no_basis or a missing anchor never means consent. Never send when a reservation is refused.",
+  instructions: "UNPRO is a Qu\xE9bec home intelligence platform. Public-profile lookup tools return verified-active profiles and geographic catalogue entries (not recommendations, availability or coverage). Consumer distribution uses its separately scoped tool set. Outreach tools are for UNPRO administrators only: add and qualify prospects, check the shared daily budget, list ranked candidates, check one prospect's eligibility and history. Only the single designated sales-agent account may reserve a slot before sending one email from the approved Gmail sender, then record the result. Internal daily/monthly contact ceilings are abolished, but actual provider limits, CASL and human reviews remain mandatory; null cap does not authorize provider spending. Follow candidate next_offset through blocked pages; no_basis or a missing anchor never means consent. Never send when a reservation is refused.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

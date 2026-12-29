@@ -22,6 +22,8 @@ import { existsSync, readFileSync, writeFileSync } from "fs";
 import { LOCAL_CONTRACT_GUIDES } from "../src/data/localContracts";
 import { resolve } from "path";
 import { EDITORIAL_REVISIONS, editorialModifiedDate } from "../src/seo/editorialDates";
+import { MCP_ROUTES } from "../src/seo/mcpContent";
+import { mcpMarkdown } from "../src/seo/mcpSeo";
 import { ATTIC_ROUTES } from "../src/data/atticGuides";
 import { CLIMATE_CITIES } from "../src/features/previsions/data/cities";
 import {
@@ -71,6 +73,7 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/pourquoi-unpro", changefreq: "monthly", priority: "0.9" },
   { path: "/pourquoi-pas-trois-soumissions", changefreq: "monthly", priority: "0.9" },
   { path: "/intelligence", changefreq: "weekly", priority: "0.9" },
+  ...Object.values(MCP_ROUTES).map(path => ({ path, changefreq: "monthly", priority: "0.8" })),
   { path: "/ia-maison", changefreq: "weekly", priority: "0.9" },
   { path: "/pim", changefreq: "weekly", priority: "0.8" },
   { path: "/cest-quoi-unpro", changefreq: "monthly", priority: "0.8" },
@@ -414,6 +417,8 @@ async function buildLlmsFull() {
     out.push(`- ${BASE_URL}${r.path}`);
   }
   out.push("");
+  out.push("## Model Context Protocol (MCP) — UNPRO");
+  out.push(mcpMarkdown("fr"), "", mcpMarkdown("en"), "", "---", "");
   out.push(`## Articles blog (${blog.length})`);
   out.push("");
   for (const a of blog) {

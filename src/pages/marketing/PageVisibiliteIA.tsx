@@ -274,6 +274,8 @@ export default function PageVisibiliteIA() {
             </div>
             <p className="mt-6 text-sm text-muted-foreground">
               Le SEO demeure essentiel. L'AEO et le GEO s'ajoutent à votre référencement actuel.
+              {" "}Le protocole MCP permet quant à lui à un assistant compatible d’utiliser des outils connectés.
+              {" "}<a href="/mcp" className="font-semibold text-primary underline underline-offset-4">Comprendre MCP et l’intégration prévue par UNPRO.</a>
             </p>
           </div>
         </RevealSection>

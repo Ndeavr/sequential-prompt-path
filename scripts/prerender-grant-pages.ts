@@ -18,6 +18,8 @@ import { renderAdAlternativeSnapshot } from "../src/lib/adAlternativesSeo";
 import { LOCAL_CONTRACT_GUIDES, LOCAL_HUB, localContractGuidesFor } from "../src/data/localContracts";
 import { renderLocalContractSnapshot } from "../src/lib/localContractsSeo";
 import { scanSeoSnapshot } from "../src/features/scanIA/scanLandingCopy";
+import { MCP_ROUTES } from "../src/seo/mcpContent";
+import { renderMcpSnapshot } from "../src/seo/mcpSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 // Keep the public introduction in dist/index.html only. Route renderers
@@ -25,6 +27,13 @@ const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 const index = readFileSync(join(root, "index.html"), "utf8")
   .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "")
   .replace(/<div id="root">[\s\S]*?<\/main>\s*<\/div>/, '<div id="root"></div>');
+for (const lang of ["fr", "en"] as const) {
+  const path = MCP_ROUTES[lang], html = renderMcpSnapshot(index, lang);
+  if (!html.includes("FAQPage") || !html.includes(`rel="canonical" href="https://unpro.ca${path}"`)) throw new Error("Invalid MCP snapshot: " + path);
+  const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.html"), html, "utf8");
+  process.stdout.write(`[mcp-seo] ${path} generated\n`);
+}
 for (const path of PREVISIONS_PATHS) {
   const citySlug = path.split('/')[2];
   const html = renderPrevisionsSnapshot(index, citySlug);

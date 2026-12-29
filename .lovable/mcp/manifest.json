@@ -20,7 +20,7 @@
       {
         "name": "search_contractors",
         "title": "Search contractors",
-        "description": "Search UNPRO verified contractors in Québec by city, specialty/trade, or free-text query. Returns business name, city, specialty, AIPP score, rating and slug.",
+        "description": "Retrieve verified-active public UNPRO profiles by city, specialty or name. Profile lookup only; city and specialty are not evidence of project eligibility, coverage, availability or a recommendation.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -32,15 +32,21 @@
           "properties": {
             "query": {
               "description": "Free-text search on business name.",
-              "type": "string"
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
             },
             "city": {
               "description": "City name, e.g. 'Montréal', 'Québec'.",
-              "type": "string"
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
             },
             "specialty": {
               "description": "Trade/specialty, e.g. 'plombier', 'toiture'.",
-              "type": "string"
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
             },
             "limit": {
               "description": "Max results (default 10).",
@@ -55,7 +61,7 @@
       {
         "name": "get_contractor",
         "title": "Get contractor",
-        "description": "Fetch a UNPRO contractor's public profile by slug.",
+        "description": "Fetch a verified-active UNPRO public profile by slug. This is profile lookup, not a match, licence recheck or availability confirmation.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -67,7 +73,8 @@
           "properties": {
             "slug": {
               "type": "string",
-              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
               "description": "Contractor slug, e.g. 'plomberie-tremblay-montreal'."
             }
           },
@@ -80,7 +87,7 @@
       {
         "name": "list_cities",
         "title": "List Québec cities",
-        "description": "List Québec cities served by UNPRO. Optional prefix filter.",
+        "description": "List Québec cities in the geographic catalogue. This does not confirm coverage or availability.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
