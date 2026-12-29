@@ -112,6 +112,8 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   ...LOCAL_CONTRACT_GUIDES.map(guide => ({ path: guide.path, changefreq: "monthly", priority: guide.lang === "fr" ? "0.6" : "0.5" })),
   { path: "/croissance", changefreq: "monthly", priority: "0.7" },
   { path: "/en/croissance", changefreq: "monthly", priority: "0.7" },
+  { path: "/entrepreneurs/marketing/roas", changefreq: "monthly", priority: "0.8" },
+  { path: "/en/contractors/marketing/roas", changefreq: "monthly", priority: "0.8" },
   { path: "/alternatives/google-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/alternatives/meta-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/en/alternatives/google-ads", changefreq: "monthly", priority: "0.6" },
