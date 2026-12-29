@@ -547,6 +547,27 @@
       "when": 1798542534133,
       "tag": "0077_broker_agent01_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798562435397,
+      "tag": "0078_server_events_and_admin_diagnostics",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798562452102,
+      "tag": "0079_private_short_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798562473250,
+      "tag": "0080_bounded_access_tightening_20261229",
+      "breakpoints": true
     }
   ]
 }
