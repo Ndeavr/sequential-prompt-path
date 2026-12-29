@@ -169,7 +169,9 @@ Deno.serve(async (req) => {
     const rawBody = await req.text();
     if (rawBody.length > 16000) return new Response(JSON.stringify({ error: "request_too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const body = JSON.parse(rawBody);
+    const mcpPreview = body.action === "mcp_reno_preview";
     const renoPreview = validateRenoPreview(body);
+    const previewProof = mcpPreview ? { external_geocode: false } : {};
     const atticPreview = body.action === "attic_preview" ? validateAtticPreview(body) : null;
     let preview: { address: string; city: string; project: Record<string, unknown> } | null = atticPreview;
     const leadId = typeof body.leadId === "string" ? body.leadId : null;
@@ -354,7 +356,7 @@ Deno.serve(async (req) => {
 
     const contractorIds = contractors.map((c: any) => c.id);
     if (contractorIds.length === 0) {
-      if (preview) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0, reason: "no_eligible_pool" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (preview) return new Response(JSON.stringify({ ok: true, preview: true, ...previewProof, matches: [], matches_count: 0, reason: "no_eligible_pool" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { error: emptyPoolErr } = await supabase
         .from("leads")
         .update({
@@ -409,7 +411,7 @@ Deno.serve(async (req) => {
     if (atticPreview || renoPreview?.project.insulation_zone === "attic") {
       const atticCandidates = contractors.filter((c: any) => atticServiceSupported((compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
       const supported = atticCandidates.filter((c: any) => atticMaterialSupported(String(preview?.project.preferred_material ?? "unknown"), (compatRules ?? []).filter((r: any) => r.contractor_id === c.id)));
-      if (!supported.length) return new Response(JSON.stringify({ ok: true, preview: true, matches: [], matches_count: 0,
+      if (!supported.length) return new Response(JSON.stringify({ ok: true, preview: true, ...previewProof, matches: [], matches_count: 0,
         reason: atticCandidates.length ? "material_support_unconfirmed" : "attic_support_unconfirmed" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -458,7 +460,7 @@ Deno.serve(async (req) => {
     // géocodée sans ambiguïté (un seul résultat de niveau adresse). Le centre de
     // la ville n'établit JAMAIS un rayon. Lecture seule : rien n'est réécrit.
     let leadLocation: HomeownerLocation = { city: typedLead.city ?? null };
-    if (atticPreview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
+    if (!mcpPreview && atticPreview && [...territoryByContractor.values()].some(rules => needsAddressDetail(rules, leadLocation))) {
       try {
         const res = await placesSearchTextRaw(`${preview!.address}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
         const hit = pickAddressHit(placesToHits(res.places));
@@ -474,7 +476,7 @@ Deno.serve(async (req) => {
         leadLocation = { city: typedLead.city ?? prop.city ?? null, neighborhood: prop.neighborhood ?? null, point: propertyPoint(prop) };
         const addr = prop.normalized_address || prop.full_address;
         const needsDetail = [...territoryByContractor.values()].some((rules) => needsAddressDetail(rules, leadLocation));
-        if (needsDetail && addr) {
+        if (!mcpPreview && needsDetail && addr) {
           try {
             const res = await placesSearchTextRaw(`${addr}${prop.postal_code ? `, ${prop.postal_code}` : ""}, Canada`, { maxResults: 3 }, ADDRESS_FIELD_MASK);
             const hit = pickAddressHit(placesToHits(res.places));
@@ -659,7 +661,7 @@ Deno.serve(async (req) => {
       const resolved = resolveRenoCandidates(scored, compatRules ?? [], renoPreview.project.financingPreference);
       const winner = resolved.winner;
       const match = winner ? { id: winner.id, name: winner.business_name, slug: contractors.find((c: any) => c.id === winner.id)?.slug ?? null, score: winner.score } : null;
-      return new Response(JSON.stringify({ ok: true, preview: true, question: resolved.question, match, matches_count: match ? 1 : 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ ok: true, preview: true, ...previewProof, question: resolved.question, match, matches_count: match ? 1 : 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     if (preview) {
       const matches = scored.slice(0, 3).map(m => ({ id: m.id, business_name: m.business_name,

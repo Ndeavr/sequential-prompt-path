@@ -8,7 +8,7 @@ export function financingPreference(value: unknown): FinancingPreference | null 
   return null;
 }
 export function validateRenoPreview(body: Record<string, unknown>) {
-  if (body.action !== "reno_preview") return null;
+  if (body.action !== "reno_preview" && body.action !== "mcp_reno_preview") return null;
   if (typeof body.propertyId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.propertyId)) throw Error("invalid_property");
   const categories = ["isolation", "toiture", "plomberie", "peinture", "thermopompe", "cloture", "abri-auto"];
   if (!categories.includes(String(body.category))) throw Error("invalid_category");
