@@ -8,7 +8,7 @@
 import floridaCopy from "../src/pages/partners/florida.json";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS } from "../src/lib/grantCalculator2026";
+import { GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS, GRANT_EDITORIAL_NOTE } from "../src/lib/grantCalculator2026";
 import { ATTIC_ROUTES, type AtticGuideKind } from "../src/data/atticGuides";
 import { renderAtticSnapshot } from "../src/lib/atticSeo";
 import { GROWTH_SEO, growthSeoSnapshot } from "../src/data/growthSeo";
@@ -99,15 +99,15 @@ for (const { path, key } of routes) {
   const faqHtml = content.faq.map(f => `<section><h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p></section>`).join("\n");
   const renoclimatLink = key !== "renoclimat" ? '<li><a href="/subventions/renoclimat">Calculateur Rénoclimat</a></li>' : "";
   const routeLinks = renoclimatLink + GRANT_WORKS.map(w => `<li><a href="${w.page}">${escapeHtml(w.label)}</a></li>`).join("\n");
-  const sourceLinks = Object.entries(GRANT_SOURCES).map(([name, href]) => `<li><a href="${href}">${escapeHtml(name === "calculateurOfficiel" ? "Télécharger le calculateur officiel Rénoclimat (Excel)" : name)}</a></li>`).join("\n");
+  const sourceLinks = Object.entries(GRANT_SOURCES).map(([name, href]) => `<li><a href="${href}">${escapeHtml(name === "calculateurOfficiel" ? "Télécharger le calculateur officiel Rénoclimat (PDF)" : name)}</a></li>`).join("\n");
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org", "@type": "WebPage", name: content.title, url,
     description: content.description, inLanguage: "fr-CA",
     isPartOf: { "@type": "WebSite", name: "UNPRO", url: "https://unpro.ca/" },
   }).replace(/</g, "\\u003c");
   const staticBody = `<main aria-label="Calculateur et informations sur les subventions de rénovation au Québec">
-    <header><p>UNPRO · Outil de rénovation énergétique gratuit · Québec · Novembre 2026</p><h1>${escapeHtml(content.h1)}</h1>
-      <p>${escapeHtml(content.intro)}</p><p>Estimation indicative seulement. UNPRO n'est affiliée ni au gouvernement du Québec ni à Hydro-Québec.</p></header>
+    <header><p>UNPRO · Outil de rénovation énergétique gratuit · Québec · Guide 2027 · Révision : 29 décembre 2026</p><h1>${escapeHtml(content.h1)}</h1>
+      <p>${escapeHtml(content.intro)}</p><p>Estimation indicative seulement. UNPRO n'est affiliée ni au gouvernement du Québec ni à Hydro-Québec. ${escapeHtml(GRANT_EDITORIAL_NOTE)}</p></header>
     <section><h2>Estimer les aides disponibles</h2><p>Le calculateur interactif est disponible lorsque JavaScript est activé.</p></section>
     <section><h2>Questions fréquentes</h2>${faqHtml}</section>
     <nav aria-label="Guides sur les subventions"><h2>Autres aides financières</h2><ul>${routeLinks}</ul></nav>

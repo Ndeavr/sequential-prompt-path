@@ -27,13 +27,15 @@ import SectionArticleFAQSEO from "@/components/articles/SectionArticleFAQSEO";
 import SectionArticleInternalLinksSEO from "@/components/articles/SectionArticleInternalLinksSEO";
 import { supabase } from "@/integrations/supabase/client";
 import heroImage from "@/assets/articles/moins-soumissions-plus-factures.jpg";
+import { EDITORIAL_REVISIONS, formatEditorialDate } from "@/seo/editorialDates";
 
 const SLUG = "moins-de-soumissions-plus-de-factures";
 const PUBLISHED = "2026-08-19";
+const MODIFIED = EDITORIAL_REVISIONS[`/articles/${SLUG}`];
 
 const TITLE = "Moins de soumissions, plus de factures";
 const H1 =
-  "Moins de soumissions, plus de factures : pourquoi les entrepreneurs doivent changer de stratégie en 2026";
+  "Moins de soumissions, plus de factures : pourquoi les entrepreneurs doivent changer de stratégie en 2027";
 const DESCRIPTION =
   "Faire plus de soumissions ne signifie pas obtenir plus de contrats. Découvrez pourquoi les entrepreneurs québécois doivent viser de meilleurs rendez-vous plutôt que davantage de leads.";
 
@@ -61,14 +63,14 @@ const FAQS = [
 ];
 
 const INTERNAL_LINKS = [
-  { url: "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur", anchor: "Comment apparaître dans les résultats de recherche par l'IA en 2026" },
+  { url: "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur", anchor: "Comment apparaître dans les résultats de recherche par l'IA en 2027" },
   { url: "/entrepreneurs", anchor: "UNPRO pour les entrepreneurs" },
   { url: "/entrepreneur/garantie", anchor: "Rendez-vous garantis : comment ça fonctionne" },
   { url: "/entrepreneur/plan-personnalise", anchor: "Plan personnalisé entrepreneur" },
   { url: "/articles/fournisseur-peinture-plus-contrats", anchor: "Comment un fournisseur de peinture a augmenté ses ventes avec UNPRO" },
   { url: "/pourquoi-pas-trois-soumissions", anchor: "Pourquoi la fin des 3 soumissions" },
   { url: "/comment-fonctionne-ia", anchor: "Comment fonctionne la recommandation IA" },
-  { url: "/articles/badges-choix-consommateur-2026", anchor: "Les badges « Choix du consommateur » en 2026" },
+  { url: "/articles/badges-choix-consommateur-2026", anchor: "Les badges « Choix du consommateur » en 2027" },
 ];
 
 const HIDDEN_COST = [
@@ -158,7 +160,7 @@ export default function PageMoinsSoumissionsPlusFactures() {
         description={DESCRIPTION}
         slug={SLUG}
         datePublished={PUBLISHED}
-        dateModified={PUBLISHED}
+        dateModified={MODIFIED}
         wordCount={1500}
         category="Entrepreneurs"
         h1={H1}
@@ -182,7 +184,7 @@ export default function PageMoinsSoumissionsPlusFactures() {
               </span>
               <span className="text-xs text-muted-foreground">
                 <Clock className="inline h-3 w-3 mr-1" />
-                Lecture 8 min · Août 2026
+                Lecture 8 min · Publié le <time dateTime={PUBLISHED}>{formatEditorialDate(PUBLISHED)}</time>{MODIFIED && <> · Mis à jour le <time dateTime={MODIFIED}>{formatEditorialDate(MODIFIED)}</time></>}
               </span>
             </div>
 
@@ -222,7 +224,7 @@ export default function PageMoinsSoumissionsPlusFactures() {
             calcul des matériaux, préparation du prix et suivis. Et aucune ne garantit un contrat.
           </p>
           <Card className="p-6 border-l-4 border-l-primary bg-primary/5">
-            <p className="text-muted-foreground italic">En 2026, la meilleure question n'est plus :</p>
+            <p className="text-muted-foreground italic">En 2027, la meilleure question n'est plus :</p>
             <p className="text-lg md:text-xl text-foreground font-semibold my-2">
               « Comment obtenir plus de soumissions? »
             </p>

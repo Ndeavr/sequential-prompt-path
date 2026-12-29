@@ -28,7 +28,7 @@ export const MOCK_BLOG_POSTS: MockBlogPost[] = [
     readingTime: 8, tags: ["fondation", "structure", "inspection"], publishedAt: "2026-03-05",
   },
   {
-    id: "bp4", title: "Rénover sa cuisine en 2026 : combien ça coûte vraiment?", slug: "renover-cuisine-2026-couts",
+    id: "bp4", title: "Rénover sa cuisine : combien ça coûte vraiment?", slug: "renover-cuisine-2026-couts",
     excerpt: "Entre les armoires, les comptoirs, la plomberie et l'électricité, le budget cuisine peut vite déraper. Voici les vrais chiffres.", category: "guides-renovation", categoryLabel: "Guides rénovation",
     readingTime: 10, tags: ["cuisine", "rénovation", "budget"], publishedAt: "2026-03-01",
   },

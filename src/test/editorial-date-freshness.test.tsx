@@ -21,9 +21,11 @@ describe("truthful editorial dates", () => {
     expect(formatEditorialDate("2026-03-23T17:02:51.707Z")).toBe("23 mars 2026");
   });
   it("uses a single genuine revision for article UI, OG/schema and sitemap", () => {
-    expect(EDITORIAL_REVISIONS["/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur"]).toBe("2026-10-11");
+    expect(EDITORIAL_REVISIONS["/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur"]).toBe("2026-12-29");
     const page = readFileSync("src/pages/articles/PageApparaitreRechercheIA2026.tsx", "utf8");
     expect(page).toContain('const PUBLISHED = "2026-08-22"');
+    expect(page).toContain("en 2027? Le guide pour les entrepreneurs");
+    expect(page).toContain('const SLUG = "comment-apparaitre-resultats-recherche-ia-2026-entrepreneur"');
     expect(page).toContain('dateModified={MODIFIED}');
     expect(page).toContain('property="article:modified_time" content={MODIFIED}');
     expect(page).toContain('developers.google.com/search/docs/appearance/ai-features');
@@ -41,7 +43,7 @@ describe("truthful editorial dates", () => {
   });
   it("labels historic pricing without changing its year or amounts", () => {
     render(<ArticleContentWithVisuals slug="pavage-asphalte-laval-entree-garage" html="<p>Prix en 2024 : 7 $ à 15 $.</p>" />);
-    expect(screen.getByLabelText("Contexte des prix")).toHaveTextContent("ne constituent pas une estimation pour octobre 2026");
+    expect(screen.getByLabelText("Contexte des prix")).toHaveTextContent("ne constituent pas une estimation actuelle");
     expect(screen.getByText("Prix en 2024 : 7 $ à 15 $.")).toBeInTheDocument();
   });
 });
