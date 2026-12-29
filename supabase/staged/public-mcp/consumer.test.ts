@@ -103,4 +103,8 @@ test("public MCP definition has only four public tools, no admin or payment writ
   assert.match(source, /tools: \[start, properties, match, join\]/);
   assert.match(source, /UNPRO_PUBLIC_MCP_RELEASED/);
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|outreach-quota-status|claim_email_send|create_booking|stripe/);
+  assert.match(source, /if \(!released && !qa\) throw Error\("not_released"\)/);
+  assert.match(source, /UNPRO_PUBLIC_MCP_QA_USER_IDS"\)\.includes\(user\) && list\("UNPRO_PUBLIC_MCP_QA_CLIENT_IDS"\)\.includes\(client\)/);
+  assert.match(source, /if \(origin && !list\("UNPRO_PUBLIC_MCP_ALLOWED_ORIGINS"\)\.includes\(origin\)\)/);
+  assert.equal((source.match(/if \(limited\(ctx\)\)/g) || []).length, 2);
 });

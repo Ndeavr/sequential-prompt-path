@@ -10,13 +10,32 @@ const language = z.enum(["fr", "en"]).default("fr");
 function result(value: Record<string, unknown>, isError = false) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value) }], structuredContent: JSON.parse(JSON.stringify(value)), ...(isError ? { isError: true } : {}) };
 }
-function config(token: string | null | undefined) {
-  // No service-role fallback. Deployment is opt-in, default closed.
-  if (Deno.env.get("UNPRO_PUBLIC_MCP_RELEASED") !== "true") throw Error("not_released");
+const list = (name: string) => (Deno.env.get(name) ?? "").split(",").map(s => s.trim()).filter(Boolean);
+type Caller = { getToken(): string | undefined; getUserId(): string | undefined; getClientId(): string | undefined };
+function config(ctx: Caller) {
+  // No service-role fallback. Default closed. Before release, data tools open only for a
+  // verified QA user AND a verified QA OAuth client, both allow-listed server-side.
+  const token = ctx.getToken(), user = ctx.getUserId(), client = ctx.getClientId();
+  const released = Deno.env.get("UNPRO_PUBLIC_MCP_RELEASED") === "true";
+  const qa = !!user && !!client && list("UNPRO_PUBLIC_MCP_QA_USER_IDS").includes(user) && list("UNPRO_PUBLIC_MCP_QA_CLIENT_IDS").includes(client);
+  if (!released && !qa) throw Error("not_released");
   const base = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_ANON_KEY");
   if (!base || !key || !token) throw Error("configuration_unavailable");
   return { base, key, token };
+}
+// Same in-memory hourly window as match-lead previews, keyed by verified user AND OAuth client.
+// Counts refused calls too and fails closed; it is per instance, not a durable quota.
+const windows = new Map<string, { count: number; until: number }>();
+function limited(ctx: Caller) {
+  const user = ctx.getUserId(), client = ctx.getClientId();
+  if (!user || !client) return true;
+  const now = Date.now(), key = user + ":" + client;
+  for (const [k, w] of windows) if (w.until <= now) windows.delete(k);
+  const w = windows.get(key) ?? { count: 0, until: now + 3600000 };
+  if (w.count >= 30 || windows.size >= 5000 && !windows.has(key)) return true;
+  w.count++; windows.set(key, w);
+  return false;
 }
 const start = defineTool({
   name: "continue_with_clara",
@@ -34,7 +53,8 @@ const properties = defineTool({
   annotations,
   handler: async ({ consent }, ctx) => {
     if (!ctx.isAuthenticated()) return result(handoff("fr", "authentication_required"), true);
-    try { return result(await listProperties(config(ctx.getToken()), consent)); }
+    if (limited(ctx)) return result(handoff("fr", "rate_limited"), true);
+    try { return result(await listProperties(config(ctx), consent)); }
     catch { return result(handoff("fr", "property_lookup_unavailable"), true); }
   },
 });
@@ -58,7 +78,8 @@ const match = defineTool({
   annotations,
   handler: async (args, ctx) => {
     if (!ctx.isAuthenticated() || !args.property_id) return result(handoff(args.language, "property_required"));
-    try { return result(await recommend(config(ctx.getToken()), args as Project)); }
+    if (limited(ctx)) return result(handoff(args.language, "rate_limited"), true);
+    try { return result(await recommend(config(ctx), args as Project)); }
     catch { return result(handoff(args.language, "recommendation_unavailable"), true); }
   },
 });
@@ -82,4 +103,13 @@ const server = defineMcp({
   }),
   tools: [start, properties, match, join],
 });
-Deno.serve(createSupabaseHandler(server, { functionName: "unpro-public-mcp" }));
+const handler = createSupabaseHandler(server, { functionName: "unpro-public-mcp" });
+// Assistants call server-side without an Origin header. Any browser origin is refused
+// unless explicitly listed in UNPRO_PUBLIC_MCP_ALLOWED_ORIGINS (exact scheme + host).
+Deno.serve((req) => {
+  const origin = req.headers.get("Origin");
+  if (origin && !list("UNPRO_PUBLIC_MCP_ALLOWED_ORIGINS").includes(origin)) {
+    return new Response(JSON.stringify({ error: "origin_not_allowed" }), { status: 403, headers: { "Content-Type": "application/json" } });
+  }
+  return handler(req);
+});
