@@ -88,7 +88,7 @@ export default function AeoServicePageTemplate({
         {/* Price anchor table */}
         {priceTable.length > 0 && (
           <section>
-            <h2 className="text-xl font-bold text-foreground mb-3">Prix indicatifs à {city} (2026)</h2>
+            <h2 className="text-xl font-bold text-foreground mb-3">Prix indicatifs à {city}</h2>
             <Card>
               <CardContent className="p-0">
                 <table className="w-full text-sm">

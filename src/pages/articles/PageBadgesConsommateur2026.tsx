@@ -142,14 +142,14 @@ export default function PageBadgesConsommateur2026() {
   };
 
   const title =
-    "Les badges « Choix du consommateur » suffisent-ils encore à protéger les propriétaires en 2026?";
+    "Les badges « Choix du consommateur » suffisent-ils encore à protéger les propriétaires en 2027?";
   const description =
-    "En 2026, les moteurs IA croisent licences RBQ, registres, avis et signaux publics. Un badge marketing ne garantit plus automatiquement la confiance. Analyse et grille de vérification.";
+    "En 2027, les moteurs IA croisent licences RBQ, registres, avis et signaux publics. Un badge marketing ne garantit plus automatiquement la confiance. Analyse et grille de vérification.";
 
   return (
     <>
       <Helmet>
-        <title>Badges « Choix du consommateur » en 2026 : suffisent-ils? — UNPRO</title>
+        <title>Badges « Choix du consommateur » en 2027 : suffisent-ils? — UNPRO</title>
         <meta name="description" content={description} />
         <link rel="canonical" href={`https://unpro.ca/articles/${SLUG}`} />
         <meta property="og:title" content={title} />
@@ -163,6 +163,7 @@ export default function PageBadgesConsommateur2026() {
         description={description}
         slug={SLUG}
         datePublished={PUBLISHED}
+        dateModified="2026-12-29"
         wordCount={1400}
         category="Confiance & IA"
         h1={title}
@@ -186,7 +187,7 @@ export default function PageBadgesConsommateur2026() {
               </span>
               <span className="text-xs text-muted-foreground">
                 <Clock className="inline h-3 w-3 mr-1" />
-                Lecture 7 min · Mis à jour mai 2026
+                Lecture 7 min · Mai 2026 · Mis à jour le 29 décembre 2026
               </span>
             </div>
 
@@ -200,7 +201,7 @@ export default function PageBadgesConsommateur2026() {
 
             <p className="mt-6 text-lg md:text-xl text-muted-foreground leading-relaxed">
               Pendant des années, trophées, autocollants et certifications marketing
-              suffisaient à inspirer confiance. En 2026, les moteurs IA — Google,
+              suffisaient à inspirer confiance. En 2027, les moteurs IA — Google,
               Gemini, ChatGPT, Perplexity — analysent bien plus que l'image projetée
               par une entreprise.
             </p>
@@ -296,7 +297,7 @@ export default function PageBadgesConsommateur2026() {
           <p className="text-foreground leading-relaxed">
             Dans plusieurs cas, ce n'est pas ce que ces programmes représentent réellement.
             La distinction entre <em>visibilité commerciale</em> et <em>vérification continue</em>
-            devient donc essentielle pour le propriétaire de 2026.
+            devient donc essentielle pour le propriétaire de 2027.
           </p>
         </section>
 

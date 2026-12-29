@@ -79,11 +79,11 @@ export default function FormDiagnosticCondoQuick({ onComplete }: Props) {
           value={[buildingYear]}
           onValueChange={([v]) => setBuildingYear(v)}
           min={1950}
-          max={2026}
+          max={new Date().getFullYear()}
           step={1}
         />
         <div className="flex justify-between text-xs text-muted-foreground">
-          <span>1950</span><span>2026</span>
+          <span>1950</span><span>{new Date().getFullYear()}</span>
         </div>
       </div>
     </div>,

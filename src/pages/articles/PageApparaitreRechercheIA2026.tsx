@@ -1,6 +1,6 @@
 /**
  * UNPRO — Article éditorial
- * "Comment apparaître dans les résultats de recherche par l'IA en 2026? Le guide pour les entrepreneurs"
+ * "Comment apparaître dans les résultats de recherche par l'IA en 2027? Le guide pour les entrepreneurs"
  * Audience : entrepreneurs et professionnels des services résidentiels au Québec.
  * SEO + AEO + GEO : Article + BreadcrumbList + FAQPage JSON-LD, bloc réponse extractible, HTML sémantique.
  */
@@ -38,18 +38,18 @@ const PUBLISHED = "2026-08-22";
 const CANONICAL = `https://unpro.ca/articles/${SLUG}`;
 const MODIFIED = EDITORIAL_REVISIONS[`/articles/${SLUG}`];
 
-const H1 = "Comment apparaître dans les résultats de recherche par l'IA en 2026? Le guide pour les entrepreneurs";
-const TITLE = "Comment apparaître dans les résultats de recherche par l'IA en 2026?";
+const H1 = "Comment apparaître dans les résultats de recherche par l'IA en 2027? Le guide pour les entrepreneurs";
+const TITLE = "Comment apparaître dans les résultats de recherche par l'IA en 2027?";
 const DESCRIPTION =
-  "Entrepreneurs du Québec : découvrez comment le SEO, l'AEO, le GEO et les données structurées peuvent aider votre entreprise à être comprise et recommandée par l'IA en 2026.";
+  "Entrepreneurs du Québec : découvrez comment le SEO, l'AEO, le GEO et les données structurées peuvent aider votre entreprise à être comprise et recommandée par l'IA en 2027.";
 
 const ANSWER_BLOCK =
-  "Pour apparaître davantage dans les recherches alimentées par l'IA en 2026, un entrepreneur doit rendre son entreprise facile à identifier, comprendre et vérifier : services précis, territoires desservis, expertise, réputation, qualifications, données cohérentes et contenu structuré. UNPRO organise ces informations afin de mieux connecter les entrepreneurs québécois aux propriétaires dont les projets correspondent réellement à leur expertise.";
+  "Pour apparaître davantage dans les recherches alimentées par l'IA en 2027, un entrepreneur doit rendre son entreprise facile à identifier, comprendre et vérifier : services précis, territoires desservis, expertise, réputation, qualifications, données cohérentes et contenu structuré. UNPRO organise ces informations afin de mieux connecter les entrepreneurs québécois aux propriétaires dont les projets correspondent réellement à leur expertise.";
 
 const TOC = [
   { id: "recherche-change", label: "La recherche passe des liens aux réponses" },
   { id: "seo-aeo-geo", label: "SEO, AEO et GEO : trois logiques différentes" },
-  { id: "penser-autrement", label: "Pourquoi penser autrement en 2026" },
+  { id: "penser-autrement", label: "Pourquoi penser autrement en 2027" },
   { id: "information-structuree", label: "Pourquoi l'information structurée change tout" },
   { id: "unpro-comprehension", label: "Comment UNPRO rend un entrepreneur compréhensible" },
   { id: "specialisation", label: "Votre métier et vos spécialisations" },
@@ -125,7 +125,7 @@ const FAQS = [
       "Le SEO vise la visibilité dans les résultats de recherche. AEO et GEO décrivent des approches de contenu pour les réponses générées et les citations. Ces termes ne désignent pas des exigences supplémentaires de Google : ses bonnes pratiques SEO restent applicables aux Aperçus IA et au Mode IA, sans garantie d'apparition.",
   },
   {
-    question: "Est-ce que le SEO traditionnel est mort en 2026?",
+    question: "Est-ce que le SEO traditionnel est mort en 2027?",
     answer:
       "Non. Un site clair, rapide et bien structuré demeure une base. Ce qui change, c'est que la visibilité ne dépend plus uniquement du positionnement d'une page : elle dépend aussi de la qualité et de la cohérence des données qui décrivent votre entreprise.",
   },
@@ -173,7 +173,7 @@ const INTERNAL_LINKS = [
   { url: "/entrepreneur/devis-personnalise", anchor: "Estimer votre potentiel de rendez-vous exclusifs" },
   { url: "/articles/moins-de-soumissions-plus-de-factures", anchor: "Moins de soumissions, plus de factures" },
   { url: "/articles/fournisseur-peinture-plus-contrats", anchor: "Comment un fournisseur de peinture a aidé ses entrepreneurs à décrocher plus de contrats" },
-  { url: "/articles/badges-choix-consommateur-2026", anchor: "Les badges « Choix du consommateur » suffisent-ils encore en 2026?" },
+  { url: "/articles/badges-choix-consommateur-2026", anchor: "Les badges « Choix du consommateur » suffisent-ils encore en 2027?" },
   { url: "/pourquoi-pas-trois-soumissions", anchor: "Pourquoi la fin des 3 soumissions" },
 ];
 
@@ -375,7 +375,7 @@ export default function PageApparaitreRechercheIA2026() {
         {/* 3 — PENSER AUTREMENT */}
         <section id="penser-autrement" className="max-w-3xl mx-auto px-4 py-8 space-y-4 scroll-mt-20">
           <h2 className="text-2xl md:text-3xl font-bold text-foreground font-display">
-            Pourquoi un entrepreneur doit penser autrement en 2026
+            Pourquoi un entrepreneur doit penser autrement en 2027
           </h2>
           <p className="text-foreground leading-relaxed">
             L'ancienne stratégie était une course au volume : plus de pages, plus de mots-clés, plus
@@ -725,7 +725,7 @@ export default function PageApparaitreRechercheIA2026() {
         <section className="max-w-3xl mx-auto px-4 py-8">
           <Card className="p-8 md:p-12 space-y-6 border-primary/30 bg-gradient-to-br from-primary/10 to-transparent">
             <p className="text-foreground leading-relaxed">
-              En 2026, la question n'est plus seulement : <em>Est-ce que votre entreprise apparaît sur Google?</em>
+              En 2027, la question n'est plus seulement : <em>Est-ce que votre entreprise apparaît sur Google?</em>
             </p>
             <p className="text-muted-foreground">La vraie question est :</p>
             <p className="text-2xl md:text-3xl font-bold text-primary font-display leading-tight">

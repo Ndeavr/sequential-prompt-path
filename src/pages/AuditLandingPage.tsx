@@ -137,7 +137,7 @@ const AuditLandingPage = () => {
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-background" />
         <div className="relative max-w-3xl mx-auto px-4 py-16 sm:py-24 text-center">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <Badge className="mb-4 bg-primary/20 text-primary border-primary/30">Analyse IA 2026</Badge>
+            <Badge className="mb-4 bg-primary/20 text-primary border-primary/30">Analyse IA 2027</Badge>
             <h1 className="text-3xl sm:text-4xl font-bold mb-4 leading-tight">
               {p.business_name}, voici ce que votre présence numérique dit vraiment
             </h1>
@@ -293,7 +293,7 @@ const AuditLandingPage = () => {
       {/* Footer */}
       <footer className="max-w-3xl mx-auto px-4 py-8 text-center text-sm text-muted-foreground border-t border-border/30">
         <p className="mb-2">Vous investissez peut-être déjà pour être visible.</p>
-        <p className="font-semibold text-foreground">Le vrai enjeu en 2026, c'est d'être choisi.</p>
+        <p className="font-semibold text-foreground">Le vrai enjeu en 2027, c'est d'être choisi.</p>
         <p className="mt-4 text-xs">© {new Date().getFullYear()} UnPRO — Analyse IA</p>
       </footer>
 

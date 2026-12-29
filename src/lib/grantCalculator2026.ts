@@ -116,29 +116,29 @@ export function calculateGrants(input: GrantInputs): {
 
 export const GRANT_SEO_PAGES: Record<string, { title: string; h1: string; description: string; intro: string; faq: { question: string; answer: string }[] }> = {
   renoclimat: {
-    title: "Calculateur Rénoclimat 2026–2027 | Estimez votre aide au Québec | UNPRO",
+    title: "Calculateur Rénoclimat pour vos travaux de 2027 au Québec | UNPRO",
     h1: "Calculateur Rénoclimat pour vos travaux au Québec",
     description: "Estimez votre aide Rénoclimat pour isoler votre grenier, vos murs ou vos fondations, ou remplacer vos fenêtres. Sauvegardez votre estimation dans UNPRO.",
     intro: "Planifiez vos travaux de rénovation énergétique et estimez l’aide financière Rénoclimat selon votre habitation. Calculez en ligne, puis connectez-vous à UNPRO pour retrouver votre estimation.",
     faq: [
       { question: "Combien puis-je recevoir pour isoler mon entretoit?", answer: "La nouvelle grille prévoit 1,75 $ par pied carré admissible, jusqu’à 2 000 $ pour une maison et 5 000 $ pour un duplex, triplex ou immeuble résidentiel à logements multiples. Pour un grenier, le calcul tient compte d’au moins 300 pi² isolés, d’un ajout minimal de R-20 et d’une valeur finale de R-60." },
-      { question: "Faut-il une évaluation énergétique avant les travaux?", answer: "Depuis le 1er octobre 2026, l’évaluation avant travaux est recommandée et facultative dans le nouveau parcours d’efficacité énergétique. Si votre dossier est déjà ouvert, consultez les règles de transition du Québec." },
+      { question: "Faut-il une évaluation énergétique avant les travaux?", answer: "Depuis le 1er octobre 2026, l’évaluation avant travaux est recommandée et facultative dans le nouveau parcours d’efficacité énergétique. Si votre dossier est déjà ouvert, consultez les règles de transition du Québec. La période transitoire des anciennes modalités vise seulement les habitations déjà évaluées avant travaux : les travaux et l’évaluation après travaux doivent être terminés au plus tard le 31 mars 2027." },
       { question: "Où calculer une aide pour une batterie ou plusieurs types de toits?", answer: "Le classeur officiel Rénoclimat permet de préciser plusieurs surfaces et d’estimer d’autres mesures, dont l’ajout d’une batterie fixe selon les conditions du programme." },
     ],
   },
   "calculateur-subventions": {
-    title: "Calculateur de subventions rénovation Québec 2026-2027 | UNPRO",
+    title: "Calculateur de subventions rénovation Québec : projets 2027 | UNPRO",
     h1: "Calculez les subventions possibles pour vos travaux au Québec",
-    description: "Calculateur gratuit Rénoclimat 2026-2027 et LogisVert : fenêtres, entretoit, murs, sous-sol, thermopompes et calfeutrage. Résultat indicatif et sources officielles.",
+    description: "Préparez vos travaux de 2027 : calculateur gratuit Rénoclimat et LogisVert pour fenêtres, entretoit, murs, sous-sol et thermopompes. Résultat indicatif, sources officielles.",
     intro: "Estimez les aides possibles sans laisser vos coordonnées. Choisissez vos travaux, précisez votre maison et consultez les conditions officielles avant de demander une évaluation.",
     faq: [
-      { question: "Faut-il une évaluation énergétique avant les travaux Rénoclimat?", answer: "Selon le nouveau parcours depuis le 1er octobre 2026, l'évaluation énergétique avant travaux est facultative mais recommandée. Les règles transitoires sont différentes." },
+      { question: "Faut-il une évaluation énergétique avant les travaux Rénoclimat?", answer: "Selon le nouveau parcours depuis le 1er octobre 2026, l'évaluation énergétique avant travaux est facultative mais recommandée. Les règles transitoires sont différentes : elles visent les habitations déjà évaluées avant travaux, avec une évaluation après travaux au plus tard le 31 mars 2027." },
       { question: "Peut-on cumuler Rénoclimat et LogisVert?", answer: "Il faut vérifier les règles de cumul et les dépenses admissibles pour chaque programme. UNPRO n'additionne pas automatiquement les montants de programmes distincts." },
       { question: "Le calculateur garantit-il le remboursement?", answer: "Non. Il présente une estimation conditionnelle, pas une validation gouvernementale. Les licences, factures, dates, modèles et preuves peuvent influer sur la décision." },
     ],
   },
   "isolation-entretoit": {
-    title: "Subvention isolation entretoit Rénoclimat et LogisVert 2026 | UNPRO",
+    title: "Subvention isolation entretoit : Rénoclimat et LogisVert | UNPRO",
     h1: "Subventions pour isoler votre entretoit au Québec",
     description: "Isolation du grenier : Rénoclimat jusqu'à 2 000 $ pour une maison, et LogisVert 1 500 $ si isolation et calfeutrage admissibles. Calculez selon R et superficie.",
     intro: "Avec le nouveau Rénoclimat, le grenier doit notamment atteindre R-60 avec au moins R-20 ajouté et 300 pi² isolés. LogisVert est un programme distinct dont les conditions incluent le calfeutrage.",
@@ -148,36 +148,36 @@ export const GRANT_SEO_PAGES: Record<string, { title: string; h1: string; descri
     ],
   },
   "fenetres-portes-patio": {
-    title: "Subvention fenêtres Québec 2026 : 300 $ par fenêtre | UNPRO",
+    title: "Subvention fenêtres Québec : 300 $ par fenêtre | UNPRO",
     h1: "Subvention Rénoclimat pour fenêtres et portes-patio",
-    description: "Rénoclimat 2026 : 300 $ par ouverture brute admissible, jusqu'à 4 500 $ pour une maison. Vérifiez ENERGY STAR Les plus écoénergétiques et calculez.",
+    description: "Rénoclimat : 300 $ par ouverture brute admissible, jusqu'à 4 500 $ pour une maison. Vérifiez ENERGY STAR Les plus écoénergétiques et calculez.",
     intro: "Le nouveau Rénoclimat couvre certaines fenêtres et portes coulissantes vitrées (portes-patio) installées dans une ouverture existante. Les modèles doivent être ENERGY STAR « Les plus écoénergétiques » et vérifiables par leur numéro RNCan.",
     faq: [
       { question: "Combien pour remplacer 10 fenêtres admissibles?", answer: "Dans le nouveau régime, 10 ouvertures brutes admissibles peuvent représenter une estimation de 3 000 $ avant vérification des autres conditions." },
       { question: "Une porte d'entrée est-elle admissible à 300 $?", answer: "Le nouveau volet vise les fenêtres et certaines portes coulissantes vitrées; ne présumez pas qu'une porte d'entrée ordinaire est couverte." },
-      { question: "Pourquoi certaines pages gouvernementales parlent de 150 $?", answer: "Le montant de 150 $ appartient aux anciennes modalités. Les projets commencés avant octobre 2026 peuvent relever de la transition et nécessitent une vérification spécifique." },
+      { question: "Pourquoi certaines pages gouvernementales parlent de 150 $?", answer: "Le montant de 150 $ appartient aux anciennes modalités. Les projets commencés avant octobre 2026 peuvent relever de la transition et nécessitent une vérification spécifique; l’évaluation après travaux doit alors être faite au plus tard le 31 mars 2027." },
     ],
   },
   "murs-exterieurs": {
-    title: "Subvention isolation murs extérieurs Québec 2026 | UNPRO",
+    title: "Subvention isolation murs extérieurs Québec | UNPRO",
     h1: "Aide Rénoclimat pour isoler vos murs extérieurs",
-    description: "Calculez les aides Rénoclimat 2026 pour l'isolation des murs extérieurs : 3,50 $/pi², jusqu'à 7 000 $ pour une maison, sous conditions.",
+    description: "Calculez les aides Rénoclimat pour l'isolation des murs extérieurs : 3,50 $/pi², jusqu'à 7 000 $ pour une maison, sous conditions.",
     intro: "La nouvelle mesure prévoit 3,50 $/pi² de murs isolés, en excluant les ouvertures, à partir de 300 pi² et d'un ajout d'au moins R-9.",
     faq: [
       { question: "Quelle superficie minimale de murs faut-il isoler?", answer: "La nouvelle grille exige au moins 300 pi² de surface nette et R-9 ajouté pour cette mesure." },
     ],
   },
   "isolation-fondations": {
-    title: "Subvention isolation sous-sol et fondations Québec 2026 | UNPRO",
+    title: "Subvention isolation sous-sol et fondations Québec | UNPRO",
     h1: "Subventions pour isoler les fondations et le sous-sol",
-    description: "Estimez l'aide Rénoclimat 2026 selon le type de fondations : murs du sous-sol, dalle, vide sanitaire et plancher exposé. Plafond de 2 500 $ pour une maison.",
+    description: "Estimez l'aide Rénoclimat selon le type de fondations : murs du sous-sol, dalle, vide sanitaire et plancher exposé. Plafond de 2 500 $ pour une maison.",
     intro: "Le montant varie selon la surface, l'ajout de résistance thermique et le type de fondation. Le calculateur distingue les murs, la dalle et les planchers.",
     faq: [
       { question: "L'uréthane au sous-sol est-il automatiquement subventionné?", answer: "Non. L'admissibilité dépend des travaux, de l'augmentation de résistance thermique, de la surface et du respect de toutes les exigences officielles." },
     ],
   },
   "thermopompes-logisvert": {
-    title: "Subvention thermopompe LogisVert Québec 2026 | UNPRO",
+    title: "Subvention thermopompe LogisVert Québec | UNPRO",
     h1: "Quelle aide LogisVert pour votre thermopompe?",
     description: "Thermopompe centrale ou murale : voyez les critères LogisVert et préparez votre projet. Montant déterminé selon la fiche du modèle admissible, sans fausse promesse.",
     intro: "La subvention dépend de l'équipement précis et des critères LogisVert. Rénoclimat ne subventionne pas l'installation d'une thermopompe dans son volet énergétique.",
@@ -187,7 +187,7 @@ export const GRANT_SEO_PAGES: Record<string, { title: string; h1: string; descri
     ],
   },
   "calfeutrage-logisvert": {
-    title: "Subvention calfeutrage LogisVert Québec 2026 | UNPRO",
+    title: "Subvention calfeutrage LogisVert Québec | UNPRO",
     h1: "Calfeutrage et isolation : les subventions applicables",
     description: "LogisVert prévoit 1 500 $ pour l'ensemble admissible isolation de toiture et calfeutrage. Vérifiez les travaux, les conditions et les autres aides.",
     intro: "Le calfeutrage seul ne donne pas droit au montant forfaitaire LogisVert de 1 500 $. Le remplacement de fenêtres ou de portes n'est pas du calfeutrage admissible à cette mesure.",

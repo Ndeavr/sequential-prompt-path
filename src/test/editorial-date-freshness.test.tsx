@@ -21,7 +21,7 @@ describe("truthful editorial dates", () => {
     expect(formatEditorialDate("2026-03-23T17:02:51.707Z")).toBe("23 mars 2026");
   });
   it("uses a single genuine revision for article UI, OG/schema and sitemap", () => {
-    expect(EDITORIAL_REVISIONS["/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur"]).toBe("2026-10-11");
+    expect(EDITORIAL_REVISIONS["/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur"]).toBe("2026-12-29");
     const page = readFileSync("src/pages/articles/PageApparaitreRechercheIA2026.tsx", "utf8");
     expect(page).toContain('const PUBLISHED = "2026-08-22"');
     expect(page).toContain('dateModified={MODIFIED}');

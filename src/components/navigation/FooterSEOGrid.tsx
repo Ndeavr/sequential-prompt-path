@@ -57,7 +57,7 @@ export default function FooterSEOGrid() {
   sections.push({
     title: "Aides et subventions",
     links: [
-      { to: "/calculateur-subventions", label: "Calculateur de subventions 2026" },
+      { to: "/calculateur-subventions", label: "Calculateur de subventions : projets 2027" },
       { to: "/subventions/fenetres-portes-patio", label: "Subvention fenêtres et portes-patio" },
       { to: "/subventions/isolation-entretoit", label: "Subvention isolation entretoit" },
       { to: "/subventions/isolation-fondations", label: "Aide isolation du sous-sol" },

@@ -169,7 +169,7 @@ export default function PageSubventionCalculator() {
         </nav>
         <header className="max-w-3xl mb-9 space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
-            <Calculator size={17} aria-hidden="true" /> Outil gratuit · Mise à jour : novembre 2026
+            <Calculator size={17} aria-hidden="true" /> Outil gratuit · Rénoclimat vérifié le 29 décembre 2026
           </div>
           <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">{page.h1}</h1>
           <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{page.intro}</p>
@@ -356,7 +356,7 @@ export default function PageSubventionCalculator() {
           <p className="leading-relaxed text-muted-foreground">
             Le nouveau programme Rénoclimat s'applique depuis le 1er octobre 2026 et prévoit des critères par mesure.
             Une évaluation énergétique avant travaux n'est plus obligatoire dans ce nouveau parcours, mais demeure recommandée.
-            Le programme LogisVert d'Hydro-Québec a ses propres conditions. Les dossiers antérieurs et les rénovations déjà réalisées
+            Le programme LogisVert d'Hydro-Québec a ses propres conditions, à vérifier pour 2027 sur son site officiel avant d'engager des travaux. Les dossiers antérieurs et les rénovations déjà réalisées
             doivent être analysés selon leur régime; les anciens montants ne doivent pas être confondus avec les nouveaux.
           </p>
           <h2 className="text-2xl font-bold">Questions fréquentes</h2>

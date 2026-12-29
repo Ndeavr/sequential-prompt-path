@@ -4,7 +4,7 @@ const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Same content, FAQ and schema as React. No credentials, private drafts or network. */
 export function renderAtticSnapshot(template: string, kind: AtticGuideKind, lang: AtticLanguage) {
   const c = atticGuide(kind, lang), url = `https://unpro.ca${ATTIC_ROUTES[kind][lang]}`;
-  const body = `<main><header><p>UNPRO · Québec · ${lang === "fr" ? "Révision : 28 novembre 2026" : "Reviewed November 28, 2026"}</p><h1>${escapeHtml(c.h1)}</h1><p>${escapeHtml(c.intro)}</p></header>
+  const body = `<main><header><p>UNPRO · Québec · ${lang === "fr" ? "Révision : 29 décembre 2026" : "Reviewed December 29, 2026"}</p><h1>${escapeHtml(c.h1)}</h1><p>${escapeHtml(c.intro)}</p></header>
     ${c.sections.map(s => `<section><h2>${escapeHtml(s.heading)}</h2><p>${escapeHtml(s.text)}</p></section>`).join("")}
     ${kind === "grant" ? `<section><h2>${lang === "fr" ? "Calculateur : exemple illustratif" : "Calculator: illustrative example"}</h2><p>1 000 ${lang === "fr" ? "pi² · maison" : "ft² · house"} · R-20 + R-40 = R-60.</p><p>${lang === "fr" ? "Aide conditionnelle : 1 750 $; coût admissible avant taxes et autres conditions à confirmer." : "Conditional assistance: CAD $1,750; eligible pre-tax cost and other conditions require confirmation."}</p></section>` :
       `<table><caption>Keeping the Heat In — Table 3-1</caption><thead><tr><th>${lang === "fr" ? "Matériau" : "Material"}</th><th>R/${lang === "fr" ? "po" : "in"}</th><th>${lang === "fr" ? "Plage" : "Range"}</th></tr></thead><tbody>${ATTIC_MATERIALS.map(m => `<tr><td>${escapeHtml(m[lang])}</td><td>${m.average}</td><td>${m.min}–${m.max}</td></tr>`).join("")}</tbody></table>`}
