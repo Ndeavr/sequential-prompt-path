@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateGrants, type GrantInputs } from "@/lib/grantCalculator2026";
+import { calculateGrants, GRANT_SEO_PAGES, GRANT_EDITORIAL_NOTE, GRANT_SOURCES, type GrantInputs } from "@/lib/grantCalculator2026";
 
 function input(patch: Partial<GrantInputs> = {}): GrantInputs {
   return {
@@ -12,7 +12,14 @@ function input(patch: Partial<GrantInputs> = {}): GrantInputs {
   };
 }
 
-describe("calculateur Rénoclimat / LogisVert 2026", () => {
+describe("calculateur Rénoclimat / LogisVert — édition 2027", () => {
+  it("présente un guide 2027 sans prétendre que les modalités 2027 sont garanties", () => {
+    expect(Object.values(GRANT_SEO_PAGES).every(page => page.title.includes("2027") && !page.title.includes("2026"))).toBe(true);
+    expect(GRANT_EDITORIAL_NOTE).toContain("29 décembre 2026");
+    expect(GRANT_EDITORIAL_NOTE).toContain("Vérifiez les critères");
+    expect(GRANT_SOURCES.calculateurOfficiel).toMatch(/calculateur_Renoclimat\.pdf$/);
+    expect(GRANT_SEO_PAGES.renoclimat.faq.map(f => f.answer).join(" ")).toContain("31 mars 2027");
+  });
   it("calcule 300 $ par ouverture brute admissible et applique le plafond maison", () => {
     const r = calculateGrants(input({ windowCount: 10, windowsMostEfficient: true }));
     expect(r.results[0].amount).toBe(3000);

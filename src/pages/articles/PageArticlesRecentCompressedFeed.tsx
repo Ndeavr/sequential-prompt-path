@@ -16,7 +16,7 @@ import { RefreshCw, FileText } from "lucide-react";
 const EDITORIALS = [
   {
     slug: "comment-apparaitre-resultats-recherche-ia-2026-entrepreneur",
-    title: "Comment apparaître dans les résultats de recherche par l'IA en 2026? Le guide pour les entrepreneurs",
+    title: "Comment apparaître dans les résultats de recherche par l'IA en 2027? Le guide pour les entrepreneurs",
     excerpt:
       "SEO, AEO, GEO et données structurées : ce qu'un entrepreneur québécois doit faire pour être compris et recommandé par les systèmes intelligents.",
   },
@@ -34,7 +34,7 @@ const EDITORIALS = [
   },
   {
     slug: "badges-choix-consommateur-2026",
-    title: "Les badges « Choix du consommateur » suffisent-ils encore en 2026?",
+    title: "Les badges « Choix du consommateur » suffisent-ils encore en 2027?",
     excerpt: "Ce que les moteurs IA voient désormais au-delà du marketing.",
   },
   {

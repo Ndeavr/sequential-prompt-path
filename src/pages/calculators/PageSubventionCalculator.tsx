@@ -15,6 +15,7 @@ import "./grantClaraDialog.css";
 import {
   GRANT_SEO_PAGES, GRANT_SOURCES, GRANT_WORKS, calculateGrants,
   type GrantInputs, type BuildingType, type FoundationType, type GrantRegime, type GrantWork, type RoofType,
+  GRANT_EDITORIAL_NOTE,
 } from "@/lib/grantCalculator2026";
 
 const CAD = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
@@ -169,15 +170,15 @@ export default function PageSubventionCalculator() {
         </nav>
         <header className="max-w-3xl mb-9 space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
-            <Calculator size={17} aria-hidden="true" /> Outil gratuit · Mise à jour : novembre 2026
+            <Calculator size={17} aria-hidden="true" /> Outil gratuit · Guide 2027 · Révision : 29 décembre 2026
           </div>
           <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">{page.h1}</h1>
           <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{page.intro}</p>
           <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-            Sans inscription ni coordonnées. Ces montants sont indicatifs et conditionnels. UNPRO ne représente ni le gouvernement du Québec ni Hydro-Québec.
+            Sans inscription ni coordonnées. Ces montants sont indicatifs et conditionnels. UNPRO ne représente ni le gouvernement du Québec ni Hydro-Québec. {GRANT_EDITORIAL_NOTE}
           </p>
           {isRenoclimatPage && <a href={GRANT_SOURCES.calculateurOfficiel} className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
-            <BookOpen size={17} aria-hidden="true" /> Télécharger le calculateur officiel du Québec (Excel)
+            <BookOpen size={17} aria-hidden="true" /> Télécharger le calculateur officiel du Québec (PDF)
           </a>}
         </header>
 
@@ -211,7 +212,7 @@ export default function PageSubventionCalculator() {
                   <option value="ancien">Dossier Rénoclimat commencé avant octobre 2026</option>
                   <option value="incertain">Je ne sais pas / travaux déjà réalisés</option>
                 </select>
-                <p className="text-xs text-muted-foreground">Un dossier commencé avant octobre 2026 peut relever des règles transitoires, même si les travaux sont récents.</p>
+                <p className="text-xs text-muted-foreground">Un dossier commencé avant octobre 2026 peut relever des règles transitoires. Pour terminer un dossier selon les anciennes modalités, les travaux et l’évaluation après travaux doivent être réalisés au plus tard le 31 mars 2027; vérifiez votre situation auprès de Rénoclimat.</p>
               </div>
             </div>
 

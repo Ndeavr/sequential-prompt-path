@@ -8,23 +8,23 @@ export const ATTIC_ROUTES = {
 export interface AtticGuide { title: string; description: string; h1: string; intro: string; sections: { heading: string; text: string }[]; faq: { question: string; answer: string }[] }
 const fr: Record<AtticGuideKind, AtticGuide> = {
   grant: {
-    title: "Rénoclimat : aide pour l’entretoit et calculateur 2026 | UNPRO",
+    title: "Rénoclimat : aide pour l’entretoit et calculateur 2027 | UNPRO",
     description: "Calculez l’aide conditionnelle pour votre entretoit : surface, R actuel et R final. Comparez les isolants, préparez les documents et poursuivez avec Clara.",
-    h1: "Rénoclimat : isoler votre entretoit",
-    intro: "Un entretoit bien conçu peut améliorer le confort. Estimez l’aide possible, comprenez ce qu’il faut ajouter et préparez votre projet sans choisir un produit à l’aveugle.",
+    h1: "Rénoclimat : isoler votre entretoit en 2027",
+    intro: "Un entretoit bien conçu peut améliorer le confort. Pour vos projets de 2027, ces estimations reposent sur les modalités publiées au 29 décembre 2026. Vérifiez les critères en vigueur au moment des travaux auprès du programme.",
     sections: [
       { heading: "Le nouveau parcours depuis le 1er octobre 2026", text: "Pour un grenier, la nouvelle grille exige au moins 300 pi² isolés, R-20 ajouté et R-60 final. Le calcul est de 1,75 $ par pi² admissible, avec un plafond de 2 000 $ pour une maison et de 5 000 $ pour un duplex, triplex ou immeuble résidentiel à logements multiples. L’aide ne dépasse pas le coût admissible avant taxes. Les autres conditions du guide restent applicables." },
       { heading: "La surface et l’ajout jouent des rôles différents", text: "Le plafond est atteint autour de 1 143 pi² pour une maison et de 2 858 pi² pour un multilogement, arrondis au pied carré entier. Ajouter davantage de pouces ne relève pas ce plafond. Passer de R-51 à R-60 ajoute R-9 : ce n’est pas admissible au nouveau volet, même si la valeur finale atteint R-60." },
       { heading: "Préparer les documents, pas une promesse de versement", text: "L’entrepreneur remplit et signe l’attestation de conformité. Le propriétaire la joint à sa demande, avec les factures et les pièces justificatives requises. Téléchargez le PDF et ouvrez-le dans Adobe Acrobat Reader pour ses champs interactifs, plutôt que dans le navigateur." },
-      { heading: "Le calendrier du portail", text: "Au 28 novembre 2026, le Québec annonce le portail pour l’automne 2026 sans date précise confirmée dans la source consultée. Le formulaire d’avis sert à recevoir une notification : ce n’est pas une demande de subvention. Conservez vos documents en attendant. Un dossier de l’ancien programme suit ses propres modalités transitoires; ses délais ne s’appliquent pas automatiquement au nouveau parcours." },
+      { heading: "Déposer une demande et vérifier le régime", text: "Le gouvernement du Québec indique désormais un formulaire en ligne pour les travaux admissibles selon les nouvelles modalités. Consultez le lien officiel et fournissez les preuves requises. Pour terminer un dossier selon les anciennes modalités, les travaux et l’évaluation après travaux doivent être réalisés au plus tard le 31 mars 2027; vérifiez votre situation auprès de Rénoclimat." },
     ],
     faq: [
-      { question: "Quand recevrai-je la subvention?", answer: "Après le dépôt d’une demande complète, son analyse et son acceptation par le programme. Aucun délai fixe de versement n’est confirmé ici. Selon le guide, le paiement se fait par chèque envoyé à l’adresse de correspondance du dossier. Le portail a été annoncé pour l’automne 2026, sans date précise confirmée dans la source consultée au 28 novembre 2026." },
+      { question: "Quand recevrai-je la subvention?", answer: "Après le dépôt d’une demande complète, son analyse et son acceptation par le programme. Aucun délai fixe de versement n’est confirmé ici. Selon le guide, le paiement se fait par chèque envoyé à l’adresse de correspondance du dossier. Consultez le programme officiel pour les délais actuels." },
       { question: "Qui doit remplir l’attestation de conformité?", answer: "L’entrepreneur remplit et signe l’attestation de conformité des travaux; le propriétaire la joint à sa demande. Téléchargez le PDF et utilisez Adobe Acrobat Reader pour remplir et enregistrer ses champs interactifs." },
       { question: "R-60 garantit-il la subvention?", answer: "Non. Pour le nouveau volet grenier, il faut aussi au moins R-20 ajouté et 300 pi² admissibles, puis respecter toutes les conditions et fournir les preuves demandées. R-60 est une cible du programme, pas une déclaration de minimum universel du Code du bâtiment." },
       { question: "La cellulose est-elle exclue?", answer: "Non. Le calculateur est neutre : cellulose, fibre de verre et laine minérale peuvent être comparées. La solution doit convenir à l’assemblage et aux exigences du programme. La cellulose soufflée se mesure à son épaisseur tassée; le tableau de couverture du fabricant détermine l’épaisseur installée et la densité." },
       { question: "Puis-je additionner automatiquement LogisVert?", answer: "Non. Les programmes et leurs conditions sont distincts. Ce calculateur n’additionne pas une aide LogisVert présumée; faites vérifier les possibilités de cumul pour vos travaux précis." },
-      { question: "Le formulaire d’avis est-il ma demande?", answer: "Non. Il sert uniquement à être informé de l’ouverture du portail. La demande d’aide et les pièces justificatives doivent être déposées selon les instructions officielles du programme." },
+      { question: "Où déposer ma demande?", answer: "Consultez la page officielle des nouvelles modalités Rénoclimat et suivez les instructions du formulaire en ligne. Une inscription à une liste d’avis n’est pas une demande d’aide." },
     ],
   },
   r: {
@@ -62,19 +62,19 @@ const fr: Record<AtticGuideKind, AtticGuide> = {
   },
 };
 const en: Record<AtticGuideKind, AtticGuide> = {
-  grant: { title: "Rénoclimat attic grant guide and calculator 2026 | UNPRO", description: "Estimate a conditional attic grant using area, existing R and target R. Compare insulation materials, prepare official documents and continue with Clara.", h1: "Rénoclimat: improve your attic insulation", intro: "A well-designed attic can improve comfort. Estimate potential assistance and plan the added insulation without defaulting to a product or brand.",
+  grant: { title: "Rénoclimat attic grant guide and calculator 2027 | UNPRO", description: "Estimate a conditional attic grant using area, existing R and target R. Compare insulation materials, prepare official documents and continue with Clara.", h1: "Rénoclimat: improve your attic insulation in 2027", intro: "A well-designed attic can improve comfort. For projects in 2027, these estimates use the rules published as of December 29, 2026. Verify the applicable conditions with the program before work begins.",
     sections: [
       { heading: "The new pathway since October 1, 2026", text: "For an attic, the new grid requires at least 300 ft² insulated, R-20 added and a final R-60. Assistance is $1.75 per eligible square foot, capped at $2,000 for a house and $5,000 for a duplex, triplex or multi-unit residential building. It cannot exceed eligible pre-tax cost. All other program conditions still apply." },
       { heading: "Area and added insulation do different jobs", text: "The cap is reached at about 1,143 ft² for a house and 2,858 ft² for a multi-unit building, rounded to whole square feet. Extra inches alone do not raise the cap. Going from R-51 to R-60 adds only R-9 and does not qualify for the new attic pathway." },
       { heading: "Prepare evidence, not a payment promise", text: "The contractor completes and signs the compliance attestation. The owner attaches it to the application with invoices and required evidence. Download the PDF and open its interactive fields in Adobe Acrobat Reader, not a browser." },
-      { heading: "Portal timing", text: "As of November 28, 2026, Québec announces the portal for autumn 2026 without a confirmed exact opening date in the consulted source. The notification subscription is not a grant application. Keep your documents meanwhile. Former-program files follow separate transitional rules; their timelines do not automatically apply to this pathway." },
+      { heading: "Submitting an application and checking the pathway", text: "Québec now provides an online form for eligible work under the new rules. Follow the official link and submit the required evidence. To complete a file under the former rules, work and the post-work energy assessment must be completed by March 31, 2027; check your situation with Rénoclimat." },
     ], faq: [
-      { question: "When will I receive the grant?", answer: "After a complete application is submitted, reviewed and accepted by the program. No fixed payment time is confirmed here. The guide states payment is by cheque mailed to the correspondence address on file. The portal was announced for autumn 2026 with no exact opening date confirmed in the source consulted on November 28, 2026." },
+      { question: "When will I receive the grant?", answer: "After a complete application is submitted, reviewed and accepted by the program. No fixed payment time is confirmed here. The guide states payment is by cheque mailed to the correspondence address on file. Consult the official program for current timelines." },
       { question: "Who completes the compliance attestation?", answer: "The contractor completes and signs it; the owner attaches it to the application. Download the PDF and use Adobe Acrobat Reader to fill and save its interactive fields." },
       { question: "Does R-60 guarantee a grant?", answer: "No. The new attic pathway also requires at least R-20 added and 300 eligible ft², plus all other conditions and supporting documents. R-60 is a program target, not a universal building-code minimum." },
       { question: "Is cellulose excluded?", answer: "No. UNPRO neutrally compares cellulose, fiberglass and mineral wool. The solution must suit the assembly and program conditions. Blown cellulose thickness is settled thickness; the manufacturer's coverage chart controls installed depth and density." },
       { question: "Can I automatically add LogisVert assistance?", answer: "No. These programs have separate conditions. This calculator does not add an assumed LogisVert amount. Have eligibility and stacking checked for your specific work." },
-      { question: "Is the notification form my application?", answer: "No. It only subscribes you to portal-opening updates. Submit your assistance application and supporting documents according to official program instructions." },
+      { question: "Where do I submit my application?", answer: "Consult the official page on the new Rénoclimat rules and follow the online form instructions. Subscribing to notifications is not an application." },
     ] },
   r: { title: "Attic R-value: thickness and added insulation | UNPRO", description: "Understand existing R + added R = final R. Estimate a material's thermal resistance and range without treating a generic coefficient as a specification.", h1: "Understand your attic’s R-value", intro: "R-value describes resistance to heat flow. Higher resistance helps, but air leakage, moisture and assembly quality matter too.",
     sections: [
@@ -104,7 +104,7 @@ export const ATTIC_OG_IMAGE = "https://unpro.ca/og/link/unpro-v1.jpg";
 export function atticSchema(kind: AtticGuideKind, lang: AtticLanguage) {
   const c = atticGuide(kind, lang); const url = `https://unpro.ca${ATTIC_ROUTES[kind][lang]}`;
   return { "@context": "https://schema.org", "@graph": [
-    { "@type": "Article", headline: c.h1, description: c.description, url, inLanguage: lang === "fr" ? "fr-CA" : "en-CA", dateModified: "2026-11-28", publisher: { "@type": "Organization", name: "UNPRO" }, citation: [ATTIC_SOURCES.program, ATTIC_SOURCES.materials] },
+    { "@type": "Article", headline: c.h1, description: c.description, url, inLanguage: lang === "fr" ? "fr-CA" : "en-CA", dateModified: kind === "grant" ? "2026-12-29" : "2026-11-28", publisher: { "@type": "Organization", name: "UNPRO" }, citation: [ATTIC_SOURCES.program, ATTIC_SOURCES.materials] },
     { "@type": "FAQPage", mainEntity: c.faq.map(f => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) },
   ] };
 }

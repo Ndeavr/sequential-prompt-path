@@ -5,7 +5,7 @@ export const ATTIC_SOURCES = {
   program: "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique/renoclimat/nouveautes-adaptation-inondations",
   guide: "https://cdn-contenu.quebec.ca/cdn-contenu/environnement/transition-energetique/residentiel-renoclimat/renoclimat-guide-participant.pdf",
   attestation: "https://cdn-contenu.quebec.ca/cdn-contenu/environnement/transition-energetique/residentiel-renoclimat/attestation-conformite-travaux-Renoclimat.pdf",
-  notification: "https://app.cyberimpact.com/clients/45733/subscribe-forms/218273F9-CC70-4DB4-8ACC-9D3B4D17B2FB",
+  application: "https://formulaires.mtess.gouv.qc.ca/fr/Form/380000/TEQ-Renoclimat/0/N",
 } as const;
 export const ATTIC_MATERIALS = [
   { id: "fiberglass-blown", fr: "Fibre de verre soufflée", en: "Blown fiberglass", average: 2.9, min: 2.7, max: 3.6, assembly: "loose" },
