@@ -1,5 +1,5 @@
-/** Crawlable snapshot, structured data and AI corpus for the three audience landing pages. */
-import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS, AUDIENCE_LANDINGS_PUBLISHED, audienceLandingHref, audienceOpposite, type AudienceLandingId, type AudienceLang } from "./audienceLandings.ts";
+/** Crawlable snapshot, structured data and AI corpus for the audience landing pages. */
+import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS, AUDIENCE_LANDINGS_PUBLISHED, audienceLandingHref, audienceOpposite, type AudienceCtaTarget, type AudienceLandingId, type AudienceLang } from "./audienceLandings.ts";
 
 const base = "https://unpro.ca";
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -25,6 +25,7 @@ export function audienceLandingMarkdown(id: AudienceLandingId, lang: AudienceLan
   const c = AUDIENCE_LANDING_COPY[id][lang];
   return [
     "### " + audienceLandingHeading(id, lang), "URL: " + base + AUDIENCE_LANDING_PATHS[id][lang], ...(c.tagline ? [c.tagline] : []), c.lead,
+    ...(c.pillars ? ["#### " + c.pillars.title, ...c.pillars.items.map(i => "- " + i.abbr + " — " + i.name + ". " + i.text)] : []),
     ...(c.offers ? ["#### " + c.offers.title, ...c.offers.items.map(o => "- " + o.name + " — " + o.amount + " (" + o.note + "). " + o.text)] : []),
     "#### " + c.stepsTitle, ...c.steps.map(s => "- " + s.title + " — " + s.text),
     ...(c.compare ? ["#### " + c.compare.title, c.compare.before.title + ": " + c.compare.before.items.join(" "), c.compare.after.title + ": " + c.compare.after.items.join(" ")] : []),
@@ -52,11 +53,12 @@ export function renderAudienceLandingSnapshot(index: string, id: AudienceLanding
     audienceLandingHreflang(id).map(l => '<link rel="alternate" hreflang="' + l.hreflang + '" href="' + l.href + '" />').join("") +
     audienceLandingJsonLd(id, lang).map(schema => '<script data-rh="true" type="application/ld+json">' + JSON.stringify(schema).replace(/</g, "\\u003c") + "</script>").join("");
   const list = (items: string[]) => "<ul>" + items.map(i => "<li>" + escapeHtml(i) + "</li>").join("") + "</ul>";
-  const link = (to: "growth" | "activation" | "clara" | "signup", label: string) => '<a href="' + escapeHtml(audienceLandingHref(id, to, lang)) + '">' + escapeHtml(label) + "</a>";
+  const link = (to: AudienceCtaTarget, label: string) => '<a href="' + escapeHtml(audienceLandingHref(id, to, lang)) + '">' + escapeHtml(label) + "</a>";
   const body = "<main><article><header><p>" + escapeHtml(c.eyebrow) + "</p><h1>" + escapeHtml(audienceLandingHeading(id, lang)) + "</h1>" +
     (c.tagline ? "<p><strong>" + escapeHtml(c.tagline) + "</strong></p>" : "") + "<p>" + escapeHtml(c.lead) + "</p>" +
     link(c.primary.to, c.primary.label) + " · " + link(c.secondary.to, c.secondary.label) +
     ' · <a href="' + AUDIENCE_LANDING_PATHS[id][other] + '" hreflang="' + other + '-CA">' + escapeHtml(c.alternate) + "</a></header>" +
+    (c.pillars ? "<section><h2>" + escapeHtml(c.pillars.title) + "</h2>" + c.pillars.items.map(i => "<h3>" + escapeHtml(i.abbr + " — " + i.name) + "</h3><p>" + escapeHtml(i.text) + "</p>").join("") + "</section>" : "") +
     (c.offers ? "<section><h2>" + escapeHtml(c.offers.title) + "</h2>" + c.offers.items.map(o => "<h3>" + escapeHtml(o.name) + "</h3><p><strong>" + escapeHtml(o.amount) + "</strong> — " + escapeHtml(o.note) + "</p><p>" + escapeHtml(o.text) + "</p>").join("") + "</section>" : "") +
     "<section><h2>" + escapeHtml(c.stepsTitle) + "</h2><ol>" + c.steps.map(s => "<li><strong>" + escapeHtml(s.title) + "</strong> — " + escapeHtml(s.text) + "</li>").join("") + "</ol></section>" +
     (c.compare ? "<section><h2>" + escapeHtml(c.compare.title) + "</h2><h3>" + escapeHtml(c.compare.before.title) + "</h3>" + list(c.compare.before.items) + "<h3>" + escapeHtml(c.compare.after.title) + "</h3>" + list(c.compare.after.items) + "</section>" : "") +

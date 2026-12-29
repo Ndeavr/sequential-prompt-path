@@ -1,0 +1,31 @@
+/* A profile that draws itself. The resting styles are the finished picture: without animation support,
+   with reduced motion or if scripts fail, the complete profile is what shows. Runs once, never loops. */
+.pd { --pd-line: hsl(var(--primary)); --pd-ink: hsl(var(--foreground)); --pd-soft: hsl(var(--muted-foreground)); }
+.pd > svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
+.pd-stroke { fill: none; stroke: var(--pd-line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pd-thin { stroke-width: 1; stroke-opacity: 0.55; }
+.pd-guide { stroke: var(--pd-line); stroke-width: 0.75; stroke-dasharray: 3 6; }
+.pd-glass { fill: hsl(var(--card) / 0.55); }
+.pd-bar { fill: hsl(var(--primary) / 0.38); }
+.pd-node { fill: hsl(var(--primary) / 0.14); stroke: var(--pd-line); stroke-width: 1.25; }
+.pd-pending { fill: none; stroke: var(--pd-soft); stroke-width: 1; stroke-dasharray: 3 3; }
+.pd-ink { fill: var(--pd-ink); }
+.pd-soft { fill: var(--pd-soft); }
+.pd-accent { fill: var(--pd-line); }
+
+.pd-draw, .pd-fade, .pd-rise, .pd-grow { animation-duration: var(--t, 0.6s); animation-delay: var(--d, 0s); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; animation-iteration-count: 1; }
+.pd-draw { stroke-dasharray: 1; animation-name: pd-draw; }
+.pd-fade { animation-name: pd-fade; }
+.pd-rise { animation-name: pd-rise; transform-box: fill-box; }
+.pd-grow { animation-name: pd-grow; transform-box: fill-box; transform-origin: left center; }
+.pd[data-paused="true"] :is(.pd-draw, .pd-fade, .pd-rise, .pd-grow) { animation-play-state: paused; }
+
+@keyframes pd-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pd-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pd-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pd-grow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pd :is(.pd-draw, .pd-fade, .pd-rise, .pd-grow) { animation: none !important; }
+  .pd-replay { display: none !important; }
+}

@@ -1,20 +1,25 @@
-/** Bilingual copy for three audience landing pages. One source for React, crawlable snapshots, schema and AI corpus. */
-export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate"] as const;
+/** Bilingual copy for the audience landing pages. One source for React, crawlable snapshots, schema and AI corpus. */
+export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate", "whyProfile"] as const;
 export type AudienceLandingId = typeof AUDIENCE_LANDING_ORDER[number];
 export type AudienceLang = "fr" | "en";
 export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLang, string>> = {
   noLeads: { fr: "/entrepreneurs/sans-leads", en: "/en/contractors/no-leads" },
   appointmentModel: { fr: "/entrepreneurs/modele-rendez-vous", en: "/en/contractors/appointment-model" },
   anticipate: { fr: "/proprietaires/anticiper-les-besoins", en: "/en/homeowners/anticipate-your-needs" },
+  whyProfile: { fr: "/entrepreneurs/pourquoi-un-profil", en: "/en/contractors/why-a-profile" },
 };
-export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner" };
+export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner", whyProfile: "contractor" };
 export const AUDIENCE_LANDINGS_PUBLISHED = "2026-12-29";
 
-type Cta = { label: string; to: "growth" | "activation" | "clara" | "signup" };
+export type AudienceCtaTarget = "growth" | "activation" | "clara" | "signup" | "profile" | "scan";
+type Cta = { label: string; to: AudienceCtaTarget };
 type Block = { title: string; paragraphs: string[] };
 export type AudienceLandingCopy = {
   title: string; description: string; crumb: string; crumbPath: string; navLabel: string; alternate: string;
   eyebrow: string; h1: string[]; tagline?: string; lead: string; primary: Cta; secondary: Cta;
+  /** Hero illustration labels: a fictitious profile that draws itself. Never a claim of integration or result. */
+  showcase?: { label: string; aria: string; name: string; trade: string; modules: [string, string, string, string]; pending: string; signature: string; note: string; replay: string };
+  pillars?: { title: string; items: { abbr: string; name: string; text: string }[] };
   stepsTitle: string; steps: { title: string; text: string }[];
   compare?: { title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
   offers?: { title: string; items: { name: string; amount: string; note: string; text: string }[] };
@@ -327,14 +332,160 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
       ],
     },
   },
+  whyProfile: {
+    fr: {
+      title: "Pourquoi créer ton profil UNPRO\u00a0: SEO, AEO et GEO en clair | UNPRO",
+      description: "Pages Jaunes hier, Google aujourd’hui, l’IA maintenant. Ton profil UNPRO présente ton entreprise de façon structurée et lisible. Activation\u00a0: " + fee + ".",
+      crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Pourquoi créer ton profil UNPRO", alternate: "English",
+      eyebrow: "Pour les entrepreneurs",
+      h1: ["Demain, c’est déjà aujourd’hui."],
+      lead: "Hier, il fallait être dans les Pages Jaunes. Aujourd’hui, il faut être sur Google. Maintenant, les clients demandent aussi conseil aux intelligences artificielles. Ton entreprise est-elle prête à être découverte?",
+      primary: { label: "Créer mon profil", to: "profile" },
+      secondary: { label: "Vérifier ma présence sur UNPRO", to: "scan" },
+      showcase: {
+        label: "Illustration — exemple fictif",
+        aria: "Animation illustrative\u00a0: le profil d’une entreprise fictive se dessine, puis ses renseignements sont reliés aux notions SEO, AEO et GEO.",
+        name: "Entreprise Exemple inc.", trade: "Toiture résidentielle",
+        modules: ["Spécialités", "Territoire", "Qualifications", "Réalisations"], pending: "à valider",
+        signature: "Une présence conçue pour être comprise.",
+        note: "Google, ChatGPT, Gemini, Claude et Perplexity sont nommés pour illustrer des façons de chercher. UNPRO n’a aucun lien avec ces services et n’y promet aucun résultat.",
+        replay: "Revoir l’animation",
+      },
+      pillars: {
+        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO, en mots simples",
+        items: [
+          { abbr: "SEO", name: "La visibilité en recherche", text: "Quand quelqu’un cherche un couvreur ou un électricien dans son secteur, un moteur de recherche choisit les pages à afficher. Des renseignements clairs et complets l’aident à comprendre ce que tu fais, et où." },
+          { abbr: "AEO", name: "Les réponses directes", text: "De plus en plus de recherches se terminent par une réponse plutôt que par une liste de liens. Un contenu structuré, fait de renseignements précis, se prête mieux à ce format." },
+          { abbr: "GEO", name: "La découvrabilité dans l’IA", text: "Les assistants d’intelligence artificielle composent leurs réponses à partir de sources qu’ils arrivent à lire et à recouper. Une présentation cohérente de ton entreprise leur facilite la tâche." },
+        ],
+      },
+      stepsTitle: "À quoi sert ton profil UNPRO?",
+      steps: [
+        { title: "Une page publique au nom de ton entreprise", text: "Ton entreprise a sa propre page sur UNPRO, accessible à tous, que tu peux partager avec tes clients." },
+        { title: "Une présentation structurée", text: "Spécialités, territoires desservis, réalisations et qualifications\u00a0: ton profil présente ce que tu as réellement renseigné, dans un format clair." },
+        { title: "Des renseignements lisibles par les moteurs", text: "Ta page est organisée pour que les moteurs de recherche et les outils d’IA puissent la lire. Tu te donnes de meilleures conditions pour être découvert." },
+        { title: "La base du jumelage avec Clara", text: "Sur UNPRO, Clara s’appuie sur ton profil pour évaluer la compatibilité entre ton entreprise et le projet d’un propriétaire." },
+      ],
+      offers: {
+        title: "Ce que comprend l’activation",
+        items: [
+          { name: "L’activation de ton profil", amount: fee, note: "Paiement unique · sans abonnement automatique · taxes en sus", text: "Comprend ton profil professionnel et 12\u00a0mois de présence IA sur UNPRO." },
+          { name: "Les rendez-vous planifiés", amount: "Offre personnalisée", note: "Prix, volume et modalités présentés avant le paiement", text: "Les rendez-vous ne font pas partie de l’activation. Si tu en veux, Clara bâtit une offre selon ton métier, ton territoire et ta capacité." },
+        ],
+      },
+      blocks: [
+        { title: "Ce que ton profil change, et ce qu’il ne promet pas", paragraphs: [
+          "Un profil complet réunit au même endroit une présentation claire, cohérente et à jour de ton entreprise. C’est le point de départ pour être compris, par les gens comme par les machines.",
+          "Chaque moteur de recherche et chaque assistant d’IA décide seul de ce qu’il affiche, cite ou recommande. UNPRO ne contrôle pas ces décisions et ne promet ni position, ni citation, ni recommandation dans Google, ChatGPT, Gemini, Claude, Perplexity ou tout autre service externe.",
+        ] },
+        { title: "Clara et les moteurs externes, deux choses distinctes", paragraphs: [
+          "Clara est le moteur de jumelage d’UNPRO. Elle met en relation des propriétaires et des entrepreneurs à l’intérieur d’UNPRO, selon le métier, le territoire, le budget, l’horaire et la façon de travailler.",
+          "La visibilité dans les moteurs externes dépend de ces moteurs. UNPRO n’est relié directement à aucun d’entre eux.",
+        ] },
+        { title: "Un profil à ton image", paragraphs: [
+          "Ton profil affiche ce que tu as renseigné. Chaque qualification porte son statut\u00a0: vérifiée, déclarée ou en attente. Plus ton profil est précis, plus il est utile.",
+        ] },
+      ],
+      closeTitle: "Ton entreprise mérite d’être comprise.",
+      closeText: "Crée ton profil aujourd’hui. Tu vois les modalités complètes avant de payer.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["Mon entreprise va-t-elle apparaître dans ChatGPT ou dans Google?", "Personne ne peut le promettre, et UNPRO ne le promet pas. Chaque moteur décide seul de ce qu’il affiche. Ton profil te donne une présentation structurée et lisible, ce qui améliore tes conditions de découvrabilité."],
+        ["Que veulent dire SEO, AEO et GEO?", "Le SEO vise la visibilité dans les résultats de recherche. L’AEO vise les réponses directes données par les moteurs. Le GEO vise la découvrabilité dans les réponses des assistants d’intelligence artificielle."],
+        ["Combien coûte le profil?", "L’activation coûte " + fee + ", une seule fois. Elle comprend ton profil professionnel et 12\u00a0mois de présence IA sur UNPRO. Elle ne comprend pas de rendez-vous par défaut."],
+        ["Le profil m’apporte-t-il des rendez-vous?", "Les rendez-vous planifiés font l’objet d’une offre personnalisée distincte. Le prix, le volume et les modalités te sont présentés avant le paiement."],
+        ["Qu’est-ce qui apparaît sur mon profil?", "Ce que tu as renseigné\u00a0: tes spécialités, tes territoires, tes réalisations et tes qualifications. Aucun renseignement n’est inventé, et aucune qualification n’est affichée comme vérifiée sans l’avoir été."],
+      ],
+      relatedTitle: "Pour aller plus loin",
+      related: [
+        { path: "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur", label: "Le guide\u00a0: apparaître dans la recherche par l’IA en 2027" },
+        { path: "/entrepreneurs/sans-leads", label: "Des rendez-vous sans courir après les leads" },
+        { path: "/entrepreneurs/modele-rendez-vous", label: "Comment UNPRO se rémunère" },
+        { path: "/entrepreneurs", label: "UNPRO pour les entrepreneurs" },
+      ],
+    },
+    en: {
+      title: "Why create your UNPRO profile: SEO, AEO and GEO in plain words | UNPRO",
+      description: "Yellow Pages yesterday, Google today, AI now. Your UNPRO profile presents your business in a structured, readable way. Activation: " + feeEn + ".",
+      crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "Why create your UNPRO profile", alternate: "Français",
+      eyebrow: "For contractors",
+      h1: ["Tomorrow is already here."],
+      lead: "Yesterday, you had to be in the Yellow Pages. Today, you have to be on Google. Now, clients also ask artificial intelligence for advice. Is your business ready to be discovered?",
+      primary: { label: "Create my profile", to: "profile" },
+      secondary: { label: "Check my presence on UNPRO", to: "scan" },
+      showcase: {
+        label: "Illustration — fictitious example",
+        aria: "Illustrative animation: the profile of a fictitious business draws itself, then its information is linked to the notions of SEO, AEO and GEO.",
+        name: "Example Company Inc.", trade: "Residential roofing",
+        modules: ["Specialties", "Service area", "Qualifications", "Projects"], pending: "to validate",
+        signature: "A presence designed to be understood.",
+        note: "Google, ChatGPT, Gemini, Claude and Perplexity are named to illustrate ways people search. UNPRO has no ties to these services and promises no result on them.",
+        replay: "Replay the animation",
+      },
+      pillars: {
+        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO, in plain words",
+        items: [
+          { abbr: "SEO", name: "Visibility in search", text: "When someone looks for a roofer or an electrician in their area, a search engine chooses which pages to show. Clear, complete information helps it understand what you do, and where." },
+          { abbr: "AEO", name: "Direct answers", text: "More and more searches end with an answer rather than a list of links. Structured content made of precise information suits that format better." },
+          { abbr: "GEO", name: "Discoverability in AI", text: "AI assistants build their answers from sources they can read and cross-check. A consistent presentation of your business makes that easier for them." },
+        ],
+      },
+      stepsTitle: "What is your UNPRO profile for?",
+      steps: [
+        { title: "A public page in your business name", text: "Your business has its own page on UNPRO, open to everyone, that you can share with your clients." },
+        { title: "A structured presentation", text: "Specialties, areas served, completed projects and qualifications: your profile presents what you actually entered, in a clear format." },
+        { title: "Information search engines can read", text: "Your page is organized so that search engines and AI tools can read it. You give yourself better conditions to be discovered." },
+        { title: "The basis for matching with Clara", text: "On UNPRO, Clara relies on your profile to assess the compatibility between your business and a homeowner’s project." },
+      ],
+      offers: {
+        title: "What the activation includes",
+        items: [
+          { name: "Your profile activation", amount: feeEn, note: "One-time payment · no automatic subscription · tax extra", text: "Includes your professional profile and 12 months of AI presence on UNPRO." },
+          { name: "Scheduled appointments", amount: "Personalized offer", note: "Price, volume and terms shown before payment", text: "Appointments are not part of the activation. If you want them, Clara builds an offer around your trade, territory and capacity." },
+        ],
+      },
+      blocks: [
+        { title: "What your profile changes, and what it does not promise", paragraphs: [
+          "A complete profile gathers a clear, consistent and current presentation of your business in one place. It is the starting point for being understood, by people and by machines alike.",
+          "Every search engine and every AI assistant decides on its own what it shows, cites or recommends. UNPRO does not control those decisions and promises no position, citation or recommendation in Google, ChatGPT, Gemini, Claude, Perplexity or any other external service.",
+        ] },
+        { title: "Clara and external engines are two different things", paragraphs: [
+          "Clara is UNPRO’s matching engine. She connects homeowners and contractors inside UNPRO, based on trade, territory, budget, schedule and working style.",
+          "Visibility in external engines depends on those engines. UNPRO is not directly connected to any of them.",
+        ] },
+        { title: "A profile that reflects you", paragraphs: [
+          "Your profile shows what you entered. Each qualification carries its status: verified, declared or pending. The more precise your profile, the more useful it is.",
+        ] },
+      ],
+      closeTitle: "Your business deserves to be understood.",
+      closeText: "Create your profile today. You see the full terms before paying.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["Will my business appear in ChatGPT or on Google?", "Nobody can promise that, and UNPRO does not. Each engine decides on its own what it shows. Your profile gives you a structured, readable presentation, which improves your conditions for being discovered."],
+        ["What do SEO, AEO and GEO mean?", "SEO is about visibility in search results. AEO is about the direct answers engines give. GEO is about discoverability in the answers of AI assistants."],
+        ["How much does the profile cost?", "The activation costs " + feeEn + ", once. It includes your professional profile and 12 months of AI presence on UNPRO. It includes no appointments by default."],
+        ["Does the profile bring me appointments?", "Scheduled appointments come as a separate personalized offer. Price, volume and terms are shown to you before payment."],
+        ["What appears on my profile?", "What you entered: your specialties, territories, completed projects and qualifications. No information is made up, and no qualification is shown as verified unless it has been."],
+      ],
+      relatedTitle: "Keep exploring",
+      related: [
+        { path: "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur", label: "The 2027 guide to appearing in AI search" },
+        { path: "/en/contractors/no-leads", label: "Appointments without chasing leads" },
+        { path: "/en/contractors/appointment-model", label: "How UNPRO makes its money" },
+        { path: "/en/more-contracts", label: "More contracts, fewer lost quotes" },
+      ],
+    },
+  },
 };
 
 export const audienceOpposite = (lang: AudienceLang): AudienceLang => lang === "fr" ? "en" : "fr";
-/** Existing journeys only: 2027 goal conversation with Clara, 350 activation, homeowner Clara, account creation. */
-export function audienceLandingHref(id: AudienceLandingId, to: Cta["to"], lang: AudienceLang) {
+/** Existing journeys only: 2027 goal conversation with Clara, 350 activation, homeowner Clara, account creation, contractor profile wizard, free company check. */
+export function audienceLandingHref(id: AudienceLandingId, to: AudienceCtaTarget, lang: AudienceLang) {
   const utm = "utm_source=landing_" + id.replace(/[A-Z]/g, m => "_" + m.toLowerCase()) + "&utm_medium=organic";
   if (to === "growth") return (lang === "fr" ? "/croissance" : "/en/croissance") + "?" + utm;
   if (to === "activation") return "/entrepreneurs/activation-350?lang=" + lang + "&" + utm;
+  if (to === "profile") return "/entrepreneurs/profil?lang=" + lang + "&" + utm;
+  if (to === "scan") return "/scan-ia?lang=" + lang + "&" + utm;
   if (to === "clara") return "/conversation?lang=" + lang + "&" + utm;
   return "/signup";
 }

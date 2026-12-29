@@ -6,6 +6,7 @@ import SeoHead from "@/seo/components/SeoHead";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_PATHS, audienceLandingHref, audienceOpposite, type AudienceLandingId, type AudienceLang } from "@/seo/audienceLandings";
 import { audienceLandingJsonLd } from "@/seo/audienceLandingsSeo";
+import ProfileDrawAnimation from "@/components/marketing/ProfileDrawAnimation";
 
 const focus = " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
 const primary = "inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-[18px] bg-primary px-6 py-3 text-center font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5" + focus;
@@ -22,33 +23,7 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
       <span>{action.label}</span>{cls === primary && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
     </Link>
   );
-  return (
-    <MainLayout hideMemorySection>
-      <SeoHead title={c.title} description={c.description} canonical={origin + paths[lang]} frenchCanonical={origin + paths.fr} englishCanonical={origin + paths.en} lang={locale} />
-      <Helmet>
-        {audienceLandingJsonLd(landing, lang).map(data => <script key={data["@type"]} type="application/ld+json">{JSON.stringify(data).replace(/</g, "\\u003c")}</script>)}
-      </Helmet>
-      <article lang={locale} className="mx-auto max-w-5xl px-4 pb-20 text-foreground sm:px-6" data-testid={"audience-landing-" + landing}>
-        <nav aria-label={fr ? "Fil d’Ariane" : "Breadcrumb"} className="flex items-center justify-between gap-4 py-4 text-sm">
-          <Link to={c.crumbPath} className={"inline-flex min-h-11 items-center text-muted-foreground hover:text-primary" + focus}>{c.crumb}</Link>
-          <Link to={paths[other]} onClick={() => setLang(other)} hrefLang={other + "-CA"} className={"inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-medium hover:border-primary" + focus}>{c.alternate}</Link>
-        </nav>
-
-        <header className={"relative overflow-hidden px-5 py-10 sm:px-10 sm:py-14 " + glass + " border-primary/20"}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/5" />
-          <div className="relative">
-            <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />{c.eyebrow}</p>
-            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
-              {c.h1.map((line, i) => <span key={line} className={"block text-balance" + (i === c.h1.length - 1 && c.h1.length > 1 ? " text-primary" : "")}>{line}{i < c.h1.length - 1 ? " " : ""}</span>)}
-            </h1>
-            {c.tagline && <p className="mt-5 text-xl font-semibold sm:text-2xl">{c.tagline}</p>}
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{c.lead}</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{cta(c.primary, primary, "primary")}{cta(c.secondary, secondary, "secondary")}</div>
-          </div>
-        </header>
-
-        <div className="mx-auto mt-12 max-w-4xl space-y-14 sm:mt-16">
-          {c.offers && <section>
+  const offers = c.offers && <section>
             <h2 className={heading}>{c.offers.title}</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {c.offers.items.map((o, i) => <div key={o.name} className={"p-5 sm:p-7 " + glass + (i === 0 ? " border-primary/30" : "")}>
@@ -58,7 +33,48 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
                 <p className="mt-3 leading-relaxed text-muted-foreground">{o.text}</p>
               </div>)}
             </div>
+          </section>;
+  return (
+    <MainLayout hideMemorySection>
+      <SeoHead title={c.title} description={c.description} canonical={origin + paths[lang]} frenchCanonical={origin + paths.fr} englishCanonical={origin + paths.en} lang={locale} />
+      <Helmet>
+        {audienceLandingJsonLd(landing, lang).map(data => <script key={data["@type"]} type="application/ld+json">{JSON.stringify(data).replace(/</g, "\\u003c")}</script>)}
+      </Helmet>
+      <article lang={locale} className={"mx-auto px-4 " + (c.showcase ? "max-w-6xl" : "max-w-5xl") + " pb-20 text-foreground sm:px-6"} data-testid={"audience-landing-" + landing}>
+        <nav aria-label={fr ? "Fil d’Ariane" : "Breadcrumb"} className="flex items-center justify-between gap-4 py-4 text-sm">
+          <Link to={c.crumbPath} className={"inline-flex min-h-11 items-center text-muted-foreground hover:text-primary" + focus}>{c.crumb}</Link>
+          <Link to={paths[other]} onClick={() => setLang(other)} hrefLang={other + "-CA"} className={"inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-medium hover:border-primary" + focus}>{c.alternate}</Link>
+        </nav>
+
+        <header className={"relative overflow-hidden px-5 py-10 sm:px-10 sm:py-14 " + glass + " border-primary/20" + (c.showcase ? " alex-immersive text-foreground" : "")}>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/5" />
+          <div className={"relative" + (c.showcase ? " grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-12" : "")}>
+            <div className="min-w-0">
+            <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />{c.eyebrow}</p>
+            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">
+              {c.h1.map((line, i) => <span key={line} className={"block text-balance" + (i === c.h1.length - 1 && c.h1.length > 1 ? " text-primary" : "")}>{line}{i < c.h1.length - 1 ? " " : ""}</span>)}
+            </h1>
+            {c.tagline && <p className="mt-5 text-xl font-semibold sm:text-2xl">{c.tagline}</p>}
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{c.lead}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{cta(c.primary, primary, "primary")}{cta(c.secondary, secondary, "secondary")}</div>
+            </div>
+            {c.showcase && <ProfileDrawAnimation labels={c.showcase} className="-mx-2 w-auto min-w-0 sm:mx-auto sm:w-full sm:max-w-[420px]" />}
+          </div>
+        </header>
+
+        <div className="mx-auto mt-12 max-w-4xl space-y-14 sm:mt-16">
+          {c.pillars && <section>
+            <h2 className={heading}>{c.pillars.title}</h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {c.pillars.items.map(p => <div key={p.abbr} className={"p-5 sm:p-6 " + glass}>
+                <p className="text-3xl font-semibold tracking-tight text-primary">{p.abbr}</p>
+                <h3 className="mt-2 font-semibold">{p.name}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{p.text}</p>
+              </div>)}
+            </div>
           </section>}
+
+          {!c.pillars && offers}
 
           <section>
             <h2 className={heading}>{c.stepsTitle}</h2>
@@ -89,6 +105,8 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
             <h2 className={heading}>{b.title}</h2>
             {b.paragraphs.map(p => <p key={p} className="leading-relaxed text-muted-foreground">{p}</p>)}
           </section>)}
+
+          {c.pillars && offers}
 
           <section className={"px-5 py-8 text-center sm:px-10 sm:py-10 " + glass + " border-primary/30 bg-primary/5"}>
             <h2 className={heading}>{c.closeTitle}</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import PageAudienceLanding from "./PageAudienceLanding";
@@ -13,6 +13,8 @@ const texts = (c: AudienceLandingCopy) => [
   c.title, c.description, c.eyebrow, ...c.h1, c.tagline ?? "", c.lead, c.primary.label, c.secondary.label, c.stepsTitle,
   ...c.steps.flatMap(s => [s.title, s.text]),
   ...(c.compare ? [c.compare.title, c.compare.before.title, ...c.compare.before.items, c.compare.after.title, ...c.compare.after.items] : []),
+  ...(c.pillars ? [c.pillars.title, ...c.pillars.items.flatMap(i => [i.abbr, i.name, i.text])] : []),
+  ...(c.showcase ? [c.showcase.label, c.showcase.aria, c.showcase.name, c.showcase.trade, ...c.showcase.modules, c.showcase.pending, c.showcase.signature, c.showcase.note, c.showcase.replay] : []),
   ...(c.offers ? [c.offers.title, ...c.offers.items.flatMap(o => [o.name, o.amount, o.note, o.text])] : []),
   ...c.blocks.flatMap(b => [b.title, ...b.paragraphs]), c.closeTitle, c.closeText, ...c.faq.flat(), ...c.related.map(r => r.label),
 ];
@@ -39,7 +41,7 @@ describe("audience landing pages", () => {
   });
 
   it("states the activation as 350 $ + taxes once, profile and 12 months of AI presence, with no appointments by default", () => {
-    for (const id of ["noLeads", "appointmentModel"] as const) {
+    for (const id of ["noLeads", "appointmentModel", "whyProfile"] as const) {
       const fr = texts(AUDIENCE_LANDING_COPY[id].fr).join(" "), en = texts(AUDIENCE_LANDING_COPY[id].en).join(" ");
       expect(fr).toContain("350\u00a0$\u00a0+\u00a0taxes");
       expect(fr).toContain("12\u00a0mois de présence IA sur UNPRO");
@@ -52,9 +54,10 @@ describe("audience landing pages", () => {
   });
 
   it("makes no guarantee, ranking, volume or fixed appointment price claim, and never the three-quotes or shared-lead model", () => {
-    for (const { c } of all) {
+    for (const { id, c } of all) {
       const t = texts(c).join(" ");
-      expect(t).not.toMatch(/garanti|guarante|meilleur entrepreneur|best contractor|3 soumissions|three quotes|ChatGPT|premier rendez-vous|rendez-vous gratuits?|free appointments?|\bAlex\b/i);
+      if (id !== "whyProfile") expect(t).not.toMatch(/ChatGPT/);
+      expect(t).not.toMatch(/garanti|guarante|meilleur entrepreneur|best contractor|3 soumissions|three quotes|premier rendez-vous|rendez-vous gratuits?|free appointments?|\bAlex\b/i);
       expect(t).not.toMatch(/\d+\s*(rendez-vous|appointments)/i);
       expect(t).not.toMatch(/\d\s*\$\s*(par|\/)\s*rendez-vous|\$\d+\s*per appointment/i);
     }
@@ -67,6 +70,36 @@ describe("audience landing pages", () => {
     expect(fr).toMatch(/privés par défaut/);
     expect(en).toMatch(/you choose to share/);
     expect(en).toMatch(/do not announce a failure with certainty/);
+  });
+
+  it("why a profile: exact hook, real journeys, engines named only with a no-promise statement, no verified badge", () => {
+    const fr = AUDIENCE_LANDING_COPY.whyProfile.fr, en = AUDIENCE_LANDING_COPY.whyProfile.en;
+    expect(fr.h1).toEqual(["Demain, c’est déjà aujourd’hui."]);
+    expect(en.h1).toEqual(["Tomorrow is already here."]);
+    expect(fr.lead).toBe("Hier, il fallait être dans les Pages Jaunes. Aujourd’hui, il faut être sur Google. Maintenant, les clients demandent aussi conseil aux intelligences artificielles. Ton entreprise est-elle prête à être découverte?");
+    expect(fr.stepsTitle).toBe("À quoi sert ton profil UNPRO?");
+    expect([fr.primary.label, fr.secondary.label]).toEqual(["Créer mon profil", "Vérifier ma présence sur UNPRO"]);
+    expect(audienceLandingHref("whyProfile", "profile", "fr")).toBe("/entrepreneurs/profil?lang=fr&utm_source=landing_why_profile&utm_medium=organic");
+    expect(audienceLandingHref("whyProfile", "scan", "en")).toBe("/scan-ia?lang=en&utm_source=landing_why_profile&utm_medium=organic");
+    expect(fr.showcase?.label).toBe("Illustration — exemple fictif");
+    expect(fr.showcase?.signature).toBe("Une présence conçue pour être comprise.");
+    expect(fr.pillars?.items.map(i => i.abbr)).toEqual(["SEO", "AEO", "GEO"]);
+    for (const c of [fr, en]) for (const t of texts(c).filter(t => /ChatGPT|Gemini|Claude|Perplexity/.test(t) && !/\?$/.test(t)))
+      expect(t, t).toMatch(/ne (le )?promet|n’y promet|promises? no|does not\b|Nobody can promise|illustr/);
+    expect(texts(fr).join(" ")).not.toMatch(/partenaire|intégr|connecté à|certifié|badge vérifié/i);
+    expect(texts(en).join(" ")).not.toMatch(/partner|integrat|certified|verified badge/i);
+  });
+
+  it("the profile illustration renders its finished state, is labelled fictitious and can be replayed", () => {
+    render(<HelmetProvider><MemoryRouter><PageAudienceLanding landing="whyProfile" lang="fr" /></MemoryRouter></HelmetProvider>);
+    const s = AUDIENCE_LANDING_COPY.whyProfile.fr.showcase!;
+    expect(screen.getByRole("img", { name: s.aria })).toBeTruthy();
+    for (const t of [s.label, s.signature, s.note, s.pending, ...s.modules, "ChatGPT", "Perplexity"]) expect(screen.getByText(t)).toBeTruthy();
+    expect(screen.getByTestId("profile-draw").getAttribute("data-paused")).toBe("false");
+    const before = screen.getByTestId("profile-draw-stage");
+    fireEvent.click(screen.getByRole("button", { name: s.replay }));
+    expect(screen.getByTestId("profile-draw-stage")).not.toBe(before);
+    expect(screen.queryByTestId("profile-draw")).toBeTruthy();
   });
 
   it("binds French punctuation and amounts at the source, and adds no space before English punctuation", () => {
