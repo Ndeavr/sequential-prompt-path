@@ -1,4 +1,5 @@
 import { installSiteMoney } from "./lib/siteMoney";
+import { installSiteTypography } from "./lib/siteTypography";
 import { watchDirectReceipts } from "./lib/directPaintingReceipt";
 import { captureSignatureLinkToken } from "./lib/signatureLink";
 import React from "react";
@@ -47,3 +48,6 @@ createRoot(document.getElementById("root")!).render(
 
 const stopSiteMoney = installSiteMoney();
 if (import.meta.hot) import.meta.hot.dispose(stopSiteMoney);
+// Punctuation, units and quotation marks never start or end a line alone.
+const stopSiteTypography = installSiteTypography();
+if (import.meta.hot) import.meta.hot.dispose(stopSiteTypography);

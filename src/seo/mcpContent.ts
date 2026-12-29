@@ -18,9 +18,9 @@ type Copy = {
 export type McpLang = keyof typeof MCP_ROUTES;
 export const MCP_COPY: Record<McpLang, Copy> = {
   fr: {
-    title: "MCP : connecter les assistants IA à UNPRO | Model Context Protocol",
+    title: "MCP\u00a0: connecter les assistants IA à UNPRO | Model Context Protocol",
     description: "Qu’est-ce que MCP? Découvrez comment ce protocole relie les assistants IA à des outils comme UNPRO, pour faciliter la recherche d’un entrepreneur et la prise de rendez-vous.",
-    h1: "MCP : quand votre assistant IA peut aller au-delà d’une réponse.",
+    h1: "MCP\u00a0: quand votre assistant IA peut aller au-delà d’une réponse.",
     intro: "Et si, au lieu de simplement vous expliquer comment trouver un entrepreneur, votre assistant IA pouvait interroger un service spécialisé pour vous aider à choisir le bon professionnel? C’est le potentiel du Model Context Protocol (MCP). UNPRO prépare cette intégration pour la rénovation résidentielle.",
     state: "Le connecteur MCP grand public d’UNPRO est en développement. Il n’est pas encore disponible à l’installation dans les assistants externes. Clara est accessible directement sur UNPRO.CA.",
     alternate: "English",
@@ -41,8 +41,8 @@ export const MCP_COPY: Record<McpLang, Copy> = {
       ],
     },
     example: {
-      title: "Un exemple concret : trouver un peintre à Laval",
-      question: "« Je veux repeindre mon salon à Laval. Je préfère un entrepreneur qui peut s’adapter à mon horaire. Peux-tu m’aider? »",
+      title: "Un exemple concret\u00a0: trouver un peintre à Laval",
+      question: "«\u00a0Je veux repeindre mon salon à Laval. Je préfère un entrepreneur qui peut s’adapter à mon horaire. Peux-tu m’aider?\u00a0»",
       paragraphs: [
         "Voici un scénario illustratif de l’expérience visée par UNPRO MCP, et non une démonstration d’un connecteur déjà publié.",
       ],
@@ -53,14 +53,14 @@ export const MCP_COPY: Record<McpLang, Copy> = {
         "Le propriétaire poursuit avec Clara pour valider la compatibilité, vérifier les disponibilités et réserver. Un aperçu ne constitue jamais une réservation.",
       ],
     },
-    comparisonTitle: "SEO, AEO, GEO et MCP : quelles différences?",
+    comparisonTitle: "SEO, AEO, GEO et MCP\u00a0: quelles différences?",
     comparison: [
       { name: "SEO", purpose: "Être trouvé", meaning: "Optimiser les pages et leur contenu pour les moteurs de recherche." },
       { name: "AEO / GEO", purpose: "Être compris", meaning: "Rendre les informations claires et utiles pour les moteurs de réponse et les systèmes d’IA générative." },
       { name: "MCP", purpose: "Pouvoir agir", meaning: "Permettre à un assistant compatible d’interroger ou d’utiliser des outils spécifiquement autorisés." },
     ],
     owner: {
-      title: "Pour les propriétaires : moins de recherches, plus de pertinence",
+      title: "Pour les propriétaires\u00a0: moins de recherches, plus de pertinence",
       paragraphs: [
         "Trouver un entrepreneur ne se résume pas à choisir le premier résultat, les meilleures étoiles ou le professionnel le plus proche. La nature des travaux, le territoire desservi, les qualifications, les préférences et la disponibilité réelle font la différence.",
         "UNPRO vise à relier ces critères à une recommandation personnalisée. Clara aide les propriétaires à préciser leur projet et à poursuivre vers un rendez-vous exclusif, plutôt que de transmettre la même demande à plusieurs entrepreneurs concurrents.",
@@ -68,7 +68,7 @@ export const MCP_COPY: Record<McpLang, Copy> = {
       ],
     },
     pro: {
-      title: "Pour les entrepreneurs : un nouveau canal de découverte",
+      title: "Pour les entrepreneurs\u00a0: un nouveau canal de découverte",
       paragraphs: [
         "Un profil professionnel bien documenté décrit les services réellement offerts, les territoires desservis, les qualifications et les préférences de projet. Ces informations structurées peuvent aider UNPRO à évaluer l’admissibilité et la compatibilité d’une entreprise.",
         "Avec un connecteur MCP, l’objectif est de permettre à des assistants externes compatibles d’interroger le moteur de jumelage d’UNPRO lorsque le propriétaire formule une demande pertinente. Le choix reste lié au projet et aux critères de vérification, pas à l’achat d’un classement.",
@@ -84,7 +84,7 @@ export const MCP_COPY: Record<McpLang, Copy> = {
       ],
     },
     tech: {
-      title: "Pour les développeurs et partenaires : une intégration standardisée",
+      title: "Pour les développeurs et partenaires\u00a0: une intégration standardisée",
       paragraphs: [
         "Le serveur MCP expose des outils et leurs schémas d’entrée. Le client MCP, au sein d’une application compatible, transmet les demandes autorisées et interprète les résultats. L’implémentation peut inclure une authentification et des contrôles d’accès propres à chaque utilisateur.",
         "UNPRO prépare un périmètre grand public centré sur l’aide au choix du professionnel et le passage vers Clara. La connexion à chaque plateforme, son processus de validation, les limites d’utilisation et la réservation réelle doivent être vérifiés avant une diffusion publique. Aucun endpoint public d’UNPRO MCP n’est annoncé sur cette page.",
