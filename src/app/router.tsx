@@ -710,6 +710,7 @@ const PageEntrepreneurLandingAIPP = lazyWithRetry(() => import("@/pages/entrepre
 const PageEntrepreneurDiagnosticLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurDiagnosticLanding"));
 const PageEntrepreneursLanding = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneursLanding"));
 const PageAppointmentSetterExplainer = lazyWithRetry(() => import("@/pages/entrepreneur/PageAppointmentSetterExplainer"));
+const PageProfileDiscoverability = lazyWithRetry(() => import("@/pages/entrepreneur/PageProfileDiscoverability"));
 const PageEntrepreneurScoreResult = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurScoreResult"));
 const PageEntrepreneurDashboardLite = lazyWithRetry(() => import("@/pages/entrepreneur/PageEntrepreneurDashboardLite"));
 const PageAIPPAnalysisLoading = lazyWithRetry(() => import("@/pages/entrepreneur/PageAIPPAnalysisLoading"));
@@ -1087,6 +1088,8 @@ export const AppRouter = () => (
         {/* Isolation Solution Royal résout vers la fiche publique canonique (/entrepreneur/:slug). */}
         <Route path="/entrepreneurs/pavage-alpha-laval" element={<Navigate to="/entrepreneur/pavage-alpha-laval" replace />} />
         <Route path="/entrepreneurs/rendez-vous-intelligents" element={<Suspense fallback={<LazyFallback />}><PageAppointmentSetterExplainer /></Suspense>} />
+        <Route path="/entrepreneurs/pourquoi-un-profil" element={<Suspense fallback={<LazyFallback />}><PageProfileDiscoverability /></Suspense>} />
+        <Route path="/en/contractors/why-a-profile" element={<Suspense fallback={<LazyFallback />}><PageProfileDiscoverability /></Suspense>} />
         <Route path="/entrepreneurs/:slug" element={<Suspense fallback={<LazyFallback />}><PageHomeownerBookingFunnel /></Suspense>} />
         <Route path="/entrepreneur/bienvenue" element={<Suspense fallback={<LazyFallback />}><PageClaimWelcome /></Suspense>} />
         <Route path="/entrepreneur/:slug/reclamer" element={<Suspense fallback={<LazyFallback />}><PageClaimWizard /></Suspense>} />
