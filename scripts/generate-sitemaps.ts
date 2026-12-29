@@ -53,6 +53,8 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/a-propos", changefreq: "monthly", priority: "0.6" },
   { path: "/journal", changefreq: "weekly", priority: "0.8" },
   { path: "/articles/comment-apparaitre-resultats-recherche-ia-2026-entrepreneur", changefreq: "monthly", priority: "0.8" },
+  { path: "/entrepreneurs/pourquoi-un-profil", changefreq: "monthly", priority: "0.8" },
+  { path: "/en/contractors/why-a-profile", changefreq: "monthly", priority: "0.8" },
   { path: "/blog", changefreq: "weekly", priority: "0.8" },
   { path: "/articles", changefreq: "weekly", priority: "0.8" },
   { path: "/articles/fournisseur-peinture-plus-contrats", changefreq: "monthly", priority: "0.8" },
