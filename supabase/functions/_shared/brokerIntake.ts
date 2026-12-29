@@ -14,10 +14,22 @@ export const BROKER_QUESTIONS: BrokerQuestion[] = [
   { field: "annualTransactions", fr: "Environ combien de transactions par année ?", en: "About how many transactions do you complete each year?" },
   { field: "contractorNetwork", fr: "Avez-vous un réseau d'entrepreneurs que vous recommandez ?", en: "Do you have a network of contractors you recommend?" },
   { field: "followup", fr: "Comment faites-vous le suivi de vos clients après la transaction ?", en: "How do you follow up with clients after their transaction?" },
-  { field: "goals", fr: "Quels sont vos objectifs de développement ?", en: "What are your business development goals?" },
+  { field: "goals", fr: "Combien de nouveaux mandats annuels recherchez-vous ?", en: "How many new mandates are you looking for each year?" },
   { field: "license", fr: "Quel est votre numéro de permis OACIQ ?", en: "What is your OACIQ licence number?" },
   { field: "contact", fr: "Vos coordonnées, votre site Web et vos disponibilités ?", en: "What are your contact details, website and availability?" },
 ];
+/** Target is separate from completed annual transactions and is an intention, never an entitlement. */
+export function normalizeAnnualMandateTarget(value: unknown): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!/^\d{1,4}$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 5000 ? String(n) : null;
+}
+export function prefillAnnualMandateGoal(answers: BrokerAnswers, target: unknown): BrokerAnswers {
+  const normalized = normalizeAnnualMandateTarget(target);
+  return normalized !== null && !answers.goals?.trim() ? { ...answers, goals: normalized } : answers;
+}
 export const BROKER_VALUE_PITCH = "Votre relation avec vos clients ne devrait pas se terminer chez le notaire. UNPRO vous permet de continuer à les accompagner dans la gestion, l'entretien et la rénovation de leur propriété.";
 export const BROKER_VALUE_PITCH_EN = "Your relationship with your clients should continue after their visit to the notary. UNPRO helps you keep supporting them as they manage, maintain and renovate their property.";
 export const brokerValuePitch = (lang: BrokerLanguage) => lang === "en" ? BROKER_VALUE_PITCH_EN : BROKER_VALUE_PITCH;
