@@ -61,7 +61,8 @@ const BANNED_PATTERNS: Array<{
     replacement: "UNPRO vous connecte avec des rendez-vous exclusifs qualifiés par IA. Voulez-vous voir les plans disponibles ?",
   },
   {
-    pattern: /comptabilit[ée]|paie|inventaire|erp|feuille de temps/i,
+    // Mots entiers seulement : « paiement » ou « interpréter » ne sont pas « paie » ni « ERP ».
+    pattern: /(?<![a-zà-ÿ])(?:comptabilit[ée]|paie|inventaire|erp|feuille de temps)(?![a-zà-ÿ])/i,
     condition: () => true,
     violation: "HALLUCINATION_NONEXISTENT_FEATURE",
     replacement: "UNPRO se concentre sur la génération de rendez-vous exclusifs et le matching IA. Comment puis-je vous aider ?",

@@ -19,7 +19,7 @@
  * - No filler messages
  * - No false booking states
  */
-import { isPlanChoiceMessage, planCheckoutCardData, resolveSelectedPlan } from "@/services/clara/claraPlanSelection";
+import { isPlanChoiceMessage } from "@/services/clara/claraPlanSelection";
 import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ConversationMessage, InlineCardType } from "@/components/alex-conversation/types";
@@ -58,7 +58,7 @@ import { buildStructuredAnswer, formatStructuredAnswer } from "@/services/alexAn
 import { classifyQuestionType, type StructuredAnswer } from "@/services/alexCognitiveRulesEngine";
 import { extractSignals, logConversationTurn, logLearningEvent } from "@/services/alexMemoryLearningEngine";
 import { shouldPromptForPhoto, generateMockAnalysis, generateMockProjection, type PhotoPromptDecision } from "@/services/alexVisualIntelligenceEngine";
-import { fetchPlanDefinitions, quickValidate, type PlanDefinition } from "@/services/alexPlanTruthEngine";
+import { quickValidate } from "@/services/alexPlanTruthEngine";
 
 // ─── INTERNAL LEAK DETECTOR ───
 const INTERNAL_LEAK_PATTERNS = [
@@ -109,15 +109,7 @@ const PLAN_QUESTION_PATTERNS = [
   /(?:différence|comparer)\s*(?:entre\s*les\s*)?(?:plans?|forfaits?)/i,
 ];
 
-// Plan definitions cache
-let _planCache: PlanDefinition[] | null = null;
-async function getCachedPlans(): Promise<PlanDefinition[]> {
-  if (_planCache) return _planCache;
-  try {
-    _planCache = await fetchPlanDefinitions();
-    return _planCache;
-  } catch { return []; }
-}
+const NO_MONTHLY_PLAN_IN_CHAT = "Les forfaits mensuels ne se choisissent pas dans cette conversation. Deux options : l'activation de votre profil à 350 $ + taxes (paiement unique, 12 mois), ou une offre de rendez-vous calculée pour votre entreprise sur la page « Je veux plus de rendez-vous ».";
 
 function isPlanQuestion(text: string): boolean {
   return PLAN_QUESTION_PATTERNS.some(p => p.test(text));
@@ -211,14 +203,6 @@ function buildSelfServeBusinessData(identifier: string) {
   };
 }
 
-function recommendPlanCodeForObjective(text: string): string {
-  const lower = text.toLowerCase();
-  if (/territoire|prot[ée]ger|signature|dominer/.test(lower)) return "signature";
-  if (/calendrier|remplir|elite|élite/.test(lower)) return "elite";
-  if (/class[ée]|ranking|mieux class|premium|visibilit/.test(lower)) return "premium";
-  if (/profil|am[ée]liorer|comprendre|recrue/.test(lower)) return "recrue";
-  return "pro";
-}
 
 
 const CITIES = [
@@ -361,29 +345,15 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     // son prix affiché et son cycle exacts jusqu'au paiement, et n'est jamais
     // remplacé par une autre offre ni par une réponse générée.
     if (isPlanChoiceMessage(text)) {
-      const plans = await getCachedPlans();
-      const selected = resolveSelectedPlan(text, plans);
-      if (!selected) {
-        mem.update({ selected_plan: null });
-        emitSafe("alex", "Je ne retrouve pas ce forfait dans l'offre affichée. Choisissez-le de nouveau ci-dessous; je ne le remplace par aucune autre offre.", "plan_comparison" as InlineCardType, { plans });
-      } else if (mem.get().contractor_onboarding_stage !== null) {
-        mem.update({ selected_plan: selected, plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
-        emitSafe("alex", `Vous avez choisi le forfait ${selected.name}. Voici son récapitulatif; le prix est vérifié avant tout paiement.`, "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
-      } else {
-        mem.update({ selected_plan: selected });
-        audioEngine.play("success");
-        emitSafe("alex", `Vous avez choisi le forfait ${selected.name}. Pour l'activer, créons d'abord votre profil.`, "entrepreneur_onboarding" as InlineCardType, { selectedPlan: selected.name, selectedPlanCode: selected.code });
-      }
+      // Clara ne vend aucun forfait mensuel : jamais de paiement ni d'activation 350 $ à la place d'un forfait nommé.
+      emitSafe("alex", NO_MONTHLY_PLAN_IN_CHAT);
       setIsThinking(false);
       return;
     }
     if (text.trim().toLowerCase().startsWith("inscription:")) {
-      const selected = mem.get().selected_plan;
       mem.update({ plan_checkout_started: true });
       audioEngine.play("success");
-      emitSafe("alex", selected
-        ? `Merci! Votre profil est prêt. Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
-        : "Merci! Votre profil est prêt. Voici l'activation de votre profil; le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
+      emitSafe("alex", "Merci! Votre profil est prêt. Voici l'activation de votre profil; le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, {});
       setIsThinking(false);
       return;
     }
@@ -445,26 +415,20 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
       }
 
       if (stage === "score_ready" || stage === "objective") {
-        const planCode = recommendPlanCodeForObjective(text);
-        mem.update({ recommended_plan: planCode, contractor_onboarding_stage: "plan_offer" });
-        const plans = await getCachedPlans();
-        const recommended = plans.find((p) => p.code === planCode) || plans.find((p) => p.code === "pro") || plans[0];
+        mem.update({ contractor_onboarding_stage: "plan_offer" });
         emitSafe(
           "alex",
-          "Le point de départ est l'activation de votre profil : 350 $ + taxes, paiement unique, 12 mois, sans rendez-vous inclus par défaut. Les forfaits de rendez-vous ci-dessous restent une option distincte. Voulez-vous activer votre profil maintenant?",
-          "plan_comparison" as InlineCardType,
-          { plans, recommendedCode: recommended?.code ?? planCode },
+          "Le point de départ est l'activation de votre profil : 350 $ + taxes, paiement unique, 12 mois, sans rendez-vous inclus par défaut. Pour plus de rendez-vous, une offre distincte est calculée pour votre entreprise. Voulez-vous activer votre profil maintenant?",
+          "stripe_payment_inline" as InlineCardType,
+          {},
         );
         setIsThinking(false);
         return;
       }
 
       if (stage === "plan_offer" || /activer|payer|checkout|commencer/i.test(text)) {
-        const selected = mem.get().selected_plan;
         mem.update({ plan_checkout_started: true, contractor_onboarding_stage: "checkout" });
-        emitSafe("alex", selected
-          ? `Parfait. Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
-          : "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
+        emitSafe("alex", "Parfait. J'ouvre l'activation maintenant. Après paiement, on continue votre fiche, vos zones, spécialités et disponibilités.", "stripe_payment_inline" as InlineCardType, {});
         setIsThinking(false);
         return;
       }
@@ -573,23 +537,14 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
 
     // 2a. Plan questions → fetch real plans from DB
     if (isPlanQuestion(text)) {
-      try {
-        const plans = await getCachedPlans();
-        if (plans.length > 0) {
-        const recommended = plans.find(p => p.code === "premium") || plans[1];
-          audioEngine.play("success");
-          emitSafe(
-            "alex",
-            "Voici les plans UNPRO — chaque rendez-vous est exclusif, vous êtes le seul professionnel recommandé. Pas de leads partagés, que des opportunités qualifiées par notre IA.",
-            "plan_comparison" as InlineCardType,
-            { plans, recommendedCode: recommended?.code || "premium" }
-          );
-          setIsThinking(false);
-          return;
-        }
-      } catch (err) {
-        console.warn("[AlexConversation] Plan fetch failed:", err);
-      }
+      emitSafe(
+        "alex",
+        "Le point de départ est l'activation de votre profil : 350 $ + taxes, paiement unique, 12 mois, sans rendez-vous inclus par défaut. Pour plus de rendez-vous, une offre distincte est calculée pour votre entreprise, avec son prix et son volume affichés avant tout engagement.",
+        "stripe_payment_inline" as InlineCardType,
+        {},
+      );
+      setIsThinking(false);
+      return;
     }
 
     // 2b. Analysis intents bypass (specific card renderers)
@@ -739,10 +694,7 @@ export function useAlexConversationLite(userName?: string, isAuthenticated = fal
     }
 
     if (intent === "contractor_payment_checkout") {
-      const selected = mem.get().selected_plan;
-      emitSafe("alex", selected
-        ? `Voici le récapitulatif du forfait ${selected.name} que vous avez choisi.`
-        : "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, planCheckoutCardData(selected));
+      emitSafe("alex", "Voici l'activation de votre profil. Le récapitulatif s'affiche avant tout paiement.", "stripe_payment_inline" as InlineCardType, {});
       setIsThinking(false);
       return;
     }

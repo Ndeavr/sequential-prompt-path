@@ -1,66 +1,44 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { isPlanChoiceMessage } from "@/services/clara/claraPlanSelection";
 
-const { checkout } = vi.hoisted(() => ({ checkout: vi.fn() }));
-vi.mock("@/services/alexContractorOnboardingService", () => ({ getContractorCheckoutUrl: checkout }));
+const hook = readFileSync("src/hooks/useAlexConversationLite.ts", "utf8");
+const page = readFileSync("src/pages/PageHomeAlexConversationalLite.tsx", "utf8");
 
-import { LanguageProvider } from "@/components/ui/LanguageToggle";
-import SelectedPlanCheckoutCard from "@/components/entrepreneur/SelectedPlanCheckoutCard";
-import { planCheckoutCardData, readPlanCheckoutCard, resolveSelectedPlan } from "@/services/clara/claraPlanSelection";
-import type { PlanDefinition } from "@/services/alexPlanTruthEngine";
-
-const plan = (code: string, name: string, priceMonthly: number, appointmentsIncluded: number): PlanDefinition => ({
-  id: code, code, name, priceMonthly, appointmentsIncluded, appointmentType: "exclusive", features: [], priorityLevel: 1,
-  territoryAccess: "", optimizationLevel: "", differentiator: "", positionRank: 1,
-});
-const SHOWN = [plan("pro", "Pro", 34900, 5), plan("premium", "Premium", 59900, 12), plan("elite", "Élite", 99900, 25), plan("signature", "Signature", 149900, 50)];
-
-beforeEach(() => { checkout.mockReset(); localStorage.clear(); });
-
-describe("Clara — le forfait choisi garde son identifiant, son prix et son cycle", () => {
-  it.each(SHOWN.map((p) => [p.name, p.code, p.priceMonthly] as const))("« Je choisis le plan %s » → %s, %i cents, mensuel", (name, code, price) => {
-    const selected = resolveSelectedPlan(`Je choisis le plan ${name}`, SHOWN);
-    expect(selected).toMatchObject({ code, name, priceMonthlyCents: price, interval: "monthly" });
-    const card = planCheckoutCardData(selected);
-    expect(card).toMatchObject({ explicitPlanChoice: true, planCode: code, priceCents: price, interval: "monthly", currency: "cad" });
-    expect(readPlanCheckoutCard(card)).toEqual(selected);
+describe("Clara ne vend aucun forfait mensuel dans la conversation", () => {
+  it.each(["Pro", "Premium", "Élite", "Signature", "Platine"])("« Je choisis le plan %s » est reconnu pour être refusé", (name) => {
+    expect(isPlanChoiceMessage(`Je choisis le plan ${name}`)).toBe(true);
+    expect(isPlanChoiceMessage(`  JE CHOISIS LE PLAN ${name}`)).toBe(true);
   });
-  it("forfait inconnu, ambigu ou approximatif : aucune sélection", () => {
-    expect(resolveSelectedPlan("Je choisis le plan Platine", SHOWN)).toBeNull();
-    expect(resolveSelectedPlan("Je choisis le plan Pr", SHOWN)).toBeNull();
-    expect(resolveSelectedPlan("Je choisis le plan ", SHOWN)).toBeNull();
-    expect(resolveSelectedPlan("Je choisis le plan Élite", [...SHOWN, plan("elite_v2", "Élite", 1000, 1)])).toBeNull();
-    expect(resolveSelectedPlan("Je choisis le plan Pro", [plan("pro", "Pro", 0, 5)])).toBeNull();
-    expect(resolveSelectedPlan("Je veux payer", SHOWN)).toBeNull();
+  it("un message ordinaire n'est pas un choix de forfait", () => {
+    expect(isPlanChoiceMessage("Je veux activer mon profil")).toBe(false);
   });
-  it("sans choix : carte vide (activation de base); données incomplètes ou modifiées : refusées", () => {
-    expect(planCheckoutCardData(null)).toEqual({});
-    expect(readPlanCheckoutCard({})).toBeNull();
-    expect(readPlanCheckoutCard({ explicitPlanChoice: true, planCode: "elite", interval: "monthly" })).toBeNull();
-    expect(readPlanCheckoutCard({ explicitPlanChoice: true, planCode: "elite", priceCents: 99900, interval: "yearly" })).toBeNull();
-    expect(readPlanCheckoutCard({ explicitPlanChoice: true, planCode: "elite", priceCents: 99900, interval: "monthly", currency: "usd" })).toBeNull();
-    expect(readPlanCheckoutCard({ planCode: "elite", priceCents: 99900, interval: "monthly" })).toBeNull();
+  it("le fil ne montre plus la comparaison de forfaits et ne transmet aucune donnée de forfait au paiement", () => {
+    expect(hook).not.toContain('"plan_comparison"');
+    expect(hook).not.toContain("fetchPlanDefinitions");
+    expect(hook).not.toContain("recommended_plan:");
+    const cards = [...hook.matchAll(/"stripe_payment_inline" as InlineCardType,\s*([^)]*)\)/g)].map((m) => m[1].trim().replace(/,$/, ""));
+    expect(cards.length).toBeGreaterThanOrEqual(4);
+    for (const data of cards) expect(data).toBe("{}");
+    // Le choix d'un forfait nommé est traité avant tout autre fil et ne produit aucune carte.
+    expect(hook.indexOf("isPlanChoiceMessage(text)")).toBeLessThan(hook.indexOf("CONTRACTOR SELF-SERVE: bypass"));
+    expect(hook).toMatch(/isPlanChoiceMessage\(text\)\) \{[^}]*emitSafe\("alex", NO_MONTHLY_PLAN_IN_CHAT\);/);
+  });
+  it("une carte de paiement qui porte un forfait est refusée, jamais remplacée par l'activation 350 $", () => {
+    expect(page).toContain('data-testid="plan-not-sold-in-chat"');
+    expect(page).not.toContain("PanelAlexStripePaymentInline");
+    expect(page.indexOf("plan-not-sold-in-chat")).toBeLessThan(page.indexOf("return <StandardActivationCard />"));
   });
 });
 
-describe("Clara — carte du forfait choisi", () => {
-  const show = (lang: "fr" | "en", code = "elite") => {
-    localStorage.setItem("unpro-lang", lang);
-    const selected = resolveSelectedPlan(`Je choisis le plan ${code}`, SHOWN)!;
-    return render(<LanguageProvider><MemoryRouter><SelectedPlanCheckoutCard plan={selected} /></MemoryRouter></LanguageProvider>);
-  };
-  it.each(["fr", "en"] as const)("%s : demande exactement le forfait et le prix affichés, sans lien vers l'activation 350 $", async (lang) => {
-    checkout.mockResolvedValue({ errorCode: "plan_price_mismatch", error: "x" });
-    show(lang);
-    expect(screen.getByTestId("selected-plan-name").textContent).toBe("Élite");
-    expect(screen.getByTestId("selected-plan-price").textContent).toMatch(lang === "fr" ? /999\s\$/ : /\$999/);
-    expect(document.querySelector('a[href*="activation-350"]')).toBeNull();
-    fireEvent.click(screen.getByTestId("selected-plan-cta"));
-    await waitFor(() => expect(screen.getByTestId("selected-plan-refusal").getAttribute("data-error-code")).toBe("plan_price_mismatch"));
-    expect(checkout).toHaveBeenCalledWith("elite", { explicitPlanChoice: true, source: "clara_chat", expectedMonthlyPriceCents: 99900 });
-    // Refus : offre personnalisée proposée, jamais l'activation 350 $ à la place.
-    expect(document.querySelector('a[href*="activation-350"]')).toBeNull();
-    expect(document.querySelector('a[href^="/entrepreneur/devis-personnalise"]')).not.toBeNull();
+import { enforcePolicy } from "@/services/alexResponsePolicyEngine";
+import { createEmptyMemory } from "@/services/alexMemoryEngine";
+
+describe("Filtre de réponses — mots entiers", () => {
+  it("« paiement unique » n'est plus remplacé; « la paie » l'est toujours", () => {
+    const mem = createEmptyMemory();
+    const offer = "Activation de votre profil : 350 $ + taxes, paiement unique, 12 mois.";
+    expect(enforcePolicy(offer, mem)).toBe(offer);
+    expect(enforcePolicy("Nous gérons la paie de vos employés.", mem)).not.toContain("paie");
   });
 });

@@ -1,6 +1,4 @@
 import { ConversationPreference } from "./AlignmentQuestionnairePage";
-import SelectedPlanCheckoutCard from "@/components/entrepreneur/SelectedPlanCheckoutCard";
-import { readPlanCheckoutCard } from "@/services/clara/claraPlanSelection";
 import { PaintingQuickStart } from "./PaintingQuickStart";
 /**
  * PageHomeAlexConversationalLite — V9: Live AI + Inline Voice + Mute + Transcription
@@ -57,8 +55,6 @@ import CardAlexAddressConfirmation from "@/components/alex-conversation/CardAlex
 import PanelAlexFormAutoFillPreview from "@/components/alex-conversation/PanelAlexFormAutoFillPreview";
 import ButtonAlexMuteToggle from "@/components/alex-conversation/ButtonAlexMuteToggle";
 import PanelAlexEntrepreneurOnboarding from "@/components/alex-conversation/PanelAlexEntrepreneurOnboarding";
-import PanelAlexStripePaymentInline from "@/components/alex-conversation/PanelAlexStripePaymentInline";
-import CardPlanComparisonInline from "@/components/alex-conversation/CardPlanComparisonInline";
 import CardRevenueProjectionInline from "@/components/alex-conversation/CardRevenueProjectionInline";
 import AlertHallucinationDetected from "@/components/alex-conversation/AlertHallucinationDetected";
 import { MOCK_SLOTS, type MockContractor, type MockSlot } from "@/components/alex-conversation/types";
@@ -443,22 +439,12 @@ function ClaraConversation({ entry }: { entry?: string } = {}) {
             onComplete={(info) => sendMessage(`Inscription: ${info.businessName} | ${info.contactName} | ${info.phone} | ${info.service}`)}
           />
         );
-      case "stripe_payment_inline": {
-        // Aucune donnée de forfait : activation de base 350 $. Un forfait choisi garde son
-        // identifiant, son prix et son cycle; des données incomplètes sont refusées, jamais remplacées.
-        if (!cardData || Object.keys(cardData).length === 0) return <StandardActivationCard />;
-        const selectedPlan = readPlanCheckoutCard(cardData);
-        if (!selectedPlan) return <p role="alert" className="text-sm text-foreground">Ce forfait n'a pas pu être confirmé. Choisissez-le de nouveau dans la comparaison.</p>;
-        return <SelectedPlanCheckoutCard plan={selectedPlan} />;
-      }
+      case "stripe_payment_inline":
+        // Clara ne vend que l'activation de base. Toute donnée de forfait est refusée, jamais remplacée par 350 $.
+        if (cardData && Object.keys(cardData).length > 0) return <p role="alert" data-testid="plan-not-sold-in-chat" className="text-sm text-foreground">Les forfaits mensuels ne se paient pas dans cette conversation. Voyez l'offre personnalisée pour plus de rendez-vous.</p>;
+        return <StandardActivationCard />;
       case "plan_comparison":
-        return (
-          <CardPlanComparisonInline
-            plans={cardData?.plans || []}
-            recommendedCode={cardData?.recommendedCode}
-            onSelectPlan={(plan) => sendMessage(`Je choisis le plan ${plan.name}`)}
-          />
-        );
+        return null;
       case "revenue_projection":
         return <CardRevenueProjectionInline plan={cardData?.plan} avgContractValue={cardData?.avgContractValue} closeRate={cardData?.closeRate} />;
       case "hallucination_alert":

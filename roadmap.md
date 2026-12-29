@@ -166,3 +166,5 @@
 
 - [x] ISR (fiche isroyal.ca publiée-en-attente) → agenda Google « Danny » délégué (révocable). Type « Inspection gratuite » 60 min actif; doublons /ai et /ai-indexed-profiles masqués + renvoi. Reste : horaires hebdomadaires ISR non déclarés (aucun créneau), sitemap/llms à régénérer, publication du renvoi.
 - [ ] Page Rénoclimat FR/EN (/renoclimat existe déjà → /subventions/renoclimat) : vérifier plafonds officiels, CTA Clara isolation
+
+- [x] 29 déc. : forfaits mensuels retirés de Clara (activation 350 $ + offre personnalisée seulement)
