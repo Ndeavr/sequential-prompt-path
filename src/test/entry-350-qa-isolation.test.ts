@@ -11,6 +11,18 @@ async function create(kind:'personal'|'invited'){
   expect(result.status).toBe(200);return qa.sessions[qa.sessions.length-1];
 }
 describe('isolated SQL/session safety',()=>{
+  it('a paid appointment plan (Stripe subscription) already includes the profile: no 350 session; a plan row without Stripe subscription does not block', async()=>{
+    const first=await create('personal');
+    const c=(await qa.db.query<{id:string}>('select id from contractors where user_id=$1',[OWNER])).rows[0];
+    expect(c?.id).toBeTruthy();
+    await qa.db.query(`insert into contractor_subscriptions(contractor_id,plan_id,status,payment_status) values($1,'croissance','active','paid')`,[c.id]);
+    expect((await create('personal')).id).toBe(first.id);
+    await qa.db.query(`update contractor_subscriptions set stripe_subscription_id='sub_local_fixture' where contractor_id=$1`,[c.id]);
+    const blocked=await qa.checkout('personal',{entryActivation:true,quoteId:Q,ref:'LOCAL-QA'},qa.ownerToken);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({code:'already_active',annual_presence_reason:'bundled_with_plan'});
+    expect(qa.sessions).toHaveLength(1);
+  });
   it('identical entry350 retries reuse one Stripe session before any payment', async()=>{
     const first=await create('personal');
     const retry=await create('personal');

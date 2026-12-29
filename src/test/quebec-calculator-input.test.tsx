@@ -25,7 +25,7 @@ describe("Quebec calculator numbers", () => {
   it.each(["", "-", ",", "1,2,3", "abc", "Infinity"])("does not turn incomplete/invalid %s into zero", raw => {
     expect(parseQuebecNumber(raw)).toBeNull();
   });
-  it("preserves decimals, raw draft and selection; formats on blur; clears without restoring a default", () => {
+  it("preserves decimals, the typed digits and selection; groups thousands live; adds the unit on blur; clears without restoring a default", () => {
     function Harness() {
       const [value, setValue] = useState<number | null>(25000);
       return <><NumberInput label="Sale" unit="$" value={value ?? 25000} onChange={setValue} min={100} max={1000000} /><output data-testid="value">{value === null ? "empty" : value}</output></>;
@@ -34,7 +34,9 @@ describe("Quebec calculator numbers", () => {
     const input = ui.getByRole("textbox") as HTMLInputElement;
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "1 234,50 $" } });
-    expect(input.value).toBe("1 234,50 $");
+    // Depuis la saisie formatée en direct (PR #437/#439), le brouillon garde chaque chiffre et les
+    // décimales en cours, regroupe les milliers et laisse le symbole au champ quitté (blur).
+    expect(input.value).toBe("1\u00A0234,50");
     expect(ui.getByTestId("value").textContent).toBe("1234.5");
     input.setSelectionRange(2, 5);
     expect([input.selectionStart, input.selectionEnd]).toEqual([2, 5]);

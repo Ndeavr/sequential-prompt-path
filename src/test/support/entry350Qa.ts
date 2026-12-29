@@ -100,7 +100,7 @@ export async function createQa(taxApproved = true, options: {
     CREATE POLICY admin_quote_delete ON public.contractor_pricing_quotes FOR DELETE TO authenticated USING(has_role(auth.uid(),'admin'));
     CREATE TABLE public.contractor_subscriptions(id uuid default gen_random_uuid(), contractor_id uuid,
       plan_id text, status text, payment_status text, activation_source text, activated_by uuid,
-      activation_note text, updated_at timestamptz default now());
+      activation_note text, stripe_customer_id text, stripe_subscription_id text, updated_at timestamptz default now());
     GRANT SELECT ON public.contractor_subscriptions TO authenticated;
     GRANT ALL ON public.contractor_subscriptions TO service_role;
     ALTER TABLE public.contractor_subscriptions ENABLE ROW LEVEL SECURITY;
@@ -223,6 +223,8 @@ export async function createQa(taxApproved = true, options: {
         const q: any = {
           select: (v='*') => {columns=v;return q;}, eq:(k:string,v:unknown)=>{filters.push([k,'=',v]);return q;},
           neq:(k:string,v:unknown)=>{filters.push([k,'<>',v]);return q;}, is:(k:string,v:unknown)=>{filters.push([k,'is',v]);return q;},
+          // PostgREST `.not(col,"is",null)` only: any other negation must be modelled explicitly, never ignored.
+          not:(k:string,op:string,v:unknown)=>{if(op!=='is'||v!==null)throw new Error(`Unsupported .not(${k},${op}) in isolated adapter`);filters.push([k,'is not',v]);return q;},
           in:(k:string,v:unknown[])=>{filters.push([k,'in',v]);return q;}, gte:(k:string,v:unknown)=>{filters.push([k,'>=',v]);return q;},
           limit:(v:number)=>{limit=v;return q;}, order:()=>q,
           insert:(v:Row|Row[])=>{operation='insert';payload=v;return q;},
@@ -244,7 +246,7 @@ export async function createQa(taxApproved = true, options: {
           if (!CORE.has(table)) {
             const rows=peripheral.get(table) ?? [];
             const val=(r:Row,k:string)=>k.split('->>').reduce((a:any,b:string)=>a?.[b],r);
-            const matches=(r:Row)=>filters.every(([k,op,v])=>op==='=' ? val(r,k)===v : op==='is' ? val(r,k)==null : op==='in' ? (v as unknown[]).includes(val(r,k)) : op==='>=' ? val(r,k)>=(v as any) : val(r,k)!==v);
+            const matches=(r:Row)=>filters.every(([k,op,v])=>op==='=' ? val(r,k)===v : op==='is' ? val(r,k)==null : op==='is not' ? val(r,k)!=null : op==='in' ? (v as unknown[]).includes(val(r,k)) : op==='>=' ? val(r,k)>=(v as any) : val(r,k)!==v);
             if (operation==='insert'||operation==='upsert') rows.push(...(Array.isArray(payload)?payload:[payload ?? {}]));
             if (operation==='update') rows.filter(matches).forEach(r=>Object.assign(r,payload));
             peripheral.set(table,rows);
@@ -256,7 +258,7 @@ export async function createQa(taxApproved = true, options: {
               const args: unknown[]=[];
               const bind=(v:unknown)=>{args.push(v!==null && typeof v==='object'?JSON.stringify(v):v);return `$${args.length}`;};
               const col=(k:string)=>{if(!/^[a-z_]+(->>?[a-z_]+)*$/.test(k))throw new Error('Unsafe identifier');return k.replace(/(->>?)([a-z_]+)/g,"$1'$2'");};
-              const where=()=>filters.length ? ' WHERE '+filters.map(([k,op,v])=>op==='is'?`${col(k)} IS NULL`:op==='in'?(args.push((v as unknown[]).map(String)),`${col(k)}::text = ANY($${args.length}::text[])`):`${col(k)} ${op} ${bind(v)}`).join(' AND ') : '';
+              const where=()=>filters.length ? ' WHERE '+filters.map(([k,op,v])=>op==='is'?`${col(k)} IS NULL`:op==='is not'?`${col(k)} IS NOT NULL`:op==='in'?(args.push((v as unknown[]).map(String)),`${col(k)}::text = ANY($${args.length}::text[])`):`${col(k)} ${op} ${bind(v)}`).join(' AND ') : '';
               let result: any;
               if(operation==='insert'||operation==='upsert') {
                 const values=Array.isArray(payload)?payload:[payload ?? {}]; const all:Row[]=[];

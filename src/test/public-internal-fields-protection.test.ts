@@ -6,7 +6,7 @@
  * any internal column in a public query would break the page AND signal a leak.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const INTERNAL_COLUMNS = [
   "admin_note",
@@ -46,14 +46,42 @@ function contractorSelectLiterals(source: string): string[] {
 }
 
 
+const PUBLIC_PROJECTION = "get_contractor_public_profile";
+/** Body of the newest migration that defines the public projection. */
+function publicProjectionBody(): { file: string; body: string } {
+  const dir = "supabase/migrations";
+  const defining = readdirSync(dir).filter(f => f.endsWith(".sql")).sort()
+    .filter(f => new RegExp(`function\\s+(public\\.)?${PUBLIC_PROJECTION}\\b`, "i").test(readFileSync(`${dir}/${f}`, "utf8")));
+  const file = defining[defining.length - 1];
+  const sql = readFileSync(`${dir}/${file}`, "utf8");
+  const start = sql.search(new RegExp(`function\\s+(public\\.)?${PUBLIC_PROJECTION}\\b(?![\\s\\S]*function\\s+(public\\.)?${PUBLIC_PROJECTION}\\b)`, "i"));
+  const rest = sql.slice(start), tag = /AS\s+(\$[a-z_]*\$)/i.exec(rest)![1];
+  const open = rest.indexOf(tag) + tag.length;
+  return { file, body: rest.slice(open, rest.indexOf(tag, open)) };
+}
+
 describe("public contractor surfaces expose no internal fields", () => {
+  it("the public projection used by booking pages names no internal contractor column", () => {
+    const { file, body } = publicProjectionBody();
+    expect(body.length, file).toBeGreaterThan(500);
+    expect(body).toMatch(/contractors/);
+    expect(body, `${file} uses a whole-row projection`).not.toMatch(/to_jsonb\(\s*c\s*\)|row_to_json\(\s*c\s*\)|\bc\.\*/);
+    for (const internal of INTERNAL_COLUMNS) expect(body, `${file} exposes "${internal}"`).not.toMatch(new RegExp(`\\b${internal}\\b`));
+  });
+
   for (const file of PUBLIC_SURFACES) {
     it(`${file} selects only public-safe columns`, () => {
       const source = readFileSync(file, "utf8");
       const selects = contractorSelectLiterals(source);
 
+      // A surface with no direct query must read through the public projection, whose
+      // definition is checked below; anything else would be an unexamined data path.
+      if (selects.length === 0) {
+        expect(source, `${file} has neither a contractors query nor the public projection`).toContain(`rpc("${PUBLIC_PROJECTION}"`);
+        expect(source, `${file} reads the contractors table another way`).not.toMatch(/from\(\s*["'`]contractors["'`]\s*\)/);
+        return;
+      }
       // A blanket select("*") would return every internal column.
-      expect(selects.length, `${file} has no contractors query`).toBeGreaterThan(0);
       expect(selects, `${file} must not use select("*") on contractors`).not.toContain("*");
 
       for (const literal of selects) {

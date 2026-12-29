@@ -65,10 +65,23 @@ const FALLBACK = (code: string) => ({ ok: false, fallback: true, code });
 const codeOf = (h: ReturnType<typeof load>) => h.sends[0].get("Body")!.match(/\d{6}/)![0];
 
 describe("send-otp response contract", () => {
+  it("link mode answers delivery:link and texts a sign-in link, never a six-digit code", async () => {
+    const h = load();
+    expect(await h.call({ phone: PHONE, delivery: "link" })).toEqual({ status: 200, json: { ok: true, delivery: "link" } });
+    expect(h.sends).toHaveLength(1);
+    const body = h.sends[0].get("Body")!;
+    expect(body).toMatch(/^UNPRO : connexion https:\/\/unpro\.ca\/login#sms=[0-9a-f-]{36} /);
+    expect(body).not.toMatch(/\b\d{6}\b/);
+    expect(h.logs.join(" ")).not.toMatch(/#sms=/);
+    expect(h.revoked).toHaveLength(0);
+  });
+
   it("answers ok:true only when the provider accepts and returns a message id", async () => {
     const h = load();
-    expect(await h.call()).toEqual({ status: 200, json: { ok: true } });
+    // Le mode d'envoi fait partie du contrat : l'écran sait s'il attend un code ou un lien.
+    expect(await h.call()).toEqual({ status: 200, json: { ok: true, delivery: "code" } });
     expect(h.sends).toHaveLength(1);
+    expect(h.sends[0].get("Body")).toMatch(/\b\d{6}\b/);
     expect(h.sends[0].get("From")).toBe(ENV.TWILIO_FROM_NUMBER);
     expect(h.sends[0].has("MessagingServiceSid")).toBe(false);
     expect(h.revoked).toHaveLength(0);

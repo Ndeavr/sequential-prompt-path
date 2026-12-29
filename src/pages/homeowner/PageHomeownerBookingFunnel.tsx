@@ -17,7 +17,8 @@ import { MapPin, Star, ShieldCheck, Calendar as CalendarIcon, Check, Loader2, Ar
 import MainLayout from "@/layouts/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { CANONICAL_CONTRACTORS, normalizeContractorName } from "@/lib/brand/canonicalContractor";
+import { CANONICAL_CONTRACTORS, normalizeContractorName, requestedContractorDisplay } from "@/lib/brand/canonicalContractor";
+import NotFound from "@/pages/NotFound";
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -76,11 +77,13 @@ export default function PageHomeownerBookingFunnel() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const canonical = CANONICAL_CONTRACTORS[slug] ?? {
-    name: normalizeContractorName(slug.replace(/-/g, " ")),
-    short: "",
-    website: "",
-  };
+  // Une adresse n'est jamais une entreprise : le nom vient de la liste approuvée ou de la fiche
+  // réelle trouvée par slug. Un slug inconnu (page marketing, faute de frappe) affiche la page
+  // de repli, sans nom déduit de l'URL, sans note, sans mention « Vérifié » ni créneaux.
+  const approved = CANONICAL_CONTRACTORS[slug];
+  const [found, setFound] = useState<{ slug: string; name: string | null } | null>(null);
+  const resolved = found?.slug === slug ? found : null;
+  const canonical = approved ?? { name: normalizeContractorName(resolved?.name), short: "", website: "" };
 
   const [step, setStep] = useState<Step>(1);
   const [contractorId, setContractorId] = useState<string | null>(null);
@@ -98,17 +101,22 @@ export default function PageHomeownerBookingFunnel() {
 
   // Lookup contractor + calendar status + published slots
   useEffect(() => {
+    let active = true;
+    setContractorId(null); setSlots([]); setCalendarConnected(false);
     (async () => {
       const { data: c } = await (supabase as any)
         .from("contractors")
         .select("id, business_name, slug")
         .eq("slug", slug)
         .maybeSingle();
+      if (!active) return;
+      setFound({ slug, name: (c ? requestedContractorDisplay(c).name : null)?.trim() || null });
       if (!c) return;
       setContractorId(c.id);
 
       const { data: conn } = await (supabase as any)
         .rpc("contractor_calendar_connected", { _contractor_id: c.id });
+      if (!active) return;
       const isConnected = conn === true;
       setCalendarConnected(isConnected);
 
@@ -121,11 +129,12 @@ export default function PageHomeownerBookingFunnel() {
           .gte("starts_at", new Date().toISOString())
           .order("starts_at", { ascending: true })
           .limit(60);
-        setSlots((s as Slot[]) ?? []);
+        if (active) setSlots((s as Slot[]) ?? []);
       } else {
         setSlots(generateFallbackSlots());
       }
-    })();
+    })().catch(() => { if (active) setFound({ slug, name: null }); });
+    return () => { active = false; };
   }, [slug]);
 
   // Load saved addresses when auth'd
@@ -263,6 +272,15 @@ export default function PageHomeownerBookingFunnel() {
   }, [user, slug]);
 
   // ---- Render ----
+  if (!approved && !resolved) return (
+    <MainLayout>
+      <Helmet><meta name="robots" content="noindex" /></Helmet>
+      <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Chargement" data-testid="booking-funnel-resolving">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+      </div>
+    </MainLayout>
+  );
+  if (!approved && !canonical.name) return <NotFound />;
   return (
     <MainLayout>
       <Helmet>
@@ -280,7 +298,7 @@ export default function PageHomeownerBookingFunnel() {
             <h1 className="text-[26px] leading-tight font-bold text-foreground mb-3">
               Obtenez votre évaluation gratuite avec {canonical.name}
             </h1>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            {approved && <><div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                 <span className="text-foreground font-semibold">4.9</span>
@@ -294,7 +312,7 @@ export default function PageHomeownerBookingFunnel() {
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               Dessert Laval, Montréal, Rive-Nord et Lanaudière.
-            </p>
+            </p></>}
           </motion.div>
 
           {/* Stepper */}
@@ -471,14 +489,14 @@ export default function PageHomeownerBookingFunnel() {
                     Entreprise recommandée
                   </p>
                   <h3 className="text-lg font-bold text-foreground">{canonical.name}</h3>
-                  <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                  {approved && <><div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                     <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                     <span className="text-foreground font-semibold">4.9</span>
                     <span>· 300+ avis</span>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     Dessert Laval, Montréal, Rive-Nord et Lanaudière.
-                  </p>
+                  </p></>}
                 </div>
 
                 <button
