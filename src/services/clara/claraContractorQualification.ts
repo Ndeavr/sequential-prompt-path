@@ -89,6 +89,8 @@ export interface ClaraContractorQualification {
   preferred_project_sizes?: string[];
   preferred_duration?: string | null;
   availability?: string | null;
+  /** Purpose-specific consent; never commercial outreach consent. */
+  availability_consent?: { purpose: "matching_profile"; source: "dites_le_a_clara"; version: 1; accepted_at: string };
   preferences_captured?: boolean;
   preferences_confirmed?: boolean;
   updated_at?: string;
@@ -149,6 +151,7 @@ export function saveClaraQualification(
   for (const key of ["preferred_duration", "availability"] as const) {
     if (patch[key] !== undefined) next[key] = patch[key];
   }
+  if (patch.availability_consent !== undefined) next.availability_consent = patch.availability_consent;
   if (patch.preferences_captured !== undefined) next.preferences_captured = patch.preferences_captured;
   if (patch.preferences_confirmed !== undefined) next.preferences_confirmed = patch.preferences_confirmed;
   if (options.replaceLists && patch.service_areas !== undefined) next.service_areas = [...new Set(patch.service_areas)];
