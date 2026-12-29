@@ -42,6 +42,7 @@ import { getClaraQualification } from "@/services/clara/claraContractorQualifica
 import { FallbackCredit350Card } from "@/components/entrepreneur/FallbackCredit350Card";
 import { AuditPersonalizedOfferCard } from "@/components/entrepreneur/AuditPersonalizedOfferCard";
 import ClaraFormAssistant from "@/components/clara/ClaraFormAssistant";
+import ClaraAvailabilityCampaign, { AVAILABILITY_CAMPAIGN } from "@/components/audit-ia/ClaraAvailabilityCampaign";
 
 
 const FALLBACK_AUDIT_DISMISSED_KEY = "unpro_audit_fallback_350_dismissed";
@@ -511,6 +512,9 @@ export default function PageAiRecommendationAudit() {
             </p>
 
 
+            {sp.get("utm_campaign") === AVAILABILITY_CAMPAIGN && (
+              <div className="mt-6"><ClaraAvailabilityCampaign onContinue={() => { setQuery(getClaraQualification().business_name || query); scrollToAudit(); }} /></div>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
