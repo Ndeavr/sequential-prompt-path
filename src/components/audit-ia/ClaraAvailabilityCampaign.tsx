@@ -20,7 +20,7 @@ export default function ClaraAvailabilityCampaign({ onContinue }: { onContinue: 
   const [company, setCompany] = useState(initial.business_name || "");
   const [trade, setTrade] = useState(initial.primary_trade || "");
   const [territory, setTerritory] = useState(initial.service_areas?.join(", ") || "");
-  const [availability, setAvailability] = useState<string>("");
+  const [availability, setAvailability] = useState<string>(() => OPTIONS.some(([key]) => key === initial.availability) ? initial.availability! : "");
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const valid = company.trim().length > 1 && trade.trim().length > 1 && territory.trim().length > 1 && OPTIONS.some(([key]) => key === availability) && consent;
@@ -35,6 +35,7 @@ export default function ClaraAvailabilityCampaign({ onContinue }: { onContinue: 
         primary_trade: trade.trim(),
         service_areas: territory.split(",").map(v => v.trim()).filter(Boolean),
         availability,
+        availability_consent: { purpose: "matching_profile", source: AVAILABILITY_CAMPAIGN, version: 1, accepted_at: new Date().toISOString() },
       }, "declared", { replaceLists: true });
       await flushClaraQualification();
       setState("saved");
