@@ -176,7 +176,6 @@ Deno.serve(async (req) => {
       http_status: apiStatusCode,
       detail: apiDetail,
       route: apiRoute,
-      key_prefix: resendKey.slice(0, 8) || null,
     },
     provider_acceptance: {
       level: acceptanceLevel,

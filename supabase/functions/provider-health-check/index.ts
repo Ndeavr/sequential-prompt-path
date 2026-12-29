@@ -35,10 +35,7 @@ function secretShape(name: string, expectedPrefix?: string) {
   const trimmed = v.trim();
   return {
     present: true,
-    length: trimmed.length,
     prefix_ok: expectedPrefix ? trimmed.startsWith(expectedPrefix) : null,
-    first4: trimmed.slice(0, 4),
-    last4: trimmed.slice(-4),
   };
 }
 
@@ -167,7 +164,6 @@ async function checkResend(): Promise<CheckOutcome> {
     error_body: verdict.hard_block ? p.parsed : undefined,
     metadata: {
       mode: isDirect ? "direct" : "gateway",
-      key_prefix: key.slice(0, 4),
       health_level: verdict.level,
       health_code: verdict.code,
       introspection_available: verdict.introspection_available,

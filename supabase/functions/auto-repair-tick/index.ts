@@ -4,6 +4,7 @@
  */
 import "https://deno.land/std@0.224.0/dotenv/load.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { probeResendHealth } from "../_shared/resendHealthProbe.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,15 +53,17 @@ Deno.serve(async (req) => {
 
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (resendKey) {
-    const r = await timedFetch("https://api.resend.com/domains", {
-      headers: { Authorization: `Bearer ${resendKey}` },
-    });
-    attempts.push({
-      target: "resend", check_type: "http_ping",
-      status: r.ok ? "healthy" : "failed",
-      latency_ms: r.latency, error_message: r.ok ? null : `HTTP ${r.status}`,
-      metadata: { status_code: r.status },
-    });
+    // Shared probe: "failed" only for a refused credential or a provider outage;
+    // a send-only key is healthy once authenticated, an unknown state is skipped.
+    const h = await probeResendHealth({ resendKey, lovableKey: Deno.env.get("LOVABLE_API_KEY") });
+    if (h.level === "red" || h.auth === "authenticated") {
+      attempts.push({
+        target: "resend", check_type: "http_ping",
+        status: h.level === "red" ? "failed" : "healthy",
+        latency_ms: h.latency_ms, error_message: h.level === "red" ? h.code : null,
+        metadata: { status_code: h.http_status, code: h.code, auth: h.auth, route: h.route, delivery_confirmed: false },
+      });
+    }
   } else {
     attempts.push({ target: "resend", check_type: "http_ping", status: "unrepairable", error_message: "Missing secret", metadata: {} });
   }

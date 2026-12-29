@@ -1,5 +1,6 @@
 // Founder Verification — health snapshot across all critical dependencies
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { probeResendHealth } from "../_shared/resendHealthProbe.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -120,10 +121,9 @@ async function checkElevenLabs(): Promise<Check> {
 async function checkResend(): Promise<Check> {
   const key = envOr("RESEND_API_KEY");
   if (!key) return { module: "email", target: "resend", status: "yellow", latency_ms: 0, error_code: "missing_secret", probable_cause: "RESEND_API_KEY absent (peut utiliser Lovable Emails)", proposed_fix: "Configurer email domain" };
-  const r = await timed(() => fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` } }));
-  const res = r.value as Response | undefined;
-  if (!res || !res.ok) return { module: "email", target: "resend", status: "red", latency_ms: r.ms, error_code: String(res?.status ?? "network") };
-  return { module: "email", target: "resend", status: "green", latency_ms: r.ms };
+  const h = await probeResendHealth({ resendKey: key, lovableKey: envOr("LOVABLE_API_KEY") });
+  if (h.level === "green") return { module: "email", target: "resend", status: "green", latency_ms: h.latency_ms };
+  return { module: "email", target: "resend", status: h.level, latency_ms: h.latency_ms, error_code: h.code, probable_cause: h.message };
 }
 
 async function checkPipelineHealth(admin: ReturnType<typeof createClient>): Promise<Check[]> {

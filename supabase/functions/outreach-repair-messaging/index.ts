@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       return { ok: false, detail: "LOVABLE_API_KEY missing — required to route lovc_ key via gateway", repair: "Provision LOVABLE_API_KEY" };
     }
     if (!IS_GATEWAY_KEY && !RESEND_KEY.startsWith("re_")) {
-      return { ok: false, detail: `Bad key format (prefix=${RESEND_KEY.slice(0, 5)}). Expected re_… or lovc_…`, repair: "Update RESEND_API_KEY secret" };
+      return { ok: false, detail: "Bad key format. Expected a native or connector key.", repair: "Update RESEND_API_KEY secret" };
     }
     // /api-keys requires `api_keys:read`; sending-only keys 401/403 here, that's fine.
     const r = await resendFetch("/api-keys");

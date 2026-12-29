@@ -25,7 +25,7 @@ type CheckOutcome = {
 
 type Probe = {
   results: CheckOutcome[];
-  secrets: Record<string, { present: boolean; length?: number; prefix_ok?: boolean | null; first4?: string; last4?: string }>;
+  secrets: Record<string, { present: boolean; prefix_ok?: boolean | null }>;
   outreach_safe_to_enable: boolean;
 };
 
@@ -214,9 +214,7 @@ export default function PageAdminProviderHealth() {
                   <tr>
                     <th className="text-left py-2">Env var</th>
                     <th className="text-left">Present</th>
-                    <th className="text-left">Length</th>
                     <th className="text-left">Prefix OK</th>
-                    <th className="text-left">First4…Last4</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -226,9 +224,7 @@ export default function PageAdminProviderHealth() {
                       <td>
                         <Badge variant={s.present ? "default" : "destructive"}>{s.present ? "yes" : "no"}</Badge>
                       </td>
-                      <td>{s.length ?? "—"}</td>
                       <td>{s.prefix_ok === null || s.prefix_ok === undefined ? "—" : s.prefix_ok ? "✅" : "❌"}</td>
-                      <td className="font-mono opacity-80">{s.first4 && s.last4 ? `${s.first4}…${s.last4}` : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

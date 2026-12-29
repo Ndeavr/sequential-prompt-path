@@ -1,5 +1,6 @@
 // check-outbound-health — real outbound infrastructure detection with granular DKIM diagnostics
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { probeResendHealth } from "../_shared/resendHealthProbe.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -162,10 +163,14 @@ async function checkMailbox(mailbox: any): Promise<{ ok: boolean; latency: numbe
       return { ok: true, latency: Date.now() - start, payload: { check: "lovable_email" } };
     }
     if (ct === "api_resend") {
-      const key = Deno.env.get("RESEND_API_KEY");
-      if (!key) return { ok: false, latency: Date.now() - start, error: "RESEND_API_KEY missing" };
-      const r = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` } });
-      return { ok: r.ok, latency: Date.now() - start, payload: { status: r.status }, error: r.ok ? undefined : `Resend ${r.status}` };
+      // Shared probe: the credential is "ok" only when the provider accepted it
+      // (read 2xx or no-send auth probe). Unknown or refused never passes.
+      const h = await probeResendHealth({ resendKey: Deno.env.get("RESEND_API_KEY"), lovableKey: Deno.env.get("LOVABLE_API_KEY") });
+      return {
+        ok: h.auth === "authenticated", latency: Date.now() - start,
+        payload: { status: h.http_status, level: h.level, code: h.code, auth: h.auth, route: h.route, delivery_confirmed: false },
+        error: h.auth === "authenticated" ? undefined : `Resend ${h.code}`,
+      };
     }
     if (ct === "smtp") {
       const { records } = await resolveDnsSafe(mailbox.domain || mailbox.sender_email.split("@")[1], "MX");

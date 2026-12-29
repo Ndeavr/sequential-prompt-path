@@ -8,7 +8,7 @@ export interface HealthProbe {
   google: { ok: boolean; code: string; message: string; detail: any };
   twilio: { ok: boolean; code: string; message: string; detail: any };
   stripe: { ok: boolean; code: string; message: string; detail: any };
-  resend: { ok: boolean; code: string; message: string; detail: any };
+  resend: { ok: boolean; level?: "green" | "yellow" | "red"; code: string; message: string; detail: any };
   edge_functions: { rows: Array<{ operation: string; total: number; success_rate: number; last_error: string | null; last_at: string | null }> };
   sms_metrics: { last_sent_at: string | null; last_delivered_at: string | null };
 }
@@ -184,8 +184,8 @@ export async function computeCriticalBlockers(probe: HealthProbe | null, funnelH
     out.push({
       key: "resend",
       label: "Resend",
-      severity: probe.resend.ok ? "ok" : "warning",
-      detail: probe.resend.ok ? "Opérationnel" : `${probe.resend.code} — ${probe.resend.message}`,
+      severity: probe.resend.ok ? "ok" : probe.resend.level === "red" ? "critical" : "warning",
+      detail: probe.resend.ok ? "Clé acceptée, domaine vérifié; livraison non mesurée ici" : `${probe.resend.code} — ${probe.resend.message}`,
     });
   }
   if (!funnelHasSms && eligibleProspects > 0) {

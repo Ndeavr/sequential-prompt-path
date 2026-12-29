@@ -209,7 +209,7 @@ export default function PageAdminOutreachHealth() {
                     resendTest.mutate(to, {
                       onSuccess: (d) => {
                         healthChecks.refetch(); score.refetch();
-                        if (d.ok) toast.success(`Envoi réel OK · id=${d.resend_id} · key=${d.key_prefix}`);
+                        if (d.ok) toast.success(`Envoi réel OK · id=${d.resend_id}`);
                         else toast.error(`${d.reason}: ${d.detail}`);
                       },
                       onError: (e: any) => toast.error(e.message),
@@ -245,8 +245,8 @@ export default function PageAdminOutreachHealth() {
               {resendTest.data && (
                 <div className={`rounded border p-2 text-xs ${resendTest.data.ok ? "border-emerald-500/40 bg-emerald-500/5" : "border-red-500/40 bg-red-500/5"}`}>
                   {resendTest.data.ok
-                    ? <>✅ Envoi réel accepté · resend_id <code>{resendTest.data.resend_id}</code> · clé <code>{resendTest.data.key_prefix}</code></>
-                    : <>❌ {resendTest.data.reason} — <span className="break-words">{resendTest.data.detail}</span> · clé <code>{resendTest.data.key_prefix}</code></>}
+                    ? <>✅ Envoi réel accepté · resend_id <code>{resendTest.data.resend_id}</code></>
+                    : <>❌ {resendTest.data.reason} — <span className="break-words">{resendTest.data.detail}</span></>}
                 </div>
               )}
             </div>

@@ -116,7 +116,6 @@ export default function PageAdminEmailSenderHealth() {
           >
             <div className="flex justify-between"><span className="text-muted-foreground">Route</span><code className="text-xs">{data?.api_request?.route ?? "—"}</code></div>
             <div className="flex justify-between"><span className="text-muted-foreground">HTTP</span><span>{data?.api_request?.http_status ?? "—"}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Clé</span><code className="text-xs">{data?.api_request?.key_prefix ?? "—"}…</code></div>
           </Dimension>
 
           <Dimension

@@ -7,7 +7,7 @@ export interface EmailSenderHealth {
   overall: { level: HealthLevel; reason: string; remediation: string | null };
   configured_sender: { level: HealthLevel; active: string; address: string; domain: string; note: string };
   domain: { level: HealthLevel; detail: string };
-  api_request: { level: HealthLevel; http_status: number | null; detail: string; route: string; key_prefix: string | null };
+  api_request: { level: HealthLevel; http_status: number | null; detail: string; route: string };
   provider_acceptance: {
     level: HealthLevel;
     last_accepted_at: string | null;
