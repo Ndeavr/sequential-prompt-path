@@ -216,4 +216,11 @@
     <video:duration>36</video:duration>
     <video:publication_date>2026-09-07T22:19:37Z</video:publication_date>
   </video:video></url>
+  <url><loc>https://unpro.ca/videos/au-dela-des-etoiles.html</loc><video:video>
+    <video:thumbnail_loc>https://unpro.ca/videos/au-dela-des-etoiles.jpg</video:thumbnail_loc>
+    <video:title>Au-delà des étoiles : peut-on se fier aux avis Google ?</video:title>
+    <video:description>Clara présente les limites des notes Google, les répétitions de commentaires et les vérifications de cohérence et de sources publiques. Exemple anonymisé à corroborer, sans verdict de fraude.</video:description>
+    <video:content_loc>https://unpro.ca/videos/au-dela-des-etoiles.mp4</video:content_loc>
+    <video:duration>68</video:duration>
+  </video:video></url>
 </urlset>

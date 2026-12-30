@@ -130,6 +130,7 @@ const PageAdminOutreachHealth = lazyWithRetry(() => import("@/pages/admin/PageAd
 const PageAdminEmailSenderHealth = lazyWithRetry(() => import("@/pages/admin/PageAdminEmailSenderHealth"));
 const PageAdminWaitingHomeowners = lazyWithRetry(() => import("@/pages/admin/PageAdminWaitingHomeowners"));
 const PageContractorDemandLanding = lazyWithRetry(() => import("@/pages/contractor/PageContractorDemandLanding"));
+const PageReputationAnalysis = lazyWithRetry(() => import("@/pages/scan-ia/PageReputationAnalysis"));
 const PageScanIALanding = lazyWithRetry(() => import("@/pages/scan-ia/PageScanIALanding"));
 const PageScanIARun = lazyWithRetry(() => import("@/pages/scan-ia/PageScanIARun"));
 const PageScanIAReport = lazyWithRetry(() => import("@/pages/scan-ia/PageScanIAReport"));
@@ -1120,6 +1121,8 @@ export const AppRouter = () => (
         <Route path="/diagnostic" element={<Suspense fallback={<LazyFallback />}><PageDiagnostic /></Suspense>} />
         <Route path="/go" element={<PageAdLandingAipp />} />
         <Route path="/aipp-check" element={<PageAdLandingAipp />} />
+        <Route path="/analyse-reputation" element={<Suspense fallback={<LazyFallback />}><PageReputationAnalysis /></Suspense>} />
+        <Route path="/analyse-reputation/solution-isolation" element={<Suspense fallback={<LazyFallback />}><PageReputationAnalysis caseStudy /></Suspense>} />
         <Route path="/scan-ia" element={<Suspense fallback={<LazyFallback />}><PageScanIALanding /></Suspense>} />
         <Route path="/scan-ia/scan" element={<Suspense fallback={<LazyFallback />}><PageScanIARun /></Suspense>} />
         <Route path="/scan-ia/wizard" element={<Suspense fallback={<LazyFallback />}><PageScanIAWizard /></Suspense>} />
