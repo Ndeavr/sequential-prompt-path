@@ -25,8 +25,8 @@ export const LEGAL_LINKS = {
 } as const;
 
 const COPY = {
-  fr: { manage: "Gérer mes témoins", rights: "Tous droits réservés.", made: "Fait au Québec, Canada.", aria: "Liens légaux" },
-  en: { manage: "Manage my cookies", rights: "All rights reserved.", made: "Made in Québec, Canada.", aria: "Legal links" },
+  fr: { signature: "Tout l’univers de votre propriété.", manage: "Gérer mes témoins", rights: "Tous droits réservés.", made: "Fait au Québec, Canada.", aria: "Liens légaux" },
+  en: { signature: "Your entire property ecosystem", manage: "Manage my cookies", rights: "All rights reserved.", made: "Made in Québec, Canada.", aria: "Legal links" },
 };
 
 export default function LegalFooterBar({ withLogo = false }: { withLogo?: boolean }) {
@@ -43,7 +43,8 @@ export default function LegalFooterBar({ withLogo = false }: { withLogo?: boolea
       className="alex-immersive relative z-0 border-t border-white/10 bg-background"
     >
       <div className="mx-auto max-w-7xl px-5 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
-        {withLogo && <img src="/unpro-glass-oauth-120.png" width={80} height={80} alt="UNPRO.CA" className="mb-4 rounded-xl" />}
+        {withLogo && <img src="/unpro-glass-oauth-120.png" width={80} height={80} alt="UNPRO.CA" className="mb-2 rounded-xl" />}
+        {withLogo && <p data-testid="brand-signature" className="mb-4 text-sm font-medium text-foreground/85">{c.signature}</p>}
         <nav aria-label={c.aria}>
           <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-0">
             {LEGAL_LINKS[l].map((it) => (

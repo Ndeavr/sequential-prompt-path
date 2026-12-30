@@ -12,14 +12,14 @@ export default function HeroHomeownerLight() {
   // Hauteur visible publiée globalement par useKeyboardAwareViewport (App).
   const copy = lang === "fr"
     ? {
-        eyebrow: "Rénovation, construction, entretien, services",
+        eyebrow: "IMMOBILIER\u00A0· CONSTRUCTION\u00A0· RÉNOVATION\u00A0· ENTRETIEN\u00A0· SERVICES",
         lead: "Trouvez le bon PRO,",
-        accent: "sans multiplier les démarches.",
+        accent: "sans détour.",
         tail: "",
-        title: "Trouvez le bon PRO, sans multiplier les démarches.",
+        title: "Trouvez le bon PRO, sans détour.",
       }
     : {
-        eyebrow: "Renovation, construction, maintenance, services",
+        eyebrow: "REAL ESTATE\u00A0· CONSTRUCTION\u00A0· RENOVATION\u00A0· MAINTENANCE\u00A0· SERVICES",
         lead: "Find the right PRO,",
         accent: "without the runaround.",
         tail: "",
@@ -49,7 +49,7 @@ export default function HeroHomeownerLight() {
                 </span>
                 <h1 aria-label={copy.title} className="home-hero-title marketing-display text-foreground">
                   <span>{copy.lead} </span>
-                  <strong>{copy.accent}</strong>
+                  <strong className="home-hero-title-accent">{copy.accent}</strong>
                   <span> {copy.tail}</span>
                 </h1>
               </span>

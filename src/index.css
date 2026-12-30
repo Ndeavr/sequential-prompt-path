@@ -638,6 +638,9 @@
     letter-spacing: .14em;
     text-transform: uppercase;
   }
+  /* Category strip: wraps only between categories (separators are bound to the word before). */
+  .home-light .home-hero-badge-kicker { display: block; max-width: 100%; line-height: 1.45; text-wrap: balance; overflow-wrap: normal; }
+  .home-light .home-hero-title-accent { display: block; }
   .home-light .home-hero-badge-kicker > span { color: hsl(207 100% 72%); }
   .home-light .home-hero-badge-kicker > i {
     width: 3px;

@@ -11,7 +11,17 @@ const css = readFileSync("src/index.css", "utf8");
 
 describe("glossy homepage contract", () => {
   it("renders the approved ONE CLARA promise", () => {
-    expect(hero).toContain("Trouvez le bon PRO, sans multiplier les démarches.");
+    expect(hero).toContain('title: "Trouvez le bon PRO, sans détour."');
+    expect(hero).toContain('lead: "Trouvez le bon PRO,"');
+    expect(hero).toContain('accent: "sans détour."');
+    expect(hero).toContain('accent: "without the runaround."');
+    expect(hero.split("\\u00A0").join(" ")).toContain('eyebrow: "IMMOBILIER · CONSTRUCTION · RÉNOVATION · ENTRETIEN · SERVICES"');
+    expect(hero.split("\\u00A0").join(" ")).toContain('eyebrow: "REAL ESTATE · CONSTRUCTION · RENOVATION · MAINTENANCE · SERVICES"');
+    // Brand signature is separate from the category strip and lives under the footer logo.
+    expect(hero).not.toMatch(/property ecosystem|univers de votre propriété/);
+    const footer = readFileSync("src/components/legal/LegalFooterBar.tsx", "utf8");
+    expect(footer).toContain('signature: "Tout l’univers de votre propriété."');
+    expect(footer).toContain('signature: "Your entire property ecosystem"');
     expect(hero).toContain("Find the right PRO, without the runaround.");
     expect(hero).toContain('className="home-hero-badge"');
     expect(hero).toContain("<UnproLogo");
