@@ -11,7 +11,7 @@ const fr = {
   kpi: {
     overdue: "En retard", today: "Aujourd'hui", unassigned: "Sans responsable", noNext: "Sans prochaine action",
     contractors: "Entrepreneurs", owners: "Propriétaires", profiles: "Profils créés", appointments: "Rendez-vous confirmés",
-    payments: "Paiements vérifiés", toVerify: "À vérifier", executed: "Contacts effectués", prepared: "Préparés, non exécutés",
+    payments: "Paiements vérifiés", toVerify: "À vérifier", executed: "Traces d’envoi prouvé", prepared: "Traces préparées, non exécutées", unverified: "Traces d’envoi à vérifier",
   },
   filters: {
     search: "Rechercher un nom, une ville, un téléphone…", city: "Territoire", service: "Service", qualification: "Qualification",
@@ -54,7 +54,7 @@ const en: typeof fr = {
   kpi: {
     overdue: "Overdue", today: "Today", unassigned: "No owner", noNext: "No next action",
     contractors: "Contractors", owners: "Homeowners", profiles: "Profiles created", appointments: "Confirmed appointments",
-    payments: "Verified payments", toVerify: "To verify", executed: "Contacts made", prepared: "Prepared, not sent",
+    payments: "Verified payments", toVerify: "To verify", executed: "Proven send records", prepared: "Prepared records, not sent", unverified: "Send records to verify",
   },
   filters: {
     search: "Search a name, city or phone…", city: "Territory", service: "Service", qualification: "Qualification",

@@ -134,11 +134,17 @@ describe("doublons", () => {
     expect(audit.sharedContactsIgnored).toBe(3);
   });
 
+  it("préserve deux demandes à la même adresse et pour le même métier sans lien explicite", () => {
+    const { records, audit } = buildSalesDataset(input({ homeownerLeads: [home({ id: "a" }), home({ id: "b" })] }));
+    expect(records).toHaveLength(2);
+    expect(audit.duplicatesMerged).toBe(0);
+  });
+
   it("ne fusionne jamais deux projets distincts d'un même propriétaire", () => {
     const { records, audit } = buildSalesDataset(input({
       homeownerLeads: [
         home({ id: "p1" }),
-        home({ id: "p1-bis", created_at: "2026-12-02T10:00:00Z" }), // même projet soumis de nouveau
+        home({ id: "p1-bis", payload: { duplicate_of: "p1" }, created_at: "2026-12-02T10:00:00Z" }), // même projet soumis de nouveau
         home({ id: "p2", project_category: "toiture" }),             // autre projet, même adresse
         home({ id: "p3", property_id: "prop-2" }),                   // même service, autre adresse
         home({ id: "p4", property_id: null }),                       // adresse inconnue : jamais fusionné
@@ -228,7 +234,7 @@ describe("préparé n'est jamais envoyé", () => {
         { lead_id: "l1", channel: "sms", status: "delivered", sent_at: "2026-11-03T00:00:00Z", provider_id: "SMxxx" },
       ],
     }));
-    expect(records[0].contacts).toEqual({ executed: 1, prepared: 1, failed: 1 });
+    expect(records[0].contacts).toEqual({ executed: 1, prepared: 1, failed: 1, unverified: 0 });
     expect(records[0].status).toBe("contacted");
     const k = computeKpis(records);
     expect([k.contactsExecuted, k.contactsPrepared]).toEqual([1, 1]);
@@ -257,12 +263,12 @@ describe("ma journée et persistance sûre", () => {
     const meta = { campaign: "x", is_test: false };
     const patch = buildFollowupPatch("contractor_leads", meta, { ownerId: "admin-1", nextAction: "call", dueAt: "2026-12-30T17:00:00.000Z" }, "admin-1", "2026-12-29T20:00:00.000Z");
     expect(Object.keys(patch).sort()).toEqual(["assigned_admin_id", "metadata_json", "next_follow_up_at"]);
-    expect(patch.metadata_json).toEqual({ ...meta, suivi_commercial: { next_action: "call", updated_at: "2026-12-29T20:00:00.000Z", updated_by: "admin-1" } });
+    expect("metadata_json" in patch && patch.metadata_json).toEqual({ ...meta, suivi_commercial: { next_action: "call", updated_at: "2026-12-29T20:00:00.000Z", updated_by: "admin-1" } });
 
     const homePatch = buildFollowupPatch("leads", { source: "reno_bulles" }, { ownerId: null, nextAction: "none", dueAt: null }, "admin-1", "2026-12-29T20:00:00.000Z");
     expect(Object.keys(homePatch)).toEqual(["payload"]);
-    expect(homePatch.payload.source).toBe("reno_bulles");
-    expect(homePatch.payload.suivi_commercial.next_action).toBeNull();
+    expect("payload" in homePatch && homePatch.payload.source).toBe("reno_bulles");
+    expect("payload" in homePatch && homePatch.payload.suivi_commercial.next_action).toBeNull();
     expect(() => buildFollowupPatch("project_requests", {}, { ownerId: null, nextAction: null, dueAt: null }, null, "x")).toThrow("read_only_source");
   });
 

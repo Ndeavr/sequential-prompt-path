@@ -54,7 +54,7 @@ export interface SalesRecord {
   prospectIds: string[];
   verifiedProspectIds: string[];
   /** Executed vs prepared-only contact attempts, from provider evidence. */
-  contacts: { executed: number; prepared: number; failed: number };
+  contacts: { executed: number; prepared: number; failed: number; unverified: number };
   conversions: { profile: Proof; appointment: Proof; payment: Proof };
   /** Other distinct projects of the same homeowner (never merged). */
   siblingProjects: number;
@@ -64,6 +64,15 @@ export interface SalesRecord {
 export interface InternalActor {
   user_id: string | null; email: string | null; phone: string | null;
   company_name: string | null; is_active: boolean | null;
+}
+
+export interface SalesMetadata {
+  [key: string]: unknown;
+  suivi_commercial?: { owner_id?: string | null; due_at?: string | null; next_action?: string | null };
+  contractor_prospect_id?: string; verified_prospect_id?: string;
+  duplicate_of?: string; project_request_id?: string;
+  company_name?: string; contact_name?: string; primary_service?: string;
+  email?: string; phone?: string; website?: string; source?: string;
 }
 
 export interface ContractorLeadRow {
@@ -85,7 +94,7 @@ export interface ContractorLeadRow {
   do_not_contact: boolean | null; unsubscribed_at: string | null;
   archived_at: string | null; archived_reason: string | null;
   contractor_id: string | null; source_prospect_id: string | null; created_by: string | null;
-  metadata_json: Record<string, any> | null;
+  metadata_json: SalesMetadata | null;
   created_at: string; updated_at: string | null;
 }
 
@@ -95,7 +104,7 @@ export interface HomeownerLeadRow {
   project_category: string | null; specialty_needed: string | null; urgency: string | null;
   status: string | null; matching_status: string | null;
   assigned_contractor_id: string | null; booked_at: string | null;
-  payload: Record<string, any> | null; created_at: string;
+  payload: SalesMetadata | null; created_at: string;
 }
 
 export interface ProjectRequestRow {
@@ -303,12 +312,12 @@ export function buildSalesDataset(input: SalesInput): SalesDataset {
   const profileByAny = new Map<string, ProfileRow>();
   for (const p of input.profiles) { profileByAny.set(p.id, p); if (p.user_id) profileByAny.set(p.user_id, p); }
 
-  const evidenceByLead = new Map<string, { executed: number; prepared: number; failed: number }>();
+  const evidenceByLead = new Map<string, { executed: number; prepared: number; failed: number; unverified: number }>();
   for (const e of input.contactEvidence) {
     if (!e.lead_id) continue;
-    const cur = evidenceByLead.get(e.lead_id) ?? { executed: 0, prepared: 0, failed: 0 };
+    const cur = evidenceByLead.get(e.lead_id) ?? { executed: 0, prepared: 0, failed: 0, unverified: 0 };
     const st = classifyDelivery({ status: e.status, sentAt: e.sent_at, deliveredAt: e.delivered_at, providerId: e.provider_id });
-    if (st === "executed") cur.executed++; else if (st === "failed") cur.failed++; else cur.prepared++;
+    if (st === "executed") cur.executed++; else if (st === "failed") cur.failed++; else if (st === "prepared") cur.prepared++; else cur.unverified++;
     evidenceByLead.set(e.lead_id, cur);
   }
 
@@ -408,8 +417,8 @@ export function buildSalesDataset(input: SalesInput): SalesDataset {
     else if (leads.some((l) => l.paid_at || l.payment_status === "paid")) payment = { state: "to_verify", at: null };
     const appointment = apptProof(realAppointments.filter((a) => a.contractor_id && contractorIds.includes(a.contractor_id)));
 
-    const contacts = { executed: 0, prepared: 0, failed: 0 };
-    for (const l of leads) { const ev = evidenceByLead.get(l.id); if (ev) { contacts.executed += ev.executed; contacts.prepared += ev.prepared; contacts.failed += ev.failed; } }
+    const contacts = { executed: 0, prepared: 0, failed: 0, unverified: 0 };
+    for (const l of leads) { const ev = evidenceByLead.get(l.id); if (ev) { contacts.executed += ev.executed; contacts.prepared += ev.prepared; contacts.failed += ev.failed; contacts.unverified += ev.unverified; } }
 
     const l = head.lead;
     const p = head.inquiry?.payload ?? {};
@@ -469,9 +478,11 @@ export function buildSalesDataset(input: SalesInput): SalesDataset {
   const perOwner = new Map<string, number>();
   const homeGroups = groupByKeys(homes, (h) => {
     const r = h.row;
-    // Same owner + same property + same category + same intent = one project.
-    if (!r || !r.owner_profile_id || !r.property_id) return [];
-    return [`o:${r.owner_profile_id}|${r.property_id}|${textKey(r.project_category) ?? ""}|${textKey(r.intent) ?? ""}`];
+    // Same address/service alone never proves a duplicate project. Only an
+    // explicit source relationship may collapse a resubmission.
+    if (!r) return h.req ? [`request:${h.req.id}`] : [];
+    if (r.payload?.project_request_id) return [`request:${r.payload.project_request_id}`];
+    return [`lead:${r.payload?.duplicate_of ?? r.id}`];
   });
   for (const g of homeGroups) if (g[0].ownerId) perOwner.set(g[0].ownerId, (perOwner.get(g[0].ownerId) ?? 0) + 1);
   for (const g of homeGroups) {
@@ -509,7 +520,7 @@ export function buildSalesDataset(input: SalesInput): SalesDataset {
       archived: false,
       contractorIds: r?.assigned_contractor_id ? [r.assigned_contractor_id] : [],
       prospectIds: [], verifiedProspectIds: [],
-      contacts: { executed: 0, prepared: 0, failed: 0 },
+      contacts: { executed: 0, prepared: 0, failed: 0, unverified: 0 },
       conversions: { profile: NONE, appointment, payment: NONE },
       siblingProjects: head.ownerId ? (perOwner.get(head.ownerId) ?? 1) - 1 : 0,
       editable: head.ref.table === "leads",
@@ -584,7 +595,7 @@ export interface SalesKpis {
   entrepreneurs: number; proprietaires: number;
   overdue: number; today: number; unassigned: number; noNextAction: number;
   profiles: number; appointments: number; payments: number; paymentsCents: number;
-  toVerify: number; contactsExecuted: number; contactsPrepared: number;
+  toVerify: number; contactsExecuted: number; contactsPrepared: number; contactsUnverified: number;
 }
 
 export function computeKpis(rows: SalesRecord[], now = new Date()): SalesKpis {
@@ -605,6 +616,7 @@ export function computeKpis(rows: SalesRecord[], now = new Date()): SalesKpis {
     toVerify: proofs.filter((p) => p.state === "to_verify").length,
     contactsExecuted: rows.reduce((s, r) => s + r.contacts.executed, 0),
     contactsPrepared: rows.reduce((s, r) => s + r.contacts.prepared, 0),
+    contactsUnverified: rows.reduce((s, r) => s + r.contacts.unverified, 0),
   };
 }
 
@@ -634,8 +646,8 @@ export interface FollowupEdit { ownerId: string | null; nextAction: string | nul
  * consent fields are never touched: they feed automations.
  */
 export function buildFollowupPatch(
-  table: SourceTable, current: Record<string, any> | null, edit: FollowupEdit, actorId: string | null, nowIso: string,
-): Record<string, any> {
+  table: SourceTable, current: SalesMetadata | null, edit: FollowupEdit, actorId: string | null, nowIso: string,
+) {
   const stamp = { next_action: edit.nextAction && edit.nextAction !== "none" ? edit.nextAction : null, updated_at: nowIso, updated_by: actorId };
   if (table === "contractor_leads") {
     return {

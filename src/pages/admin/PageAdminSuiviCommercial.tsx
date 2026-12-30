@@ -169,6 +169,7 @@ export default function PageAdminSuiviCommercial() {
               <Kpi label={t.kpi.owners} value={kpis.proprietaires} />
               <Kpi label={t.kpi.executed} value={kpis.contactsExecuted} />
               <Kpi label={t.kpi.prepared} value={kpis.contactsPrepared} />
+              <Kpi label={t.kpi.unverified} value={kpis.contactsUnverified} />
             </div>
           )}
 

@@ -20,15 +20,17 @@ export class KddAccessDeniedError extends Error {
 
 async function readAll<T>(table: string, select: string, truncated: string[]): Promise<T[]> {
   const out: T[] = [];
+  let offset = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data, error } = await (supabase as any)
       .from(table)
       .select(select)
-      .order("created_at", { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1);
+      .order("created_at", { ascending: true }).order("id", { ascending: true })
+      .range(offset, offset + PAGE - 1);
     if (error) throw new Error(`${table}: ${error.message}`);
     out.push(...((data ?? []) as T[]));
-    if (!data || data.length < PAGE) return out;
+    if (!data?.length) return out;
+    offset += data.length;
   }
   truncated.push(table);
   return out;

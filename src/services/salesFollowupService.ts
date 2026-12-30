@@ -33,18 +33,19 @@ export class SalesAccessDeniedError extends Error {
 
 async function readAll<T>(table: string, select: string, truncated: string[], filter?: (q: Query) => Query): Promise<T[]> {
   const out: T[] = [];
+  let offset = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     let q = db.from(table).select(select);
     if (filter) q = filter(q);
     const { data, error } = await q
       .order("created_at", { ascending: true }).order("id", { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1);
+      .range(offset, offset + PAGE - 1);
     if (error) throw new Error(`${table}: ${error.message}`);
     out.push(...((data ?? []) as T[]));
-    if (!data || data.length < PAGE) return out;
+    if (!data?.length) return out;
+    offset += data.length;
   }
-  truncated.push(table);
-  return out;
+  throw new Error(`${table}: incomplete_read`);
 }
 
 async function requireAdmin(): Promise<string> {
@@ -102,7 +103,7 @@ export async function loadSalesFollowup() {
   }
 
   const contactEvidence: ContactEvidenceRow[] = [
-    ...outreach.map((o) => ({ lead_id: o.lead_id, channel: String(o.channel), status: o.status, sent_at: o.sent_at })),
+    ...outreach.filter((o) => o.channel !== "sms").map((o) => ({ lead_id: o.lead_id, channel: String(o.channel), status: o.status, sent_at: o.sent_at })),
     ...sms.map((s) => ({ lead_id: s.lead_id, channel: "sms", status: s.status, sent_at: s.sent_at, delivered_at: s.delivered_at, provider_id: s.twilio_sid })),
   ];
 
@@ -137,7 +138,10 @@ export async function saveFollowup(record: SalesRecord, edit: FollowupEdit) {
   const { data: cur, error: readErr } = await db.from(table).select(`id,${col}`).eq("id", id).maybeSingle();
   if (readErr || !cur) throw new Error(readErr?.message ?? "source_row_not_found");
   const patch = buildFollowupPatch(table, cur[col], edit, me, new Date().toISOString());
-  const { data, error } = await db.from(table).update(patch).eq("id", id).select("id");
+  let update = db.from(table).update(patch).eq("id", id);
+  // Fail closed rather than replacing concurrent CRM metadata.
+  update = cur[col] == null ? update.is(col, null) : update.eq(col, JSON.stringify(cur[col]));
+  const { data, error } = await update.select("id");
   if (error) throw new Error(error.message);
   if (!data || data.length !== 1) throw new Error("update_not_applied");
 }
