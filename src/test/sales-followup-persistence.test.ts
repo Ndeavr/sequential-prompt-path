@@ -33,6 +33,21 @@ describe("persistance sans envoi", () => {
     expect(patch.metadata_json.campaign).toBe("preserve");
     expect(m.rpc.mock.calls.map(c => c[0])).toEqual(["has_role"]);
   });
+  it("ne modifie jamais une fiche en file de sollicitation (aucun enrôlement possible)", async () => {
+    m.maybeSingle.mockResolvedValue({ data: { id: record.source.id, metadata_json: null, pipeline_status: " Ready_For_Outreach " }, error: null });
+    await expect(saveFollowup(record, edit)).rejects.toThrow("automation_queue_locked");
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.insert).not.toHaveBeenCalled();
+  });
+  it("n'écrit jamais pipeline_status et refuse une fiche entrée en file depuis la lecture", async () => {
+    m.maybeSingle.mockResolvedValue({ data: { id: record.source.id, metadata_json: null, pipeline_status: "new" }, error: null });
+    m.select.mockReturnValueOnce(m).mockResolvedValueOnce({ data: [], error: null });
+    await expect(saveFollowup(record, edit)).rejects.toThrow("update_not_applied");
+    expect(m.select.mock.calls[0][0]).toContain("pipeline_status");
+    expect(m.eq).toHaveBeenCalledWith("pipeline_status", "new");
+    const patch = m.update.mock.calls[0][0];
+    for (const k of ["pipeline_status", "lead_status", "contact_status", "funnel_type", "phone", "mobile_phone", "email", "phone_validation_status"]) expect(patch).not.toHaveProperty(k);
+  });
   it("rapporte une erreur RLS et non un succès", async () => {
     m.select.mockReturnValueOnce(m).mockResolvedValueOnce({ data: null, error: { message: "permission denied" } });
     await expect(saveFollowup(record, edit)).rejects.toThrow("permission denied");

@@ -462,7 +462,8 @@ export function buildSalesDataset(input: SalesInput): SalesDataset {
       contacts,
       conversions: { profile, appointment, payment },
       siblingProjects: 0,
-      editable: true,
+      // A row waiting in the outreach queue is never edited from this view.
+      editable: !leads.some((x) => isAutomationQueued(x.pipeline_status)),
     });
   }
 
@@ -645,6 +646,25 @@ export interface FollowupEdit { ownerId: string | null; nextAction: string | nul
  * The ONLY columns this view may write. Statuses, pipeline, contact and
  * consent fields are never touched: they feed automations.
  */
+/**
+ * `ready_for_outreach` is the status the enrolment triggers of contractor_leads act on.
+ * Rows in that state stay read-only here, and the follow-up patch may only ever carry the
+ * three columns below, so this view can never start or re-arm a sequence.
+ */
+export const AUTOMATION_QUEUE_STATUS = "ready_for_outreach";
+export const isAutomationQueued = (status: string | null | undefined) =>
+  String(status ?? "").trim().toLowerCase() === AUTOMATION_QUEUE_STATUS;
+export const FOLLOWUP_COLUMNS: Record<"contractor_leads" | "leads", readonly string[]> = {
+  contractor_leads: ["assigned_admin_id", "metadata_json", "next_follow_up_at"],
+  leads: ["payload"],
+};
+export function assertSafeFollowupPatch(table: SourceTable, patch: Record<string, unknown>) {
+  const allowed = FOLLOWUP_COLUMNS[table as "contractor_leads" | "leads"];
+  if (!allowed) throw new Error("read_only_source");
+  const extra = Object.keys(patch).filter((k) => !allowed.includes(k));
+  if (extra.length) throw new Error(`unsafe_followup_column:${extra.join(",")}`);
+}
+
 export function buildFollowupPatch(
   table: SourceTable, current: SalesMetadata | null, edit: FollowupEdit, actorId: string | null, nowIso: string,
 ) {

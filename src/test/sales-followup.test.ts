@@ -286,3 +286,26 @@ describe("ma journée et persistance sûre", () => {
     expect([...service.matchAll(/\.insert\(/g)]).toHaveLength(1);
   });
 });
+
+describe("garde-fou des séquences automatiques", () => {
+  it("limite la sauvegarde aux colonnes de suivi et rejette toute autre colonne", async () => {
+    const { assertSafeFollowupPatch, buildFollowupPatch, isAutomationQueued } = await import("@/lib/salesFollowup/model");
+    const edit = { ownerId: "a", nextAction: "call", dueAt: "2027-01-05T17:00:00.000Z" };
+    expect(() => assertSafeFollowupPatch("contractor_leads", buildFollowupPatch("contractor_leads", null, edit, "a", "2027-01-01T00:00:00.000Z"))).not.toThrow();
+    expect(() => assertSafeFollowupPatch("leads", buildFollowupPatch("leads", null, edit, "a", "2027-01-01T00:00:00.000Z"))).not.toThrow();
+    expect(() => assertSafeFollowupPatch("contractor_leads", { assigned_admin_id: "a", pipeline_status: "ready_for_outreach" })).toThrow("unsafe_followup_column:pipeline_status");
+    expect(() => assertSafeFollowupPatch("project_requests", {})).toThrow("read_only_source");
+    expect(isAutomationQueued("ready_for_outreach")).toBe(true);
+    expect(isAutomationQueued("READY_FOR_OUTREACH ")).toBe(true);
+    expect(isAutomationQueued("new")).toBe(false);
+    expect(isAutomationQueued(null)).toBe(false);
+  });
+  it("le déclencheur d'enrôlement reste limité aux changements de pipeline_status", async () => {
+    const fs = await import("node:fs"); const path = await import("node:path");
+    const dir = path.resolve(process.cwd(), "supabase/migrations");
+    const defs = fs.readdirSync(dir).sort().flatMap((f) =>
+      [...fs.readFileSync(path.join(dir, f), "utf8").matchAll(/CREATE TRIGGER\s+trg_enroll_contractor_onboarding[\s\S]*?;/gi)].map((x) => x[0]));
+    expect(defs.length).toBeGreaterThan(0);
+    expect(defs[defs.length - 1]).toMatch(/AFTER INSERT OR UPDATE OF pipeline_status ON public\.contractor_leads/i);
+  });
+});

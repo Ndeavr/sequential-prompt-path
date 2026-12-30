@@ -13,7 +13,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { loadVerifiedEntry350 } from "@/services/kddV1Service";
 import {
-  buildFollowupPatch, buildSalesDataset, classifyDelivery,
+  assertSafeFollowupPatch, buildFollowupPatch, buildSalesDataset, classifyDelivery, isAutomationQueued,
   type AppointmentRow, type ContactEvidenceRow, type ContractorLeadRow, type ContractorRow, type DeliveryState,
   type FollowupEdit, type HomeownerLeadRow, type InternalActor, type ProfileRow, type ProjectRequestRow,
   type SalesRecord, type SourceTable,
@@ -135,10 +135,19 @@ export async function saveFollowup(record: SalesRecord, edit: FollowupEdit) {
   const { table, id } = record.source;
   const col = JSON_COLUMN[table];
   if (!col || !record.editable) throw new Error("read_only_source");
-  const { data: cur, error: readErr } = await db.from(table).select(`id,${col}`).eq("id", id).maybeSingle();
+  const guarded = table === "contractor_leads";
+  const { data: cur, error: readErr } = await db.from(table)
+    .select(guarded ? `id,${col},pipeline_status` : `id,${col}`).eq("id", id).maybeSingle();
   if (readErr || !cur) throw new Error(readErr?.message ?? "source_row_not_found");
+  // Rows queued for outreach are never touched: an edit must not be able to enrol a sequence.
+  if (guarded && isAutomationQueued(cur.pipeline_status)) throw new Error("automation_queue_locked");
   const patch = buildFollowupPatch(table, cur[col], edit, me, new Date().toISOString());
+  assertSafeFollowupPatch(table, patch);
   let update = db.from(table).update(patch).eq("id", id);
+  if (guarded) {
+    // Same statement refuses a row that entered the outreach queue since the read.
+    update = cur.pipeline_status == null ? update.is("pipeline_status", null) : update.eq("pipeline_status", cur.pipeline_status);
+  }
   // Fail closed rather than replacing concurrent CRM metadata.
   update = cur[col] == null ? update.is(col, null) : update.eq(col, JSON.stringify(cur[col]));
   const { data, error } = await update.select("id");

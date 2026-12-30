@@ -76,7 +76,7 @@ export default function SalesRecordDrawer({ record, onClose, t, lang, admins, af
       dueAt: due ? new Date(`${due}T12:00:00`).toISOString() : null,
     }),
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["sales-followup"] }); toast.success(t.saved); },
-    onError: (e: Error) => toast.error(t.saveFailed, { description: e.message }),
+    onError: (e: Error) => toast.error(t.saveFailed, { description: e.message === "automation_queue_locked" ? t.queueLocked : e.message }),
   });
 
   const saveNote = useMutation({

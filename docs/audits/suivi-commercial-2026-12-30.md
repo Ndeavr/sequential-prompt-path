@@ -33,3 +33,12 @@ Seuls le responsable admin, la date et les métadonnées de suivi sont modifiés
 La session du demandeur n'a pas pu être ouverte par Lovable (`no auth user matches`). Aucun nouveau compte ni rôle n'a été créé. Les vérifications réseau interceptées ne prouvent pas l'accès Data API admin réel, les RPC en session réelle ni la persistance hébergée. Les demandes project_requests sont en lecture seule pour le suivi. L'historique détaillé est limité aux derniers événements, pas une exportation exhaustive. Les filtres sont client sur lecture paginée; les lectures trop volumineuses échouent explicitement plutôt que de présenter des KPI partiels. Le passage à des agrégats serveur indexés est nécessaire pour des volumes élevés.
 
 Publication suspendue avant validation admin réelle; version publiée précédente conservée. Les 12 constats critiques préexistants de sécurité n'ont été ni corrigés ni ignorés dans ce travail. Aucun envoi, paiement, réservation, achat, mutation de sécurité, migration ou modification d'automation effectué.
+
+## Complément — déclencheurs d'enrôlement (lecture seule, 30 déc.)
+
+- `trg_enroll_contractor_onboarding` est défini `AFTER INSERT OR UPDATE OF pipeline_status` : il ne s'exécute que si `pipeline_status` figure dans la liste SET de la requête. La fonction ne compare pas OLD et NEW ; la limite vient donc uniquement de la définition du déclencheur.
+- `trg_enroll_curiosity` (`BEFORE UPDATE`, toutes colonnes) exige `funnel_type = ai_score_curiosity`, un changement réel de `pipeline_status` vers `ready_for_outreach` et un téléphone validé.
+- La vue écrit seulement `assigned_admin_id`, `next_follow_up_at`, `metadata_json` (contractor_leads), `payload` (leads) et une ligne `crm_prospect_notes` (aucun déclencheur sortant). Elle n'écrit jamais `pipeline_status` et ne fait aucun INSERT dans `contractor_leads`.
+- Garde-fous ajoutés : liste fermée de colonnes (`assertSafeFollowupPatch`), fiche `ready_for_outreach` en lecture seule dans la vue et refusée à la sauvegarde (`automation_queue_locked`), mise à jour conditionnelle au `pipeline_status` lu, test qui échoue si la migration élargit le déclencheur.
+- Effet restant connu : `next_follow_up_at` influence l'ordre de la file de travail humaine d'un affilié assigné (`affiliate-next-prospect`) ; aucun envoi automatique n'en dépend.
+- Au moment du contrôle : aucune fiche `ready_for_outreach`, aucune séquence onboarding ou curiosité ouverte ; les tâches planifiées des séquences sont inactives. Aucune écriture de production pour cette vérification.
