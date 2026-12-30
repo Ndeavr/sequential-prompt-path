@@ -12,6 +12,7 @@
 .pd-ink { fill: var(--pd-ink); }
 .pd-soft { fill: var(--pd-soft); }
 .pd-accent { fill: var(--pd-line); }
+.pd-caps { text-transform: uppercase; letter-spacing: 0.08em; }
 
 .pd-draw, .pd-fade, .pd-rise, .pd-grow { animation-duration: var(--t, 0.6s); animation-delay: var(--d, 0s); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; animation-iteration-count: 1; }
 .pd-draw { stroke-dasharray: 1; animation-name: pd-draw; }

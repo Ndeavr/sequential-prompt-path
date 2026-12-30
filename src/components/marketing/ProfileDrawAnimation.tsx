@@ -3,18 +3,21 @@ import { RotateCcw } from "lucide-react";
 import "./ProfileDrawAnimation.css";
 
 export type ProfileDrawLabels = {
-  label: string; aria: string; name: string; trade: string;
+  label: string; aria: string; profileTag: string; name: string; trade: string;
   modules: [string, string, string, string]; pending: string;
+  strategies: [string, string, string]; ecosystem: string;
   signature: string; note: string; replay: string;
 };
-/** Shown as plain text only: ways people search, not integrations. */
+/** Three complementary strategies fed by one structured profile; all three reach the same ecosystem.
+ *  Platform names are plain text inside one shared band: none is tied to a single strategy, none is an integration. */
 export const PROFILE_DRAW_PILLARS = ["SEO", "AEO", "GEO"] as const;
 export const PROFILE_DRAW_ENGINES = ["Google", "ChatGPT", "Gemini", "Claude", "Perplexity"] as const;
 
 const at = (d: number, t?: number) => ({ "--d": d + "s", ...(t ? { "--t": t + "s" } : {}) }) as CSSProperties;
 const MODULES = [[30, 142, 2.9], [176, 142, 3.4], [30, 244, 3.9], [176, 244, 4.4]] as const;
-const NODE_X = [62, 170, 278], ENGINE_X = [26, 94, 163, 229, 303];
-const LINKS = ["M62 438 L26 474", "M62 438 L94 474", "M170 438 V474", "M278 438 L229 474", "M278 438 L303 474"];
+const NODE_X = [62, 170, 278], ENGINE_X = [42, 106, 169, 229, 293];
+/** Every strategy ends at the same point: the entry of the shared search and AI ecosystem. */
+export const PROFILE_DRAW_CONVERGE = ["M62 450 C62 478 170 468 170 492", "M170 450 V492", "M278 450 C278 478 170 468 170 492"] as const;
 
 /** Illustrative only: a fictitious company profile draws itself once, then stays complete. No data is read or sent. */
 export default function ProfileDrawAnimation({ labels: l, className = "" }: { labels: ProfileDrawLabels; className?: string }) {
@@ -32,11 +35,12 @@ export default function ProfileDrawAnimation({ labels: l, className = "" }: { la
   return (
     <figure ref={ref} className={"pd " + className} data-paused={paused} data-testid="profile-draw">
       <p className="mb-3 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">{l.label}</p>
-      <svg key={run} viewBox="0 0 340 500" role="img" aria-label={l.aria} data-testid="profile-draw-stage">
+      <svg key={run} viewBox="0 0 340 562" role="img" aria-label={l.aria} data-testid="profile-draw-stage">
         <g aria-hidden="true">
           <g opacity="0.3" className="pd-fade" style={at(0, 0.8)}>
             <path className="pd-guide" d="M0 24 H340 M0 354 H340 M10 0 V380 M330 0 V380 M170 354 V402" />
           </g>
+          <text className="pd-soft pd-rise pd-caps" style={at(0.1)} x="170" y="13" fontSize="10.5" fontWeight="600" textAnchor="middle" data-testid="profile-draw-source">{l.profileTag}</text>
           <rect className="pd-glass pd-fade" style={at(1.1, 0.8)} x="10" y="24" width="320" height="330" rx="28" />
           <rect className="pd-stroke pd-draw" style={at(0.2, 1.4)} pathLength={1} x="10" y="24" width="320" height="330" rx="28" />
 
@@ -67,15 +71,21 @@ export default function ProfileDrawAnimation({ labels: l, className = "" }: { la
 
           {["M170 354 C170 384 62 372 62 402", "M170 354 V402", "M170 354 C170 384 278 372 278 402"].map((p, i) => <path key={p} className="pd-stroke pd-draw" style={at(5.1 + i * 0.1, 0.7)} pathLength={1} d={p} />)}
           {PROFILE_DRAW_PILLARS.map((name, i) => <g key={name} className="pd-rise" style={at(5.6 + i * 0.15)}>
-            <rect className="pd-node" x={NODE_X[i] - 42} y="402" width="84" height="36" rx="18" />
-            <text className="pd-ink" x={NODE_X[i]} y="425" fontSize="15" fontWeight="700" textAnchor="middle">{name}</text>
+            <rect className="pd-node" x={NODE_X[i] - 50} y="402" width="100" height="48" rx="18" />
+            <text className="pd-ink" x={NODE_X[i]} y="422" fontSize="15" fontWeight="700" textAnchor="middle">{name}</text>
+            <text className="pd-soft" x={NODE_X[i]} y="439" fontSize="10.5" textAnchor="middle">{l.strategies[i]}</text>
           </g>)}
-          {LINKS.map((p, i) => <path key={p} className="pd-stroke pd-thin pd-draw" style={at(6.1 + i * 0.06)} pathLength={1} d={p} />)}
-          {PROFILE_DRAW_ENGINES.map((name, i) => <text key={name} className="pd-soft pd-rise" style={at(6.5 + i * 0.1)} x={ENGINE_X[i]} y="491" fontSize="12" textAnchor="middle">{name}</text>)}
+          {PROFILE_DRAW_CONVERGE.map((p, i) => <path key={p} className="pd-stroke pd-draw" style={at(6.1 + i * 0.1, 0.7)} pathLength={1} d={p} />)}
+          <g data-testid="profile-draw-ecosystem">
+            <rect className="pd-glass pd-fade" style={at(6.6, 0.6)} x="10" y="492" width="320" height="62" rx="20" />
+            <rect className="pd-stroke pd-thin pd-draw" style={at(6.5, 0.8)} pathLength={1} x="10" y="492" width="320" height="62" rx="20" />
+            <text className="pd-ink pd-rise pd-caps" style={at(6.8)} x="170" y="513" fontSize="10.5" fontWeight="600" textAnchor="middle">{l.ecosystem}</text>
+            {PROFILE_DRAW_ENGINES.map((name, i) => <text key={name} className="pd-soft pd-rise" style={at(7.0 + i * 0.1)} x={ENGINE_X[i]} y="538" fontSize="12" textAnchor="middle">{name}</text>)}
+          </g>
         </g>
       </svg>
       <figcaption className="mt-4 text-center">
-        <p key={run} className="pd-rise text-balance text-base font-semibold" style={at(7.1, 0.8)}>
+        <p key={run} className="pd-rise text-balance text-base font-semibold" style={at(7.6, 0.8)}>
           <span className="block text-xs font-bold uppercase tracking-[0.3em] text-primary">UNPRO</span>
           <span className="mt-1 block">{l.signature}</span>
         </p>

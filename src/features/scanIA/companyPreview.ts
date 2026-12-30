@@ -3,7 +3,8 @@
  * transparent et simulation. Tout reste dans le navigateur : rien n'est
  * enregistré côté serveur et aucun renseignement n'est placé dans une URL.
  */
-import { buildPreviewActivation350Url } from "@/lib/activation350Links";
+import { buildPreviewActivation350Url, normalizeRef } from "@/lib/activation350Links";
+import { contractorProfileEntryPath } from "@/lib/contractorProfileEntry";
 import type { ScanCompanyResult as PublicScanCompanyResult, ScanCompanySource } from "../../../supabase/functions/_shared/scanIaCompany";
 
 export { classifyScanQuery, parseRbqNumber } from "../../../supabase/functions/_shared/scanIaCompany";
@@ -148,4 +149,30 @@ export function rememberForActivation(p: PreviewProfile) {
 export function activationHref(search: URLSearchParams, lang: "fr" | "en"): string {
   const url = buildPreviewActivation350Url(search);
   return lang === "en" ? `${url}&lang=en` : url;
+}
+
+/** Espace entrepreneur existant : la connexion est demandée par la route protégée elle-même. */
+export const MEMBER_SPACE_PATH = "/pro";
+
+/**
+ * Orientation après la recherche, vers des parcours existants seulement :
+ *  - fiche UNPRO publiée → réclamation, où la propriété est vérifiée (jamais présumée ici) ;
+ *  - aucune fiche publiée (liste officielle ou saisie manuelle) → création de profil.
+ * Seules la langue et l'attribution voyagent dans l'adresse; le nom reste en mémoire de session.
+ */
+export function nextStepFor(p: Pick<PreviewProfile, "source" | "profilePath">, search: URLSearchParams, lang: "fr" | "en"): { kind: "listed" | "absent"; href: string } {
+  if (p.source === "unpro_profile" && p.profilePath && /^\/entrepreneur\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.profilePath)) return { kind: "listed", href: p.profilePath + "/reclamer" };
+  const carry = new URLSearchParams();
+  const ref = normalizeRef(search.get("ref"));
+  if (ref) carry.set("ref", ref);
+  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const) {
+    const value = search.get(key);
+    if (value) carry.set(key, value);
+  }
+  return { kind: "absent", href: contractorProfileEntryPath(carry.toString(), lang) };
+}
+
+/** Nom déclaré à l'aperçu, repris comme simple point de départ par la création de profil. */
+export function readDeclaredName(): string {
+  try { return (sessionStorage.getItem(DECLARED_NAME_KEY) || "").trim().slice(0, 160); } catch { return ""; }
 }

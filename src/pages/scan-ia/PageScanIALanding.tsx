@@ -12,7 +12,7 @@ import { ArrowRight, Check, Loader2, Search, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import {
-  activationHref, buildSimulation, classifyScanQuery, computeCompleteness, isFilled, manualProfile, parseList,
+  activationHref, buildSimulation, classifyScanQuery, computeCompleteness, isFilled, manualProfile, MEMBER_SPACE_PATH, nextStepFor, parseList,
   profileFromResult, previewConfirmationNotice, readPreviewDraft, rememberForActivation, savePreviewDraft,
   type PreviewField, type PreviewProfile, type ScanCompanyResult,
 } from "@/features/scanIA/companyPreview";
@@ -146,6 +146,7 @@ export default function PageScanIALanding() {
   const completeness = profile ? computeCompleteness(profile) : null;
   const confirmationNotice = profile ? previewConfirmationNotice(profile) : null;
   const simulation = profile ? buildSimulation(profile, lang) : null;
+  const next = profile ? nextStepFor(profile, sp, lang) : null;
   const sourceLine = (source: PreviewProfile["source"], date: string | null) => `${c.sources[source]}${date ? ` · ${c.sourceDate(date)}` : ""}`;
   const tag = (field: PreviewField) => {
     const kind = profile && isFilled(profile, field) ? profile.provenance[field] ?? "declared" : "missing";
@@ -330,6 +331,17 @@ export default function PageScanIALanding() {
               )}
               <p className="mt-3 text-xs leading-relaxed text-white/70">{c.simNote}</p>
             </div>
+
+            {next && <div className={`${glass} p-5`} data-testid="scan-next-step" data-kind={next.kind}>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-sky-200">{c.next.title}</h2>
+              <p className="mt-2 text-lg font-semibold leading-snug text-white">{c.next[next.kind].title}</p>
+              <p className="mt-2 text-sm leading-relaxed text-white/85">{c.next[next.kind].text}</p>
+              <Link to={next.href} onClick={() => rememberForActivation(profile)} data-testid="scan-next-cta"
+                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[18px] border border-sky-300/60 bg-sky-400/10 px-5 py-3 text-center text-base font-semibold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none">
+                {c.next[next.kind].cta}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </Link>
+              <Link to={MEMBER_SPACE_PATH} data-testid="scan-member-link" className="mt-2 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-sky-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">{c.next.member}</Link>
+            </div>}
 
             <div className={`${glass} border-sky-300/30 p-5`} data-testid="scan-offer">
               <h2 className="text-xl font-semibold tracking-tight text-white">{c.offerTitle}</h2>

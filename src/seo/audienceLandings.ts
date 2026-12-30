@@ -17,9 +17,13 @@ type Cta = { label: string; to: AudienceCtaTarget };
 type Block = { title: string; paragraphs: string[] };
 export type AudienceLandingCopy = {
   title: string; description: string; crumb: string; crumbPath: string; navLabel: string; alternate: string;
-  eyebrow: string; h1: string[]; tagline?: string; lead: string; primary: Cta; secondary: Cta;
+  eyebrow: string; h1: string[]; tagline?: string; lead: string; primary: Cta;
+  /** Absent when the page has one commercial call to action, repeated at the key places. */
+  secondary?: Cta;
+  /** What the single call to action costs and commits to; it qualifies that step only, never the paid offer. */
+  ctaNote?: string;
   /** Hero illustration labels: a fictitious profile that draws itself. Never a claim of integration or result. */
-  showcase?: { label: string; aria: string; name: string; trade: string; modules: [string, string, string, string]; pending: string; signature: string; note: string; replay: string };
+  showcase?: { label: string; aria: string; profileTag: string; name: string; trade: string; modules: [string, string, string, string]; pending: string; strategies: [string, string, string]; ecosystem: string; signature: string; note: string; replay: string };
   /** Alternative text of the hero photograph (the file is chosen by the page component). */
   imageAlt?: string;
   /** Opening section: the situation the reader already lives, before the mechanism. */
@@ -342,28 +346,31 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
   whyProfile: {
     fr: {
       title: "Pourquoi créer ton profil UNPRO\u00a0: SEO, AEO et GEO en clair | UNPRO",
-      description: "Pages Jaunes hier, Google aujourd’hui, l’IA maintenant. Ton profil UNPRO présente ton entreprise de façon structurée et lisible. Activation\u00a0: " + fee + ".",
+      description: "Les façons de chercher changent. Un profil UNPRO structuré présente ton entreprise pour la recherche, les réponses et les IA génératives. Vérification gratuite.",
       crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Pourquoi créer ton profil UNPRO", alternate: "English",
       eyebrow: "Pour les entrepreneurs",
-      h1: ["Demain, c’est déjà aujourd’hui."],
-      lead: "Hier, il fallait être dans les Pages Jaunes. Aujourd’hui, il faut être sur Google. Maintenant, les clients demandent aussi conseil aux intelligences artificielles. Ton entreprise est-elle prête à être découverte?",
-      primary: { label: "Créer mon profil", to: "profile" },
-      secondary: { label: "Vérifier ma présence sur UNPRO", to: "scan" },
+      h1: ["Sois prêt à être découvert.", "Pas seulement sur Google."],
+      tagline: "Les façons de chercher changent. Ton entreprise est-elle prête?",
+      lead: "Hier, les Pages Jaunes. Aujourd’hui, Google. Maintenant, tes clients demandent aussi conseil aux intelligences artificielles. Un profil UNPRO structuré présente ton entreprise clairement, partout où l’on cherche. Commence par vérifier si elle est déjà répertoriée.",
+      primary: { label: "Vérifier ma présence sur UNPRO", to: "scan" },
+      ctaNote: "Vérification gratuite et sans engagement.",
       showcase: {
         label: "Illustration — exemple fictif",
-        aria: "Animation illustrative\u00a0: le profil d’une entreprise fictive se dessine, puis ses renseignements sont reliés aux notions SEO, AEO et GEO.",
+        aria: "Animation illustrative\u00a0: le profil structuré d’une entreprise fictive se dessine. Il alimente trois stratégies complémentaires, le SEO pour la recherche, l’AEO pour les réponses et le GEO pour les IA génératives, qui rejoignent ensemble un même écosystème de recherche et d’IA.",
+        profileTag: "Profil UNPRO · données structurées",
         name: "Entreprise Exemple inc.", trade: "Toiture résidentielle",
         modules: ["Spécialités", "Territoire", "Qualifications", "Réalisations"], pending: "à valider",
+        strategies: ["Recherche", "Réponses", "IA génératives"], ecosystem: "Écosystème de recherche et d’IA",
         signature: "Une présence conçue pour être comprise.",
-        note: "Google, ChatGPT, Gemini, Claude et Perplexity sont nommés pour illustrer des façons de chercher. UNPRO n’a aucun lien avec ces services et n’y promet aucun résultat.",
+        note: "UNPRO optimise la structure de ton profil sans garantir son référencement ni sa recommandation par des plateformes externes.",
         replay: "Revoir l’animation",
       },
       pillars: {
-        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO, en mots simples",
+        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO\u00a0: trois stratégies complémentaires",
         items: [
-          { abbr: "SEO", name: "La visibilité en recherche", text: "Quand quelqu’un cherche un couvreur ou un électricien dans son secteur, un moteur de recherche choisit les pages à afficher. Des renseignements clairs et complets l’aident à comprendre ce que tu fais, et où." },
-          { abbr: "AEO", name: "Les réponses directes", text: "De plus en plus de recherches se terminent par une réponse plutôt que par une liste de liens. Un contenu structuré, fait de renseignements précis, se prête mieux à ce format." },
-          { abbr: "GEO", name: "La découvrabilité dans l’IA", text: "Les assistants d’intelligence artificielle composent leurs réponses à partir de sources qu’ils arrivent à lire et à recouper. Une présentation cohérente de ton entreprise leur facilite la tâche." },
+          { abbr: "SEO", name: "La recherche", text: "Quand quelqu’un cherche un couvreur ou un électricien dans son secteur, un moteur de recherche choisit les pages à afficher. Des renseignements clairs et complets l’aident à comprendre ce que tu fais, et où." },
+          { abbr: "AEO", name: "Les réponses", text: "De plus en plus de recherches se terminent par une réponse plutôt que par une liste de liens. Un contenu structuré, fait de renseignements précis, se prête mieux à ce format." },
+          { abbr: "GEO", name: "Les IA génératives", text: "Les assistants d’intelligence artificielle composent leurs réponses à partir de sources qu’ils arrivent à lire et à recouper. Une présentation cohérente de ton entreprise leur facilite la tâche." },
         ],
       },
       stepsTitle: "À quoi sert ton profil UNPRO?",
@@ -394,7 +401,7 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
         ] },
       ],
       closeTitle: "Ton entreprise mérite d’être comprise.",
-      closeText: "Crée ton profil aujourd’hui. Tu vois les modalités complètes avant de payer.",
+      closeText: "Vérifie d’abord ta présence sur UNPRO, gratuitement. Si tu actives ton profil ensuite, tu vois les modalités complètes avant de payer.",
       faqTitle: "Questions fréquentes",
       faq: [
         ["Mon entreprise va-t-elle apparaître dans ChatGPT ou dans Google?", "Personne ne peut le promettre, et UNPRO ne le promet pas. Chaque moteur décide seul de ce qu’il affiche. Ton profil te donne une présentation structurée et lisible, ce qui améliore tes conditions de découvrabilité."],
@@ -413,28 +420,31 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
     },
     en: {
       title: "Why create your UNPRO profile: SEO, AEO and GEO in plain words | UNPRO",
-      description: "Yellow Pages yesterday, Google today, AI now. Your UNPRO profile presents your business in a structured, readable way. Activation: " + feeEn + ".",
+      description: "The way people search is changing. A structured UNPRO profile presents your business for search, answers and generative AI. Free presence check.",
       crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "Why create your UNPRO profile", alternate: "Français",
       eyebrow: "For contractors",
-      h1: ["Tomorrow is already here."],
-      lead: "Yesterday, you had to be in the Yellow Pages. Today, you have to be on Google. Now, clients also ask artificial intelligence for advice. Is your business ready to be discovered?",
-      primary: { label: "Create my profile", to: "profile" },
-      secondary: { label: "Check my presence on UNPRO", to: "scan" },
+      h1: ["Be ready to be discovered.", "Not just on Google."],
+      tagline: "The way people search is changing. Is your business ready?",
+      lead: "Yesterday, the Yellow Pages. Today, Google. Now, your customers also ask artificial intelligence for advice. A structured UNPRO profile presents your business clearly, wherever people search. Start by checking whether it is already listed.",
+      primary: { label: "Check my presence on UNPRO", to: "scan" },
+      ctaNote: "The check is free, with no commitment.",
       showcase: {
         label: "Illustration — fictitious example",
-        aria: "Illustrative animation: the profile of a fictitious business draws itself, then its information is linked to the notions of SEO, AEO and GEO.",
+        aria: "Illustrative animation: the structured profile of a fictitious business draws itself. It feeds three complementary strategies, SEO for search, AEO for answers and GEO for generative AI, which together reach one search and AI ecosystem.",
+        profileTag: "UNPRO profile · structured data",
         name: "Example Company Inc.", trade: "Residential roofing",
         modules: ["Specialties", "Service area", "Qualifications", "Projects"], pending: "to validate",
+        strategies: ["Search", "Answers", "Generative AI"], ecosystem: "Search and AI ecosystem",
         signature: "A presence designed to be understood.",
-        note: "Google, ChatGPT, Gemini, Claude and Perplexity are named to illustrate ways people search. UNPRO has no ties to these services and promises no result on them.",
+        note: "UNPRO optimizes the structure of your profile without guaranteeing its indexing or its recommendation by external platforms.",
         replay: "Replay the animation",
       },
       pillars: {
-        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO, in plain words",
+        title: "SEO\u00a0•\u00a0AEO\u00a0•\u00a0GEO: three complementary strategies",
         items: [
-          { abbr: "SEO", name: "Visibility in search", text: "When someone looks for a roofer or an electrician in their area, a search engine chooses which pages to show. Clear, complete information helps it understand what you do, and where." },
-          { abbr: "AEO", name: "Direct answers", text: "More and more searches end with an answer rather than a list of links. Structured content made of precise information suits that format better." },
-          { abbr: "GEO", name: "Discoverability in AI", text: "AI assistants build their answers from sources they can read and cross-check. A consistent presentation of your business makes that easier for them." },
+          { abbr: "SEO", name: "Search", text: "When someone looks for a roofer or an electrician in their area, a search engine chooses which pages to show. Clear, complete information helps it understand what you do, and where." },
+          { abbr: "AEO", name: "Answers", text: "More and more searches end with an answer rather than a list of links. Structured content made of precise information suits that format better." },
+          { abbr: "GEO", name: "Generative AI", text: "AI assistants build their answers from sources they can read and cross-check. A consistent presentation of your business makes that easier for them." },
         ],
       },
       stepsTitle: "What is your UNPRO profile for?",
@@ -465,7 +475,7 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
         ] },
       ],
       closeTitle: "Your business deserves to be understood.",
-      closeText: "Create your profile today. You see the full terms before paying.",
+      closeText: "Start by checking your presence on UNPRO, free of charge. If you then activate your profile, you see the full terms before paying.",
       faqTitle: "Frequently asked questions",
       faq: [
         ["Will my business appear in ChatGPT or on Google?", "Nobody can promise that, and UNPRO does not. Each engine decides on its own what it shows. Your profile gives you a structured, readable presentation, which improves your conditions for being discovered."],

@@ -33,7 +33,7 @@ for (const { id, lang, path } of audienceLandingRoutes()) {
     assert.ok(html.includes("<title>" + esc(c.title) + "</title>"));
     for (const l of audienceLandingHreflang(id)) assert.ok(html.includes('rel="alternate" hreflang="' + l.hreflang + '" href="' + l.href + '"'));
     for (const [q, a] of c.faq) { assert.ok(html.includes(esc(q)), q); assert.ok(html.includes(esc(a)), q); }
-    for (const action of [c.primary, c.secondary]) assert.ok(html.includes('href="' + esc(audienceLandingHref(id, action.to, lang)) + '"'));
+    for (const action of [c.primary, c.secondary].filter(Boolean)) assert.ok(html.includes('href="' + esc(audienceLandingHref(id, action.to, lang)) + '"'));
     for (const r of c.related) assert.ok(html.includes('href="' + r.path + '"'));
     const schemas = audienceLandingJsonLd(id, lang);
     assert.deepEqual(schemas.map(s => s["@type"]), ["WebPage", "BreadcrumbList", "FAQPage"]);

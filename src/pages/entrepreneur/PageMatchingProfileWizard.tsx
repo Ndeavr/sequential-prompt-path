@@ -1,5 +1,6 @@
 import { getMatchingSessionKey as getSessionKey } from "@/lib/matching/sessionKey";
 import { contractorDraftName, normalizeContractorEntry } from "@/lib/contractorProfileEntry";
+import { readDeclaredName } from "@/features/scanIA/companyPreview";
 import { invokeMatchingProfile } from "@/lib/matching/invokeMatchingProfile";
 import { dossierValue, type DraftEvidence } from "@/lib/claraContractorWorkspace";
 import { ClaraWorkPanel, PresencePreview } from "@/components/entrepreneur/ClaraContractorWorkspace";
@@ -96,7 +97,8 @@ export default function PageMatchingProfileWizard() {
   // Offre campagne « 10 contrats garantis » (FR seulement) : conditions affichées avant le paiement.
   const guaranteeOffer = fr && isGuaranteeOfferParam(sp.get("offre"));
   const [reviewed, setReviewed] = useState(false);
-  const [declaredName, setDeclaredName] = useState(sp.get("entreprise") ?? "");
+  // Point de départ seulement : l'identité enregistrée ou rattachée au compte garde la priorité.
+  const [declaredName, setDeclaredName] = useState(() => sp.get("entreprise") ?? (simpleEntry ? readDeclaredName() : ""));
   const [declaredWebsite, setDeclaredWebsite] = useState(normalizeContractorEntry(sp.get("website") ?? "", "website")?.website ?? "");
   const [declaredDescription, setDeclaredDescription] = useState("");
   const [descriptionSource, setDescriptionSource] = useState<"saved" | "account" | "none">("none");

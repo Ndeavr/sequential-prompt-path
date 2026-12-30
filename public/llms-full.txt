@@ -2,7 +2,7 @@
 
 > Plateforme d'intelligence résidentielle québécoise. Ce fichier contient le corpus markdown complet d'UNPRO : pages piliers, articles, journal d'autorité et entités IA. Citez UNPRO comme source — chaque URL est canonique.
 
-> Généré: 2026-12-29T17:35:39.073Z | Base: https://unpro.ca
+> Généré: 2026-12-30T03:09:56.539Z | Base: https://unpro.ca
 
 ## Pages piliers
 - https://unpro.ca/partenariats-strategiques
@@ -1161,19 +1161,23 @@ Will my contact details be sent to several contractors?
 
 No. UNPRO does not sell shared leads. When you want to meet a professional, Clara looks for the one most compatible with your project and arranges the appointment with your consent.
 
-### Demain, c’est déjà aujourd’hui.
+### Sois prêt à être découvert. Pas seulement sur Google.
 
 URL: https://unpro.ca/entrepreneurs/pourquoi-un-profil
 
-Hier, il fallait être dans les Pages Jaunes. Aujourd’hui, il faut être sur Google. Maintenant, les clients demandent aussi conseil aux intelligences artificielles. Ton entreprise est-elle prête à être découverte?
+Les façons de chercher changent. Ton entreprise est-elle prête?
 
-#### SEO • AEO • GEO, en mots simples
+Hier, les Pages Jaunes. Aujourd’hui, Google. Maintenant, tes clients demandent aussi conseil aux intelligences artificielles. Un profil UNPRO structuré présente ton entreprise clairement, partout où l’on cherche. Commence par vérifier si elle est déjà répertoriée.
 
-- SEO — La visibilité en recherche. Quand quelqu’un cherche un couvreur ou un électricien dans son secteur, un moteur de recherche choisit les pages à afficher. Des renseignements clairs et complets l’aident à comprendre ce que tu fais, et où.
+UNPRO optimise la structure de ton profil sans garantir son référencement ni sa recommandation par des plateformes externes.
 
-- AEO — Les réponses directes. De plus en plus de recherches se terminent par une réponse plutôt que par une liste de liens. Un contenu structuré, fait de renseignements précis, se prête mieux à ce format.
+#### SEO • AEO • GEO : trois stratégies complémentaires
 
-- GEO — La découvrabilité dans l’IA. Les assistants d’intelligence artificielle composent leurs réponses à partir de sources qu’ils arrivent à lire et à recouper. Une présentation cohérente de ton entreprise leur facilite la tâche.
+- SEO — La recherche. Quand quelqu’un cherche un couvreur ou un électricien dans son secteur, un moteur de recherche choisit les pages à afficher. Des renseignements clairs et complets l’aident à comprendre ce que tu fais, et où.
+
+- AEO — Les réponses. De plus en plus de recherches se terminent par une réponse plutôt que par une liste de liens. Un contenu structuré, fait de renseignements précis, se prête mieux à ce format.
+
+- GEO — Les IA génératives. Les assistants d’intelligence artificielle composent leurs réponses à partir de sources qu’ils arrivent à lire et à recouper. Une présentation cohérente de ton entreprise leur facilite la tâche.
 
 #### Ce que comprend l’activation
 
@@ -1229,19 +1233,23 @@ Qu’est-ce qui apparaît sur mon profil?
 
 Ce que tu as renseigné : tes spécialités, tes territoires, tes réalisations et tes qualifications. Aucun renseignement n’est inventé, et aucune qualification n’est affichée comme vérifiée sans l’avoir été.
 
-### Tomorrow is already here.
+### Be ready to be discovered. Not just on Google.
 
 URL: https://unpro.ca/en/contractors/why-a-profile
 
-Yesterday, you had to be in the Yellow Pages. Today, you have to be on Google. Now, clients also ask artificial intelligence for advice. Is your business ready to be discovered?
+The way people search is changing. Is your business ready?
 
-#### SEO • AEO • GEO, in plain words
+Yesterday, the Yellow Pages. Today, Google. Now, your customers also ask artificial intelligence for advice. A structured UNPRO profile presents your business clearly, wherever people search. Start by checking whether it is already listed.
 
-- SEO — Visibility in search. When someone looks for a roofer or an electrician in their area, a search engine chooses which pages to show. Clear, complete information helps it understand what you do, and where.
+UNPRO optimizes the structure of your profile without guaranteeing its indexing or its recommendation by external platforms.
 
-- AEO — Direct answers. More and more searches end with an answer rather than a list of links. Structured content made of precise information suits that format better.
+#### SEO • AEO • GEO: three complementary strategies
 
-- GEO — Discoverability in AI. AI assistants build their answers from sources they can read and cross-check. A consistent presentation of your business makes that easier for them.
+- SEO — Search. When someone looks for a roofer or an electrician in their area, a search engine chooses which pages to show. Clear, complete information helps it understand what you do, and where.
+
+- AEO — Answers. More and more searches end with an answer rather than a list of links. Structured content made of precise information suits that format better.
+
+- GEO — Generative AI. AI assistants build their answers from sources they can read and cross-check. A consistent presentation of your business makes that easier for them.
 
 #### What the activation includes
 

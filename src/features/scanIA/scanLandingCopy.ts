@@ -57,6 +57,12 @@ export const SCAN_COPY = {
     simNote: "Exemple illustratif bâti avec les renseignements ci-dessus. Ce n'est pas une recommandation réelle : Clara recommande seulement des profils activés, selon la compatibilité avec chaque projet et les licences requises vérifiées.",
     simOwner: "Un propriétaire",
     simMissing: "Clara ne peut pas encore préciser :",
+    next: {
+      title: "Votre prochaine étape",
+      listed: { title: "Cette entreprise est déjà répertoriée sur UNPRO.", text: "Réclamez sa fiche. La propriété de l'entreprise est vérifiée avant tout changement.", cta: "Réclamer ma fiche" },
+      absent: { title: "Aucune fiche UNPRO publiée ne correspond à cette entreprise.", text: "Créez votre profil : le nom de votre entreprise vous suit à l'étape suivante.", cta: "Créer mon profil" },
+      member: "Déjà membre ? Accéder à mon espace entrepreneur",
+    },
     offerTitle: "Faites travailler ce profil pour vous",
     offerLines: [
       "350 $ CA + taxes, paiement unique",
@@ -120,6 +126,12 @@ export const SCAN_COPY = {
     simNote: "Illustrative example built from the details above. It is not a real recommendation: Clara only recommends activated profiles, based on compatibility with each project and verified required licences.",
     simOwner: "A homeowner",
     simMissing: "Clara cannot yet specify:",
+    next: {
+      title: "Your next step",
+      listed: { title: "This business is already listed on UNPRO.", text: "Claim its profile. Ownership of the business is verified before any change.", cta: "Claim my profile" },
+      absent: { title: "No published UNPRO profile matches this business.", text: "Create your profile: your business name follows you to the next step.", cta: "Create my profile" },
+      member: "Already a member? Go to my contractor space",
+    },
     offerTitle: "Put this profile to work for you",
     offerLines: [
       "CA$350 plus tax, one-time payment",

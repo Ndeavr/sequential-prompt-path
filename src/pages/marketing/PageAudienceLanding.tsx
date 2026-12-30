@@ -31,6 +31,7 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
       <span>{action.label}</span>{cls === primary && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
     </Link>
   );
+  const note = (slot: string, cls = "") => c.ctaNote && <p className={"text-sm font-medium text-muted-foreground " + cls} data-testid={"audience-cta-note-" + slot}>{c.ctaNote}</p>;
   const offers = c.offers && <section>
             <h2 className={heading}>{c.offers.title}</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -64,7 +65,8 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
             </h1>
             {c.tagline && <p className="mt-5 text-xl font-semibold sm:text-2xl">{c.tagline}</p>}
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{c.lead}</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{cta(c.primary, primary, "primary")}{cta(c.secondary, secondary, "secondary")}</div>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{cta(c.primary, primary, "primary")}{c.secondary && cta(c.secondary, secondary, "secondary")}</div>
+            {note("hero", "mt-3")}
             {terms("hero", "mt-5 max-w-2xl")}
             </div>
             {c.showcase && <ProfileDrawAnimation labels={c.showcase} className="-mx-2 w-auto min-w-0 sm:mx-auto sm:w-full sm:max-w-[420px]" />}
@@ -107,6 +109,10 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
             </ol>
           </section>
 
+          {!c.secondary && <div className="flex flex-col items-stretch gap-3 text-center sm:items-center" data-testid="audience-cta-band">
+            {cta(c.primary, primary, "mid")}{note("mid")}
+          </div>}
+
           {c.compare && <section>
             <h2 className={heading}>{c.compare.title}</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -133,7 +139,8 @@ export default function PageAudienceLanding({ landing, lang = "fr" }: { landing:
           <section className={"px-5 py-8 text-center sm:px-10 sm:py-10 " + glass + " border-primary/30 bg-primary/5"}>
             <h2 className={heading}>{c.closeTitle}</h2>
             <p className="mx-auto mt-3 max-w-xl leading-relaxed text-muted-foreground">{c.closeText}</p>
-            <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">{cta(c.primary, primary, "close-primary")}{cta(c.secondary, secondary, "close-secondary")}</div>
+            <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">{cta(c.primary, primary, "close-primary")}{c.secondary && cta(c.secondary, secondary, "close-secondary")}</div>
+            {note("close", "mt-3")}
             {terms("close", "mx-auto mt-5 max-w-xl")}
           </section>
 
