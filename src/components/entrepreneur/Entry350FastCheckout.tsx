@@ -15,6 +15,7 @@ import { contractorLoginPath } from "@/lib/routing/contractorAuthHandoff";
 import { redirectToCheckout } from "@/lib/redirectToCheckout";
 import { normalizeRef } from "@/lib/activation350Links";
 import { logFunnelEvent } from "@/lib/analytics/logFunnelEvent";
+import { campaignForHandoff } from "@/lib/analytics/campaignAttribution";
 import { useProposalContext } from "@/features/affiliate/components/ProposalContext";
 import { ENTRY_350, PRESENCE_FOUNDER } from "@/lib/copy/offer350";
 import GoldPanel from "@/features/gold/GoldPanel";
@@ -165,6 +166,7 @@ export default function Entry350FastCheckout({ query }: { query: URLSearchParams
           ...(query.get("t") ? { activationToken: query.get("t") } : {}),
           ...(query.get("utm_source") ? { source: query.get("utm_source") } : {}),
           ...(query.get("utm_campaign") ? { campaign: query.get("utm_campaign") } : {}),
+          campaignAttribution: campaignForHandoff(query),
           successUrl,
           cancelUrl: cancel.toString(),
         },

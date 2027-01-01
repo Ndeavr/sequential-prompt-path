@@ -11,6 +11,7 @@
  *  - aucune donnée privée n'est placée dans l'URL.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { campaignForHandoff } from "@/lib/analytics/campaignAttribution";
 
 const TOKEN_KEY = "unpro_clara_session_token";
 /** Jetons des conversations passées DE CE NAVIGATEUR (historique invité). */
@@ -174,6 +175,7 @@ export async function startOrResumeClaraSession(options: {
     session_token: peekClaraSessionToken() ?? getClaraSessionToken(),
     language: options.language ?? "fr",
     entrypoint: options.entrypoint ?? "clara_box",
+    campaign_attribution: campaignForHandoff(),
   }).then((state) => {
     rememberToken(state.session_token);
     lastSessionToken = state.session_token;
@@ -209,6 +211,7 @@ export async function startNewClaraSession(options: {
     force_new: true,
     language: options.language ?? "fr",
     entrypoint: options.entrypoint ?? "clara_reset",
+    campaign_attribution: campaignForHandoff(),
   }).then((state) => {
     rememberToken(state.session_token);
     lastSessionToken = state.session_token;

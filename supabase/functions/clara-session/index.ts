@@ -1,3 +1,4 @@
+import { sanitizeCampaignAttribution } from "../_shared/campaignAttribution.ts";
 /**
  * clara-session — Raccord canonique unique de la continuité Clara.
  *
@@ -555,6 +556,7 @@ Deno.serve(async (req) => {
     // Aucune reprise (ni par jeton, ni par compte) : une vraie session propre est
     // créée. Le compte, le profil et les données métier restent intacts.
     if (action === "start") {
+      const campaign = sanitizeCampaignAttribution(body.campaign_attribution);
       const forceNew = body.force_new === true;
       let session: SessionRow | null =
         !forceNew && sessionToken ? await loadByToken(sessionToken) : null;
@@ -592,7 +594,7 @@ Deno.serve(async (req) => {
         language: str(body.language, 10) ?? "fr",
         auth_state: userId ? "authenticated" : "guest",
         current_step: "listening",
-        context_json: {},
+        context_json: Object.keys(campaign).length ? { campaign_attribution: campaign } : {},
       };
 
       const candidates = [
