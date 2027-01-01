@@ -23,6 +23,7 @@ import { renderMcpSnapshot } from "../src/seo/mcpSeo";
 import { marketingGuideRoutes, renderMarketingGuideSnapshot } from "../src/seo/contractorMarketingSeo";
 import { audienceLandingRoutes, renderAudienceLandingSnapshot } from "../src/seo/audienceLandingsSeo";
 import { EDITORIAL_REVISIONS, formatEditorialDate } from "../src/seo/editorialDates";
+import { ENTREPRENEURS_SEO } from "../src/seo/entrepreneursSeo";
 import { renderServiceLocationSnapshot, serviceLocationRoutes } from "../src/seo/serviceLocationSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
@@ -227,10 +228,10 @@ for (const lang of ["fr", "en"] as const) {
     fr ? "UNPRO aide vos entrepreneurs à trouver des projets compatibles. Chaque demande de partenariat est examinée avant activation. Aucun rendez-vous garanti." : "UNPRO helps your contractors find projects that fit. Each partnership request is reviewed before activation. Appointments are not guaranteed.",
     [{ path: suppliers[fr ? "en" : "fr"], navLabel: fr ? "English" : "Français" }], suppliers);
 }
-landing("/entrepreneurs", "fr", "Entrepreneurs | Présence IA UNPRO pour un an — 350 $",
+landing("/entrepreneurs", "fr", ENTREPRENEURS_SEO.fr.title,
   "Faites connaître votre entreprise aux propriétaires de votre région",
-  "Clara compare les projets des propriétaires à vos services et à votre territoire. Un paiement unique de 350 $ CA plus taxes comprend votre profil et 12 mois de présence IA sur UNPRO. Aucun renouvellement automatique. Les plans de rendez-vous sont vendus séparément.",
-  [{ path: LOCAL_HUB.fr, navLabel: "Trouver plus de contrats" }, ...localContractGuidesFor("fr")]);
+  ENTREPRENEURS_SEO.fr.description,
+  [{ path: "/scan-ia", navLabel: ENTREPRENEURS_SEO.fr.cta }, { path: LOCAL_HUB.fr, navLabel: "Trouver plus de contrats" }, ...localContractGuidesFor("fr")]);
 
 
 const partnerships = {fr:"/partenariats-strategiques",en:"/strategic-partnerships"};

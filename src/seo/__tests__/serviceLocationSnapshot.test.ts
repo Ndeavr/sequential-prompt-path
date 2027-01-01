@@ -38,4 +38,36 @@ describe("service × city first response", () => {
     expect(() => renderServiceLocationSnapshot(shell, "service-inexistant", "longueuil")).toThrow();
     expect(() => renderServiceLocationSnapshot(shell, "decontamination", "ville-inexistante")).toThrow();
   });
+
+  it("gives the two priority pages their search wording without the three-quotes advice", () => {
+    const cases = [
+      ["peinture-exterieure", "dorval", "Peinture extérieure à Dorval : prix et soumission | UNPRO", "<h1>Peinture extérieure à Dorval</h1>", "peintre"],
+      ["isolation-entretoit", "montreal", "Isolation d’entretoit à Montréal : prix et conseils | UNPRO", "<h1>Isolation d&#39;entretoit à Montréal</h1>", "isolant"],
+    ] as const;
+    for (const [service, city, title, h1, word] of cases) {
+      const html = renderServiceLocationSnapshot(shell, service, city);
+      const data = buildServiceLocationPage(service, city)!;
+      expect(html).toContain("<title>" + title + "</title>");
+      expect(html.match(/<title>/g)).toHaveLength(1);
+      expect(html.match(/name="description"/g)).toHaveLength(1);
+      expect(html).toContain('property="og:title" content="' + title + '"');
+      expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+      expect(html).toContain('rel="canonical" href="https://unpro.ca/services/' + service + "/" + city + '"');
+      expect(html.match(/<h1>/g)).toHaveLength(1);
+      expect(html).toContain(h1);
+      expect(data.metaDescription).toContain(word);
+      expect(data.metaDescription).toContain("Clara");
+      expect(data.metaDescription.length).toBeLessThanOrEqual(160);
+      expect(data.faqs.length).toBeGreaterThanOrEqual(4);
+      expect(html).not.toMatch(/3 soumissions|Combien de soumissions|garanti|subvention (garantie|assurée)|hreflang|noindex/i);
+      expect(html).toContain('href="/conversation?q=');
+      expect(html).toContain("lang=fr");
+    }
+  });
+
+  it("leaves every other service page on the shared pattern", () => {
+    const data = buildServiceLocationPage("peinture-exterieure", "laval")!;
+    expect(data.metaTitle).toBe("Peinture extérieure Laval | UNPRO");
+    expect(data.faqs.some(f => f.question.startsWith("Combien de soumissions"))).toBe(true);
+  });
 });

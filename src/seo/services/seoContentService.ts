@@ -15,6 +15,24 @@ import { SEO_GUIDES } from "../data/guides";
 
 // ─── Service + Location Page ────────────────────────────────────────
 
+/**
+ * Search-result wording for a few existing pages, keyed "service/city".
+ * Same URL and same page content; only the title and description differ from the shared pattern.
+ * `dropFaqTopic` leaves out a general question that contradicts the one-compatible-contractor promise.
+ */
+export const SERVICE_LOCATION_SEARCH_COPY: Record<string, { metaTitle: string; metaDescription: string; dropFaqTopic?: string }> = {
+  "peinture-exterieure/dorval": {
+    metaTitle: "Peinture extérieure à Dorval : prix et soumission | UNPRO",
+    metaDescription: "Peinture extérieure à Dorval : découvrez les facteurs de coût pour votre maison. Décrivez votre projet à Clara pour vérifier les disponibilités d'un peintre.",
+    dropFaqTopic: "soumission",
+  },
+  "isolation-entretoit/montreal": {
+    metaTitle: "Isolation d’entretoit à Montréal : prix et conseils | UNPRO",
+    metaDescription: "Isolation d’entretoit à Montréal : facteurs de coût, types d’isolant et moments pour agir. Décrivez votre projet à Clara pour vérifier les disponibilités.",
+    dropFaqTopic: "soumission",
+  },
+};
+
 export interface ServiceLocationPageData {
   h1: string;
   metaTitle: string;
@@ -42,15 +60,18 @@ export function buildServiceLocationPage(
   const city = getCityBySlug(citySlug);
   if (!service || !city) return null;
 
+  const searchCopy = SERVICE_LOCATION_SEARCH_COPY[`${service.slug}/${city.slug}`];
   const h1 = `${service.name} à ${city.name}`;
-  const metaTitle = `${service.name} ${city.name} | UNPRO`;
-  const metaDescription = `Trouvez un entrepreneur fiable pour ${service.name.toLowerCase()} à ${city.name}. Décrivez votre projet à Clara pour vérifier les disponibilités.`;
+  const metaTitle = searchCopy?.metaTitle ?? `${service.name} ${city.name} | UNPRO`;
+  const metaDescription = searchCopy?.metaDescription ?? `Trouvez un entrepreneur fiable pour ${service.name.toLowerCase()} à ${city.name}. Décrivez votre projet à Clara pour vérifier les disponibilités.`;
 
   const intro = `Besoin d'un professionnel en ${service.name.toLowerCase()} à ${city.name} ? Clara vous aide à trouver un entrepreneur selon vos besoins et les disponibilités. ${service.shortDescription} Dans la région de ${city.region}, les conditions climatiques particulières (${city.climateTags.join(", ")}) rendent ce service d'autant plus important.`;
 
   const localContext = `${city.housingHints} Dans la région de ${city.name}, les ${city.climateTags.join(" et ")} influencent directement les besoins en ${service.name.toLowerCase()}. Notre système intelligent sélectionne un entrepreneur vérifié qui connaît les particularités de votre région.`;
 
-  const faqs = getFaqsByTopics([service.contractorType, service.slug, "general"], 5);
+  const faqs = searchCopy?.dropFaqTopic
+    ? getFaqsByTopics([service.contractorType, service.slug, "general"], 6).filter((f) => !f.topics.includes(searchCopy.dropFaqTopic!)).slice(0, 5)
+    : getFaqsByTopics([service.contractorType, service.slug, "general"], 5);
 
   const relatedServicePages = service.relatedServices
     .map((s) => getServiceBySlug(s))

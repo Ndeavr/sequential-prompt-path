@@ -17,6 +17,7 @@ import { buildCommissionClaraLink } from "@/lib/commissionPartnershipIntake";
 import HeroV2 from "@/components/entrepreneur-landing/v2/HeroV2";
 
 import { activationDailyCopy } from "@/lib/copy/activationDaily";
+import { ENTREPRENEURS_SEO } from "@/seo/entrepreneursSeo";
 
 const PageEntrepreneursLanding = () => {
   const { search } = useLocation();
@@ -37,11 +38,8 @@ const PageEntrepreneursLanding = () => {
   return (
     <>
       <Helmet>
-        <title>{fr ? "Entrepreneurs | Présence IA UNPRO pour un an — 350 $" : "Contractors | One year of UNPRO AI presence — $350 CAD"}</title>
-        <meta
-          name="description"
-          content={fr ? "Votre fiche IA UNPRO et votre agenda connecté pour un an. Paiement unique de 350 $ plus taxes. Plans de rendez-vous garantis en option." : "Get an AI-ready UNPRO profile and connected calendar for one year. One payment of $350 CAD plus tax. Guaranteed appointment plans sold separately."}
-        />
+        <title>{ENTREPRENEURS_SEO[lang].title}</title>
+        <meta name="description" content={ENTREPRENEURS_SEO[lang].description} />
         <link rel="canonical" href="https://unpro.ca/entrepreneurs" />
       </Helmet>
 
@@ -105,7 +103,7 @@ const PageEntrepreneursLanding = () => {
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={contractorProfileEntryPath(search, lang)}>{fr ? "Activer ma présence IA — 350 $" : "Activate my AI presence — $350"}</Link></Button>
             <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center"><Link to={FREE_PORTFOLIO_PATH} onClick={() => trackCta("free_portfolio", "registration")}>{fr ? "Publiez vos réalisations gratuitement" : "Publish your projects for free"}</Link></Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center" data-testid="entrepreneurs-scan-ia-link"><Link to={fr ? "/scan-ia" : "/scan-ia?lang=en"}>{fr ? "Analyse gratuite : comment Clara présenterait votre entreprise" : "Free analysis: how Clara would present your business"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 max-w-full whitespace-normal text-center" data-testid="entrepreneurs-scan-ia-link"><Link to={fr ? "/scan-ia" : "/scan-ia?lang=en"}>{ENTREPRENEURS_SEO[lang].cta}</Link></Button>
 
           </div>
         </section>
