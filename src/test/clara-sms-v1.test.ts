@@ -402,3 +402,49 @@ describe("Clara SMS V1 — staging guarantees", () => {
     expect(src).not.toMatch(/\bfetch\(|Deno\.|createClient|process\.env/);
   });
 });
+
+describe("Clara SMS V1 — entry keywords (targeted)", () => {
+  it.each(["RÉNO", "reno", "RéNo!", "renovate", "homeowner"])("routes %s to homeowner without retaining contractor intake", async (word) => {
+    const { s, post } = world();
+    await post(ALICE, "PRO");
+    expect((await post(ALICE, word)).action).toBe("clara_reply");
+    expect(s.aiCalls.at(-1)!.audience).toBe("homeowner");
+    expect(s.convs.get(`${LINE}|${ALICE}`)!.facts.declared_business).toBeUndefined();
+    expect(s.sent).toHaveLength(0);
+  });
+  it.each(["PRO", "pro", "contractor"])("routes %s to the existing contractor question", async (word) => {
+    const { post } = world();
+    expect((await post(ALICE, word)).action).toBe("contractor_identify");
+  });
+  it.each(["RDV", "appointment", "booking"])("requires identity for %s without booking", async (word) => {
+    const { s, post } = world();
+    expect((await post(ALICE, word)).action).toBe("booking_needs_identity");
+    expect(s.booked).toHaveLength(0);
+  });
+  it.each(["CLARA", "chat"])("resumes free conversation on %s, not company identification", async (word) => {
+    const { s, post } = world();
+    await post(ALICE, "PRO");
+    expect((await post(ALICE, word)).action).toBe("clara_reply");
+    expect(s.aiCalls.at(-1)!.history).toBe(3);
+    expect(s.convs.get(`${LINE}|${ALICE}`)!.facts.declared_business).toBeUndefined();
+  });
+  it("keeps verified role and English free-text behavior", async () => {
+    const { s, post } = world();
+    s.links.set(ALICE, { userId: "user-a", role: "homeowner" });
+    expect((await post(ALICE, "PRO")).action).toBe("clara_reply");
+    await post(ALICE, "Hello, I need help with my roof");
+    expect(s.aiCalls.at(-1)!).toMatchObject({ lang: "en", audience: "homeowner" });
+  });
+  it("leaves STOP/START/HELP, carrier STOP, OTP, outreach and disabled routing ahead of entry words", async () => {
+    const { s, post } = world();
+    expect((await post(ALICE, "RÉNO", { OptOutType: "STOP" })).action).toBe("opt_out_recorded");
+    expect((await post(ALICE, "START")).action).toBe("start_pending_review");
+    expect((await post(ALICE, "HELP")).action).toBe("help_existing_handler");
+    expect((await post(ALICE, "CLARA")).action).toBe("suppressed_no_reply");
+    expect((await post(BOB, "482913")).action).toBe("otp_refused");
+    s.outreach.add("+15550003333");
+    expect((await post("+15550003333", "PRO")).action).toBe("outreach_reply_human_queue");
+    expect((await world({ enabled: false }).post(BOB, "RÉNO")).action).toBe("clara_sms_disabled");
+    expect(s.sent).toHaveLength(0);
+  });
+});

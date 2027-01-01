@@ -83,6 +83,16 @@ export const MAX_QUESTIONS = 5;
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'");
 
+/** Standalone entry words only; free text still uses the existing intent rules. */
+export function smsEntry(text: string): "homeowner" | "contractor" | "booking" | "clara" | null {
+  const word = fold(text).trim().replace(/[.!?]+$/, "").trim();
+  if (["reno", "renovation", "renovate", "homeowner"].includes(word)) return "homeowner";
+  if (["pro", "entrepreneur", "contractor"].includes(word)) return "contractor";
+  if (["rdv", "rendez-vous", "appointment", "booking", "book"].includes(word)) return "booking";
+  if (["clara", "chat", "conversation"].includes(word)) return "clara";
+  return null;
+}
+
 export function normalizeE164(raw: string): string {
   const d = String(raw ?? "").replace(/\D/g, "");
   if (d.length === 10) return `+1${d}`;
@@ -207,6 +217,13 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   c.linkedUserId = link?.userId ?? null;
 
   const f = fold(m.body);
+  const entry = smsEntry(m.body);
+  // Entry words never override a verified role or inherit another role's private context.
+  if (entry === "homeowner" || entry === "clara" || entry === "contractor") {
+    c.stage = "open";
+    c.pending = null;
+    if (!link && entry !== "clara") c.audience = entry;
+  }
   if (WANTS_EN.test(f)) { c.lang = "en"; c.langLocked = true; }
   else if (WANTS_FR.test(f)) { c.lang = "fr"; c.langLocked = true; }
   else if (!c.langLocked) { const d = detectLang(m.body); if (d) c.lang = d; }
@@ -246,7 +263,7 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
       action = done ? "booking_confirmed" : "booking_slot_gone"; reply = done ? t.booked(chosen!.label) : t.gone;
     }
   }
-  else if (CANCEL.test(f) || RESCHEDULE.test(f) || BOOKING.test(f)) {
+  else if (entry === "booking" || CANCEL.test(f) || RESCHEDULE.test(f) || BOOKING.test(f)) {
     if (!link) { action = "booking_needs_identity"; reply = t.needAccount(await deps.identity.handoffLink(phone, c.lang, "booking")); }
     else if (CANCEL.test(f) && !RESCHEDULE.test(f)) { c.pending = { kind: "cancel", at: nowIso }; action = "booking_cancel_confirm_requested"; reply = t.askCancel; }
     else {
@@ -262,7 +279,7 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
     action = active ? "contractor_already_active" : "contractor_activation_link";
     reply = active ? t.cActive : t.cOffer(deps.activation.link(c.lang));
   }
-  else if (c.audience !== "contractor" && !(link && link.role === "homeowner") && CONTRACTOR.test(f)) {
+  else if (!(link && link.role === "homeowner") && (entry === "contractor" || (c.audience !== "contractor" && CONTRACTOR.test(f)))) {
     c.audience = "contractor"; c.stage = "contractor_identify"; action = "contractor_identify"; reply = t.cIdentify;
   }
   else if (!link && c.turns.filter((x) => x.role === "assistant" && x.text.trim().endsWith("?")).length >= MAX_QUESTIONS) {

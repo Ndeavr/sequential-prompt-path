@@ -15,6 +15,21 @@ outreach-thread guards → conversation → one idempotent outbound per inbound 
 
 ## Flags (both absent today)
 
+## Entry words (staged only)
+
+Standalone RÉNO/RENO → homeowner, PRO → contractor, RDV → booking identity gate,
+CLARA → free conversation; English equivalents: RENOVATE/HOMEOWNER,
+CONTRACTOR, APPOINTMENT/BOOKING, CHAT. Case and accents are ignored.
+Free text still works. Verified roles, STOP/START/HELP, OTP and outreach guards take priority.
+No keyword grants consent, verifies an identity or creates a booking.
+
+Future unpublished CTA template: `Textez RÉNO au [numéro public vérifié]`;
+link template: `sms:[numéro E.164 vérifié]?body=R%C3%89NO`.
+Do not display it until the existing signed inbound handler is connected to Clara and
+the channel is verified functional with separately approved testing.
+
+## Flag values
+
 - `CLARA_SMS_ENABLED` — on only when exactly `true`.
 - `CLARA_SMS_DRY_RUN` — stays on unless exactly `false`. In dry-run the reply is recorded
   as evidence and the transport is never called.
