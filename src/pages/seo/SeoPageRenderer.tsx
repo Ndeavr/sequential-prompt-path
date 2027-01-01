@@ -25,6 +25,7 @@ import ContractorLandingCta from "@/components/growth/ContractorLandingCta";
 import { useAlexVoice } from "@/contexts/AlexVoiceContext";
 import { ATTIC_ROUTES } from "@/data/atticGuides";
 import { trackCopilotEvent } from "@/utils/trackCopilotEvent";
+import { isSitemapEligibleSeoPage } from "@/seo/sitemapSources";
 
 interface FaqItem {
   question: string;
@@ -37,7 +38,7 @@ export default function SeoPageRenderer() {
   const slug = params.city && params.service ? `${params.city}/${params.service}` : params.slug;
   const alexVoice = useAlexVoice();
 
-  const { data: page, isLoading } = useQuery({
+  const { data: page, isLoading, isError } = useQuery({
     queryKey: ["seo-page", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -80,9 +81,10 @@ export default function SeoPageRenderer() {
     );
   }
 
-  if (!page) {
+  if (!page || isError) {
     return (
       <MainLayout>
+        <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
         <div className="max-w-4xl mx-auto px-5 py-20 text-center">
           <h1 className="text-2xl font-bold text-foreground mb-4">Page non trouvée</h1>
           <p className="text-muted-foreground mb-6">Cette page n'existe pas ou n'est pas encore publiée.</p>
@@ -109,6 +111,7 @@ export default function SeoPageRenderer() {
     <MainLayout>
       <Helmet>
         <title>{page.title}</title>
+        <meta name="robots" content={page.status === "published" && isSitemapEligibleSeoPage(page) ? "index, follow" : "noindex, follow"} />
         {page.meta_description && <meta name="description" content={page.meta_description} />}
         <link rel="canonical" href={`https://unpro.ca/s/${page.slug}`} />
         <meta property="og:title" content={page.title} />
