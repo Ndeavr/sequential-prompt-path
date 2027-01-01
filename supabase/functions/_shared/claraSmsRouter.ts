@@ -1,3 +1,4 @@
+import { clearIsr, hasIsr, isrEntry, isrLanguage, runIsr, type IsrBookingPort } from "./claraSmsIsr.ts";
 /**
  * CLARA SMS V1 — wired into twilio-inbound behind CLARA_SMS_ENABLED (off) and CLARA_SMS_DRY_RUN (on).
  *
@@ -56,6 +57,7 @@ export interface ClaraSmsDeps {
     linkedContext(userId: string, audience: Audience): Promise<string | null>;
   };
   ai: { reply(input: { lang: Lang; audience: Audience; history: SmsTurn[]; linkedContext: string | null }): Promise<string> };
+  isr?: IsrBookingPort;
   calendar: {
     /** Real free/busy result only; the router offers at most three. */
     slots(userId: string): Promise<{ id: string; label: string }[]>;
@@ -222,11 +224,14 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   if (entry === "homeowner" || entry === "clara" || entry === "contractor") {
     c.stage = "open";
     c.pending = null;
+    clearIsr(c);
     if (!link && entry !== "clara") c.audience = entry;
   }
   if (WANTS_EN.test(f)) { c.lang = "en"; c.langLocked = true; }
   else if (WANTS_FR.test(f)) { c.lang = "fr"; c.langLocked = true; }
   else if (!c.langLocked) { const d = detectLang(m.body); if (d) c.lang = d; }
+  const isrLang = (isrEntry(m.body) || hasIsr(c)) ? isrLanguage(m.body) : null;
+  if (isrLang) { c.lang = isrLang; c.langLocked = true; }
   const t = T[c.lang];
   const nowIso = deps.now().toISOString();
   const sensitive = CARD_LIKE.test(m.body) || OTP_LIKE.test(m.body);
@@ -252,6 +257,13 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
       action = u ? "mms_upload_link" : "mms_not_received";
       reply = u ? t.photoLink(u) : t.noPhoto;
     }
+  }
+  else if ((isrEntry(m.body) || hasIsr(c)) && !link && c.audience !== "contractor") {
+    if (await deps.crm.hasOutreachThread(phone)) { await deps.store.queueHuman(phone, "outreach_reply", m.sid); return none("outreach_reply_human_queue"); }
+    c.audience = "homeowner";
+    const result = await runIsr(c, m.body, deps.now(), deps.isr, deps.flags.dryRun);
+    action = result.action; reply = result.reply;
+    if (result.review) await deps.store.queueHuman(phone, action, m.sid);
   }
   else if (pending && (pending.kind === "cancel" ? YES.test(f) : !!chosen)) {
     if (!link) { action = "booking_needs_identity"; reply = t.needAccount(await deps.identity.handoffLink(phone, c.lang, "booking")); }
@@ -338,3 +350,4 @@ export async function processTwilioInbound(req: WebhookRequest, cfg: WebhookConf
 export function readClaraSmsFlags(env: (name: string) => string | undefined) {
   return { enabled: env("CLARA_SMS_ENABLED") === "true", dryRun: env("CLARA_SMS_DRY_RUN") !== "false" };
 }
+

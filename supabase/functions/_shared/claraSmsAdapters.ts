@@ -1,3 +1,4 @@
+import { isrSimulationPort } from "./claraSmsIsr.ts";
 /**
  * CLARA SMS V1 — adapters over existing services for the signed twilio-inbound webhook.
  * No Deno API here: the database client, fetch and secrets are injected (testable with fakes).
@@ -197,6 +198,7 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
         throw new Error("clara_turn_unusable");
       },
     },
+    isr: w.flags.dryRun && w.qaSimulation ? isrSimulationPort(() => new Date()) : undefined,
     calendar: { slots: () => Promise.resolve([]), confirm: () => Promise.resolve(false), cancel: () => Promise.resolve(false) },
     activation: {
       link: (lang: Lang) => `https://unpro.ca/entrepreneurs/activation-350${lang === "en" ? "?lang=en" : ""}`,
@@ -218,3 +220,4 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
   };
   return { deps, twimlReply: () => reply };
 }
+
