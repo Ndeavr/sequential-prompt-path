@@ -24,9 +24,8 @@ describe("glossy homepage contract", () => {
     expect(footer).toContain('signature: "Your entire property ecosystem"');
     expect(hero).toContain("Find the right PRO, without the runaround.");
     expect(hero).toContain('className="home-hero-badge"');
-    expect(hero).toContain("<UnproLogo");
-    expect(hero).toContain('markShape="bare"');
-    expect(hero).toContain("unsized");
+    expect(hero).toContain('src={glassHouse.url}');
+    expect(hero).toContain('unpro-glass-house.webp.asset.json');
     expect(hero).toContain("copy.accent");
     expect(hero).not.toContain("home-hero-subtitle");
     expect(hero).not.toContain("Pas trois soumissions.");

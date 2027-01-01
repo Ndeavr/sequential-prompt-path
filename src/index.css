@@ -602,22 +602,11 @@
     width: clamp(3.6rem, 6vw, 4.75rem);
     aspect-ratio: 1;
     place-items: center;
-    border: 1px solid hsl(203 100% 78% / .28);
-    border-radius: 21px;
-    background: linear-gradient(145deg, hsl(210 100% 56%), hsl(224 96% 48%));
-    box-shadow: 0 14px 32px -16px hsl(210 100% 60% / .9), inset 0 1px 0 hsl(0 0% 100% / .28);
-  }
-  .home-light .home-hero-badge-mark::after {
-    content: "";
-    position: absolute;
-    inset: 7px;
-    border: 1px solid hsl(0 0% 100% / .08);
-    border-radius: 15px;
-    pointer-events: none;
   }
   .home-light .home-hero-badge-mark img {
-    width: 64%;
-    height: 64%;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
   }
   .home-light .home-hero-badge-copy {
     display: flex;
@@ -2892,11 +2881,6 @@ html[data-theme-ready="true"] .glass-btn {
   }
   .home-light .home-glossy-hero:not(.is-conversation-active) .home-hero-badge-mark {
     width: 2.9rem;
-    border-radius: 15px;
-  }
-  .home-light .home-glossy-hero:not(.is-conversation-active) .home-hero-badge-mark::after {
-    inset: 5px;
-    border-radius: 11px;
   }
   .home-light .home-glossy-hero:not(.is-conversation-active) .home-hero-badge-kicker {
     gap: .4rem;

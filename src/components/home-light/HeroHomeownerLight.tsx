@@ -1,7 +1,7 @@
 /** ONE CLARA — minimal, conversation-first homepage. */
 import { useState } from "react";
 
-import UnproLogo from "@/components/brand/UnproLogo";
+import glassHouse from "@/assets/unpro-glass-house.webp.asset.json";
 import ClaraConversationBox from "@/components/home-light/ClaraConversationBox";
 import TradesLineArtPremium from "@/components/home-light/TradesLineArtPremium";
 import { useLanguage } from "@/components/ui/LanguageToggle";
@@ -34,13 +34,11 @@ export default function HeroHomeownerLight() {
           <div className="home-hero-intro" lang={lang}>
             <div className="home-hero-badge">
               <span aria-hidden="true" className="home-hero-badge-mark">
-                <UnproLogo
-                  animated={false}
-                  markShape="bare"
-                  showWordmark={false}
-                  size={52}
-                  tone="dark"
-                  unsized
+                <img
+                  src={glassHouse.url}
+                  alt=""
+                  width={1349}
+                  height={1166}
                 />
               </span>
               <span className="home-hero-badge-copy">
