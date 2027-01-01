@@ -33,3 +33,21 @@ export function formatEditorialDate(value: string, locale = "fr-CA"): string {
     timeZone: value.length === 10 ? "UTC" : "America/Toronto",
   }).format(new Date(value));
 }
+/**
+ * Latest year named in a stored guide title when that year is already over.
+ * The stored title, slug and publication date are never relabelled: the page
+ * only states that its figures are reference values from that year.
+ */
+export function pastEditionYear(text: string | null | undefined, now = new Date()): number | undefined {
+  const years = (text?.match(/\b20[12]\d\b/g) ?? []).map(Number);
+  if (!years.length) return undefined;
+  const latest = Math.max(...years);
+  const current = Number(new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZone: "America/Toronto" }).format(now));
+  return latest < current ? latest : undefined;
+}
+
+export function pastEditionNotice(year: number, lang: "fr" | "en" = "fr"): string {
+  return lang === "en"
+    ? `This guide gives ${year} reference figures. Prices and assistance programs may have changed: confirm them before you decide.`
+    : `Ce guide présente des repères de ${year}. Les prix et les programmes d’aide ont pu changer\u00a0: confirmez-les avant de décider.`;
+}

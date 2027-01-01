@@ -74,7 +74,7 @@ const CoproprietePage = () => {
 
   // Simulated score
   const simScore = Math.max(30, Math.min(92,
-    100 - Math.round((2026 - buildYear[0]) * 0.6) - Math.round(units[0] * 0.3) + Math.round(reserveFund[0] / 5000)
+    100 - Math.round((new Date().getFullYear() - buildYear[0]) * 0.6) - Math.round(units[0] * 0.3) + Math.round(reserveFund[0] / 5000)
   ));
   const structureScore = Math.min(100, simScore + 10);
   const roofScore = Math.max(20, simScore - 6);

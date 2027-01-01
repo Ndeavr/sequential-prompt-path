@@ -8,6 +8,7 @@ import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import MainLayout from "@/layouts/MainLayout";
+import { pastEditionNotice, pastEditionYear } from "@/seo/editorialDates";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +99,7 @@ export default function SeoPageRenderer() {
   const internalLinks: string[] = (page.internal_links as unknown as string[]) || [];
   const schemaJson = page.schema_json;
   const isMontrealAttic = page.slug === "montreal/isolation-entretoit";
+  const pastYear = pastEditionYear(`${page.title ?? ""} ${page.h1 ?? ""}`);
   const atticClaraUrl = `/conversation?q=${encodeURIComponent("Isolation d'entretoit à Montréal")}&lang=fr`;
 
   // Build JSON-LD script content
@@ -154,6 +156,11 @@ export default function SeoPageRenderer() {
           <h1 className="text-3xl md:text-4xl font-black text-foreground mb-4">
             {page.h1 || page.title}
           </h1>
+          {pastYear && (
+            <aside className="mb-6 border-l-2 border-border bg-muted p-4 text-sm text-foreground" aria-label="Année de référence">
+              {pastEditionNotice(pastYear)}
+            </aside>
+          )}
           <div className="flex flex-wrap gap-2 mb-8">
             {page.city && (
               <Badge variant="outline"><MapPin className="h-3 w-3 mr-1" />{page.city}</Badge>

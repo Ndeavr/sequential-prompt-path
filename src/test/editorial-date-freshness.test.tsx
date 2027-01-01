@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
-import { EDITORIAL_REVISIONS, editorialModifiedDate, formatEditorialDate, validEditorialDate } from "@/seo/editorialDates";
+import { EDITORIAL_REVISIONS, editorialModifiedDate, formatEditorialDate, pastEditionNotice, pastEditionYear, validEditorialDate } from "@/seo/editorialDates";
 import ArticleContentWithVisuals from "@/components/blog/ArticleContentWithVisuals";
 
 const NOW = new Date("2026-10-11T22:44:00Z");
@@ -41,7 +41,42 @@ describe("truthful editorial dates", () => {
   });
   it("labels historic pricing without changing its year or amounts", () => {
     render(<ArticleContentWithVisuals slug="pavage-asphalte-laval-entree-garage" html="<p>Prix en 2024 : 7 $ à 15 $.</p>" />);
-    expect(screen.getByLabelText("Contexte des prix")).toHaveTextContent("ne constituent pas une estimation pour octobre 2026");
+    expect(screen.getByLabelText("Contexte des prix")).toHaveTextContent("ne constituent pas une estimation actuelle");
     expect(screen.getByText("Prix en 2024 : 7 $ à 15 $.")).toBeInTheDocument();
+  });
+
+  it("flags a stored guide title only once its year is over, without relabelling it", () => {
+    const jan2027 = new Date("2027-01-01T14:00:00Z");
+    expect(pastEditionYear("Coût refaire toiture Québec 2026 — Prix réels", jan2027)).toBe(2026);
+    expect(pastEditionYear("Prix Thermopompe Québec 2024 - Guide Complet 2026", jan2027)).toBe(2026);
+    expect(pastEditionYear("Subvention fenêtres Québec : 300 $ par fenêtre", jan2027)).toBeUndefined();
+    expect(pastEditionYear("Compatibilité propriétaire-entrepreneur en 2027", jan2027)).toBeUndefined();
+    // Still 2026 in Québec a few hours before the new year.
+    expect(pastEditionYear("Prix Plombier Montréal 2026", new Date("2027-01-01T03:00:00Z"))).toBeUndefined();
+    expect(pastEditionNotice(2026)).toContain("repères de 2026");
+    expect(pastEditionNotice(2026, "en")).toContain("2026 reference figures");
+  });
+
+  it("shows the reference-year notice on a dated article and leaves its text and other articles alone", () => {
+    const { unmount } = render(<ArticleContentWithVisuals slug="cout-refaire-toiture-quebec-2026" title="Combien coûte refaire une toiture au Québec en 2020" html="<p>Entre 8 000 $ et 15 000 $.</p>" />);
+    expect(screen.getByLabelText("Année de référence")).toHaveTextContent("repères de 2020");
+    expect(screen.getByText("Entre 8 000 $ et 15 000 $.")).toBeInTheDocument();
+    unmount();
+    render(<ArticleContentWithVisuals slug="guide-sans-annee" title="Rénovation de cuisine à Laval : guide complet" html="<p>Texte.</p>" />);
+    expect(screen.queryByLabelText("Année de référence")).toBeNull();
+  });
+
+  it("keeps real dates: publication, program rules and revision labels are not shifted to 2027", () => {
+    const read = (path: string) => readFileSync(path, "utf8");
+    expect(read("src/pages/articles/PageBadgesConsommateur2026.tsx")).toContain('const PUBLISHED = "2026-05-31"');
+    expect(read("src/lib/grantCalculator2026.ts")).toContain("Depuis le 1er octobre 2026");
+    expect(read("src/lib/grantCalculator2026.ts")).not.toMatch(/1er octobre 2027|octobre 2027/);
+    expect(read("src/pages/calculators/PageSubventionCalculator.tsx")).toContain("vérifié le 29 décembre 2026");
+    expect(read("src/components/impact-counter/SectionHomeCounterImpactIA.tsx")).toContain("janvier 2026");
+    const prerender = read("scripts/prerender-grant-pages.ts");
+    expect(prerender).toContain("formatEditorialDate(EDITORIAL_REVISIONS[path])");
+    expect(prerender).not.toContain("Novembre 2026");
+    expect(formatEditorialDate(EDITORIAL_REVISIONS["/subventions/fenetres-portes-patio"])).toBe("29 décembre 2026");
+    expect(Object.values(EDITORIAL_REVISIONS).every(date => date <= "2026-12-29")).toBe(true);
   });
 });

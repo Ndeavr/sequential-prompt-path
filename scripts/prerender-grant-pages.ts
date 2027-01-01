@@ -22,6 +22,7 @@ import { MCP_ROUTES } from "../src/seo/mcpContent";
 import { renderMcpSnapshot } from "../src/seo/mcpSeo";
 import { marketingGuideRoutes, renderMarketingGuideSnapshot } from "../src/seo/contractorMarketingSeo";
 import { audienceLandingRoutes, renderAudienceLandingSnapshot } from "../src/seo/audienceLandingsSeo";
+import { EDITORIAL_REVISIONS, formatEditorialDate } from "../src/seo/editorialDates";
 import { renderServiceLocationSnapshot, serviceLocationRoutes } from "../src/seo/serviceLocationSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
@@ -134,7 +135,7 @@ for (const { path, key } of routes) {
     isPartOf: { "@type": "WebSite", name: "UNPRO", url: "https://unpro.ca/" },
   }).replace(/</g, "\\u003c");
   const staticBody = `<main aria-label="Calculateur et informations sur les subventions de rénovation au Québec">
-    <header><p>UNPRO · Outil de rénovation énergétique gratuit · Québec · Novembre 2026</p><h1>${escapeHtml(content.h1)}</h1>
+    <header><p>UNPRO · Outil de rénovation énergétique gratuit · Québec${EDITORIAL_REVISIONS[path] ? " · Révision\u00a0: " + formatEditorialDate(EDITORIAL_REVISIONS[path]) : ""}</p><h1>${escapeHtml(content.h1)}</h1>
       <p>${escapeHtml(content.intro)}</p><p>Estimation indicative seulement. UNPRO n'est affiliée ni au gouvernement du Québec ni à Hydro-Québec.</p></header>
     <section><h2>Estimer les aides disponibles</h2><p>Le calculateur interactif est disponible lorsque JavaScript est activé.</p></section>
     <section><h2>Questions fréquentes</h2>${faqHtml}</section>

@@ -213,7 +213,7 @@ export default function BlogArticlePage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.15 }}
         >
-          <ArticleContentWithVisuals html={article.content_html || (article.content_markdown ? (marked.parse(article.content_markdown, { async: false }) as string) : "")} slug={article.slug} />
+          <ArticleContentWithVisuals html={article.content_html || (article.content_markdown ? (marked.parse(article.content_markdown, { async: false }) as string) : "")} slug={article.slug} title={[article.title, article.seo_title].filter(Boolean).join(" ")} lang={lang} />
         </motion.div>
 
         {article.slug === "transformer-mauvais-lead-bon-prospect-2027" && (
