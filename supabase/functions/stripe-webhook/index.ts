@@ -1,4 +1,5 @@
 import { handleCondoBillingEvent } from "../_shared/condoBilling.ts";
+import { sanitizeCampaignAttribution } from "../_shared/campaignAttribution.ts";
 import { shouldSkipRedelivery, entryActivationDecision, entryPackBlockReason, entry350PaymentBlockReason, entry350CommissionArgs, addCalendarMonths, entry350LedgerConflict, entryPackReplayReceiptMatches, entryActivationReplayReceiptMatches } from "../_shared/checkoutGuards.ts";
 import { revokeEntry350 } from "../_shared/entry350Revocation.ts";
 import { ENTRY350_PROMO_TAX_CONTRACT, verifyEntry350PromoContract } from "../_shared/entry350Promo.ts";
@@ -461,6 +462,7 @@ Deno.serve(async (req) => {
         // stripe_session_id dans le registre d'activation.
         if (session.metadata?.offer === "entry_activation_350") {
           const entryContractorId = session.metadata?.contractor_id ?? null;
+          const entryUtm = sanitizeCampaignAttribution(session.metadata);
           const paid = session.payment_status === "paid";
           const entryPaymentIntentId = typeof session.payment_intent === "string"
             ? session.payment_intent : session.payment_intent?.id ?? null;
@@ -577,6 +579,7 @@ Deno.serve(async (req) => {
                   prospect_id: session.metadata?.prospect_id ?? null,
                   ref: session.metadata?.ref ?? null,
                   campaign: session.metadata?.campaign ?? null,
+                  ...entryUtm,
                 },
               });
               // PROMO déjà encaissé par une AUTRE session (index uq_entry350_single_promo_redemption) :
@@ -657,7 +660,13 @@ Deno.serve(async (req) => {
                 await supabase.from("contractor_funnel_events").insert({
                   contractor_id: entryContractorId,
                   event_type: "entry_350_payment_success",
-                  metadata: { stripe_session_id: session.id, amount_cents: session.amount_total ?? 35000, livemode: event.livemode ?? null, test: event.livemode !== true, quote_id: session.metadata?.quote_id ?? null, ref: session.metadata?.ref ?? null },
+                  event_source: "stripe",
+                  dedupe_key: `entry_350_payment_success:${session.id}`,
+                  is_test: event.livemode !== true,
+                  utm_source: entryUtm.utm_source ?? null,
+                  utm_medium: entryUtm.utm_medium ?? null,
+                  utm_campaign: entryUtm.utm_campaign ?? null,
+                  metadata: { stripe_session_id: session.id, amount_cents: session.amount_total ?? 35000, amount_subtotal_cents: session.amount_subtotal ?? null, amount_discount_cents: session.total_details?.amount_discount ?? 0, currency: session.currency, livemode: event.livemode ?? null, test: event.livemode !== true, quote_id: session.metadata?.quote_id ?? null, ref: session.metadata?.ref ?? null, ...entryUtm },
                 });
                 await supabase.from("admin_notifications").insert({
                   type: "entry_activation_350_paid",
