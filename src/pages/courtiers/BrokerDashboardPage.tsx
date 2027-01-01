@@ -12,10 +12,15 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, TrendingUp, Calendar, Star, ArrowRight, MapPin, BarChart3 } from "lucide-react";
+import { Users, TrendingUp, Calendar, Star, ArrowRight, MapPin, BarChart3, Film, Target } from "lucide-react";
+
+import { useLanguage } from "@/components/ui/LanguageToggle";
+import { normalizeAnnualMandateTarget } from "@/lib/clara/brokerIntake";
 
 export default function BrokerDashboardPage() {
   const { user } = useAuth();
+  const { lang } = useLanguage();
+  const en = lang === "en";
 
   const { data: broker } = useQuery({
     queryKey: ["broker-profile", user?.id],
@@ -57,6 +62,7 @@ export default function BrokerDashboardPage() {
     enabled: !!broker?.id,
   });
 
+  const annualGoal = normalizeAnnualMandateTarget(broker?.growth_goals);
   const completionFields = broker ? [
     broker.agency_name, broker.city, broker.license_number, broker.bio,
     broker.service_areas?.length, broker.specialties?.length, broker.languages?.length,
@@ -136,6 +142,9 @@ export default function BrokerDashboardPage() {
             <CardHeader><CardTitle className="text-base">Actions rapides</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               <Button asChild variant="outline" size="sm" className="w-full justify-start">
+                <Link to={en?"/en/real-estate-brokers/video-listing#my-listing":"/courtiers/annonce-video#my-listing"}><Film className="h-3.5 w-3.5 mr-2" /> {en?"My listing / Video Studio":"Mon annonce / Studio vidéo"}</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="w-full justify-start">
                 <Link to="/broker/leads"><Users className="h-3.5 w-3.5 mr-2" /> Voir mes leads</Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="w-full justify-start">
@@ -144,6 +153,15 @@ export default function BrokerDashboardPage() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="mt-6">
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Target className="h-5 w-5 text-primary" aria-hidden />{en?"My annual mandate target":"Mon objectif annuel de mandats"}</CardTitle></CardHeader>
+          <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div>{annualGoal !== null ? <p className="text-2xl font-bold">{annualGoal} <span className="text-sm font-normal text-muted-foreground">{en?"new mandates/year":"nouveaux mandats/an"}</span></p> : <p className="text-sm text-muted-foreground">{en?"How many new mandates are you looking for each year?":"Combien de nouveaux mandats annuels recherchez-vous ?"}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{en?"Your stated target, not confirmed mandates.":"Votre objectif déclaré, pas des mandats confirmés."}</p></div>
+            <Button asChild variant="outline"><Link to="/courtiers/onboarding">{en?"Discuss with Clara":"En discuter avec Clara"}</Link></Button>
+          </CardContent>
+        </Card>
 
         {/* Recent Leads */}
         <Card className="mt-6">

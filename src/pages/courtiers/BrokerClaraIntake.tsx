@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, Loader2, Mic, MicOff, Pencil, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { openAuthOverlay } from "@/hooks/useAuthOverlay";
 import LanguageToggle, { useLanguage } from "@/components/ui/LanguageToggle";
 import { growthRequest, useGrowthVoice, type SpeechTicket } from "@/hooks/useGrowthVoice";
-import { BROKER_QUESTIONS, brokerAnswerError, brokerAnswersFromProfile, brokerProgress, brokerValuePitch, nextBrokerQuestion, sanitizeBrokerAnswers, toBrokerProfileRow, type BrokerAnswers, type BrokerField } from "@/lib/clara/brokerIntake";
+import { BROKER_QUESTIONS, brokerAnswerError, brokerAnswersFromProfile, brokerProgress, brokerValuePitch, nextBrokerQuestion, prefillAnnualMandateGoal, sanitizeBrokerAnswers, toBrokerProfileRow, type BrokerAnswers, type BrokerField } from "@/lib/clara/brokerIntake";
 
 type Draft = { answers: BrokerAnswers; draft: string; editing: BrokerField | null; code: string; updatedAt: number };
 type Promo = { status: "activated" | "already_activated" | "pending_verification"; expires_at?: string; active?: boolean; amount_cents?: number; auto_renew?: boolean };
@@ -35,6 +35,8 @@ const copy = {
 /** Existing broker route, deterministic intake and the shared Maude voice transport. */
 export default function BrokerClaraIntake() {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
+  const requestedGoal = (location.state as { desiredAnnualMandates?: unknown } | null)?.desiredAnnualMandates;
   const { lang, setLang } = useLanguage();
   const c = copy[lang];
   const scope = user?.id ?? "guest";
@@ -80,8 +82,9 @@ export default function BrokerClaraIntake() {
     const ownDraftExists = Object.keys(stored.answers).length > 0 || !!stored.draft;
     const transferGuest = scope !== "guest" && previousScope === "guest" && !ownDraftExists;
     const local = transferGuest ? readDraft("guest") : stored;
+    const localAnswers = prefillAnnualMandateGoal(local.answers, requestedGoal);
     setLoadedScope(null); setLoadFailed(false); setAuthNeeded(false); setError(""); setPromo(null); setPromoActive(false); setProfile(null); setProfileSaved(false); setBusy(false); lastSaved.current = "";
-    setAnswers(local.answers); setDraft(local.draft); setEditing(local.editing); setCode(local.code);
+    setAnswers(localAnswers); setDraft(local.draft); setEditing(local.editing); setCode(local.code);
     if (scope === "guest") { setLoadedScope(scope); return () => { active = false; }; }
     void rpc<Record<string, unknown>>("broker_get_my_profile").then(result => {
       if (!active) return;
@@ -92,7 +95,7 @@ export default function BrokerClaraIntake() {
         // Account data wins a guest handoff; an explicit same-account edit stays a draft.
         const serverTime = Date.parse(String(saved.updated_at ?? ""));
         const newerDraft = !transferGuest && (!Number.isFinite(serverTime) || local.updatedAt > serverTime);
-        setAnswers(newerDraft ? { ...restored, ...local.answers } : { ...local.answers, ...restored });
+        setAnswers(prefillAnnualMandateGoal(newerDraft ? { ...restored, ...local.answers } : { ...local.answers, ...restored }, requestedGoal));
         lastSaved.current = answerSignature(restored); setProfile(saved); setProfileSaved(true);
         if (typeof saved.promo_activated_at === "string" && typeof saved.promo_expires_at === "string") setPromo({ status: "already_activated", expires_at: saved.promo_expires_at });
         else if (saved.promo_pending === true) setPromo({ status: "pending_verification" });
@@ -101,7 +104,7 @@ export default function BrokerClaraIntake() {
       if (previousScope === "guest") { try { sessionStorage.removeItem(draftKey("guest")); } catch { /* memory draft is preserved */ } }
     }).catch(() => { if (active) setLoadFailed(true); }).finally(() => { if (active) setLoadedScope(scope); });
     return () => { active = false; };
-  }, [scope, isLoading, loadRevision]);
+  }, [scope, isLoading, loadRevision, requestedGoal]);
 
   useEffect(() => {
     if (!hydrated) return;
