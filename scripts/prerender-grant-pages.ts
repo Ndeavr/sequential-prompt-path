@@ -257,6 +257,11 @@ landing("/services","fr","Services, problèmes et guides résidentiels | UNPRO",
   "Explorez nos ressources sur les services résidentiels, problèmes courants et guides pratiques pour propriétaires au Québec.",[{path:"/conversation",navLabel:"Parler à Clara"}]);
 landing("/conversation","fr","Clara — conseillère IA UNPRO pour votre maison","Clara, conseillère IA UNPRO pour votre maison",
   "Décrivez votre projet ou votre problème à Clara : elle clarifie la situation, une question à la fois, et vous oriente vers le professionnel le plus compatible.",[{path:"/services",navLabel:"Services"},{path:"/entrepreneurs",navLabel:"Je suis entrepreneur"}]);
+const smsQuotePair = { fr: "/soumissionxsms", en: "/en/text-a-project" };
+landing(smsQuotePair.fr,"fr","Un projet? Un texto. Clara vous répond | UNPRO","Un projet? Un texto.",
+  "Isolation, peinture, plomberie, toiture et plus : décrivez votre projet à Clara. Elle précise votre besoin et propose une rencontre exclusive selon les disponibilités.",[{path:"/conversation",navLabel:"Discuter avec Clara en ligne"}],smsQuotePair);
+landing(smsQuotePair.en,"en","A project? Just one text. Clara answers | UNPRO","A project? Just one text.",
+  "Insulation, painting, plumbing, roofing and more: describe your project to Clara. She clarifies your need and offers an exclusive meeting, subject to availability.",[{path:"/conversation?lang=en",navLabel:"Chat with Clara online"}],smsQuotePair);
 landing("/aipp-score","fr","Score AIPP pour entrepreneurs | UNPRO","Découvrez votre score AIPP",
   "Évaluez le profil de votre entreprise selon votre métier et votre ville.",[{path:"/entrepreneurs",navLabel:"Profil entrepreneur"}]);
 landing("/diagnostic","fr","Diagnostic maison par photo | UNPRO","Diagnostic maison avec Clara",

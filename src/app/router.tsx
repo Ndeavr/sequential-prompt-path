@@ -28,6 +28,7 @@ import Home from "@/pages/Home";
 import FallbackRoutePage from "@/pages/FallbackRoutePage";
 const PageVisibiliteIA = lazyWithRetry(() => import("@/pages/marketing/PageVisibiliteIA"));
 const PageMcp = lazyWithRetry(() => import("@/pages/marketing/PageMcp"));
+const PageSoumissionSms = lazyWithRetry(() => import("@/pages/marketing/PageSoumissionSms"));
 const PageAudienceLanding = lazyWithRetry(() => import("@/pages/marketing/PageAudienceLanding"));
 const PageContractorRoas = lazyWithRetry(() => import("@/pages/marketing/PageContractorRoas"));
 const PageContractorMarketingGuide = lazyWithRetry(() => import("@/pages/marketing/PageContractorMarketingGuide"));
@@ -1044,6 +1045,9 @@ export const AppRouter = () => (
         <Route path="/conversation/voice" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
         <Route path="/conversation/analysis" element={<Suspense fallback={<LazyFallback />}><ClaraEntrySeoHead /><PageHomeAlexConversationalLite /></Suspense>} />
         <Route path="/conversation/demo" element={<Suspense fallback={<LazyFallback />}><PageAlexConversationAnimated /></Suspense>} />
+        <Route path="/soumissionxsms" element={<Suspense fallback={<LazyFallback />}><PageSoumissionSms lang="fr" /></Suspense>} />
+        <Route path="/en/text-a-project" element={<Suspense fallback={<LazyFallback />}><PageSoumissionSms lang="en" /></Suspense>} />
+        <Route path="/textez" element={<LegacyRedirect to="/soumissionxsms" />} />
         <Route path="/clara" element={<LegacyRedirect to="/conversation" />} />
         <Route path="/alex" element={<LegacyRedirect to="/conversation" />} />
         <Route path="/alex/voice" element={<LegacyRedirect to="/conversation/voice" />} />
