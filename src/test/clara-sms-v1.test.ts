@@ -34,7 +34,7 @@ function world(over: Partial<{ enabled: boolean; dryRun: boolean }> = {}) {
     suppressed: new Set<string>(), startReviews: [] as string[], human: [] as { phone: string; reason: string }[],
     convs: new Map<string, SmsConversation>(), sent: [] as { to: string; body: string; key: string }[],
     links: new Map<string, { userId: string; role: Audience }>(), internal: new Set<string>(), outreach: new Set<string>(),
-    slots: new Map<string, { id: string; label: string } | null>(), booked: [] as string[], cancelled: [] as string[],
+    slots: new Map<string, { id: string; label: string }[]>(), booked: [] as string[], cancelled: [] as string[],
     live: new Set<string>(), aiCalls: [] as { lang: string; audience: string; history: number; linkedContext: string | null }[],
     aiText: "Merci. Depuis quand observez-vous ce problème ?", aiThrows: false,
     media: null as null | { contentType: string; bytes: number }, kept: 0,
@@ -62,8 +62,8 @@ function world(over: Partial<{ enabled: boolean; dryRun: boolean }> = {}) {
     },
     ai: { reply: async (i) => { s.aiCalls.push({ lang: i.lang, audience: i.audience, history: i.history.length, linkedContext: i.linkedContext }); if (s.aiThrows) throw new Error("ai down"); return s.aiText; } },
     calendar: {
-      nextSlot: async (u) => s.slots.get(u) ?? null,
-      confirm: async (u, slot) => { if (!s.slots.get(u)) return false; s.booked.push(`${u}|${slot}`); return true; },
+      slots: async (u) => s.slots.get(u) ?? [],
+      confirm: async (u, slot) => { if (!(s.slots.get(u) ?? []).some((x) => x.id === slot)) return false; s.booked.push(`${u}|${slot}`); return true; },
       cancel: async (u) => { s.cancelled.push(u); return true; },
     },
     activation: { link: () => ACTIVATION, liveVerified: async (u) => s.live.has(u) },
@@ -282,7 +282,7 @@ describe("Clara SMS V1 — MMS", () => {
 describe("Clara SMS V1 — booking", () => {
   it("sends an unverified sender to the secure handoff and never touches the calendar", async () => {
     const { s, post } = world();
-    s.slots.set("user-a", { id: "slot-1", label: "créneau test" });
+    s.slots.set("user-a", [{ id: "slot-1", label: "créneau test" }]);
     const r = await post(ALICE, "Je veux un rendez-vous");
     expect(r.action).toBe("booking_needs_identity");
     expect(r.reply).toContain("https://unpro.ca/h/fake-booking");
@@ -292,7 +292,7 @@ describe("Clara SMS V1 — booking", () => {
   it("books only after a real availability check and an explicit OUI", async () => {
     const { s, post } = world();
     s.links.set(ALICE, { userId: "user-a", role: "homeowner" });
-    s.slots.set("user-a", { id: "slot-1", label: "créneau test" });
+    s.slots.set("user-a", [{ id: "slot-1", label: "créneau test" }]);
     const ask = await post(ALICE, "Je veux un rendez-vous");
     expect(ask.action).toBe("booking_confirm_requested");
     expect(s.booked).toHaveLength(0);
@@ -305,13 +305,13 @@ describe("Clara SMS V1 — booking", () => {
   it("does not book when the answer is not a confirmation or the slot is gone", async () => {
     const { s, post } = world();
     s.links.set(ALICE, { userId: "user-a", role: "homeowner" });
-    s.slots.set("user-a", { id: "slot-1", label: "créneau test" });
+    s.slots.set("user-a", [{ id: "slot-1", label: "créneau test" }]);
     await post(ALICE, "Je veux un rendez-vous");
     await post(ALICE, "peut-être plus tard");
     await post(ALICE, "oui");
     expect(s.booked).toHaveLength(0);
     await post(ALICE, "Je veux un rendez-vous");
-    s.slots.set("user-a", null);
+    s.slots.set("user-a", []);
     expect((await post(ALICE, "oui")).action).toBe("booking_slot_gone");
   });
   it("falls back to a human when no availability exists, without inventing a slot", async () => {
@@ -321,6 +321,28 @@ describe("Clara SMS V1 — booking", () => {
     expect(r.action).toBe("booking_no_match");
     expect(r.reply).not.toMatch(/\d/);
     expect(s.human).toEqual([{ phone: ALICE, reason: "no_availability" }]);
+  });
+  it("offers at most three real slots and books the numbered choice only", async () => {
+    const { s, post } = world();
+    s.links.set(ALICE, { userId: "user-a", role: "homeowner" });
+    s.slots.set("user-a", ["a", "b", "c", "d"].map((x) => ({ id: `slot-${x}`, label: `créneau ${x}` })));
+    const ask = await post(ALICE, "Je veux un rendez-vous");
+    expect(ask.reply).toContain("1) créneau a 2) créneau b 3) créneau c");
+    expect(ask.reply).not.toContain("créneau d");
+    await post(ALICE, "oui");
+    expect(s.booked).toHaveLength(0);
+    await post(ALICE, "Je veux un rendez-vous");
+    expect((await post(ALICE, "2")).action).toBe("booking_confirmed");
+    expect(s.booked).toEqual(["user-a|slot-b"]);
+  });
+  it("stops after five questions for an unverified sender and requires the account step", async () => {
+    const { s, post } = world();
+    for (let i = 0; i < 5; i++) expect((await post(ALICE, `détail ${i} du toit`)).action).toBe("clara_reply");
+    const r = await post(ALICE, "autre détail du toit");
+    expect(r.action).toBe("account_required");
+    expect(r.reply).toContain("https://unpro.ca/h/fake-account");
+    expect(s.aiCalls).toHaveLength(5);
+    expect(s.human).toEqual([{ phone: ALICE, reason: "question_limit" }]);
   });
   it("cancels only after explicit confirmation", async () => {
     const { s, post } = world();

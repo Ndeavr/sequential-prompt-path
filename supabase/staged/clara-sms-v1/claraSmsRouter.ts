@@ -16,7 +16,7 @@ export type OutboundStatus = "sent" | "dry_run" | "needs_review" | "failed";
 
 export interface SmsTurn { role: "user" | "assistant"; text: string; at: string }
 export type Pending =
-  | { kind: "book"; slotId: string; label: string; at: string }
+  | { kind: "book"; slots: { id: string; label: string }[]; at: string }
   | { kind: "cancel"; at: string };
 export interface SmsConversation {
   key: string; phone: string; line: string;
@@ -57,7 +57,8 @@ export interface ClaraSmsDeps {
   };
   ai: { reply(input: { lang: Lang; audience: Audience; history: SmsTurn[]; linkedContext: string | null }): Promise<string> };
   calendar: {
-    nextSlot(userId: string): Promise<{ id: string; label: string } | null>;
+    /** Real free/busy result only; the router offers at most three. */
+    slots(userId: string): Promise<{ id: string; label: string }[]>;
     confirm(userId: string, slotId: string): Promise<boolean>;
     cancel(userId: string): Promise<boolean>;
   };
@@ -77,6 +78,8 @@ export const MMS_MAX_BYTES = 5 * 1024 * 1024;
 export const MMS_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 export const SMS_REPLY_MAX = 300;
 const PENDING_TTL_MS = 15 * 60 * 1000;
+/** Unverified senders get at most this many questions before the account step. */
+export const MAX_QUESTIONS = 5;
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'");
 
@@ -120,7 +123,8 @@ const T = {
       ? `Pour gérer un rendez-vous, confirmez d’abord votre identité ici : ${u}`
       : "Pour gérer un rendez-vous, connectez-vous d’abord à votre compte sur unpro.ca.",
     noSlot: "Je n’ai pas de disponibilité confirmée à vous proposer pour le moment. Je garde votre demande et une personne de l’équipe vous reviendra.",
-    propose: (l: string) => `Disponibilité vérifiée : ${l}. Répondez OUI pour confirmer ce rendez-vous.`,
+    propose: (l: string[]) => l.length === 1 ? `Disponibilité vérifiée : ${l[0]}. Répondez OUI pour confirmer ce rendez-vous.` : `Disponibilités vérifiées : ${l.map((x, i) => `${i + 1}) ${x}`).join(" ")}. Répondez par le numéro pour confirmer.`,
+    accountFirst: (u: string | null) => u ? `Pour aller plus loin avec votre demande, créez ou ouvrez votre compte ici : ${u}` : "Pour aller plus loin avec votre demande, créez ou ouvrez votre compte sur unpro.ca.",
     booked: (l: string) => `C’est confirmé : ${l}. Vous recevrez les détails dans votre compte UNPRO.`,
     gone: "Cette disponibilité vient d’être prise. Voulez-vous que je vérifie la suivante ?",
     askCancel: "Voulez-vous annuler votre rendez-vous ? Répondez OUI pour confirmer l’annulation.",
@@ -141,7 +145,8 @@ const T = {
       ? `To manage an appointment, please confirm your identity here first: ${u}`
       : "To manage an appointment, please sign in to your account on unpro.ca first.",
     noSlot: "I don’t have a confirmed availability to offer right now. I’m keeping your request and someone from the team will get back to you.",
-    propose: (l: string) => `Verified availability: ${l}. Reply YES to confirm this appointment.`,
+    propose: (l: string[]) => l.length === 1 ? `Verified availability: ${l[0]}. Reply YES to confirm this appointment.` : `Verified availabilities: ${l.map((x, i) => `${i + 1}) ${x}`).join(" ")}. Reply with the number to confirm.`,
+    accountFirst: (u: string | null) => u ? `To go further with your request, create or open your account here: ${u}` : "To go further with your request, create or open your account on unpro.ca.",
     booked: (l: string) => `Confirmed: ${l}. You’ll find the details in your UNPRO account.`,
     gone: "That availability was just taken. Would you like me to check the next one?",
     askCancel: "Do you want to cancel your appointment? Reply YES to confirm the cancellation.",
@@ -214,6 +219,10 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   let reply: string;
   const pending = c.pending && deps.now().getTime() - Date.parse(c.pending.at) <= PENDING_TTL_MS ? c.pending : null;
   c.pending = null;
+  const pick = /^\s*([1-3])\s*[.!]*\s*$/.exec(m.body);
+  const chosen = pending?.kind === "book"
+    ? (pick ? pending.slots[Number(pick[1]) - 1] : YES.test(f) && pending.slots.length === 1 ? pending.slots[0] : undefined)
+    : undefined;
 
   if (OTP_LIKE.test(m.body)) { action = "otp_refused"; reply = t.otp; }
   else if (CARD_LIKE.test(m.body)) { action = "payment_data_refused"; reply = t.card; }
@@ -227,23 +236,23 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
       reply = u ? t.photoLink(u) : t.noPhoto;
     }
   }
-  else if (pending && YES.test(f)) {
+  else if (pending && (pending.kind === "cancel" ? YES.test(f) : !!chosen)) {
     if (!link) { action = "booking_needs_identity"; reply = t.needAccount(await deps.identity.handoffLink(phone, c.lang, "booking")); }
     else if (pending.kind === "cancel") {
       const done = await deps.calendar.cancel(link.userId);
       action = done ? "booking_cancelled" : "booking_cancel_not_found"; reply = done ? t.cancelled : t.cancelFail;
     } else {
-      const done = await deps.calendar.confirm(link.userId, pending.slotId);
-      action = done ? "booking_confirmed" : "booking_slot_gone"; reply = done ? t.booked(pending.label) : t.gone;
+      const done = await deps.calendar.confirm(link.userId, chosen!.id);
+      action = done ? "booking_confirmed" : "booking_slot_gone"; reply = done ? t.booked(chosen!.label) : t.gone;
     }
   }
   else if (CANCEL.test(f) || RESCHEDULE.test(f) || BOOKING.test(f)) {
     if (!link) { action = "booking_needs_identity"; reply = t.needAccount(await deps.identity.handoffLink(phone, c.lang, "booking")); }
     else if (CANCEL.test(f) && !RESCHEDULE.test(f)) { c.pending = { kind: "cancel", at: nowIso }; action = "booking_cancel_confirm_requested"; reply = t.askCancel; }
     else {
-      const slot = await deps.calendar.nextSlot(link.userId);
-      if (!slot) { await deps.store.queueHuman(phone, "no_availability", m.sid); action = "booking_no_match"; reply = t.noSlot; }
-      else { c.pending = { kind: "book", slotId: slot.id, label: slot.label, at: nowIso }; action = "booking_confirm_requested"; reply = t.propose(slot.label); }
+      const slots = (await deps.calendar.slots(link.userId)).slice(0, 3);
+      if (!slots.length) { await deps.store.queueHuman(phone, "no_availability", m.sid); action = "booking_no_match"; reply = t.noSlot; }
+      else { c.pending = { kind: "book", slots, at: nowIso }; action = "booking_confirm_requested"; reply = t.propose(slots.map((x) => x.label)); }
     }
   }
   else if (c.stage === "contractor_identify") {
@@ -255,6 +264,11 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   }
   else if (c.audience !== "contractor" && !(link && link.role === "homeowner") && CONTRACTOR.test(f)) {
     c.audience = "contractor"; c.stage = "contractor_identify"; action = "contractor_identify"; reply = t.cIdentify;
+  }
+  else if (!link && c.turns.filter((x) => x.role === "assistant" && x.text.trim().endsWith("?")).length >= MAX_QUESTIONS) {
+    // Account creation or sign-in is mandatory before a request goes further.
+    await deps.store.queueHuman(phone, "question_limit", m.sid);
+    action = "account_required"; reply = t.accountFirst(await deps.identity.handoffLink(phone, c.lang, "account"));
   }
   else {
     const audience: Audience = c.audience ?? "homeowner";

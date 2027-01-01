@@ -33,8 +33,8 @@ outreach-thread guards → conversation → one idempotent outbound per inbound 
    - activation link: `/entrepreneurs/activation-350`; live proof from the signed Stripe webhook records;
    - reply transport: TwiML `<Message>` in the webhook response (no second API call, so a
      timeout can lose a reply but can never send it twice).
-3. Not designed yet, and blocking a live pilot: where the SMS conversation, the outbound
-   claim and the START review queue are stored (needs a table decision, hence a migration);
+3. Storage is authored in `storage.sql` (conversation + one outbound claim per inbound SID)
+   and is NOT applied; the START review reuses `admin_notifications`. Still to design:
    which existing record proves a phone is verified on exactly one account; the short-lived
    handoff link; the calendar port; the private MMS reader.
 4. A dry-run pilot on one approved number before any real reply.
