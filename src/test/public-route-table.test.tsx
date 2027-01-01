@@ -62,12 +62,13 @@ describe("table de routes publique", () => {
     for (const p of DYNAMIC) expect(routes.filter(r => r.path === p), p).toHaveLength(1);
   });
 
-  it("les 10 pages d'entrée FR/EN résolvent vers le gabarit marketing, avec la bonne page et la bonne langue", () => {
+  it("les 12 pages d'entrée FR/EN résolvent vers le gabarit marketing, avec la bonne page et la bonne langue", () => {
     const paths = AUDIENCE_LANDING_ORDER.flatMap(id => (["fr", "en"] as const).map(lang => ({ id, lang, path: AUDIENCE_LANDING_PATHS[id][lang] })));
     expect(paths.map(p => p.path)).toEqual([
       "/entrepreneurs/sans-leads", "/en/contractors/no-leads", "/entrepreneurs/modele-rendez-vous", "/en/contractors/appointment-model",
       "/proprietaires/anticiper-les-besoins", "/en/homeowners/anticipate-your-needs", "/entrepreneurs/pourquoi-un-profil", "/en/contractors/why-a-profile",
       "/entrepreneurs/sans-changer", "/en/contractors/keep-your-tools",
+      "/entrepreneurs/recycler-demandes", "/en/contractors/redirect-requests",
     ]);
     for (const { id, lang, path } of paths) for (const url of [path, path + "/"]) {
       const route = matched(url);

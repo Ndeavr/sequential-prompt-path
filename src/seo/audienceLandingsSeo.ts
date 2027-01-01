@@ -1,5 +1,5 @@
 /** Crawlable snapshot, structured data and AI corpus for the audience landing pages. */
-import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS, AUDIENCE_LANDINGS_PUBLISHED, audienceLandingHref, audienceOpposite, type AudienceCtaTarget, type AudienceLandingId, type AudienceLang } from "./audienceLandings.ts";
+import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS, AUDIENCE_LANDINGS_PUBLISHED, AUDIENCE_LANDING_PUBLISHED, audienceLandingHref, audienceOpposite, type AudienceCtaTarget, type AudienceLandingId, type AudienceLang } from "./audienceLandings.ts";
 
 const base = "https://unpro.ca";
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -13,7 +13,7 @@ export const audienceLandingHreflang = (id: AudienceLandingId) => [
 export function audienceLandingJsonLd(id: AudienceLandingId, lang: AudienceLang) {
   const c = AUDIENCE_LANDING_COPY[id][lang], url = base + AUDIENCE_LANDING_PATHS[id][lang], organization = { "@type": "Organization", name: "UNPRO", url: base };
   return [
-    { "@context": "https://schema.org", "@type": "WebPage", name: c.title, headline: audienceLandingHeading(id, lang), description: c.description, inLanguage: lang + "-CA", url, datePublished: AUDIENCE_LANDINGS_PUBLISHED, dateModified: AUDIENCE_LANDINGS_PUBLISHED, publisher: organization },
+    { "@context": "https://schema.org", "@type": "WebPage", name: c.title, headline: audienceLandingHeading(id, lang), description: c.description, inLanguage: lang + "-CA", url, datePublished: AUDIENCE_LANDING_PUBLISHED[id] ?? AUDIENCE_LANDINGS_PUBLISHED, dateModified: AUDIENCE_LANDING_PUBLISHED[id] ?? AUDIENCE_LANDINGS_PUBLISHED, publisher: organization },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: c.crumb, item: base + c.crumbPath },
       { "@type": "ListItem", position: 2, name: c.navLabel, item: url },

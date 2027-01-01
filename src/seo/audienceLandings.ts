@@ -1,5 +1,5 @@
 /** Bilingual copy for the audience landing pages. One source for React, crawlable snapshots, schema and AI corpus. */
-export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate", "whyProfile", "noSwitch"] as const;
+export const AUDIENCE_LANDING_ORDER = ["noLeads", "appointmentModel", "anticipate", "whyProfile", "noSwitch", "recycleLeads"] as const;
 export type AudienceLandingId = typeof AUDIENCE_LANDING_ORDER[number];
 export type AudienceLang = "fr" | "en";
 export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLang, string>> = {
@@ -8,11 +8,14 @@ export const AUDIENCE_LANDING_PATHS: Record<AudienceLandingId, Record<AudienceLa
   anticipate: { fr: "/proprietaires/anticiper-les-besoins", en: "/en/homeowners/anticipate-your-needs" },
   whyProfile: { fr: "/entrepreneurs/pourquoi-un-profil", en: "/en/contractors/why-a-profile" },
   noSwitch: { fr: "/entrepreneurs/sans-changer", en: "/en/contractors/keep-your-tools" },
+  recycleLeads: { fr: "/entrepreneurs/recycler-demandes", en: "/en/contractors/redirect-requests" },
 };
-export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner", whyProfile: "contractor", noSwitch: "contractor" };
+export const AUDIENCE_LANDING_AUDIENCE: Record<AudienceLandingId, "contractor" | "homeowner"> = { noLeads: "contractor", appointmentModel: "contractor", anticipate: "homeowner", whyProfile: "contractor", noSwitch: "contractor", recycleLeads: "contractor" };
 export const AUDIENCE_LANDINGS_PUBLISHED = "2026-12-29";
+/** Pages added after the first batch keep their own genuine publication date. */
+export const AUDIENCE_LANDING_PUBLISHED: Partial<Record<AudienceLandingId, string>> = { recycleLeads: "2027-01-01" };
 
-export type AudienceCtaTarget = "growth" | "activation" | "clara" | "signup" | "profile" | "scan" | "offer";
+export type AudienceCtaTarget = "growth" | "activation" | "clara" | "signup" | "profile" | "scan" | "offer" | "recycle";
 type Cta = { label: string; to: AudienceCtaTarget };
 type Block = { title: string; paragraphs: string[] };
 export type AudienceLandingCopy = {
@@ -623,6 +626,124 @@ export const AUDIENCE_LANDING_COPY: Record<AudienceLandingId, Record<AudienceLan
       ],
     },
   },
+  recycleLeads: {
+    fr: {
+      title: "Recyclez vos demandes non conclues avec Clara | UNPRO",
+      description: "Une demande trop loin, hors spécialité ou restée sans suite? Avec l’accord du client, Clara la requalifie, écarte les doublons et cherche l’entrepreneur compatible.",
+      crumb: "Entrepreneurs", crumbPath: "/entrepreneurs", navLabel: "Recycler vos demandes non conclues", alternate: "English",
+      eyebrow: "Campagne 2027",
+      h1: ["En 2027, on recycle", "vos leads de marde\u00a0!"],
+      lead: "Trop loin, hors spécialité, mauvais moment, jamais de retour d’appel\u00a0: une demande qui ne vous sert à rien peut convenir à un autre entrepreneur. Avec l’accord explicite du client, Clara la reprend, la requalifie et cherche le professionnel compatible.",
+      primary: { label: "Recycler une demande", to: "recycle" },
+      ctaNote: "Réservé aux entrepreneurs dont le profil UNPRO est actif. Connexion requise.",
+      terms: {
+        text: "Programme réservé aux profils actifs (activation\u00a0: " + fee + ", paiement unique, profil et 12\u00a0mois de présence IA sur UNPRO). Accord du client requis. Un seul crédit UNPRO par dossier, sans valeur en argent, après validation. Le programme ne promet aucun rendez-vous.",
+        linkLabel: "Lire les conditions d’utilisation", path: "/conditions",
+      },
+      intro: {
+        title: "Ces demandes dorment dans votre téléphone.",
+        lead: "Vous les avez payées, reçues ou héritées, et elles n’iront nulle part\u00a0:",
+        items: [
+          "Un projet à une heure et demie de route.",
+          "Des travaux qui ne sont pas votre spécialité.",
+          "Un client prêt maintenant, alors que votre agenda est plein.",
+          "Une soumission envoyée, puis le silence.",
+          "Un formulaire Web ou Facebook auquel personne n’a donné suite.",
+        ],
+        close: "Pour vous, c’est une demande perdue. Pour le client, c’est un projet qui attend encore le bon professionnel.",
+      },
+      stepsTitle: "Comment Clara recycle une demande",
+      steps: [
+        { title: "Vous confiez la demande", text: "Vous indiquez le service, le secteur et ce qui a bloqué. Les coordonnées du client passent uniquement par le formulaire sécurisé de votre espace." },
+        { title: "Le client donne son accord", text: "Il confirme lui-même qu’il accepte d’être recontacté par UNPRO. Sans cet accord explicite, la demande ne va pas plus loin." },
+        { title: "Clara écarte les doublons", text: "Si le même projet est déjà connu d’UNPRO, il reste un seul dossier. Personne n’est sollicité deux fois pour la même chose." },
+        { title: "Clara requalifie le projet", text: "Travaux, budget, délais et secteur\u00a0: elle précise le besoin avec le client, une question à la fois." },
+        { title: "Un jumelage, puis un rendez-vous exclusif", text: "Clara cherche l’entrepreneur le plus compatible avec le projet et le client. Lorsque la demande est qualifiée, elle propose un rendez-vous à un seul entrepreneur." },
+      ],
+      blocks: [
+        { title: "Ce que ce programme n’est pas", paragraphs: [
+          "Ce n’est pas une vente de leads\u00a0: la demande n’est jamais revendue ni partagée entre plusieurs entrepreneurs.",
+          "UNPRO ne vous verse aucune somme et ne rembourse pas ce que la demande vous a coûté ailleurs. Après validation d’un dossier, un crédit UNPRO non échangeable en argent peut vous être accordé, un seul par dossier.",
+          "Chaque demande est évaluée selon le service, le secteur et l’accord du client. Certaines ne seront pas retenues.",
+        ] },
+      ],
+      closeTitle: "Une demande qui dort ne sert à personne.",
+      closeText: "Confiez-la à Clara\u00a0: le client garde une chance de trouver le bon professionnel, et vous libérez votre liste.",
+      faqTitle: "Questions fréquentes",
+      faq: [
+        ["Quelles demandes puis-je recycler?", "Celles que vous ne pouvez pas mener à terme\u00a0: trop loin, hors de votre spécialité, mauvais moment ou restées sans suite. Peu importe leur provenance\u00a0: votre site Web, Facebook, le bouche-à-oreille ou une autre plateforme."],
+        ["Le client doit-il être d’accord?", "Oui, toujours. Le client confirme lui-même son accord avant que Clara reprenne son projet. Sans accord explicite, rien n’est transmis."],
+        ["Qu’est-ce que je reçois en échange?", "Après validation du dossier, un crédit UNPRO non échangeable en argent peut vous être accordé, un seul par dossier. Ce n’est ni un paiement, ni un remboursement, et le programme ne promet aucun montant."],
+        ["Qui peut utiliser ce programme?", "Les entrepreneurs dont le profil UNPRO est actif. L’activation coûte " + fee + ", une seule fois\u00a0: elle comprend votre profil professionnel et 12\u00a0mois de présence IA sur UNPRO, et ne comprend pas de rendez-vous par défaut."],
+        ["La demande est-elle envoyée à plusieurs entrepreneurs?", "Non. UNPRO ne vend pas de leads partagés. Lorsqu’une demande est qualifiée, le rendez-vous est proposé à un seul entrepreneur, le plus compatible selon les informations disponibles."],
+      ],
+      relatedTitle: "Pour aller plus loin",
+      related: [
+        { path: "/entrepreneurs/sans-leads", label: "Des rendez-vous sans courir après les leads" },
+        { path: "/entrepreneurs/modele-rendez-vous", label: "Comment UNPRO se rémunère" },
+        { path: "/entrepreneurs/pourquoi-un-profil", label: "Pourquoi créer ton profil UNPRO" },
+        { path: "/entrepreneurs", label: "UNPRO pour les entrepreneurs" },
+      ],
+    },
+    en: {
+      title: "Recycle the requests you couldn’t close, with Clara | UNPRO",
+      description: "Too far, outside your trade or gone quiet? With the customer’s consent, Clara requalifies the request, removes duplicates and looks for the compatible contractor.",
+      crumb: "Contractors", crumbPath: "/entrepreneurs", navLabel: "Recycle the requests you couldn’t close", alternate: "Français",
+      eyebrow: "2027 campaign",
+      h1: ["In 2027, we recycle", "your junk leads."],
+      lead: "Too far, outside your trade, wrong timing, never called back: a request that is no use to you can suit another contractor. With the customer’s explicit consent, Clara picks it up, requalifies it and looks for the compatible professional.",
+      primary: { label: "Recycle a request", to: "recycle" },
+      ctaNote: "For contractors with an active UNPRO profile. Sign-in required.",
+      terms: {
+        text: "Program for active profiles only (activation: " + feeEn + ", a one-time payment, profile and 12 months of AI presence on UNPRO). Customer consent required. One UNPRO credit per case, with no cash value, after review. The program promises no appointments.",
+        linkLabel: "Read the terms of use", path: "/conditions",
+      },
+      intro: {
+        title: "These requests are sitting in your phone.",
+        lead: "You paid for them, received them or inherited them, and they are going nowhere:",
+        items: [
+          "A project an hour and a half away.",
+          "Work that is not your specialty.",
+          "A customer ready now, while your schedule is full.",
+          "A quote sent, then silence.",
+          "A web or Facebook form nobody followed up on.",
+        ],
+        close: "For you, it is a lost request. For the customer, it is a project still waiting for the right professional.",
+      },
+      stepsTitle: "How Clara recycles a request",
+      steps: [
+        { title: "You hand over the request", text: "You name the service, the area and what got in the way. The customer’s contact details go through the secure form in your account only." },
+        { title: "The customer gives consent", text: "They confirm for themselves that UNPRO may contact them. Without that explicit consent, the request goes no further." },
+        { title: "Clara removes duplicates", text: "If UNPRO already knows the same project, it stays a single case. Nobody is approached twice about the same thing." },
+        { title: "Clara requalifies the project", text: "Work, budget, timeline and area: she clarifies the need with the customer, one question at a time." },
+        { title: "A match, then an exclusive appointment", text: "Clara looks for the contractor most compatible with the project and the customer. When the request is qualified, she proposes an appointment to a single contractor." },
+      ],
+      blocks: [
+        { title: "What this program is not", paragraphs: [
+          "It is not lead selling: the request is never resold or shared between several contractors.",
+          "UNPRO pays you no money and does not refund what the request cost you elsewhere. Once a case is approved, you may be granted one UNPRO credit with no cash value, one per case.",
+          "Each request is assessed on the service, the area and the customer’s consent. Some will not be accepted.",
+        ] },
+      ],
+      closeTitle: "A request gathering dust helps no one.",
+      closeText: "Hand it to Clara: the customer keeps a chance of finding the right professional, and you clear your list.",
+      faqTitle: "Frequently asked questions",
+      faq: [
+        ["Which requests can I recycle?", "The ones you cannot see through: too far, outside your specialty, wrong timing or gone quiet. It does not matter where they came from: your website, Facebook, word of mouth or another platform."],
+        ["Does the customer have to agree?", "Yes, always. The customer confirms their own consent before Clara picks up the project. Without explicit consent, nothing is passed on."],
+        ["What do I get in return?", "Once the case is approved, you may be granted one UNPRO credit with no cash value, one per case. It is neither a payment nor a refund, and the program promises no amount."],
+        ["Who can use this program?", "Contractors with an active UNPRO profile. The activation costs " + feeEn + ", once: it includes your professional profile and 12 months of AI presence on UNPRO, and includes no appointments by default."],
+        ["Is the request sent to several contractors?", "No. UNPRO does not sell shared leads. When a request is qualified, the appointment is proposed to a single contractor, the most compatible based on the information available."],
+      ],
+      relatedTitle: "Keep exploring",
+      related: [
+        { path: "/en/contractors/no-leads", label: "Appointments without chasing leads" },
+        { path: "/en/contractors/appointment-model", label: "How UNPRO makes its money" },
+        { path: "/en/contractors/why-a-profile", label: "Why create your UNPRO profile" },
+        { path: "/en/contractors/keep-your-tools", label: "Keep your tools, change how customers find you" },
+      ],
+    },
+  },
 };
 
 export const audienceOpposite = (lang: AudienceLang): AudienceLang => lang === "fr" ? "en" : "fr";
@@ -634,6 +755,8 @@ export function audienceLandingHref(id: AudienceLandingId, to: AudienceCtaTarget
   if (to === "profile") return "/entrepreneurs/profil?lang=" + lang + "&" + utm;
   if (to === "scan") return "/scan-ia?lang=" + lang + "&" + utm;
   if (to === "offer") return "/entrepreneur/devis-personnalise?lang=" + lang + "&" + utm;
+  /* Same address as benefitUrl("buyback"): the existing signed-in request flow, opened on the right program and language. */
+  if (to === "recycle") return "/pro/recycler-un-lead?programme=buyback&lang=" + lang + "&" + utm;
   if (to === "clara") return "/conversation?lang=" + lang + "&" + utm;
   return "/signup";
 }

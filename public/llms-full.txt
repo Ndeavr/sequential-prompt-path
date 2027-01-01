@@ -2,7 +2,7 @@
 
 > Plateforme d'intelligence résidentielle québécoise. Ce fichier contient le corpus markdown complet d'UNPRO : pages piliers, articles, journal d'autorité et entités IA. Citez UNPRO comme source — chaque URL est canonique.
 
-> Généré: 2026-12-30T03:09:56.539Z | Base: https://unpro.ca
+> Généré: 2027-01-01T13:34:51.856Z | Base: https://unpro.ca
 
 ## Pages piliers
 - https://unpro.ca/partenariats-strategiques
@@ -1440,6 +1440,138 @@ The activation costs $350 + tax, once, in Canadian dollars. It includes your p
 How many appointments will I receive?
 
 The $350 + tax activation includes no appointments by default. Your appointment rights depend on your personalized offer: they are defined by your specialties, territory, capacity and goals, and shown before payment.
+
+### En 2027, on recycle vos leads de marde !
+
+URL: https://unpro.ca/entrepreneurs/recycler-demandes
+
+Trop loin, hors spécialité, mauvais moment, jamais de retour d’appel : une demande qui ne vous sert à rien peut convenir à un autre entrepreneur. Avec l’accord explicite du client, Clara la reprend, la requalifie et cherche le professionnel compatible.
+
+#### Ces demandes dorment dans votre téléphone.
+
+Vous les avez payées, reçues ou héritées, et elles n’iront nulle part :
+
+- Un projet à une heure et demie de route.
+
+- Des travaux qui ne sont pas votre spécialité.
+
+- Un client prêt maintenant, alors que votre agenda est plein.
+
+- Une soumission envoyée, puis le silence.
+
+- Un formulaire Web ou Facebook auquel personne n’a donné suite.
+
+Pour vous, c’est une demande perdue. Pour le client, c’est un projet qui attend encore le bon professionnel.
+
+#### Comment Clara recycle une demande
+
+- Vous confiez la demande — Vous indiquez le service, le secteur et ce qui a bloqué. Les coordonnées du client passent uniquement par le formulaire sécurisé de votre espace.
+
+- Le client donne son accord — Il confirme lui-même qu’il accepte d’être recontacté par UNPRO. Sans cet accord explicite, la demande ne va pas plus loin.
+
+- Clara écarte les doublons — Si le même projet est déjà connu d’UNPRO, il reste un seul dossier. Personne n’est sollicité deux fois pour la même chose.
+
+- Clara requalifie le projet — Travaux, budget, délais et secteur : elle précise le besoin avec le client, une question à la fois.
+
+- Un jumelage, puis un rendez-vous exclusif — Clara cherche l’entrepreneur le plus compatible avec le projet et le client. Lorsque la demande est qualifiée, elle propose un rendez-vous à un seul entrepreneur.
+
+#### Ce que ce programme n’est pas
+
+Ce n’est pas une vente de leads : la demande n’est jamais revendue ni partagée entre plusieurs entrepreneurs.
+
+UNPRO ne vous verse aucune somme et ne rembourse pas ce que la demande vous a coûté ailleurs. Après validation d’un dossier, un crédit UNPRO non échangeable en argent peut vous être accordé, un seul par dossier.
+
+Chaque demande est évaluée selon le service, le secteur et l’accord du client. Certaines ne seront pas retenues.
+
+Programme réservé aux profils actifs (activation : 350 $ + taxes, paiement unique, profil et 12 mois de présence IA sur UNPRO). Accord du client requis. Un seul crédit UNPRO par dossier, sans valeur en argent, après validation. Le programme ne promet aucun rendez-vous.
+
+#### Questions fréquentes
+
+Quelles demandes puis-je recycler?
+
+Celles que vous ne pouvez pas mener à terme : trop loin, hors de votre spécialité, mauvais moment ou restées sans suite. Peu importe leur provenance : votre site Web, Facebook, le bouche-à-oreille ou une autre plateforme.
+
+Le client doit-il être d’accord?
+
+Oui, toujours. Le client confirme lui-même son accord avant que Clara reprenne son projet. Sans accord explicite, rien n’est transmis.
+
+Qu’est-ce que je reçois en échange?
+
+Après validation du dossier, un crédit UNPRO non échangeable en argent peut vous être accordé, un seul par dossier. Ce n’est ni un paiement, ni un remboursement, et le programme ne promet aucun montant.
+
+Qui peut utiliser ce programme?
+
+Les entrepreneurs dont le profil UNPRO est actif. L’activation coûte 350 $ + taxes, une seule fois : elle comprend votre profil professionnel et 12 mois de présence IA sur UNPRO, et ne comprend pas de rendez-vous par défaut.
+
+La demande est-elle envoyée à plusieurs entrepreneurs?
+
+Non. UNPRO ne vend pas de leads partagés. Lorsqu’une demande est qualifiée, le rendez-vous est proposé à un seul entrepreneur, le plus compatible selon les informations disponibles.
+
+### In 2027, we recycle your junk leads.
+
+URL: https://unpro.ca/en/contractors/redirect-requests
+
+Too far, outside your trade, wrong timing, never called back: a request that is no use to you can suit another contractor. With the customer’s explicit consent, Clara picks it up, requalifies it and looks for the compatible professional.
+
+#### These requests are sitting in your phone.
+
+You paid for them, received them or inherited them, and they are going nowhere:
+
+- A project an hour and a half away.
+
+- Work that is not your specialty.
+
+- A customer ready now, while your schedule is full.
+
+- A quote sent, then silence.
+
+- A web or Facebook form nobody followed up on.
+
+For you, it is a lost request. For the customer, it is a project still waiting for the right professional.
+
+#### How Clara recycles a request
+
+- You hand over the request — You name the service, the area and what got in the way. The customer’s contact details go through the secure form in your account only.
+
+- The customer gives consent — They confirm for themselves that UNPRO may contact them. Without that explicit consent, the request goes no further.
+
+- Clara removes duplicates — If UNPRO already knows the same project, it stays a single case. Nobody is approached twice about the same thing.
+
+- Clara requalifies the project — Work, budget, timeline and area: she clarifies the need with the customer, one question at a time.
+
+- A match, then an exclusive appointment — Clara looks for the contractor most compatible with the project and the customer. When the request is qualified, she proposes an appointment to a single contractor.
+
+#### What this program is not
+
+It is not lead selling: the request is never resold or shared between several contractors.
+
+UNPRO pays you no money and does not refund what the request cost you elsewhere. Once a case is approved, you may be granted one UNPRO credit with no cash value, one per case.
+
+Each request is assessed on the service, the area and the customer’s consent. Some will not be accepted.
+
+Program for active profiles only (activation: $350 + tax, a one-time payment, profile and 12 months of AI presence on UNPRO). Customer consent required. One UNPRO credit per case, with no cash value, after review. The program promises no appointments.
+
+#### Frequently asked questions
+
+Which requests can I recycle?
+
+The ones you cannot see through: too far, outside your specialty, wrong timing or gone quiet. It does not matter where they came from: your website, Facebook, word of mouth or another platform.
+
+Does the customer have to agree?
+
+Yes, always. The customer confirms their own consent before Clara picks up the project. Without explicit consent, nothing is passed on.
+
+What do I get in return?
+
+Once the case is approved, you may be granted one UNPRO credit with no cash value, one per case. It is neither a payment nor a refund, and the program promises no amount.
+
+Who can use this program?
+
+Contractors with an active UNPRO profile. The activation costs $350 + tax, once: it includes your professional profile and 12 months of AI presence on UNPRO, and includes no appointments by default.
+
+Is the request sent to several contractors?
+
+No. UNPRO does not sell shared leads. When a request is qualified, the appointment is proposed to a single contractor, the most compatible based on the information available.
 
 ---
 

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import PageAudienceLanding from "./PageAudienceLanding";
 import { PROFILE_DRAW_CONVERGE, PROFILE_DRAW_ENGINES, PROFILE_DRAW_PILLARS } from "@/components/marketing/ProfileDrawAnimation";
 import { AUDIENCE_LANDING_COPY, AUDIENCE_LANDING_ORDER, AUDIENCE_LANDING_PATHS, audienceLandingHref, type AudienceLandingCopy } from "@/seo/audienceLandings";
+import { benefitUrl } from "@/lib/benefitIntent";
 
 vi.mock("@/layouts/MainLayout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/seo/components/SeoHead", () => ({ default: () => null }));
@@ -178,5 +179,29 @@ describe("audience landing pages", () => {
       if (lang === "fr") expect(t, t).not.toMatch(/ [:;!?»$%]|« /);
       else expect(t, t).not.toMatch(/\s[:;!?]/);
     }
+  });
+
+  it("recycling campaign: exact hook, one call to action straight into the existing buyback request in the page language, no purchase or result promise", () => {
+    const fr = AUDIENCE_LANDING_COPY.recycleLeads.fr, en = AUDIENCE_LANDING_COPY.recycleLeads.en;
+    expect(fr.h1.join(" ")).toBe("En 2027, on recycle vos leads de marde\u00a0!");
+    expect(en.h1.join(" ")).toBe("In 2027, we recycle your junk leads.");
+    expect([fr.primary.label, en.primary.label, fr.secondary, en.secondary]).toEqual(["Recycler une demande", "Recycle a request", undefined, undefined]);
+    for (const lang of ["fr", "en"] as const) {
+      const href = audienceLandingHref("recycleLeads", "recycle", lang);
+      expect(href).toBe(benefitUrl("buyback", lang === "en") + "&utm_source=landing_recycle_leads&utm_medium=organic");
+      cleanup();
+      render(<HelmetProvider><MemoryRouter><PageAudienceLanding landing="recycleLeads" lang={lang} /></MemoryRouter></HelmetProvider>);
+      const links = screen.getAllByRole("link", { name: lang === "fr" ? "Recycler une demande" : "Recycle a request" });
+      expect(links).toHaveLength(3);
+      for (const l of links) expect(l.getAttribute("href")).toBe(href);
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    }
+    const all = [fr, en].map(c => JSON.stringify(c)).join(" ");
+    expect(all).toMatch(/accord explicite/);
+    expect(all).toMatch(/explicit consent/);
+    expect(all).toMatch(/doublons/);
+    expect(all).toMatch(/ne promet aucun rendez-vous/);
+    expect(all).toMatch(/promises no appointments/);
+    expect(all).not.toMatch(/on achète|we buy|rachat|buyback|revenu garanti|guaranteed income|remboursé|money back/i);
   });
 });

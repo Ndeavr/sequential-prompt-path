@@ -18,8 +18,9 @@ test("ten routes: five landings, two languages, expected paths, no duplicate", (
     "/proprietaires/anticiper-les-besoins", "/en/homeowners/anticipate-your-needs",
     "/entrepreneurs/pourquoi-un-profil", "/en/contractors/why-a-profile",
     "/entrepreneurs/sans-changer", "/en/contractors/keep-your-tools",
+    "/entrepreneurs/recycler-demandes", "/en/contractors/redirect-requests",
   ]);
-  assert.equal(new Set(paths).size, 10);
+  assert.equal(new Set(paths).size, 12);
 });
 
 for (const { id, lang, path } of audienceLandingRoutes()) {
@@ -49,14 +50,14 @@ for (const { id, lang, path } of audienceLandingRoutes()) {
 
 test("unique titles, descriptions and headings; descriptions fit a result snippet", () => {
   const all = audienceLandingRoutes().map(({ id, lang }) => ({ c: AUDIENCE_LANDING_COPY[id][lang], h: audienceLandingHeading(id, lang) }));
-  for (const key of ["title", "description"]) assert.equal(new Set(all.map(x => x.c[key])).size, 10, key);
-  assert.equal(new Set(all.map(x => x.h)).size, 10);
+  for (const key of ["title", "description"]) assert.equal(new Set(all.map(x => x.c[key])).size, 12, key);
+  assert.equal(new Set(all.map(x => x.h)).size, 12);
   for (const { c } of all) assert.ok(c.description.length <= 170, c.description.length + " " + c.title);
 });
 
 test("calls to action use existing journeys only; related links exist in the router or route data", () => {
   const router = file("src/app/router.tsx");
-  for (const p of ["/croissance", "/en/croissance", "/entrepreneurs/activation-350", "/conversation", "/signup", "/entrepreneurs/profil", "/scan-ia", "/entrepreneur/devis-personnalise", "/conditions"]) assert.ok(router.includes('path="' + p + '"'), p);
+  for (const p of ["/croissance", "/en/croissance", "/entrepreneurs/activation-350", "/conversation", "/signup", "/entrepreneurs/profil", "/scan-ia", "/entrepreneur/devis-personnalise", "/pro/recycler-un-lead", "/conditions"]) assert.ok(router.includes('path="' + p + '"'), p);
   assert.equal(audienceLandingHref("noLeads", "growth", "en"), "/en/croissance?utm_source=landing_no_leads&utm_medium=organic");
   assert.equal(audienceLandingHref("appointmentModel", "activation", "fr"), "/entrepreneurs/activation-350?lang=fr&utm_source=landing_appointment_model&utm_medium=organic");
   assert.equal(audienceLandingHref("anticipate", "clara", "en"), "/conversation?lang=en&utm_source=landing_anticipate&utm_medium=organic");
@@ -77,5 +78,5 @@ test("registered once in router, sitemap source, prerender, corpus and inbound l
   assert.ok(file("src/pages/PagePasseportMaison.tsx").includes('to="/proprietaires/anticiper-les-besoins"'));
   const llms = file("public/llms.txt");
   for (const { path } of audienceLandingRoutes()) assert.ok(llms.includes("https://unpro.ca" + path), path);
-  assert.deepEqual(AUDIENCE_LANDING_ORDER, ["noLeads", "appointmentModel", "anticipate", "whyProfile", "noSwitch"]);
+  assert.deepEqual(AUDIENCE_LANDING_ORDER, ["noLeads", "appointmentModel", "anticipate", "whyProfile", "noSwitch", "recycleLeads"]);
 });
