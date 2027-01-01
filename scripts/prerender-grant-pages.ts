@@ -22,6 +22,7 @@ import { MCP_ROUTES } from "../src/seo/mcpContent";
 import { renderMcpSnapshot } from "../src/seo/mcpSeo";
 import { marketingGuideRoutes, renderMarketingGuideSnapshot } from "../src/seo/contractorMarketingSeo";
 import { audienceLandingRoutes, renderAudienceLandingSnapshot } from "../src/seo/audienceLandingsSeo";
+import { renderServiceLocationSnapshot, serviceLocationRoutes } from "../src/seo/serviceLocationSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
 // Keep the public introduction in dist/index.html only. Route renderers
@@ -49,6 +50,17 @@ for (const { id, lang, path } of audienceLandingRoutes()) {
   const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.html"), html, "utf8");
   process.stdout.write(`[audience-landings] ${path} generated\n`);
+}
+{
+  // Existing /services/:service/:city pages: own title, canonical and text in the first response. No sitemap entry is added here.
+  const pages = serviceLocationRoutes();
+  for (const { service, city, path } of pages) {
+    const html = renderServiceLocationSnapshot(index, service, city);
+    if (html.match(/rel="canonical"/g)?.length !== 1 || !html.includes(`rel="canonical" href="https://unpro.ca${path}"`) || !html.includes("<h1>")) throw new Error("Invalid service snapshot: " + path);
+    const dir = join(root, path.slice(1)); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.html"), html, "utf8");
+  }
+  process.stdout.write(`[service-location-seo] ${pages.length} pages generated\n`);
 }
 for (const path of PREVISIONS_PATHS) {
   const citySlug = path.split('/')[2];
@@ -238,6 +250,11 @@ for (const lang of ["fr","en"] as const) {
       "Associations, distributors, contractor networks and software providers can propose a partnership with UNPRO in Québec, Ontario or a new market."),
     [apply,news,{path:suppliers[lang],navLabel:t("Fournisseurs","Suppliers")}],partnerships);
 }
+// Same title and description as the pages set once loaded (SeoDirectoryPage, ClaraEntrySeoHead).
+landing("/services","fr","Services, problèmes et guides résidentiels | UNPRO","Ressources pour propriétaires",
+  "Explorez nos ressources sur les services résidentiels, problèmes courants et guides pratiques pour propriétaires au Québec.",[{path:"/conversation",navLabel:"Parler à Clara"}]);
+landing("/conversation","fr","Clara — conseillère IA UNPRO pour votre maison","Clara, conseillère IA UNPRO pour votre maison",
+  "Décrivez votre projet ou votre problème à Clara : elle clarifie la situation, une question à la fois, et vous oriente vers le professionnel le plus compatible.",[{path:"/services",navLabel:"Services"},{path:"/entrepreneurs",navLabel:"Je suis entrepreneur"}]);
 landing("/aipp-score","fr","Score AIPP pour entrepreneurs | UNPRO","Découvrez votre score AIPP",
   "Évaluez le profil de votre entreprise selon votre métier et votre ville.",[{path:"/entrepreneurs",navLabel:"Profil entrepreneur"}]);
 landing("/diagnostic","fr","Diagnostic maison par photo | UNPRO","Diagnostic maison avec Clara",

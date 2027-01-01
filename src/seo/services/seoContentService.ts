@@ -94,7 +94,6 @@ export function buildServiceLocationPage(
       lowPrice: service.costEstimate.low,
       highPrice: service.costEstimate.high,
       priceCurrency: "CAD",
-      offerCount: "3+",
     },
   };
 
