@@ -38,7 +38,7 @@ async function finish(e:string) {await db.query(`UPDATE stripe_webhook_events SE
 test('draft never reports availability or releases payment capacity',async()=>{
  await reservation(2); expect(await hold(2)).toMatchObject({ok:false,code:'pioneer_unavailable'});
  expect((await inventory()).available).toBeNull();
- await db.exec(`UPDATE contractor_gold_config SET status='active',pioneer_status='active',pioneer_checkout_ready=true`);
+ await db.exec(`UPDATE contractor_gold_config SET status='active',pioneer_status='active',pioneer_checkout_ready=true, pioneer_closes_at=now()+interval '1 day'`);
 });
 test('unknown first member reserves 0001, next 0002, zero sales; idempotent holds',async()=>{
  expect(await inventory()).toMatchObject({available:999,next_number:2,sales:0});
@@ -93,10 +93,10 @@ test('historical public badge readable, client reservation/write denied; audit a
  await db.exec('RESET ROLE');
 });
 test('server cutoff refuses without fallback pricing',async()=>{
- await db.exec(`UPDATE contractor_gold_config SET pioneer_closes_at='2000-01-01'`);
+ await db.exec(`UPDATE contractor_gold_config SET pioneer_closes_at=now()-interval '1 day'`);
  expect(await hold(3)).toMatchObject({ok:false,code:'pioneer_closed'});
  expect((await inventory()).available).toBeNull();
- await db.exec(`UPDATE contractor_gold_config SET pioneer_closes_at='2099-01-01'`);
+ await db.exec(`UPDATE contractor_gold_config SET pioneer_closes_at=now()+interval '1 day'`);
 });
 test('all 1000 numbers occupied includes refunds; never allocate 1001',async()=>{
  await db.exec(`INSERT INTO contractors SELECT ('00000000-0000-4000-8000-'||lpad(s::text,12,'0'))::uuid,null,'verified_active','active','activated' FROM generate_series(10004,11000) s;

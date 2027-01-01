@@ -4,6 +4,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { transform } from "esbuild";
 import * as guards from "../../../supabase/functions/_shared/checkoutGuards";
+import { sanitizeCampaignAttribution } from "../../../supabase/functions/_shared/campaignAttribution";
 import * as identity from "../../../supabase/functions/_shared/contractorIdentity";
 import * as fallback from "../../../supabase/functions/_shared/fallbackCredit350";
 import { revokeEntry350 } from "../../../supabase/functions/_shared/entry350Revocation";
@@ -320,7 +321,7 @@ export async function createQa(taxApproved = true, options: {
     const raw=(name==='create-checkout-session' && options.checkoutSource ? options.checkoutSource(source) : source).replace(/^import[\s\S]*?;\n/gm,'');
     const {code}=await transform(raw,{loader:'ts',target:'es2022'});
     let handler:((r:Request)=>Promise<Response>)|undefined;
-    const imports={...guards,...presenceOffers,...identity,...fallback,...entryTax,...entryPromo,...webhookAuth,...webhookAudit,...reservation,...annualPresence,...invitedIdentity,handleCondoBillingEvent,entry350TaxCollectionApproved:()=>taxApproved,revokeEntry350,reverseEntry350Commission,entry350SessionRevoked,OFFER,
+    const imports={sanitizeCampaignAttribution,...guards,...presenceOffers,...identity,...fallback,...entryTax,...entryPromo,...webhookAuth,...webhookAudit,...reservation,...annualPresence,...invitedIdentity,handleCondoBillingEvent,entry350TaxCollectionApproved:()=>taxApproved,revokeEntry350,reverseEntry350Commission,entry350SessionRevoked,OFFER,
       resolveStripeEnv:(v:unknown)=>v===true?'test':'live',stripeKeyFor:(v:string)=>v==='test'?env.STRIPE_TEST_SECRET_KEY:env.STRIPE_SECRET_KEY};
     new Function('Deno','Stripe','createClient','fetch',...Object.keys(imports),code)(
       {env:{get:(k:string)=>env[k]},serve:(fn:typeof handler)=>{handler=fn;}},LocalStripe,

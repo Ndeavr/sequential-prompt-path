@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import { sanitizeCampaignAttribution } from "../../supabase/functions/_shared/campaignAttribution";
 import { describe, expect, it } from "vitest";
 
 const token = "a".repeat(64);
@@ -19,7 +20,7 @@ function harness(file: string, rows: Record<string, unknown>, anonymous = false)
   };
   const source = readFileSync(file, "utf8").replace(/^import[\s\S]*?;\s*$/gm, "");
   runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
-    exports: {}, Deno: { env: { get: () => "fixture-only" }, serve: (f: typeof handler) => { handler = f; } }, createClient: () => client, Response, console,
+    exports: {}, sanitizeCampaignAttribution, Deno: { env: { get: () => "fixture-only" }, serve: (f: typeof handler) => { handler = f; } }, createClient: () => client, Response, console,
   });
   return { writes: () => writes, run: async (body: Record<string, unknown>) => {
     if (!handler) throw new Error("handler missing");

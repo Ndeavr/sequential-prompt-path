@@ -248,3 +248,18 @@ describe('personalized interrupted recovery/attribution',()=>{
     expect(await plan()).toBe('presence');
   });
 });
+// Provider-free attribution regression: actual checkout and signed webhook, no live data.
+it('persists campaign labels to the signed payment ledger and deduplicates replay', async()=>{
+  const labels={utm_source:'microsoft',utm_medium:'cpc',utm_campaign:'entry350',utm_content:'fr-01'};
+  const result=await qa.checkout('personal',{entryActivation:true,quoteId:Q,campaignAttribution:{...labels,msclkid:'not-forwarded',email:'qa@example.invalid'}},qa.ownerToken);
+  expect(result.status).toBe(200);
+  const session=qa.sessions[0];
+  expect(session.metadata).toMatchObject(labels);
+  expect(session.metadata).not.toHaveProperty('msclkid');
+  expect(session.metadata).not.toHaveProperty('email');
+  expect((await qa.deliver(session)).status).toBe(200);
+  expect((await qa.deliver(session)).status).toBe(200);
+  const receipts=(await qa.db.query<{metadata:Record<string,unknown>}>("select metadata from contractor_activation_ledger where action='entry_activation_350_paid'")).rows;
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0].metadata).toMatchObject(labels);
+},15000);
