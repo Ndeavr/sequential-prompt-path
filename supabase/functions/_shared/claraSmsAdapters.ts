@@ -96,6 +96,7 @@ export interface ClaraSmsWiring {
   knownProspect: boolean;
   /** Owner-allowlisted test sender while dry-run is on: may converse in simulation even if the number also exists in the CRM. */
   qaSimulation?: boolean;
+  isrLive?: ClaraSmsDeps["isr"];
   authToken: string;
   functionsUrl: string;
   anonKey: string;
@@ -198,7 +199,7 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
         throw new Error("clara_turn_unusable");
       },
     },
-    isr: w.flags.dryRun && w.qaSimulation ? isrSimulationPort(() => new Date()) : undefined,
+    isr: w.flags.dryRun ? (w.qaSimulation ? isrSimulationPort(() => new Date()) : undefined) : w.isrLive,
     calendar: { slots: () => Promise.resolve([]), confirm: () => Promise.resolve(false), cancel: () => Promise.resolve(false) },
     activation: {
       link: (lang: Lang) => `https://unpro.ca/entrepreneurs/activation-350${lang === "en" ? "?lang=en" : ""}`,

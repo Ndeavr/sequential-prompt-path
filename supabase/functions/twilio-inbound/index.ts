@@ -15,6 +15,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { isValidTwilioSignature } from "../_shared/twilioSignature.ts";
 import { classifyInbound, maskPhone, normalizeE164 } from "../_shared/smsInbound.ts";
 import { readClaraSmsFlags, routeClaraSms } from "../_shared/claraSmsRouter.ts";
+import { buildIsrRuntime } from "../_shared/claraSmsIsrRuntime.ts";
 import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender } from "../_shared/claraSmsAdapters.ts";
 
 const XML = { "Content-Type": "text/xml; charset=utf-8" };
@@ -168,6 +169,8 @@ Deno.serve(async (req) => {
       try {
         const { deps, twimlReply } = buildClaraSmsDeps({
           sb, flags: claraFlags, params: raw, knownProspect: !claraQa && !!(prospectId || leadId), qaSimulation: claraQa, authToken: TWILIO_AUTH_TOKEN,
+          isrLive: !claraFlags.dryRun && Deno.env.get("CLARA_SMS_ISR_LIVE_ENABLED") === "true"
+            ? buildIsrRuntime({sb,functionsUrl:`${SUPABASE_URL}/functions/v1`,anonKey:Deno.env.get("SUPABASE_ANON_KEY") ?? "",secret:Deno.env.get("CALENDAR_TOKEN_ENCRYPTION_KEY") || Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET") || "",fetchImpl:fetch}) : undefined,
           functionsUrl: `${SUPABASE_URL}/functions/v1`, anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", fetchImpl: fetch,
         });
         const r = await routeClaraSms({ sid: MessageSid, from, to: CLARA_SMS_LINE, body, numMedia: Number(raw.NumMedia ?? 0) || 0, intent }, deps);
@@ -191,3 +194,4 @@ Deno.serve(async (req) => {
     return twiml();
   }
 });
+

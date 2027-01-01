@@ -53,6 +53,6 @@ test('slot collision',async()=>{const w=fixture({status:'unavailable'});await w.
 test('uncertain booking is not confirmed',async()=>{const w=fixture({status:'uncertain'});await w.qualify();assert.equal((await w.sms('1')).action,'isr_needs_review');});
 test('invalid address and arbitrary slot not accepted',async()=>{const w=fixture();await w.sms('ISR');await w.sms('1');await w.sms('Laval');assert.equal((await w.sms('not an address')).action,'isr_retry');await w.sms('123 Rue Test H1H 1H1');await w.sms('Alex Test');assert.equal((await w.sms('9')).action,'isr_retry');assert.equal(w.stats().confirmed,0);});
 test('disabled flag before routing',async()=>{const w=fixture({deps:{flags:{enabled:false,dryRun:true}}});assert.equal((await w.sms('ISR')).action,'clara_sms_disabled');});
-test('live booking disabled',async()=>{const w=fixture({deps:{flags:{enabled:true,dryRun:false}}});assert.equal((await w.sms('ISR')).action,'isr_needs_review');assert.equal(w.stats().confirmed,0);});
+test('live booking disabled',async()=>{const w=fixture({deps:{flags:{enabled:true,dryRun:false},isr:undefined}});assert.equal((await w.sms('ISR')).action,'isr_needs_review');assert.equal(w.stats().confirmed,0);});
 test('verified contractor not taken over',async()=>assert.notEqual((await fixture({role:'contractor'}).sms('ISR')).action,'isr_service'));
 test('generic Clara remains generic',async()=>{const w=fixture();assert.equal((await w.sms('Clara')).action,'clara_reply');});
