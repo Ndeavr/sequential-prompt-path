@@ -1,4 +1,5 @@
 import { contractorIdentityFromQuote, missingContractorIdentity } from "../_shared/contractorIdentity.ts";
+import { sanitizeCampaignAttribution } from "../_shared/campaignAttribution.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { ensureQuebecTaxRates, entry350TaxCollectionApproved, ENTRY350_TAX_CONTRACT } from "../_shared/entry350Tax.ts";
 import { ENTRY350_PROMO_TAX_CONTRACT, ENTRY350_PROMO_AMOUNTS, normalizePromoInput, resolveEntry350Promo } from "../_shared/entry350Promo.ts";
@@ -91,6 +92,7 @@ Deno.serve(async (req) => {
       auditId,
       campaign,
       source,
+      campaignAttribution: rawCampaignAttribution,
       testMode,
       sessionId: rawSessionId,
     } = await req.json();
@@ -136,6 +138,7 @@ Deno.serve(async (req) => {
     const auditIdMeta = safeMeta(auditId);
     const campaignMeta = safeMeta(campaign);
     const sourceMeta = safeMeta(source);
+    const utm = sanitizeCampaignAttribution(rawCampaignAttribution);
     const interval: "month" | "year" = billingInterval === "year" ? "year" : "month";
 
     const serviceClient = createClient(
@@ -537,6 +540,7 @@ Deno.serve(async (req) => {
           ...(auditIdMeta && { audit_id: auditIdMeta }),
           ...(campaignMeta && { campaign: campaignMeta }),
           ...(sourceMeta && { source: sourceMeta }),
+          ...utm,
         },
       };
 
@@ -643,6 +647,7 @@ Deno.serve(async (req) => {
             user_id: userId,
             amount_subtotal: fbSession.amount_subtotal ?? amountCents,
             ref: entryAffRef || null,
+            ...utm,
             environment: useTestMode ? "test" : "live",
           },
         });
@@ -662,10 +667,17 @@ Deno.serve(async (req) => {
       await serviceClient.from("contractor_funnel_events").insert({
         contractor_id: fbContractor.id,
         event_type: isEntryActivation ? "entry_350_checkout_created" : "fallback_350_checkout_created",
+        dedupe_key: `checkout_created:${fbSession.id}`,
+        event_source: "edge",
+        is_test: useTestMode,
+        utm_source: utm.utm_source ?? null,
+        utm_medium: utm.utm_medium ?? null,
+        utm_campaign: utm.utm_campaign ?? null,
         metadata: {
           checkout_session_id: fbSession.id,
           amount_cents: amountCents,
           quote_id: quoteId ?? null,
+          ...utm,
         },
       });
 
