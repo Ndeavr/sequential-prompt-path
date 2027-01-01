@@ -2,7 +2,7 @@
 /** Clara SMS adapters — fakes only (in-memory database, fake fetch). No network, no SMS, no real record. */
 import { describe, expect, it } from "vitest";
 import { routeClaraSms } from "../../supabase/functions/_shared/claraSmsRouter";
-import { buildClaraSmsDeps, CLARA_SMS_LINE, isTwilioMediaRedirect, isTwilioMediaUrl, readTwilioMedia, sniffImage } from "../../supabase/functions/_shared/claraSmsAdapters";
+import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender, isTwilioMediaRedirect, isTwilioMediaUrl, readTwilioMedia, sniffImage } from "../../supabase/functions/_shared/claraSmsAdapters";
 
 const AC = "AC" + "a".repeat(32);
 const SID = "SM" + "b".repeat(32);
@@ -49,12 +49,32 @@ function wire(opts: { dryRun?: boolean; knownProspect?: boolean; params?: Record
 }
 
 describe("Clara SMS adapters", () => {
+  it("simulation isolation: only owner-listed test senders, empty list admits nobody", () => {
+    const env = (v: Record<string, string>) => (n: string) => v[n];
+    expect(isClaraSmsTestSender("+15145550142", env({}))).toBe(false);
+    expect(isClaraSmsTestSender("+15145550142", env({ CLARA_SMS_TEST_SENDERS: "+1 (514) 555-0142, +14385550199" }))).toBe(true);
+    expect(isClaraSmsTestSender("+14385550199", env({ ADMIN_TEST_PHONE: "438-555-0199" }))).toBe(true);
+    expect(isClaraSmsTestSender("+15145550143", env({ ADMIN_SMS_ALLOWLIST: "+15145550142" }))).toBe(false);
+    expect(isClaraSmsTestSender("", env({ ADMIN_SMS_ALLOWLIST: "" }))).toBe(false);
+  });
+  it("simulation: English free text and PRO never call the Clara engine and send nothing", async () => {
+    const en = wire();
+    const r = await en.run("Hello, my roof is leaking, can you help me?");
+    expect(r.outbound).toBe("dry_run");
+    expect(en.calls).toEqual([]);
+    expect(en.twimlReply()).toBeNull();
+    const pro = wire();
+    const p = await pro.run("PRO");
+    expect(p.outbound).toBe("dry_run");
+    expect(pro.calls).toEqual([]);
+    expect(pro.twimlReply()).toBeNull();
+  });
   it("dry-run: records the canonical Clara question as evidence and puts nothing in the reply", async () => {
     const w = wire();
     const r = await w.run("RÉNO");
-    expect(r).toMatchObject({ action: "clara_reply", outbound: "dry_run", reply: "Quel est le problème à régler ?" });
+    expect(r).toMatchObject({ action: "clara_reply", outbound: "dry_run", reply: "Bonjour ! Que voulez-vous améliorer, rénover ou réparer ?" });
     expect(w.twimlReply()).toBeNull();
-    expect(w.calls).toEqual(["https://x.test/functions/v1/alex-qualify-turn"]);
+    expect(w.calls).toEqual([]); // simulation never opens a real Clara session
     expect(w.tables.clara_sms_outbound_claims[0]).toMatchObject({ idempotency_key: `clara-sms:${SID}`, status: "dry_run", conversation_id: "conv-1" });
   });
 
@@ -89,7 +109,7 @@ describe("Clara SMS adapters", () => {
   });
 
   it("Clara turn failure falls back without inventing an answer", async () => {
-    const w = wire({ fetchImpl: () => Promise.resolve(new Response("x", { status: 500 })) });
+    const w = wire({ dryRun: false, fetchImpl: () => Promise.resolve(new Response("x", { status: 500 })) });
     expect((await w.run("ma toiture coule")).action).toBe("clara_fallback");
   });
 

@@ -16,6 +16,17 @@ export const CLARA_SMS_BUCKET = "clara-sms-media";
 const INTERNAL_TEST_TAILS = ["5144470101"];
 const tail10 = (p: string) => String(p ?? "").replace(/\D/g, "").slice(-10);
 
+/**
+ * Simulation isolation: while dry-run is on, only owner-authorised test senders reach Clara.
+ * Sources are existing owner-set lists plus CLARA_SMS_TEST_SENDERS; an empty list admits nobody.
+ */
+export function isClaraSmsTestSender(from: string, env: (name: string) => string | undefined): boolean {
+  const t = tail10(from);
+  if (t.length !== 10) return false;
+  return ["CLARA_SMS_TEST_SENDERS", "ADMIN_SMS_ALLOWLIST", "ADMIN_TEST_PHONE"]
+    .flatMap((n) => String(env(n) ?? "").split(/[,;\n]+/)).some((v) => tail10(v) === t);
+}
+
 /** Real file signature only; the declared Content-Type is never trusted. */
 export function sniffImage(b: Uint8Array): string | null {
   if (b.length < 12) return null;
@@ -164,6 +175,10 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
       /** Canonical homeowner Clara turn (same engine as the web conversation). Contractors never enter it. */
       async reply({ lang, audience, history }) {
         if (audience !== "homeowner") throw new Error("no_contractor_turn");
+        // Simulation never opens a real Clara session: the approved opening is recorded as evidence instead.
+        if (w.flags.dryRun) return lang === "en"
+          ? "Hello! What would you like to improve, renovate or repair?"
+          : "Bonjour ! Que voulez-vous améliorer, rénover ou réparer ?";
         const last = [...history].reverse().find((x) => x.role === "user")?.text ?? "";
         const res = await w.fetchImpl(`${w.functionsUrl}/alex-qualify-turn`, {
           method: "POST", signal: AbortSignal.timeout(9000),

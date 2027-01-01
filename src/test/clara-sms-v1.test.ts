@@ -397,7 +397,7 @@ describe("Clara SMS V1 — contractor activation handoff", () => {
 describe("Clara SMS V1 — wiring guarantees", () => {
   it("runs last in the signed webhook, behind the flag, on the public line only, with a pure router", () => {
     const hook = readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8");
-    const clara = hook.indexOf("if (claraFlags?.enabled) {");
+    const clara = hook.indexOf("if (claraFlags?.enabled && (!claraFlags.dryRun || isClaraSmsTestSender(from");
     expect(hook).toContain("normalizeE164(to) === CLARA_SMS_LINE");
     expect(clara).toBeGreaterThan(hook.indexOf("isValidTwilioSignature(publicUrl"));
     expect(clara).toBeGreaterThan(hook.indexOf('if (intent === "stop") await suppress();'));

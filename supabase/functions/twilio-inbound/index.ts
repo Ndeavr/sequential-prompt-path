@@ -15,7 +15,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { isValidTwilioSignature } from "../_shared/twilioSignature.ts";
 import { classifyInbound, maskPhone, normalizeE164 } from "../_shared/smsInbound.ts";
 import { readClaraSmsFlags, routeClaraSms } from "../_shared/claraSmsRouter.ts";
-import { buildClaraSmsDeps, CLARA_SMS_LINE } from "../_shared/claraSmsAdapters.ts";
+import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender } from "../_shared/claraSmsAdapters.ts";
 
 const XML = { "Content-Type": "text/xml; charset=utf-8" };
 const HELP_TEXT = "UNPRO - Aide: unpro.ca/contact. Questions par SMS: 450-328-6776. Pour ne plus recevoir de SMS commerciaux, répondez STOP.";
@@ -158,7 +158,8 @@ Deno.serve(async (req) => {
     // in dry-run the reply is recorded as evidence and nothing is sent.
     const claraFlags = ["question", "positive", "general"].includes(intent) && normalizeE164(to) === CLARA_SMS_LINE
       ? readClaraSmsFlags((n) => Deno.env.get(n)) : null;
-    if (claraFlags?.enabled) {
+    // Simulation is limited to owner-authorised test senders; everyone else keeps the existing flow.
+    if (claraFlags?.enabled && (!claraFlags.dryRun || isClaraSmsTestSender(from, (n) => Deno.env.get(n)))) {
       try {
         const { deps, twimlReply } = buildClaraSmsDeps({
           sb, flags: claraFlags, params: raw, knownProspect: !!(prospectId || leadId), authToken: TWILIO_AUTH_TOKEN,
