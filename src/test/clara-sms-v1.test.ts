@@ -454,3 +454,42 @@ describe("Clara SMS V1 — entry keywords (targeted)", () => {
     expect(s.sent).toHaveLength(0);
   });
 });
+
+
+import { SERVICES, SMS_PHONE, smsHref } from "../features/soumissionxsms/campaign";
+import { campaignService } from "../../supabase/functions/_shared/claraSmsRouter";
+describe("Soumission X SMS — all campaign keywords and safety", () => {
+  it.each(SERVICES)("recognizes both advertised keywords for $id", async (service) => {
+    for (const lang of ["fr", "en"] as const) {
+      const { s, post } = world();
+      const keyword = service[lang][2];
+      expect(campaignService(keyword)?.id).toBe(service.id);
+      expect(smsHref(keyword,false)).toBe("sms:" + SMS_PHONE + "?body=" + encodeURIComponent(keyword));
+      expect(smsHref(keyword,true)).toBe("sms:" + SMS_PHONE + "&body=" + encodeURIComponent(keyword));
+      const response = await post(ALICE, keyword);
+      expect(response.action).toBe("campaign_service_qualified");
+      expect(response.outbound).toBe("dry_run");
+      expect(s.convs.get(`${LINE}|${ALICE}`)?.facts.requested_service).toBe(service.id);
+      expect(s.convs.get(`${LINE}|${ALICE}`)?.lang).toBe(lang);
+      expect(s.sent).toHaveLength(0);
+      expect(s.booked).toHaveLength(0);
+    }
+  });
+  it("accepts accentless words and does not claim normal prose or STOP", () => {
+    expect(campaignService("electricite")?.id).toBe("electrical");
+    expect(campaignService("gouttieres")?.id).toBe("gutters");
+    expect(campaignService("STOP")).toBeNull();
+    expect(campaignService("I need plumbing tomorrow")).toBeNull();
+  });
+  it("preserves opt-out, verified contractor role, outreach and dry-run", async () => {
+    const { s, post } = world();
+    await post(ALICE, "ISO", { OptOutType: "STOP" });
+    expect(s.suppressed.has(ALICE)).toBe(true);
+    s.links.set(BOB, { userId: "p", role: "contractor" });
+    expect((await post(BOB, "PLOMBERIE")).action).toBe("clara_reply");
+    expect(s.convs.get(`${LINE}|${BOB}`)?.audience).toBe("contractor");
+    s.outreach.add("+15550003333");
+    expect((await post("+15550003333", "ISO")).action).toBe("outreach_reply_human_queue");
+    expect(s.sent).toHaveLength(0);
+  });
+});
