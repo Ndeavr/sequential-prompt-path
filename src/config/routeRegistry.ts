@@ -9,6 +9,8 @@
 // ─────────────────────────────────────────────────────────────────────
 export const LEGACY_REDIRECTS: Record<string, string> = {
   "/home": "/",
+  "/textez": "/soumissionxsms",
+  "/en/text": "/en/soumissionxsms",
   "/matches": "/recommendations",
   "/coming-soon": "/",
   "/test": "/",
@@ -37,6 +39,8 @@ export const SHIPPED_NAV_ROUTES: ReadonlySet<string> = new Set([
   "/",
   "/index",
   "/conversation",
+  "/soumissionxsms",
+  "/en/soumissionxsms",
   "/contractors",
   "/project/new",
   "/onboarding",

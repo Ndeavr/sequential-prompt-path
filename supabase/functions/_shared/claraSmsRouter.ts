@@ -83,6 +83,28 @@ export const MAX_QUESTIONS = 5;
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'");
 
+
+/** Standalone campaign keywords. Exact matching avoids hijacking normal conversation or reserved carrier commands. */
+const CAMPAIGN_SERVICES: ReadonlyArray<{ id: string; fr: string; en: string; labelFr: string; labelEn: string }> = [
+  { id: "insulation", fr: "ISO", en: "INSULATION", labelFr: "isolation d’entretoit", labelEn: "attic insulation" },
+  { id: "painting", fr: "PEINTURE", en: "PAINTING", labelFr: "peinture", labelEn: "painting" },
+  { id: "plumbing", fr: "PLOMBERIE", en: "PLUMBING", labelFr: "plomberie", labelEn: "plumbing" },
+  { id: "electrical", fr: "ÉLECTRICITÉ", en: "ELECTRICAL", labelFr: "travaux électriques", labelEn: "electrical work" },
+  { id: "roofing", fr: "TOITURE", en: "ROOFING", labelFr: "toiture", labelEn: "roofing" },
+  { id: "gutters", fr: "GOUTTIÈRES", en: "GUTTERS", labelFr: "gouttières", labelEn: "gutters" },
+  { id: "windows", fr: "FENÊTRES", en: "WINDOWS", labelFr: "portes et fenêtres", labelEn: "doors and windows" },
+  { id: "heatpump", fr: "THERMOPOMPE", en: "HEAT PUMP", labelFr: "thermopompe", labelEn: "heat pump" },
+  { id: "bathroom", fr: "SALLE DE BAIN", en: "BATHROOM", labelFr: "salle de bain", labelEn: "bathroom renovation" },
+  { id: "kitchen", fr: "CUISINE", en: "KITCHEN", labelFr: "cuisine", labelEn: "kitchen renovation" },
+  { id: "landscaping", fr: "PAYSAGEMENT", en: "LANDSCAPING", labelFr: "paysagement", labelEn: "landscaping" },
+  { id: "foundation", fr: "FONDATION", en: "FOUNDATION", labelFr: "fondation", labelEn: "foundation work" },
+];
+export function campaignService(text: string) {
+  const word = fold(text).trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
+  const service = CAMPAIGN_SERVICES.find((item) => fold(item.fr) === word || fold(item.en) === word);
+  return service ? { ...service, lang: (fold(service.en) === word ? "en" : "fr") as Lang } : null;
+}
+
 /** Standalone entry words only; free text still uses the existing intent rules. */
 export function smsEntry(text: string): "homeowner" | "contractor" | "booking" | "clara" | null {
   const word = fold(text).trim().replace(/[.!?]+$/, "").trim();
@@ -217,7 +239,8 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   c.linkedUserId = link?.userId ?? null;
 
   const f = fold(m.body);
-  const entry = smsEntry(m.body);
+  const campaign = link?.role === "contractor" ? null : campaignService(m.body);
+  const entry = campaign ? "homeowner" : smsEntry(m.body);
   // Entry words never override a verified role or inherit another role's private context.
   if (entry === "homeowner" || entry === "clara" || entry === "contractor") {
     c.stage = "open";
@@ -226,7 +249,7 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
   }
   if (WANTS_EN.test(f)) { c.lang = "en"; c.langLocked = true; }
   else if (WANTS_FR.test(f)) { c.lang = "fr"; c.langLocked = true; }
-  else if (!c.langLocked) { const d = detectLang(m.body); if (d) c.lang = d; }
+  else if (!c.langLocked) { const d = campaign?.lang ?? detectLang(m.body); if (d) c.lang = d; }
   const t = T[c.lang];
   const nowIso = deps.now().toISOString();
   const sensitive = CARD_LIKE.test(m.body) || OTP_LIKE.test(m.body);
@@ -286,6 +309,13 @@ export async function routeClaraSms(m: InboundMessage, deps: ClaraSmsDeps): Prom
     // Account creation or sign-in is mandatory before a request goes further.
     await deps.store.queueHuman(phone, "question_limit", m.sid);
     action = "account_required"; reply = t.accountFirst(await deps.identity.handoffLink(phone, c.lang, "account"));
+  }
+  else if (campaign) {
+    c.facts.requested_service = campaign.id;
+    action = "campaign_service_qualified";
+    reply = c.lang === "fr"
+      ? `Bonjour ! Ici Clara. Pour votre projet (${campaign.labelFr}), dans quelle municipalité se situe la propriété ?`
+      : `Hi! Clara here. For your ${campaign.labelEn} project, which city is the property in?`;
   }
   else {
     const audience: Audience = c.audience ?? "homeowner";

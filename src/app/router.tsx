@@ -27,6 +27,7 @@ const PageHomeVariantC = lazyWithRetry(() => import("@/pages/home/PageHomeVarian
 import Home from "@/pages/Home";
 import FallbackRoutePage from "@/pages/FallbackRoutePage";
 const PageVisibiliteIA = lazyWithRetry(() => import("@/pages/marketing/PageVisibiliteIA"));
+const PageSoumissionXSMS = lazyWithRetry(() => import("@/pages/marketing/PageSoumissionXSMS"));
 const PageMcp = lazyWithRetry(() => import("@/pages/marketing/PageMcp"));
 const PageAudienceLanding = lazyWithRetry(() => import("@/pages/marketing/PageAudienceLanding"));
 const PageContractorRoas = lazyWithRetry(() => import("@/pages/marketing/PageContractorRoas"));
@@ -1019,6 +1020,8 @@ export const AppRouter = () => (
         <Route path="/evaluateurs/:section?" element={<Appraisers />} />
         <Route path="/chartered-appraisers/:section?" element={<Appraisers />} />
         <Route path="/reno-bulles" element={<RenoBulles />} />
+        <Route path="/soumissionxsms" element={<PageSoumissionXSMS lang="fr" />} />
+        <Route path="/en/soumissionxsms" element={<PageSoumissionXSMS lang="en" />} />
         <Route path="/reno-bulles/profile" element={<Suspense fallback={<LazyFallback />}><RenoBullesProfile /></Suspense>} />
         {/* Redirects for common mismatched entry points */}
         <Route path="/index" element={<HomeWithFeatureFlag />} />
