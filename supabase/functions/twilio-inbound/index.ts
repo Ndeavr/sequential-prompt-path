@@ -62,6 +62,12 @@ Deno.serve(async (req) => {
   const intent = classifyInbound(body, optOutType);
   const tail = from.replace(/\D/g, "").slice(-10);
   let persisted = false;
+  // Clara SMS flags are read only for non-keyword text on the public UNPRO line.
+  const claraFlags = ["question", "positive", "general"].includes(intent) && normalizeE164(to) === CLARA_SMS_LINE
+    ? readClaraSmsFlags((n) => Deno.env.get(n)) : null;
+  // QA simulation: owner-allowlisted sender + this line + signed request + dry-run ON. Such a message is a test,
+  // never a prospect reply: no CRM, lead, sequence, conversion or notification write. Ends when dry-run is turned off.
+  const claraQa = !!claraFlags?.enabled && claraFlags.dryRun && isClaraSmsTestSender(from, (n) => Deno.env.get(n));
 
   try {
     const suppress = async () => {
@@ -89,7 +95,8 @@ Deno.serve(async (req) => {
     // Idempotency gate: first writer wins on MessageSid.
     const { data: smsRow, error: insErr } = await sb.from("sms_messages").insert({
       message_sid: MessageSid, phone_number: from, direction: "inbound", message_body: body,
-      status: "received", intent, provider: "twilio", prospect_id: prospectId,
+      status: "received", intent, provider: "twilio", prospect_id: claraQa ? null : prospectId,
+      ...(claraQa ? { purpose: "internal_test" } : {}),
     }).select("id").maybeSingle();
     if (insErr) {
       if (insErr.code === "23505") {
@@ -102,7 +109,7 @@ Deno.serve(async (req) => {
 
     if (intent === "stop") await suppress();
 
-    const { data: reply } = await sb.from("outreach_replies").insert({
+    const { data: reply } = claraQa ? { data: null } : await sb.from("outreach_replies").insert({
       lead_id: leadId, channel: "sms", provider: "twilio", provider_message_id: MessageSid,
       from_address: from, body, intent, processed: intent === "auto_reply" || intent === "stop",
       metadata: { verified_prospect_id: prospectId, to, opt_out_type: optOutType || null, needs_human: !["auto_reply", "stop"].includes(intent) },
@@ -111,7 +118,7 @@ Deno.serve(async (req) => {
     await sb.from("message_events").insert({
       channel: "sms", provider: "twilio", provider_message_id: MessageSid, message_event_type: "inbound",
       status: "received", source_table: "sms_messages", source_row_id: smsRow?.id ?? null,
-      payload: { intent, to, verified_prospect_id: prospectId, lead_id: leadId, signature_verified: true },
+      payload: { intent, to, verified_prospect_id: prospectId, lead_id: leadId, signature_verified: true, internal_test: claraQa },
     });
 
     if (reply?.id) {
@@ -123,7 +130,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (intent !== "auto_reply") {
+    if (intent !== "auto_reply" && !claraQa) {
       await sb.from("admin_notifications").insert({
         type: intent === "stop" ? "sms_opt_out" : "sms_inbound_reply",
         severity: intent === "stop" ? "info" : "warning",
@@ -133,7 +140,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (leadId) {
+    if (leadId && !claraQa) {
       const now = new Date().toISOString();
       if (intent === "stop") {
         await sb.from("contractor_leads").update({ pipeline_status: "unsubscribed", unsubscribed_at: now }).eq("id", leadId);
@@ -156,13 +163,11 @@ Deno.serve(async (req) => {
     // Clara SMS: only after every existing control above, only on the public UNPRO line,
     // never for STOP/HELP/START/auto-replies. Off unless CLARA_SMS_ENABLED is exactly "true";
     // in dry-run the reply is recorded as evidence and nothing is sent.
-    const claraFlags = ["question", "positive", "general"].includes(intent) && normalizeE164(to) === CLARA_SMS_LINE
-      ? readClaraSmsFlags((n) => Deno.env.get(n)) : null;
     // Simulation is limited to owner-authorised test senders; everyone else keeps the existing flow.
     if (claraFlags?.enabled && (!claraFlags.dryRun || isClaraSmsTestSender(from, (n) => Deno.env.get(n)))) {
       try {
         const { deps, twimlReply } = buildClaraSmsDeps({
-          sb, flags: claraFlags, params: raw, knownProspect: !!(prospectId || leadId), authToken: TWILIO_AUTH_TOKEN,
+          sb, flags: claraFlags, params: raw, knownProspect: !claraQa && !!(prospectId || leadId), qaSimulation: claraQa, authToken: TWILIO_AUTH_TOKEN,
           functionsUrl: `${SUPABASE_URL}/functions/v1`, anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", fetchImpl: fetch,
         });
         const r = await routeClaraSms({ sid: MessageSid, from, to: CLARA_SMS_LINE, body, numMedia: Number(raw.NumMedia ?? 0) || 0, intent }, deps);

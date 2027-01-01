@@ -38,17 +38,31 @@ function fakeDb(seed: Record<string, Record<string, unknown>[]> = {}) {
   return { tables, uploads, sb: { from, storage: { from: () => ({ upload: (path: string, _b: Uint8Array, o: { contentType: string }) => { uploads.push({ path, type: o.contentType }); return Promise.resolve({ error: null }); } }) } } };
 }
 
-function wire(opts: { dryRun?: boolean; knownProspect?: boolean; params?: Record<string, string>; fetchImpl?: (u: string, i?: Record<string, unknown>) => Promise<Response>; seed?: Record<string, Record<string, unknown>[]> } = {}) {
+function wire(opts: { dryRun?: boolean; knownProspect?: boolean; qa?: boolean; params?: Record<string, string>; fetchImpl?: (u: string, i?: Record<string, unknown>) => Promise<Response>; seed?: Record<string, Record<string, unknown>[]> } = {}) {
   const db = fakeDb(opts.seed);
   const calls: string[] = [];
   const fetchImpl = opts.fetchImpl ?? ((u: string) => { calls.push(u); return Promise.resolve(new Response(JSON.stringify({ status: "qualifying", next_question: { q: "Quel est le problème à régler ?", field: "problem_category" } }))); });
   const params = { MessageSid: SID, AccountSid: AC, From: "+15145550142", To: CLARA_SMS_LINE, ...opts.params };
-  const built = buildClaraSmsDeps({ sb: db.sb, flags: { enabled: true, dryRun: opts.dryRun ?? true }, params, knownProspect: !!opts.knownProspect, authToken: "tok", functionsUrl: "https://x.test/functions/v1", anonKey: "anon", fetchImpl });
+  const built = buildClaraSmsDeps({ sb: db.sb, flags: { enabled: true, dryRun: opts.dryRun ?? true }, params, knownProspect: !!opts.knownProspect, qaSimulation: opts.qa, authToken: "tok", functionsUrl: "https://x.test/functions/v1", anonKey: "anon", fetchImpl });
   const run = (body: string, numMedia = 0) => routeClaraSms({ sid: SID, from: params.From, to: CLARA_SMS_LINE, body, numMedia, intent: "general" }, built.deps);
   return { ...db, ...built, calls, run };
 }
 
 describe("Clara SMS adapters", () => {
+  it("QA simulation: an allowlisted tester who is also in the CRM converses in dry-run only, nothing sent", async () => {
+    const seed = { sms_messages: [{ id: "o1", direction: "outbound", phone_number: "+15145550142" }] };
+    for (const [body, expected] of [["Reno", "Bonjour !"], ["réno", "Bonjour !"], ["Whats?", "Bonjour !"], ["I need help with my roof", "Hello!"], ["J'ai une fuite au sous-sol", "Bonjour !"]] as const) {
+      const w = wire({ qa: true, seed });
+      const r = await w.run(body);
+      expect(r.outbound, body).toBe("dry_run");
+      expect(r.reply ?? "", body).toContain(expected);
+      expect(w.twimlReply()).toBeNull();
+      expect(w.calls).toHaveLength(0);
+    }
+    // The bypass dies with dry-run and never applies to a non-QA sender.
+    expect((await wire({ qa: true, dryRun: false, knownProspect: true }).run("Reno")).action).toBe("outreach_reply_human_queue");
+    expect((await wire({ seed }).run("Reno")).action).toBe("outreach_reply_human_queue");
+  });
   it("simulation isolation: only owner-listed test senders, empty list admits nobody", () => {
     const env = (v: Record<string, string>) => (n: string) => v[n];
     expect(isClaraSmsTestSender("+15145550142", env({}))).toBe(false);

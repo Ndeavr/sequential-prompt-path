@@ -93,6 +93,8 @@ export interface ClaraSmsWiring {
   params: Record<string, string>;
   /** The webhook already matched this sender to a prospect or lead. */
   knownProspect: boolean;
+  /** Owner-allowlisted test sender while dry-run is on: may converse in simulation even if the number also exists in the CRM. */
+  qaSimulation?: boolean;
   authToken: string;
   functionsUrl: string;
   anonKey: string;
@@ -161,6 +163,7 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
         return (data ?? []).some((r: { phone: string }) => tail10(r.phone) === t);
       },
       async hasOutreachThread(phone) {
+        if (w.qaSimulation && w.flags.dryRun) return false; // simulation only: nothing is sent, nothing commercial is written
         if (w.knownProspect) return true;
         const { data, error } = await sb.from("sms_messages").select("id").eq("direction", "outbound").ilike("phone_number", `%${tail10(phone)}`).limit(1);
         return !!error || !!data?.length;

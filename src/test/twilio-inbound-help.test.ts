@@ -6,13 +6,13 @@ import ts from "typescript";
 import { isValidTwilioSignature } from "../../supabase/functions/_shared/twilioSignature";
 import { classifyInbound, maskPhone, normalizeE164 } from "../../supabase/functions/_shared/smsInbound";
 import { readClaraSmsFlags, routeClaraSms } from "../../supabase/functions/_shared/claraSmsRouter";
-import { buildClaraSmsDeps, CLARA_SMS_LINE } from "../../supabase/functions/_shared/claraSmsAdapters";
+import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender } from "../../supabase/functions/_shared/claraSmsAdapters";
 
 const source = readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8");
 const url = "https://example.test/functions/v1/twilio-inbound";
 const token = "test-only-signature-secret";
 
-function harness(authToken = token) {
+function harness(authToken = token, extraEnv: Record<string, string> = {}) {
   let handler: ((request: Request) => Promise<Response>) | undefined;
   const writes: { table: string; operation: string }[] = [];
   const invocations: string[] = [];
@@ -35,12 +35,12 @@ function harness(authToken = token) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   const env: Record<string, string> = {
-    SUPABASE_URL: "https://example.test", SUPABASE_SERVICE_ROLE_KEY: "test-only", TWILIO_AUTH_TOKEN: authToken,
+    SUPABASE_URL: "https://example.test", SUPABASE_SERVICE_ROLE_KEY: "test-only", TWILIO_AUTH_TOKEN: authToken, ...extraEnv,
   };
   runInNewContext(javascript, {
     createClient: () => sb, Request, Response, URL, URLSearchParams, TextEncoder, Uint8Array,
     isValidTwilioSignature, classifyInbound, maskPhone, normalizeE164,
-    readClaraSmsFlags, routeClaraSms, buildClaraSmsDeps, CLARA_SMS_LINE, fetch: () => { throw new Error("no network in tests"); },
+    readClaraSmsFlags, routeClaraSms, buildClaraSmsDeps, isClaraSmsTestSender, CLARA_SMS_LINE, fetch: () => { throw new Error("no network in tests"); },
     crypto: webcrypto, btoa, console: { warn() {}, error() {} },
     Deno: { env: { get: (key: string) => env[key] }, serve: (callback: typeof handler) => { handler = callback; } },
   });
@@ -99,5 +99,36 @@ describe("inbound HELP — simulated handler, no real SMS/database", () => {
     expect(h.invocations).toHaveLength(0);
     expect(h.writes).toContainEqual({ table: "admin_notifications", operation: "insert" });
     expect(source).not.toMatch(/invoke\("(?:send-otp|verify-otp|auth-otp-dispatch)"/);
+  });
+  describe("Clara QA simulation — allowlisted tester, dry-run", () => {
+    const sim = { CLARA_SMS_ENABLED: "true", CLARA_SMS_DRY_RUN: "true", ADMIN_TEST_PHONE: "+1 500 555 0006" };
+    const commercial = ["outreach_replies", "acquisition_events", "admin_notifications", "contractor_leads", "onboarding_sequences", "curiosity_sequences"];
+    it.each(["Reno", "réno", "Whats?", "I need help with my roof"])("%s: no CRM, lead, conversion or notification write, and no reply sent", async (body) => {
+      const h = harness(token, sim);
+      const res = await h.request(body);
+      expect(res.status).toBe(200);
+      expect(await res.text()).not.toContain("<Message>");
+      expect(h.writes.filter((w) => commercial.includes(w.table))).toEqual([]);
+      expect(h.writes).toContainEqual({ table: "sms_messages", operation: "insert" });
+      expect(h.invocations).toHaveLength(0);
+    });
+    it("STOP from the tester still suppresses", async () => {
+      const h = harness(token, sim);
+      await h.request("STOP");
+      expect(h.writes).toContainEqual({ table: "sms_opt_outs", operation: "upsert" });
+    });
+    it("another sender, or dry-run off, keeps the ordinary reply routing", async () => {
+      const other = harness(token, { ...sim, ADMIN_TEST_PHONE: "+15145550199" });
+      await other.request("Reno");
+      expect(other.writes).toContainEqual({ table: "admin_notifications", operation: "insert" });
+      const live = harness(token, { ...sim, CLARA_SMS_DRY_RUN: "false" });
+      await live.request("Reno");
+      expect(live.writes).toContainEqual({ table: "outreach_replies", operation: "insert" });
+    });
+    it("unsigned tester request is refused before any write", async () => {
+      const h = harness(token, sim);
+      expect((await h.request("Reno", {}, false)).status).toBe(403);
+      expect(h.writes).toHaveLength(0);
+    });
   });
 });
