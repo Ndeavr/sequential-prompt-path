@@ -568,6 +568,13 @@
       "when": 1798562473250,
       "tag": "0080_bounded_access_tightening_20261229",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798772155419,
+      "tag": "0081_clara_sms_storage",
+      "breakpoints": true
     }
   ]
 }

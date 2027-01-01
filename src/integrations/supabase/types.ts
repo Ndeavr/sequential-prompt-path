@@ -25259,6 +25259,79 @@ export type Database = {
         }
         Relationships: []
       }
+      clara_sms_conversations: {
+        Row: {
+          audience: string | null
+          created_at: string
+          id: string
+          lang: string
+          line_e164: string
+          linked_user_id: string | null
+          phone_e164: string
+          state: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string | null
+          created_at?: string
+          id?: string
+          lang?: string
+          line_e164: string
+          linked_user_id?: string | null
+          phone_e164: string
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          audience?: string | null
+          created_at?: string
+          id?: string
+          lang?: string
+          line_e164?: string
+          linked_user_id?: string | null
+          phone_e164?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      clara_sms_outbound_claims: {
+        Row: {
+          conversation_id: string | null
+          created_at: string
+          idempotency_key: string
+          preview: string | null
+          settled_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string
+          idempotency_key: string
+          preview?: string | null
+          settled_at?: string | null
+          status?: string
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string
+          idempotency_key?: string
+          preview?: string | null
+          settled_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clara_sms_outbound_claims_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "clara_sms_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       click_events: {
         Row: {
           channel: string

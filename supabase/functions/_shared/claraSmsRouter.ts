@@ -1,5 +1,5 @@
 /**
- * CLARA SMS V1 — staged, NOT deployed (lives outside supabase/functions on purpose).
+ * CLARA SMS V1 — wired into twilio-inbound behind CLARA_SMS_ENABLED (off) and CLARA_SMS_DRY_RUN (on).
  *
  * Pure conversational router for inbound SMS. No Deno API, no network, no database: every
  * side effect goes through an injected port, so the same code runs against fakes in tests

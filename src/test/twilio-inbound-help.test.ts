@@ -5,6 +5,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { isValidTwilioSignature } from "../../supabase/functions/_shared/twilioSignature";
 import { classifyInbound, maskPhone, normalizeE164 } from "../../supabase/functions/_shared/smsInbound";
+import { readClaraSmsFlags, routeClaraSms } from "../../supabase/functions/_shared/claraSmsRouter";
+import { buildClaraSmsDeps, CLARA_SMS_LINE } from "../../supabase/functions/_shared/claraSmsAdapters";
 
 const source = readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8");
 const url = "https://example.test/functions/v1/twilio-inbound";
@@ -38,6 +40,7 @@ function harness(authToken = token) {
   runInNewContext(javascript, {
     createClient: () => sb, Request, Response, URL, URLSearchParams, TextEncoder, Uint8Array,
     isValidTwilioSignature, classifyInbound, maskPhone, normalizeE164,
+    readClaraSmsFlags, routeClaraSms, buildClaraSmsDeps, CLARA_SMS_LINE, fetch: () => { throw new Error("no network in tests"); },
     crypto: webcrypto, btoa, console: { warn() {}, error() {} },
     Deno: { env: { get: (key: string) => env[key] }, serve: (callback: typeof handler) => { handler = callback; } },
   });

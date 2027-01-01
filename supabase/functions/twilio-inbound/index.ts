@@ -14,6 +14,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { isValidTwilioSignature } from "../_shared/twilioSignature.ts";
 import { classifyInbound, maskPhone, normalizeE164 } from "../_shared/smsInbound.ts";
+import { readClaraSmsFlags, routeClaraSms } from "../_shared/claraSmsRouter.ts";
+import { buildClaraSmsDeps, CLARA_SMS_LINE } from "../_shared/claraSmsAdapters.ts";
 
 const XML = { "Content-Type": "text/xml; charset=utf-8" };
 const HELP_TEXT = "UNPRO - Aide: unpro.ca/contact. Questions par SMS: 450-328-6776. Pour ne plus recevoir de SMS commerciaux, répondez STOP.";
@@ -149,6 +151,27 @@ Deno.serve(async (req) => {
         await sb.from("curiosity_sequences").update({ status: "completed_replied", stopped_reason: "reply_received" })
           .eq("contractor_lead_id", leadId).in("status", ["active", "waiting"]);
       }
+    }
+
+    // Clara SMS: only after every existing control above, only on the public UNPRO line,
+    // never for STOP/HELP/START/auto-replies. Off unless CLARA_SMS_ENABLED is exactly "true";
+    // in dry-run the reply is recorded as evidence and nothing is sent.
+    const claraFlags = ["question", "positive", "general"].includes(intent) && normalizeE164(to) === CLARA_SMS_LINE
+      ? readClaraSmsFlags((n) => Deno.env.get(n)) : null;
+    if (claraFlags?.enabled) {
+      try {
+        const { deps, twimlReply } = buildClaraSmsDeps({
+          sb, flags: claraFlags, params: raw, knownProspect: !!(prospectId || leadId), authToken: TWILIO_AUTH_TOKEN,
+          functionsUrl: `${SUPABASE_URL}/functions/v1`, anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", fetchImpl: fetch,
+        });
+        const r = await routeClaraSms({ sid: MessageSid, from, to: CLARA_SMS_LINE, body, numMedia: Number(raw.NumMedia ?? 0) || 0, intent }, deps);
+        console.log("twilio-inbound: clara", { sid: MessageSid, action: r.action, outbound: r.outbound });
+        const out = twimlReply();
+        if (r.outbound === "sent" && out) return twiml(out);
+      } catch (e) {
+        console.error("twilio-inbound: clara error", { sid: MessageSid, err: String((e as Error)?.message ?? e) });
+      }
+      return twiml();
     }
 
     // Twilio already confirmed STOP/HELP/START when OptOutType is set; never send promotional text.

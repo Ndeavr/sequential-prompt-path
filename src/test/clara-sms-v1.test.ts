@@ -12,7 +12,7 @@ import { classifyInbound } from "../../supabase/functions/_shared/smsInbound";
 import {
   MMS_MAX_BYTES, processTwilioInbound, readClaraSmsFlags, sanitizeAiReply, detectLang,
   type ClaraSmsDeps, type SmsConversation, type Audience,
-} from "../../supabase/staged/clara-sms-v1/claraSmsRouter";
+} from "../../supabase/functions/_shared/claraSmsRouter";
 
 const URL_ = "https://example.test/functions/v1/twilio-inbound";
 const TOKEN = "test-only-signature-secret";
@@ -394,11 +394,17 @@ describe("Clara SMS V1 — contractor activation handoff", () => {
   });
 });
 
-describe("Clara SMS V1 — staging guarantees", () => {
-  it("is not deployed: the live webhook does not import it and no live function holds it", () => {
-    expect(readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8")).not.toMatch(/clara-sms|claraSmsRouter|CLARA_SMS/);
-    expect(existsSync("supabase/functions/_shared/claraSmsRouter.ts")).toBe(false);
-    const src = readFileSync("supabase/staged/clara-sms-v1/claraSmsRouter.ts", "utf8");
+describe("Clara SMS V1 — wiring guarantees", () => {
+  it("runs last in the signed webhook, behind the flag, on the public line only, with a pure router", () => {
+    const hook = readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8");
+    const clara = hook.indexOf("if (claraFlags?.enabled) {");
+    expect(hook).toContain("normalizeE164(to) === CLARA_SMS_LINE");
+    expect(clara).toBeGreaterThan(hook.indexOf("isValidTwilioSignature(publicUrl"));
+    expect(clara).toBeGreaterThan(hook.indexOf('if (intent === "stop") await suppress();'));
+    expect(clara).toBeGreaterThan(hook.indexOf('pipeline_status: "replied"'));
+    expect(hook).toContain('["question", "positive", "general"].includes(intent)');
+    expect(existsSync("supabase/functions/_shared/claraSmsRouter.ts")).toBe(true);
+    const src = readFileSync("supabase/functions/_shared/claraSmsRouter.ts", "utf8");
     expect(src).not.toMatch(/\bfetch\(|Deno\.|createClient|process\.env/);
   });
 });
