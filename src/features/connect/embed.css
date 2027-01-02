@@ -1,0 +1,5 @@
+/* UNPRO Connect — embed frame only. */
+/* A page rendered as a widget shows only its calculator: everything that neither holds it nor sits inside it is hidden. */
+[data-embed-root="page"] [data-embed-body] *:not(:has([data-unpro-widget])):not([data-unpro-widget]):not([data-unpro-widget] *) { display: none !important; }
+[data-embed-root] [data-unpro-embed-hide] { display: none !important; }
+[data-embed-root] { overflow-x: hidden; }

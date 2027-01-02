@@ -14,7 +14,7 @@ interface LanguageContextType {
   setLang: (l: "fr" | "en") => void;
 }
 
-const LanguageContext = createContext<LanguageContextType>({
+export const LanguageContext = createContext<LanguageContextType>({
   lang: "fr",
   setLang: () => {},
 });

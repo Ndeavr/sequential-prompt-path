@@ -5,6 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { readAttribution } from "@/config/contractorFunnel";
+import { isEmbedPath } from "@/features/connect/embedPath";
 
 export type FunnelEventType =
   | "call_cta_clicked"
@@ -329,6 +330,8 @@ export async function resolveInternalReason(
  * enregistrée et exposée via `getFunnelEventFailures()`.
  */
 export async function logFunnelEvent(input: LogFunnelEventInput): Promise<void> {
+  // UNPRO Connect: a calculator shown on another website never feeds the funnel.
+  if (typeof window !== "undefined" && isEmbedPath(window.location.pathname)) return;
   try {
     const { data: { user } } = await supabase.auth.getUser();
     const internalReason = await resolveInternalReason(user?.id ?? null);

@@ -5,6 +5,7 @@
  */
 
 import type { ReactNode } from "react";
+import { useEmbedMode } from "@/features/connect/EmbedModeContext";
 import { lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 import SmartHeader from "@/components/navigation/SmartHeader";
@@ -40,6 +41,7 @@ interface MainLayoutProps {
 const MainLayout = ({ children, hideMemorySection, hideFooter }: MainLayoutProps) => {
   const { pathname } = useLocation();
   const { lang } = useLanguage();
+  const embed = useEmbedMode();
 
   const showAlex = !["/alex", "/", "/index"].includes(pathname) && !pathname.startsWith("/conversation");
   const showSEOGrid = ["/problemes", "/services", "/villes", "/professionnels"].some(
@@ -51,6 +53,9 @@ const MainLayout = ({ children, hideMemorySection, hideFooter }: MainLayoutProps
   // Light homeowner surface: header + content share the `.home-light` tokens
   // (white glass nav, royal-blue actions) while the footer stays navy.
   const isLightHome = pathname === "/" || pathname === "/index";
+
+  // UNPRO Connect: inside an embed frame the page renders without navigation or footer.
+  if (embed) return <>{children}</>;
 
   return (
     <div

@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/ui/LanguageToggle";
 import { useAuthSession } from "@/stores/authSessionStore";
 import AtticMeasure from "@/components/calculators/AtticMeasure";
 import AtticCalculator from "@/components/calculators/AtticCalculator";
+import AddToSiteButton from "@/features/connect/AddToSiteButton";
 import AtticMatchingDialog from "@/components/calculators/AtticMatchingDialog";
 import { ATTIC_MATERIALS, ATTIC_SOURCES, DEFAULT_ATTIC_DRAFT, type AtticLanguage } from "@/lib/atticIntelligence";
 import { atticScope, readAtticSession, writeAtticSession, type AtticSessionDraft } from "@/lib/atticSessionDraft";
@@ -63,6 +64,7 @@ export default function PageAtticIntelligence() {
         document.getElementById("attic-calculator")?.scrollIntoView?.();
       }} />}
       {kind === "grant" && <AtticCalculator draft={draft} lang={lang} onChange={draft => update({ ...state, draft, confirmed: false, handoffId: crypto.randomUUID() })} onFind={() => update({ ...state, searching: true })} onReset={reset} />}
+      {kind === "grant" && <AddToSiteButton widget="attic-grant" lang={lang} />}
       <article className="space-y-8">{c.sections.map(s => <section key={s.heading} className="space-y-3"><h2 className="text-2xl font-semibold">{s.heading}</h2><p className="leading-relaxed">{s.text}</p></section>)}</article>
       {kind !== "grant" && <p><Link className="font-semibold underline underline-offset-4" to={ATTIC_ROUTES.grant[lang]}>{t("Calculer mon projet et poursuivre avec Clara", "Calculate my project and continue with Clara")}</Link></p>}
       {(kind === "materials" || kind === "r") && <section className="space-y-4"><h2 className="text-2xl font-semibold">{t("Valeurs représentatives par pouce", "Representative R-values per inch")}</h2><p>{t("Moyennes et plages du tableau 3-1; ni valeur vérifiée sur place, ni prescription de chantier.", "Table 3-1 averages and ranges; neither on-site verification nor installation specifications.")}</p>

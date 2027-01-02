@@ -83,6 +83,30 @@
         ],
         "type": "object"
       }
+    },
+    "project.widget_catalog_view": {
+      "event_schema_version": 1,
+      "description": "A visitor opened the UNPRO Connect calculator catalog (once per visit and language).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "enum": [
+              "fr",
+              "en"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "lang"
+        ],
+        "type": "object"
+      }
     }
   }
 }

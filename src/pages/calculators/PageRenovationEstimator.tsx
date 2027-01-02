@@ -26,6 +26,9 @@ import {
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
+import AddToSiteButton from "@/features/connect/AddToSiteButton";
+import EmbedContinueLink from "@/features/connect/EmbedContinueLink";
+import { useEmbedMode } from "@/features/connect/EmbedModeContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,6 +124,7 @@ function CountUpAmount({ value, reduceMotion }: { value: number; reduceMotion: b
 export default function PageRenovationEstimator() {
   const { city: cityParam } = useParams<{ city?: string }>();
   const navigate = useNavigate();
+  const embed = useEmbedMode();
   const reduceMotion = useReducedMotion();
 
   const citySlug = cityParam?.toLowerCase() ?? null;
@@ -450,8 +454,8 @@ export default function PageRenovationEstimator() {
         <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       </Helmet>
 
-      <div ref={topRef} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:pt-12">
-        <header className="mb-8 text-center">
+      <div ref={topRef} data-unpro-widget="renovation" className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:pt-12">
+        <header data-unpro-embed-hide className="mb-8 text-center">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Combien coûteront vos rénovations{cityName ? ` à ${cityName}` : ""}?
           </h1>
@@ -896,7 +900,9 @@ export default function PageRenovationEstimator() {
               </p>
 
 
-              {!saveOpen ? (
+              {embed ? (
+                <EmbedContinueLink label="Poursuivre ce projet sur UNPRO" />
+              ) : !saveOpen ? (
                 <div className="space-y-3">
                   <Button
                     className="h-auto min-h-[3.5rem] w-full whitespace-normal px-4 py-3 text-center text-base leading-snug"
@@ -1027,6 +1033,7 @@ export default function PageRenovationEstimator() {
             </motion.section>
           )}
         </AnimatePresence>
+        <AddToSiteButton widget="renovation" lang="fr" className="mt-8" />
       </div>
     </MainLayout>
   );

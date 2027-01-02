@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import MainLayout from "@/layouts/MainLayout";
 import SeoHead from "@/seo/components/SeoHead";
+import AddToSiteButton from "@/features/connect/AddToSiteButton";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { ROAS_CONTENT as content } from "@/seo/contractorRoasContent";
 import { MARKETING_GUIDE_LINKS, MARKETING_GUIDE_ORDER, MARKETING_GUIDE_PATHS } from "@/seo/contractorMarketingGuides";
@@ -104,7 +105,7 @@ export default function PageContractorRoas() {
             <section id={c.sections[1]} className={section}>
               <h2 className={h2}>{fr ? "Calculateur de rentabilité marketing" : "Marketing profitability calculator"}</h2>
               <p className={body}>{fr ? "Remplacez l’exemple fictif par vos chiffres. Les calculs sont effectués dans votre navigateur et ne sont pas soumis à UNPRO." : "Replace the illustration with your numbers. Calculations run in your browser and are not submitted to UNPRO."}</p>
-              <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
+              <div data-unpro-widget="roas" className="rounded-3xl border border-border bg-card p-5 sm:p-7">
                 <div className="grid gap-4 sm:grid-cols-2">
                   {definitions.map(({ key, label, hint, step, max }) => <div key={key} className="min-w-0">
                     <label htmlFor={"metric-" + key} className="block text-sm font-semibold">{label}</label>
@@ -139,6 +140,7 @@ export default function PageContractorRoas() {
                   </div>
                 }
               </div>
+              <AddToSiteButton widget="roas" lang={fr ? "fr" : "en"} />
             </section>
             <section id={c.sections[2]} className={section}>
               <h2 className={h2}>{fr ? "ROAS, CPA, CAC et ROI : quelle différence?" : "ROAS, CPA, CAC and ROI: what is the difference?"}</h2>

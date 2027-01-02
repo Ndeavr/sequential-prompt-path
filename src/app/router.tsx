@@ -2,7 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { ClaraPageAssistant } from "@/components/clara/ClaraFormAssistant";
 import ClaraPageContextObserver from "@/components/clara/ClaraPageContextObserver";
 import FloatingAlexGuide from "@/components/alex/FloatingAlexGuide";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
+import { isEmbedPath } from "@/features/connect/embedPath";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -29,6 +30,14 @@ import FallbackRoutePage from "@/pages/FallbackRoutePage";
 const PageVisibiliteIA = lazyWithRetry(() => import("@/pages/marketing/PageVisibiliteIA"));
 const PageMcp = lazyWithRetry(() => import("@/pages/marketing/PageMcp"));
 const PageSoumissionSms = lazyWithRetry(() => import("@/pages/marketing/PageSoumissionSms"));
+// UNPRO Connect — calculators that can be added to another website
+const PageWidgetCatalog = lazyWithRetry(() => import("@/pages/connect/PageWidgetCatalog"));
+const PageWidgetEmbed = lazyWithRetry(() => import("@/pages/connect/PageWidgetEmbed"));
+/** Site-wide helpers (Clara, banners) stay out of embed frames shown on other websites. */
+function OutsideEmbed({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return isEmbedPath(pathname) ? null : <>{children}</>;
+}
 const PageAudienceLanding = lazyWithRetry(() => import("@/pages/marketing/PageAudienceLanding"));
 const PageContractorRoas = lazyWithRetry(() => import("@/pages/marketing/PageContractorRoas"));
 const PageContractorMarketingGuide = lazyWithRetry(() => import("@/pages/marketing/PageContractorMarketingGuide"));
@@ -1007,7 +1016,7 @@ const IA_MAISON_SLUGS = [
 export const AppRouter = () => (
   <BrowserRouter>
     <ScrollRestoration />
-    <BannerContinueFlow />
+    <OutsideEmbed><BannerContinueFlow /></OutsideEmbed>
     <AuthReturnRouter />
     <AuthOverlayPremium />
     <Suspense fallback={<LazyFallback />}>
@@ -1048,6 +1057,10 @@ export const AppRouter = () => (
         <Route path="/soumissionxsms" element={<Suspense fallback={<LazyFallback />}><PageSoumissionSms lang="fr" /></Suspense>} />
         <Route path="/en/text-a-project" element={<Suspense fallback={<LazyFallback />}><PageSoumissionSms lang="en" /></Suspense>} />
         <Route path="/textez" element={<LegacyRedirect to="/soumissionxsms" />} />
+        <Route path="/widgets" element={<Suspense fallback={<LazyFallback />}><PageWidgetCatalog lang="fr" /></Suspense>} />
+        <Route path="/en/widgets" element={<Suspense fallback={<LazyFallback />}><PageWidgetCatalog lang="en" /></Suspense>} />
+        <Route path="/embed/:widgetId" element={<Suspense fallback={null}><PageWidgetEmbed lang="fr" /></Suspense>} />
+        <Route path="/en/embed/:widgetId" element={<Suspense fallback={null}><PageWidgetEmbed lang="en" /></Suspense>} />
         <Route path="/clara" element={<LegacyRedirect to="/conversation" />} />
         <Route path="/alex" element={<LegacyRedirect to="/conversation" />} />
         <Route path="/alex/voice" element={<LegacyRedirect to="/conversation/voice" />} />
@@ -2212,8 +2225,10 @@ export const AppRouter = () => (
 
       </Routes>
     </Suspense>
-    <ClaraPageAssistant />
-    <ClaraPageContextObserver />
-    <FloatingAlexGuide />
+    <OutsideEmbed>
+      <ClaraPageAssistant />
+      <ClaraPageContextObserver />
+      <FloatingAlexGuide />
+    </OutsideEmbed>
   </BrowserRouter>
 );

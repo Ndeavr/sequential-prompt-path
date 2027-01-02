@@ -9,6 +9,9 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowRight, BookOpen, Calculator, CheckCircle2, Info, MessageCircle, ShieldCheck, X } from "lucide-react";
 import GrantEstimateActions from "./GrantEstimateActions";
 import MainLayout from "@/layouts/MainLayout";
+import AddToSiteButton from "@/features/connect/AddToSiteButton";
+import { useEmbedMode } from "@/features/connect/EmbedModeContext";
+import { withReferral } from "@/features/connect/widgetRegistry";
 import ClaraConversationBox from "@/components/home-light/ClaraConversationBox";
 import { buildGrantClaraHandoff, type GrantHandoffPurpose } from "@/lib/grantClaraHandoff";
 import "./grantClaraDialog.css";
@@ -53,6 +56,7 @@ function NumericField({ id, label, value, onChange, hint, max = 50000 }: {
 
 export default function PageSubventionCalculator() {
   const { slug } = useParams<{ slug?: string }>();
+  const embed = useEmbedMode();
   const pageKey = slug && Object.prototype.hasOwnProperty.call(GRANT_SEO_PAGES, slug) ? slug : "calculateur-subventions";
   const page = GRANT_SEO_PAGES[pageKey];
   const isRenoclimatPage = pageKey === "renoclimat";
@@ -134,6 +138,11 @@ export default function PageSubventionCalculator() {
   };
 
   const openClaraFromCalculator = (purpose: GrantHandoffPurpose) => {
+    // UNPRO Connect: on another website, Clara opens on UNPRO in a new tab, without the answers.
+    if (embed) {
+      window.open(withReferral("/calculateur-subventions", "grants", "clara"), "_blank", "noopener,noreferrer");
+      return;
+    }
     const text = buildGrantClaraHandoff(inputs, purpose);
     // Un résumé distinct n'est créé que si la sélection ou l'intention change.
     // Réouvrir la même conversation n'envoie jamais une copie du même contexte.
@@ -181,7 +190,7 @@ export default function PageSubventionCalculator() {
           </a>}
         </header>
 
-        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
+        <div data-unpro-widget="grants" className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
           <section aria-labelledby="calculateur-aides" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7 space-y-6">
             <h2 id="calculateur-aides" className="text-xl font-bold">1. Quels travaux prévoyez-vous?</h2>
             <div className="space-y-3">
@@ -302,7 +311,7 @@ export default function PageSubventionCalculator() {
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Estimation non contractuelle. Dépenses, preuves, licences RBQ, dates, modalités et fonds disponibles : validation requise avant tout engagement.
               </p>
-              {isRenoclimatPage && <GrantEstimateActions inputs={inputs} onRestore={restoreInputs} url={canonical} />}
+              {isRenoclimatPage && !embed && <GrantEstimateActions inputs={inputs} onRestore={restoreInputs} url={canonical} />}
               <button type="button" onClick={() => openClaraFromCalculator("project")}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 data-testid="grant-clara-start">
@@ -323,6 +332,7 @@ export default function PageSubventionCalculator() {
             </section>
           </aside>
         </div>
+        <AddToSiteButton widget="grants" lang="fr" className="mt-7" />
 
         <DialogPrimitive.Root open={claraOpen} onOpenChange={setClaraOpen}>
           <DialogPrimitive.Portal>

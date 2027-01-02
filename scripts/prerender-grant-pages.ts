@@ -24,6 +24,7 @@ import { marketingGuideRoutes, renderMarketingGuideSnapshot } from "../src/seo/c
 import { audienceLandingRoutes, renderAudienceLandingSnapshot } from "../src/seo/audienceLandingsSeo";
 import { EDITORIAL_REVISIONS, formatEditorialDate } from "../src/seo/editorialDates";
 import { ENTREPRENEURS_SEO } from "../src/seo/entrepreneursSeo";
+import { CONNECT_CATALOG_PATHS, CONNECT_COPY, WIDGET_IDS, WIDGETS, embedPath, widgetSourcePath } from "../src/features/connect/widgetRegistry";
 import { renderServiceLocationSnapshot, serviceLocationRoutes } from "../src/seo/serviceLocationSeo";
 
 const root = resolve(process.env.GRANT_PRERENDER_DIR || "dist");
@@ -268,3 +269,24 @@ landing("/diagnostic","fr","Diagnostic maison par photo | UNPRO","Diagnostic mai
   "Envoyez une photo pour explorer les causes possibles, les coûts et les prochaines étapes avec Clara.",[{path:"/",navLabel:"UNPRO"}]);
 landing("/diagnostic-ia","fr","Diagnostic IA de croissance pour entrepreneurs | UNPRO","Diagnostic IA de croissance pour entrepreneurs",
   "Analysez la visibilité de votre entreprise, vos conversions et les occasions manquées.",[{path:"/aipp-score",navLabel:"Score AIPP"}]);
+
+// UNPRO Connect — catalog pages, then one never-indexed shell per embeddable calculator.
+for (const lang of ["fr", "en"] as const) {
+  const t = CONNECT_COPY[lang].catalog;
+  landing(CONNECT_CATALOG_PATHS[lang], lang, t.title, t.h1, t.description,
+    WIDGET_IDS.filter(id => WIDGETS[id].langs.includes(lang)).map(id => ({ path: widgetSourcePath(id, lang), navLabel: WIDGETS[id].copy[lang].name })), CONNECT_CATALOG_PATHS);
+}
+for (const id of WIDGET_IDS) {
+  for (const lang of WIDGETS[id].langs) {
+    const path = embedPath(id, lang), canonical = origin + widgetSourcePath(id, lang);
+    const html = index.replace(/<html[^>]*>/, `<html lang="${lang}-CA">`)
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(WIDGETS[id].copy[lang].name)} | UNPRO</title>`)
+      .replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, follow"')
+      .replace("</head>", () => `<link rel="canonical" href="${canonical}"></head>`);
+    if (!html.includes('content="noindex, follow"') || html.match(/rel="canonical"/g)?.length !== 1 || /name="robots" content="index/.test(html))
+      throw new Error("Invalid embed shell: " + path);
+    const dir = join(root, path.slice(1));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.html"), html, "utf8");
+  }
+}

@@ -7,6 +7,7 @@ import UnproLogo from '@/components/brand/UnproLogo';
 import { useLanguage } from '@/components/ui/LanguageToggle';
 import { contractorProfileEntryPath } from '@/lib/contractorProfileEntry';
 import AdCostCalculator from '@/features/adAlternatives/AdCostCalculator';
+import AddToSiteButton from '@/features/connect/AddToSiteButton';
 import { AD_ALTERNATIVES_SIGNATURE, AD_ALTERNATIVES_TRADEMARK, findAdAlternative, namesAdPlatform, relatedAdAlternatives, type AdAlternativeSection } from '@/data/adAlternatives';
 import { trackAdAlternative } from '@/features/adAlternatives/track';
 import { adAlternativeHreflang, adAlternativeJsonLd } from '@/lib/adAlternativesSeo';
@@ -114,6 +115,7 @@ export default function PageAdAlternative() {
           {page.after.map(section => <Section key={section.h2} section={section} />)}
           <div id="calculateur" className="mt-12 scroll-mt-6">
             <AdCostCalculator key={page.path} lang={lang} channel={page.channel} onClaraDraft={openClara} />
+            <AddToSiteButton widget="ad-cost" lang={lang} variant={page.channel} className="mt-5" />
           </div>
           <div id={CLARA_ID} className="mt-6">
             {draft !== null && (

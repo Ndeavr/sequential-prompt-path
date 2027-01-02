@@ -119,6 +119,8 @@ const PILLAR_ROUTES: { path: string; changefreq?: string; priority?: string }[] 
   { path: "/en/croissance", changefreq: "monthly", priority: "0.7" },
   ...marketingGuideRoutes().map(({ path }) => ({ path, changefreq: "monthly", priority: "0.8" })),
   ...audienceLandingRoutes().map(({ path }) => ({ path, changefreq: "monthly", priority: "0.8" })),
+  { path: "/widgets", changefreq: "monthly", priority: "0.6" },
+  { path: "/en/widgets", changefreq: "monthly", priority: "0.5" },
   { path: "/alternatives/google-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/alternatives/meta-ads", changefreq: "monthly", priority: "0.7" },
   { path: "/en/alternatives/google-ads", changefreq: "monthly", priority: "0.6" },

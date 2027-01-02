@@ -9,6 +9,7 @@ import SeoHead from "@/seo/components/SeoHead";
 import SeoFaqSection from "@/seo/components/SeoFaqSection";
 import { injectJsonLd } from "@/lib/seoSchema";
 import TaxCalculatorQuebec from "@/components/calculators/TaxCalculatorQuebec";
+import AddToSiteButton from "@/features/connect/AddToSiteButton";
 
 const FAQS = ([
   {
@@ -86,6 +87,7 @@ export default function PageIsRoyalCalculateurTaxes() {
           </div>
 
           <TaxCalculatorQuebec />
+          <AddToSiteButton widget="tax-qc" lang="fr" className="mt-5" />
         </div>
       </section>
 
