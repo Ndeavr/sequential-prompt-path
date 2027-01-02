@@ -5,6 +5,18 @@ import { SMS_CARD_KEYWORDS, SMS_QUOTE_COPY, smsHref, type SmsQuoteLang } from "@
 
 const ROTATE_MS = 2600;
 const FADE_MS = 260;
+const PRIVATE_PREVIEW_HOST_RE =
+  /^(?:localhost|127\.0\.0\.1|(?:id-preview(?:-[a-z0-9]+)?|project)--ba1eabf3-fd1c-40fe-9856-3812a70f9869(?:-dev)?\.lovable\.app|[a-z0-9-]+\.lovableproject\.com)$/i;
+
+/**
+ * Vrai uniquement dans l'aperçu privé Lovable / serveur dev (jamais en build de production ni en test).
+ * En build de production, `import.meta.env.DEV` est remplacé statiquement par `false`.
+ */
+export function isPrivateSmsCardPreview(hostname?: string): boolean {
+  if (!import.meta.env.DEV || import.meta.env.MODE === "test") return false;
+  const host = hostname ?? (typeof window !== "undefined" ? window.location.hostname : "");
+  return PRIVATE_PREVIEW_HOST_RE.test(host);
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -15,8 +27,18 @@ function prefersReducedMotion(): boolean {
 /**
  * Carte Soumission X SMS : PNG transparent + mot-clé superposé en texte HTML animé.
  * En mode verrouillé (`smsReady = false`), utilise la carte neutre sans numéro ni QR et sans lien `sms:`.
+ * Dans l'aperçu privé Lovable uniquement (`previewReadyVisual`), affiche le PNG prêt (numéro + QR)
+ * sans activer aucun lien `sms:`.
  */
-export default function SmsCardVisual({ lang, smsReady }: { lang: SmsQuoteLang; smsReady: boolean }) {
+export default function SmsCardVisual({
+  lang,
+  smsReady,
+  previewReadyVisual = isPrivateSmsCardPreview(),
+}: {
+  lang: SmsQuoteLang;
+  smsReady: boolean;
+  previewReadyVisual?: boolean;
+}) {
   const words = SMS_CARD_KEYWORDS[lang];
   const copy = SMS_QUOTE_COPY[lang];
   const [index, setIndex] = useState(0);
@@ -54,12 +76,13 @@ export default function SmsCardVisual({ lang, smsReady }: { lang: SmsQuoteLang; 
   }, [reduced, words.length]);
 
   const activeWord = words[index % words.length] ?? words[0];
+  const showReadyVisual = smsReady || previewReadyVisual;
 
   const content = (
     <div className="relative mx-auto w-full max-w-[520px] aspect-[1520/960] select-none">
       <img
-        src={smsReady ? cardReadyPng : cardLockedPng}
-        alt={smsReady ? copy.cardAltReady : copy.cardAltLocked}
+        src={showReadyVisual ? cardReadyPng : cardLockedPng}
+        alt={showReadyVisual ? copy.cardAltReady : copy.cardAltLocked}
         width={1520}
         height={960}
         draggable={false}

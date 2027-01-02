@@ -9,6 +9,7 @@ vi.mock("@/seo/components/SeoHead", () => ({ default: () => null }));
 
 import PageSoumissionSms from "./PageSoumissionSms";
 import { CLARA_SMS_PUBLIC_CTA, SMS_CARD_KEYWORDS, SMS_QUOTE_CARDS, smsHref } from "@/features/smsQuote/smsQuoteCopy";
+import SmsCardVisual from "@/features/smsQuote/SmsCardVisual";
 
 const show = (props: Parameters<typeof PageSoumissionSms>[0]) => render(<HelmetProvider><MemoryRouter><PageSoumissionSms {...props} /></MemoryRouter></HelmetProvider>);
 const hrefs = () => Array.from(document.querySelectorAll("a")).map(a => a.getAttribute("href") ?? "");
@@ -86,5 +87,13 @@ describe("page Soumission X SMS", () => {
       vi.advanceTimersByTime(6000);
     });
     expect(screen.getByTestId("sms-card-keyword").textContent).toBe("PAINTING");
+  });
+
+  it("aperçu privé Lovable : affiche le PNG avec numéro et QR sans activer de lien texto", () => {
+    render(<SmsCardVisual lang="fr" smsReady={false} previewReadyVisual={true} />);
+    expect(screen.getByTestId("sms-card-img").getAttribute("src")).toContain("soumission-sms-card.png");
+    expect(screen.queryByTestId("sms-card-link")).toBeNull();
+    expect(screen.getByTestId("sms-card-preview")).toBeTruthy();
+    expect(hrefs().some(h => h.startsWith("sms:"))).toBe(false);
   });
 });
