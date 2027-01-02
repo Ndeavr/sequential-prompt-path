@@ -170,3 +170,7 @@
 - [ ] Page Rénoclimat FR/EN (/renoclimat existe déjà → /subventions/renoclimat) : vérifier plafonds officiels, CTA Clara isolation
 
 - [x] 29 déc. : forfaits mensuels retirés de Clara (activation 350 $ + offre personnalisée seulement)
+
+## 2 janv. 2027
+- [ ] UNPRO Connect (bouton « Ajouter à votre site Web », /widgets, /embed/*) : 7 calculateurs, 13 tests verts, 36 affichages d'intégration vérifiés (320/390/1280). Reste : test sur site hôte tiers, bouton sur chaque page source et catalogue en navigateur, hauteurs suggérées à ajuster, doublon de balise robots sur /embed/grants, build complet. Non publié.
+- [ ] P0 Clara SMS : dérogation bornée à un seul numéro préparée dans docs/staged/clara-sms-live-test-override.patch (non appliquée, non déployée, secret non posé; 92/93 tests, le cas « réponse réelle » échoue encore). Reste : corriger ce cas, poser le secret, déployer twilio-inbound, puis test réel FR/EN, MMS, rendez-vous. QR/CTA public fermé.

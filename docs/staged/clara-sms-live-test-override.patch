@@ -1,0 +1,163 @@
+diff --git a/src/test/twilio-inbound-help.test.ts b/src/test/twilio-inbound-help.test.ts
+index d15399e44..f7a6a48df 100644
+--- a/src/test/twilio-inbound-help.test.ts
++++ b/src/test/twilio-inbound-help.test.ts
+@@ -1,12 +1,12 @@
+ import { describe, expect, it } from "vitest";
+ import { readFileSync } from "node:fs";
+-import { createHmac, webcrypto } from "node:crypto";
++import { createHash, createHmac, webcrypto } from "node:crypto";
+ import { runInNewContext } from "node:vm";
+ import ts from "typescript";
+ import { isValidTwilioSignature } from "../../supabase/functions/_shared/twilioSignature";
+ import { classifyInbound, maskPhone, normalizeE164 } from "../../supabase/functions/_shared/smsInbound";
+ import { readClaraSmsFlags, routeClaraSms } from "../../supabase/functions/_shared/claraSmsRouter";
+-import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender } from "../../supabase/functions/_shared/claraSmsAdapters";
++import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsLiveTestSender, isClaraSmsTestSender } from "../../supabase/functions/_shared/claraSmsAdapters";
+ 
+ const source = readFileSync("supabase/functions/twilio-inbound/index.ts", "utf8");
+ const url = "https://example.test/functions/v1/twilio-inbound";
+@@ -19,7 +19,7 @@ function harness(authToken = token, extraEnv: Record<string, string> = {}) {
+   const sb = {
+     from(table: string) {
+       const chain: Record<string, unknown> = {};
+-      for (const operation of ["insert", "upsert", "update", "select", "eq", "or", "limit", "in"]) {
++      for (const operation of ["insert", "upsert", "update", "select", "eq", "or", "limit", "in", "not", "ilike"]) {
+         chain[operation] = () => {
+           if (["insert", "upsert", "update"].includes(operation)) writes.push({ table, operation });
+           return chain;
+@@ -40,7 +40,7 @@ function harness(authToken = token, extraEnv: Record<string, string> = {}) {
+   runInNewContext(javascript, {
+     createClient: () => sb, Request, Response, URL, URLSearchParams, TextEncoder, Uint8Array,
+     isValidTwilioSignature, classifyInbound, maskPhone, normalizeE164,
+-    readClaraSmsFlags, routeClaraSms, buildClaraSmsDeps, isClaraSmsTestSender, CLARA_SMS_LINE, fetch: () => { throw new Error("no network in tests"); },
++    readClaraSmsFlags, routeClaraSms, buildClaraSmsDeps, isClaraSmsTestSender, isClaraSmsLiveTestSender, CLARA_SMS_LINE, fetch: () => { throw new Error("no network in tests"); },
+     crypto: webcrypto, btoa, console: { warn() {}, error() {} },
+     Deno: { env: { get: (key: string) => env[key] }, serve: (callback: typeof handler) => { handler = callback; } },
+   });
+@@ -131,4 +131,44 @@ describe("inbound HELP — simulated handler, no real SMS/database", () => {
+       expect(h.writes).toHaveLength(0);
+     });
+   });
++  describe("Clara live test — one owner-approved sender, global dry-run still on", () => {
++    const sha = (v: string) => createHash("sha256").update(v).digest("hex");
++    const sim = { CLARA_SMS_ENABLED: "true", CLARA_SMS_DRY_RUN: "true", ADMIN_TEST_PHONE: "+1 500 555 0006" };
++    const live = { ...sim, CLARA_SMS_LIVE_TEST_SENDER_SHA256: sha("+15005550006") };
++    const commercial = ["outreach_replies", "acquisition_events", "admin_notifications", "contractor_leads", "onboarding_sequences", "curiosity_sequences"];
++    it("answers the approved sender with one real reply and writes nothing commercial", async () => {
++      const h = harness(token, live);
++      const res = await h.request("PRO");
++      const xml = await res.text();
++      expect(res.status).toBe(200);
++      expect(xml.match(/<Message>/g)?.length).toBe(1);
++      expect(xml).toContain("350");
++      expect(h.writes.filter((w) => commercial.includes(w.table))).toEqual([]);
++      expect(h.writes).toContainEqual({ table: "clara_sms_outbound_claims", operation: "insert" });
++      expect(h.invocations).toHaveLength(0);
++    });
++    it.each([
++      ["another number's hash", { ...sim, CLARA_SMS_LIVE_TEST_SENDER_SHA256: sha("+15005550007") }],
++      ["a malformed value", { ...sim, CLARA_SMS_LIVE_TEST_SENDER_SHA256: "+15005550006" }],
++      ["an empty value", { ...sim, CLARA_SMS_LIVE_TEST_SENDER_SHA256: "" }],
++      ["no value", sim],
++    ])("stays in simulation with %s: no reply sent", async (_label, env) => {
++      const h = harness(token, env);
++      expect(await (await h.request("PRO")).text()).not.toContain("<Message>");
++      expect(h.writes.filter((w) => commercial.includes(w.table))).toEqual([]);
++    });
++    it("a matching hash alone is not enough: a sender off the owner test list keeps the ordinary routing", async () => {
++      const h = harness(token, { ...live, ADMIN_TEST_PHONE: "+15145550199" });
++      expect(await (await h.request("PRO")).text()).not.toContain("<Message>");
++      expect(h.writes).toContainEqual({ table: "admin_notifications", operation: "insert" });
++    });
++    it("STOP from the approved sender still suppresses and gets no Clara reply; unsigned is refused", async () => {
++      const h = harness(token, live);
++      expect(await (await h.request("STOP")).text()).not.toContain("350");
++      expect(h.writes).toContainEqual({ table: "sms_opt_outs", operation: "upsert" });
++      const u = harness(token, live);
++      expect((await u.request("PRO", {}, false)).status).toBe(403);
++      expect(u.writes).toHaveLength(0);
++    });
++  });
+ });
+\ No newline at end of file
+diff --git a/supabase/functions/_shared/claraSmsAdapters.ts b/supabase/functions/_shared/claraSmsAdapters.ts
+index 56c48124e..3f3fa7270 100644
+--- a/supabase/functions/_shared/claraSmsAdapters.ts
++++ b/supabase/functions/_shared/claraSmsAdapters.ts
+@@ -27,6 +27,20 @@ export function isClaraSmsTestSender(from: string, env: (name: string) => string
+     .flatMap((n) => String(env(n) ?? "").split(/[,;\n]+/)).some((v) => tail10(v) === t);
+ }
+ 
++/**
++ * Live-test override of dry-run for ONE owner-approved sender. The number is never stored in code or logs:
++ * the secret holds only the SHA-256 of its exact E.164 form. A missing or malformed value admits nobody, and the
++ * sender must also be on the owner test lists. Every other number keeps dry-run.
++ */
++export async function isClaraSmsLiveTestSender(from: string, env: (name: string) => string | undefined): Promise<boolean> {
++  const want = String(env("CLARA_SMS_LIVE_TEST_SENDER_SHA256") ?? "").trim().toLowerCase();
++  if (!/^[0-9a-f]{64}$/.test(want) || !/^\+1\d{10}$/.test(from)) return false;
++  if (INTERNAL_TEST_TAILS.includes(tail10(from)) || !isClaraSmsTestSender(from, env)) return false;
++  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(from));
++  const got = Array.from(new Uint8Array(digest)).map((x) => x.toString(16).padStart(2, "0")).join("");
++  return got === want;
++}
++
+ /** Real file signature only; the declared Content-Type is never trusted. */
+ export function sniffImage(b: Uint8Array): string | null {
+   if (b.length < 12) return null;
+@@ -95,6 +109,8 @@ export interface ClaraSmsWiring {
+   knownProspect: boolean;
+   /** Owner-allowlisted test sender while dry-run is on: may converse in simulation even if the number also exists in the CRM. */
+   qaSimulation?: boolean;
++  /** The single owner-approved live-test sender: real replies, still never a prospect or CRM record. */
++  liveTest?: boolean;
+   authToken: string;
+   functionsUrl: string;
+   anonKey: string;
+@@ -163,7 +179,7 @@ export function buildClaraSmsDeps(w: ClaraSmsWiring): { deps: ClaraSmsDeps; twim
+         return (data ?? []).some((r: { phone: string }) => tail10(r.phone) === t);
+       },
+       async hasOutreachThread(phone) {
+-        if (w.qaSimulation && w.flags.dryRun) return false; // simulation only: nothing is sent, nothing commercial is written
++        if (w.qaSimulation && (w.flags.dryRun || w.liveTest)) return false; // owner test sender: never a prospect reply, nothing commercial is written
+         if (w.knownProspect) return true;
+         const { data, error } = await sb.from("sms_messages").select("id").eq("direction", "outbound").ilike("phone_number", `%${tail10(phone)}`).limit(1);
+         return !!error || !!data?.length;
+diff --git a/supabase/functions/twilio-inbound/index.ts b/supabase/functions/twilio-inbound/index.ts
+index f0fb0a85a..d0f25361d 100644
+--- a/supabase/functions/twilio-inbound/index.ts
++++ b/supabase/functions/twilio-inbound/index.ts
+@@ -15,7 +15,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+ import { isValidTwilioSignature } from "../_shared/twilioSignature.ts";
+ import { classifyInbound, maskPhone, normalizeE164 } from "../_shared/smsInbound.ts";
+ import { readClaraSmsFlags, routeClaraSms } from "../_shared/claraSmsRouter.ts";
+-import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsTestSender } from "../_shared/claraSmsAdapters.ts";
++import { buildClaraSmsDeps, CLARA_SMS_LINE, isClaraSmsLiveTestSender, isClaraSmsTestSender } from "../_shared/claraSmsAdapters.ts";
+ 
+ const XML = { "Content-Type": "text/xml; charset=utf-8" };
+ const HELP_TEXT = "UNPRO - Aide: unpro.ca/contact. Questions par SMS: 450-328-6776. Pour ne plus recevoir de SMS commerciaux, répondez STOP.";
+@@ -68,6 +68,9 @@ Deno.serve(async (req) => {
+   // QA simulation: owner-allowlisted sender + this line + signed request + dry-run ON. Such a message is a test,
+   // never a prospect reply: no CRM, lead, sequence, conversion or notification write. Ends when dry-run is turned off.
+   const claraQa = !!claraFlags?.enabled && claraFlags.dryRun && isClaraSmsTestSender(from, (n) => Deno.env.get(n));
++  // Live test: real replies for the single owner-approved sender only. Global dry-run stays on for everyone else,
++  // and the message remains an internal test (no CRM, lead, sequence, conversion or notification write).
++  const claraLive = claraQa && await isClaraSmsLiveTestSender(from, (n) => Deno.env.get(n)).catch(() => false);
+ 
+   try {
+     const suppress = async () => {
+@@ -167,11 +170,11 @@ Deno.serve(async (req) => {
+     if (claraFlags?.enabled && (!claraFlags.dryRun || isClaraSmsTestSender(from, (n) => Deno.env.get(n)))) {
+       try {
+         const { deps, twimlReply } = buildClaraSmsDeps({
+-          sb, flags: claraFlags, params: raw, knownProspect: !claraQa && !!(prospectId || leadId), qaSimulation: claraQa, authToken: TWILIO_AUTH_TOKEN,
++          sb, flags: claraLive ? { enabled: true, dryRun: false } : claraFlags, params: raw, knownProspect: !claraQa && !!(prospectId || leadId), qaSimulation: claraQa, liveTest: claraLive, authToken: TWILIO_AUTH_TOKEN,
+           functionsUrl: `${SUPABASE_URL}/functions/v1`, anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", fetchImpl: fetch,
+         });
+         const r = await routeClaraSms({ sid: MessageSid, from, to: CLARA_SMS_LINE, body, numMedia: Number(raw.NumMedia ?? 0) || 0, intent }, deps);
+-        console.log("twilio-inbound: clara", { sid: MessageSid, action: r.action, outbound: r.outbound });
++        console.log("twilio-inbound: clara", { sid: MessageSid, action: r.action, outbound: r.outbound, live_test: claraLive });
+         const out = twimlReply();
+         if (r.outbound === "sent" && out) return twiml(out);
+       } catch (e) {
