@@ -6,6 +6,7 @@ import UnproLogo from "@/components/brand/UnproLogo";
 import { useLanguage } from "@/components/ui/LanguageToggle";
 import { PUBLIC_PHONE } from "@/config/publicContact";
 import { CLARA_SMS_PUBLIC_CTA, SMS_QUOTE_CARDS, SMS_QUOTE_COPY, SMS_QUOTE_PATHS, claraWebHref, smsHref, type SmsQuoteLang } from "@/features/smsQuote/smsQuoteCopy";
+import SmsCardVisual from "@/features/smsQuote/SmsCardVisual";
 
 const focus = " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
 const primary = "inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-[18px] bg-primary px-6 py-3 text-center font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5" + focus;
@@ -25,22 +26,27 @@ export default function PageSoumissionSms({ lang = "fr", smsReady = CLARA_SMS_PU
 
         <header className={"relative overflow-hidden px-5 py-10 sm:px-10 sm:py-14 " + glass + " border-primary/20"}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/5" />
-          <div className="relative">
-            <UnproLogo size={150} className="mb-6" />
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" />{c.eyebrow}</p>
-            <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">{c.h1}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{c.lead}</p>
-            {smsReady ? (
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a href={smsHref("CLARA")} className={primary} data-testid="sms-quote-main-sms">{c.textCta}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></a>
-                <p className="text-lg font-semibold">{c.numberLabel} <span className="whitespace-nowrap text-primary">{PUBLIC_PHONE.display}</span></p>
-              </div>
-            ) : (
-              <div className="mt-7 space-y-4">
-                <p role="status" className="max-w-2xl rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 font-semibold leading-relaxed" data-testid="sms-quote-soon">{c.soon}</p>
-                <Link to={claraWebHref("", lang).replace("q=&", "")} onClick={() => setLang(lang)} className={primary} data-testid="sms-quote-main-web">{c.webCta}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
-              </div>
-            )}
+          <div className="relative grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+            <div className="min-w-0">
+              <UnproLogo size={150} className="mb-6" />
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" />{c.eyebrow}</p>
+              <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.25rem]">{c.h1}</h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{c.lead}</p>
+              {smsReady ? (
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <a href={smsHref("CLARA")} className={primary} data-testid="sms-quote-main-sms">{c.textCta}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></a>
+                  <p className="text-lg font-semibold">{c.numberLabel} <span className="whitespace-nowrap text-primary">{PUBLIC_PHONE.display}</span></p>
+                </div>
+              ) : (
+                <div className="mt-7 space-y-4">
+                  <p role="status" className="max-w-xl rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 font-semibold leading-relaxed" data-testid="sms-quote-soon">{c.soon}</p>
+                  <Link to={claraWebHref("", lang).replace("q=&", "")} onClick={() => setLang(lang)} className={primary} data-testid="sms-quote-main-web">{c.webCta}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
+                </div>
+              )}
+            </div>
+            <div className="min-w-0">
+              <SmsCardVisual lang={lang} smsReady={smsReady} />
+            </div>
           </div>
         </header>
 

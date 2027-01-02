@@ -258,10 +258,10 @@ landing("/services","fr","Services, problèmes et guides résidentiels | UNPRO",
 landing("/conversation","fr","Clara — conseillère IA UNPRO pour votre maison","Clara, conseillère IA UNPRO pour votre maison",
   "Décrivez votre projet ou votre problème à Clara : elle clarifie la situation, une question à la fois, et vous oriente vers le professionnel le plus compatible.",[{path:"/services",navLabel:"Services"},{path:"/entrepreneurs",navLabel:"Je suis entrepreneur"}]);
 const smsQuotePair = { fr: "/soumissionxsms", en: "/en/text-a-project" };
-landing(smsQuotePair.fr,"fr","Un projet? Un texto. Clara vous répond | UNPRO","Un projet? Un texto.",
-  "Isolation, peinture, plomberie, toiture et plus : décrivez votre projet à Clara. Elle précise votre besoin et propose une rencontre exclusive selon les disponibilités.",[{path:"/conversation",navLabel:"Discuter avec Clara en ligne"}],smsQuotePair);
-landing(smsQuotePair.en,"en","A project? Just one text. Clara answers | UNPRO","A project? Just one text.",
-  "Insulation, painting, plumbing, roofing and more: describe your project to Clara. She clarifies your need and offers an exclusive meeting, subject to availability.",[{path:"/conversation?lang=en",navLabel:"Chat with Clara online"}],smsQuotePair);
+landing(smsQuotePair.fr,"fr","Vos rénovations, à un texto près. | UNPRO","Vos rénovations, à un texto près.",
+  "Clara clarifie vos besoins. UNPRO trouve le bon pro. Décrivez votre projet en quelques mots pour vérifier les disponibilités d’un professionnel compatible.",[{path:"/conversation",navLabel:"Discuter avec Clara en ligne"}],smsQuotePair);
+landing(smsQuotePair.en,"en","Your renovations, one text away. | UNPRO","Your renovations, one text away.",
+  "Clara clarifies your needs. UNPRO finds the right pro. Describe your project in a few words to check availability with a compatible professional.",[{path:"/conversation?lang=en",navLabel:"Chat with Clara online"}],smsQuotePair);
 landing("/aipp-score","fr","Score AIPP pour entrepreneurs | UNPRO","Découvrez votre score AIPP",
   "Évaluez le profil de votre entreprise selon votre métier et votre ville.",[{path:"/entrepreneurs",navLabel:"Profil entrepreneur"}]);
 landing("/diagnostic","fr","Diagnostic maison par photo | UNPRO","Diagnostic maison avec Clara",

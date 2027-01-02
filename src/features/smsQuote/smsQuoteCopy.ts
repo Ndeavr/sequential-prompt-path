@@ -31,26 +31,40 @@ export const SMS_QUOTE_CARDS: { keyword: string; fr: string; en: string }[] = [
   { keyword: "FONDATION", fr: "Fondation", en: "Foundation" },
 ];
 
+/** Mots-clés animés en texte HTML sur la carte (ordre éditorial : peinture, isolation, plomberie, puis le reste). */
+export const SMS_CARD_KEYWORDS: Record<SmsQuoteLang, readonly string[]> = {
+  fr: ["PEINTURE", "ISOLATION", "PLOMBERIE", "ÉLECTRICITÉ", "TOITURE", "GOUTTIÈRES", "FENÊTRES", "THERMOPOMPE", "SALLE DE BAIN", "CUISINE", "PAYSAGEMENT", "FONDATION"],
+  en: ["PAINTING", "INSULATION", "PLUMBING", "ELECTRICAL", "ROOFING", "GUTTERS", "WINDOWS", "HEAT PUMP", "BATHROOM", "KITCHEN", "LANDSCAPING", "FOUNDATION"],
+};
+
 export const SMS_QUOTE_COPY = {
   fr: {
-    title: "Un projet? Un texto. Clara vous répond | UNPRO",
-    description: "Isolation, peinture, plomberie, toiture et plus : décrivez votre projet à Clara. Elle précise votre besoin et propose une rencontre exclusive selon les disponibilités.",
-    eyebrow: "Clara, par texto", h1: "Un projet? Un texto.", alternate: "English",
-    lead: "Décrivez votre projet à Clara dans vos mots. Elle précise votre besoin, votre secteur et vos disponibilités, puis propose une rencontre exclusive avec un professionnel compatible, selon les disponibilités.",
+    title: "Vos rénovations, à un texto près. | UNPRO",
+    description: "Clara clarifie vos besoins. UNPRO trouve le bon pro. Décrivez votre projet en quelques mots pour vérifier les disponibilités d’un professionnel compatible.",
+    eyebrow: "Soumission X SMS", h1: "Vos rénovations, à un texto près.", alternate: "English",
+    lead: "Clara clarifie vos besoins. UNPRO trouve le bon pro. Décrivez votre projet dans vos mots : elle précise votre secteur et vos disponibilités, puis propose une rencontre exclusive selon les disponibilités.",
     soon: "SMS bientôt disponible — pour votre projet, discutez avec Clara en ligne.",
     webCta: "Discuter avec Clara en ligne", textCta: "Texter Clara", numberLabel: "Textez Clara au",
+    cardPrefix: "Textez",
+    cardAltReady: "Carte Soumission X SMS UNPRO avec numéro 450 328 6776 et code QR",
+    cardAltLocked: "Aperçu de la carte Soumission X SMS UNPRO",
+    cardClickLabel: (word: string) => `Ouvrir votre messagerie SMS avec le mot-clé ${word}`,
     cardsTitle: "Choisissez votre projet", cardWeb: "Discuter en ligne", cardSms: "Textez", keywordSoon: "Mot-clé texto à venir",
     free: "Écrivez librement : les mots-clés ne sont qu’un point de départ. Le mot ISR reste réservé au rendez-vous ISR.",
     stepsTitle: "Comment ça se passe",
     steps: ["Vous décrivez votre projet.", "Clara précise le besoin, le secteur et vos disponibilités, une question à la fois.", "Si un professionnel compatible est disponible, Clara propose une rencontre exclusive."],
   },
   en: {
-    title: "A project? Just one text. Clara answers | UNPRO",
-    description: "Insulation, painting, plumbing, roofing and more: describe your project to Clara. She clarifies your need and offers an exclusive meeting, subject to availability.",
-    eyebrow: "Clara, by text", h1: "A project? Just one text.", alternate: "Français",
-    lead: "Describe your project to Clara in your own words. She clarifies your need, your area and your availability, then offers an exclusive meeting with a compatible professional, subject to availability.",
+    title: "Your renovations, one text away. | UNPRO",
+    description: "Clara clarifies your needs. UNPRO finds the right pro. Describe your project in a few words to check availability with a compatible professional.",
+    eyebrow: "Soumission X SMS", h1: "Your renovations, one text away.", alternate: "Français",
+    lead: "Clara clarifies your needs. UNPRO finds the right pro. Describe your project in your own words: she confirms your area and availability, then offers an exclusive meeting, subject to availability.",
     soon: "Texting is coming soon — for your project, chat with Clara online.",
     webCta: "Chat with Clara online", textCta: "Text Clara", numberLabel: "Text Clara at",
+    cardPrefix: "Text",
+    cardAltReady: "UNPRO Soumission X SMS card with number 450 328 6776 and QR code",
+    cardAltLocked: "Preview of the UNPRO Soumission X SMS card",
+    cardClickLabel: (word: string) => `Open your SMS composer with keyword ${word}`,
     cardsTitle: "Choose your project", cardWeb: "Chat online", cardSms: "Text", keywordSoon: "Text keyword coming soon",
     free: "Write freely: keywords are only a starting point. The word ISR stays reserved for the ISR appointment.",
     stepsTitle: "How it works",
